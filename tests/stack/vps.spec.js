@@ -93,6 +93,10 @@ async function siteRep(browser, testInfo, cookies, site) {
   const ctx = await browser.newContext({ baseURL: BASE, storageState: { cookies, origins: [] } });
   try {
     const page = await ctx.newPage();
+    // 11-22: the Ordinal run crashed the renderer on its first site; log what led up to a crash
+    const tail = [];
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { tail.push(`${m.type()}: ${m.text().slice(0, 200)}`); if (tail.length > 20) tail.shift(); } });
+    page.on('crash', () => console.log(`vps[${TIER}]: ${site.name} RENDERER CRASH; last console:\n  ${tail.join('\n  ')}`));
     const cdp = (await applyProfile(page, testInfo)) || (await ctx.newCDPSession(page));
     const bytes = { rx: 0, tx: 0 };
     await cdp.send('Network.enable');
