@@ -53,8 +53,7 @@ Proposed wording for the Privacy page, section on the relay (needs Boss's approv
 > keeps a copy for up to 24 hours so the next person gets it faster. It sends no cookies and does not know who asked, and we do not log or store which
 > pictures you loaded: we only count totals. Everything else you do still travels encrypted to the site and our relay cannot read it.
 
-## Boss actions to enable (not done)
-1. Approve the privacy line and the HALL legal text change.
-2. VPS: copy `deploy/relay-vps/imglane.env.example` to `imglane.env`, put the public token key in, `docker compose --profile imglane up -d imglane` (and
-   re-create `tls` so nginx has the `/i/` location). Rollback: `docker compose --profile imglane stop imglane` (the app falls back by itself).
-3. Build with `LB_FEATURE_IMGLANE=true` and a rehearsal run on the real pair first.
+## Boss actions to enable (done)
+1. Privacy line and HALL legal text: approved 2026-11-17, published on HALL 2026-11-27.
+2. VPS `imglane` service started 2026-11-27 (profile imglane, gate `b5ab930`, nginx `/i/`). Rollback: `docker compose --profile imglane stop imglane` (the app falls back by itself).
+3. Build switch on since 1.2.12 (deployed 2026-11-28); members on Cardinal and above opt in under Settings. Real-pair (lbtest) check: see `docs/releases/1.2.12.md`.
