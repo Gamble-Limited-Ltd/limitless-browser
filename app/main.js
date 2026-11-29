@@ -329,6 +329,7 @@
                             const j = await r.json();
                             if (!j || typeof j.url !== 'string' || !/^wss?:\/\//.test(j.url) || typeof j.token !== 'string') { this.cur = null; return null; }
                             this.cur = { url: j.url, token: j.token, ttl: Number(j.ttl) > 0 ? Number(j.ttl) : 300, at: Date.now() };
+                            try { LB_imgLane.on(); } catch (_) {}   // a new token: start its image-lane cookie right away
                             return this.cur;
                         } catch (_) { this.cur = null; return null; }
                         finally { clearTimeout(timer); this.pending = null; }
@@ -343,8 +344,11 @@
             // https://<our relay host>/i/<relay token>/<w|s>/<image url>, so the browser loads and decodes it natively. The VPS fetches the
             // image without cookies, caches it and re-encodes big JPEG/PNG to WebP where the plan allows. Any error falls back to the
             // normal path (runtime loadMedia). Called by the frame runtime through window.top.LB_imgLane.
+            // features.laneCookie (SV-8): the token changes every 5 min, which defeats the browser cache. So on() also posts the token once to
+            // <relay>/i/session (the relay sets a cookie), and url() then returns the stable /i/c/<w|s>/<url> form. Until the POST lands, and
+            // after a failed POST for that token, url() keeps the token form, so an image never waits on it.
             const LB_imgLane = {
-                fails: 0, offUntil: 0,
+                fails: 0, offUntil: 0, cookieFor: null, cookieTried: null,
                 on() {
                     const f = window.LB_features;
                     if (!f || f.imgLane !== true || Date.now() < this.offUntil) return false;
@@ -353,7 +357,17 @@
                     if (tier !== 'cardinal' && tier !== 'prime' && tier !== 'executive') return false;
                     const st = window.LB_relayStatus && window.LB_relayStatus();
                     if (!st || !st.ownRelay || st.ours === false) return false;
-                    return !!(LB_relayTok.cur && !LB_relayTok.denied && LB_relayTok.left() > 20000);
+                    const ok = !!(LB_relayTok.cur && !LB_relayTok.denied && LB_relayTok.left() > 20000);
+                    if (ok && f.laneCookie === true) this.kick();
+                    return ok;
+                },
+                kick() {
+                    const c = LB_relayTok.cur, tok = c.token;
+                    if (this.cookieTried === tok) return;   // one try per token: in flight, done or failed
+                    let host; try { host = new URL(c.url.replace(/^ws/, 'http')).host; } catch (_) { return; }
+                    this.cookieTried = tok;
+                    fetch('https://' + host + '/i/session', { method: 'POST', body: tok, credentials: 'include', mode: 'cors' })
+                        .then(r => { if (r.status === 204) this.cookieFor = tok; }, () => {});
                 },
                 url(abs) {
                     if (!this.on()) return null;
@@ -364,7 +378,8 @@
                     const h = u.hostname;
                     if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
                     let host; try { host = new URL(LB_relayTok.cur.url.replace(/^ws/, 'http')).host; } catch (_) { return null; }
-                    return 'https://' + host + '/i/' + LB_relayTok.cur.token + '/' + (lbDataSaver() ? 's' : 'w') + '/' + abs.split('#')[0];
+                    const t = LB_relayTok.cur.token, cj = window.LB_features.laneCookie === true && this.cookieFor === t;
+                    return 'https://' + host + '/i/' + (cj ? 'c' : t) + '/' + (lbDataSaver() ? 's' : 'w') + '/' + abs.split('#')[0];
                 },
                 note(ok) { if (ok) this.fails = 0; else if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; } },
             };
@@ -731,7 +746,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -772,6 +787,7 @@
                         if ('pipeline' in f) window.LB_features.pipeline = f.pipeline !== false && f.pipeline !== 0;
                         if ('lazyImg' in f) window.LB_features.lazyImg = f.lazyImg !== false && f.lazyImg !== 0;
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
+                        if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
                         for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
                     }

@@ -22,22 +22,26 @@ const SETUP = `
 `;
 const HTML = '<html><head><title>lane</title></head><body><img id="i" src="https://img.test/pics/a.png?x=1#frag"></body></html>';
 
-async function setup(page, { tier = 'prime', feature = true, optIn = true, saver = false } = {}) {
-  const lane = [];
-  await page.route('https://relay.test/i/**', (route) => { lane.push(route.request().url()); return route.fulfill({ status: lane.status || 200, contentType: 'image/png', body: PNG }); });
+async function setup(page, { tier = 'prime', feature = true, optIn = true, saver = false, cookie = false, sessStatus = 204 } = {}) {
+  const lane = [], sess = [];
+  await page.route('https://relay.test/i/**', (route) => {
+    if (route.request().method() === 'POST') { sess.push({ url: route.request().url(), body: route.request().postData() }); return route.fulfill({ status: sessStatus, headers: { 'access-control-allow-origin': route.request().headers().origin || '*', 'access-control-allow-credentials': 'true' } }); }
+    lane.push(route.request().url()); return route.fulfill({ status: lane.status || 200, contentType: 'image/png', body: PNG });
+  });
   const errors = await boot(page);
   await page.evaluate(SETUP);
-  await page.evaluate(([html, tier, feature, optIn, saver]) => {
+  await page.evaluate(([html, tier, feature, optIn, saver, cookie]) => {
     window.__html = html;
     LB_features.imgLane = feature;
+    LB_features.laneCookie = cookie;
     window.LB_member = { membership: 'on', plan: { tier } };
     window.LB_relayStatus = () => ({ ours: true, ownRelay: true, fallbackAllowed: false });
     LB_relayTok.cur = { url: 'wss://relay.test/wisp/', token: 'aa.bb.cc', ttl: 300, at: Date.now() };
     LB_relayTok.get = async () => LB_relayTok.cur;
     if (optIn !== null) LB_ls.setItem('limitless:imglane:v1', optIn ? '1' : '0');
     if (saver) LB_ls.setItem('limitless:datasaver:v1', '1');
-  }, [HTML, tier, feature, optIn, saver]);
-  return { lane, errors };
+  }, [HTML, tier, feature, optIn, saver, cookie]);
+  return { lane, sess, errors };
 }
 async function loadAndGetImg(page) {
   await page.evaluate(() => LB_go('https://img.test/'));
@@ -114,4 +118,42 @@ test('the settings card shows only for paid members when the build has the lane'
   await expect(page.locator('#settingsImgLaneCard')).toBeVisible();
   await page.locator('#settingsImgLaneSwitch').click();
   expect(await page.evaluate(() => LB_ls.getItem('limitless:imglane:v1'))).toBe('0');
+});
+
+test('laneCookie on: the session POST carries the token, then images use the /i/c/ form', async ({ page }) => {
+  const { lane, sess } = await setup(page, { cookie: true });
+  await page.evaluate(() => LB_imgLane.on());
+  await expect.poll(() => sess.length).toBe(1);
+  expect(sess[0]).toEqual({ url: 'https://relay.test/i/session', body: 'aa.bb.cc' });
+  expect(await page.evaluate(() => LB_imgLane.url('https://img.test/a.png'))).toBe('https://relay.test/i/c/w/https://img.test/a.png');
+  await loadAndGetImg(page);
+  expect(lane).toEqual(['https://relay.test/i/c/w/https://img.test/pics/a.png?x=1']);
+});
+
+test('laneCookie on, session POST fails: token form stays and the same token is not retried', async ({ page }) => {
+  const { lane, sess } = await setup(page, { cookie: true, sessStatus: 500 });
+  await page.evaluate(() => LB_imgLane.on());
+  await expect.poll(() => sess.length).toBe(1);
+  await loadAndGetImg(page);
+  await page.evaluate(() => { LB_imgLane.url('https://img.test/b.png'); LB_imgLane.on(); });
+  expect(lane).toEqual(['https://relay.test/i/aa.bb.cc/w/https://img.test/pics/a.png?x=1']);
+  expect(sess.length).toBe(1);
+});
+
+test('laneCookie on: a new token triggers a new session POST and uses the token form until it lands', async ({ page }) => {
+  const { sess } = await setup(page, { cookie: true });
+  await page.evaluate(() => LB_imgLane.on());
+  await expect.poll(() => sess.length).toBe(1);
+  const first = await page.evaluate(() => { LB_relayTok.cur = { url: 'wss://relay.test/wisp/', token: 'dd.ee.ff', ttl: 300, at: Date.now() }; return LB_imgLane.url('https://img.test/a.png'); });
+  expect(first).toBe('https://relay.test/i/dd.ee.ff/w/https://img.test/a.png');
+  await expect.poll(() => sess.length).toBe(2);
+  expect(sess[1].body).toBe('dd.ee.ff');
+  await expect.poll(() => page.evaluate(() => LB_imgLane.url('https://img.test/a.png'))).toBe('https://relay.test/i/c/w/https://img.test/a.png');
+});
+
+test('laneCookie off: no session POST, token form', async ({ page }) => {
+  const { lane, sess } = await setup(page, { cookie: false });
+  await loadAndGetImg(page);
+  expect(sess).toEqual([]);
+  expect(lane).toEqual(['https://relay.test/i/aa.bb.cc/w/https://img.test/pics/a.png?x=1']);
 });
