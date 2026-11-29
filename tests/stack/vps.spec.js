@@ -20,7 +20,7 @@ const TIER = process.env.LB_VPS_TIER === 'ordinal' ? 'ordinal' : 'cardinal';
 const METERED = TIER === 'cardinal';
 const ACCOUNT_FILE = process.env.LB_VPS_ACCOUNT_FILE || path.join(os.homedir(), '.config/gll-cloud/lbtest.env');
 const METER_FILE = process.env.LB_VPS_METER || path.join(os.homedir(), '.local/state/limitless-tests/vps-gb.json');
-const SITES = JSON.parse(fs.readFileSync(path.join(__dirname, 'speed-sites.json'), 'utf8')).filter((s) => !s.fixture);
+const SITES = JSON.parse(fs.readFileSync(path.join(__dirname, 'speed-sites.json'), 'utf8')).filter((s) => !s.fixture && (!process.env.LB_VPS_ONLY || process.env.LB_VPS_ONLY.split(',').includes(s.name)));
 const MARKS = ['firstBytes', 'dom', 'shown', 'load'];
 
 const median = (a) => {
@@ -110,12 +110,19 @@ async function siteRep(browser, testInfo, cookies, site) {
     try { await skip.waitFor({ state: 'visible', timeout: 4000 }); await skip.click(); } catch (_) {}
     const no = page.locator('#lbRelayNo');
     if (await no.isVisible().catch(() => false)) await no.click();
+    // LB_VPS_IMGLANE=1: turn the member's Faster images switch on and count image lane answers (SV-2 real-pair check).
+    const lane = { ok: 0, bad: 0 };
+    if (process.env.LB_VPS_IMGLANE === '1') {
+      await page.evaluate(() => window.LB_ls.setItem('limitless:imglane:v1', '1'));
+      page.on('response', (r) => { if (/\/i\/[^/]+\/[ws]\//.test(r.url())) lane[r.status() === 200 ? 'ok' : 'bad']++; if (r.status() !== 200) (lane.codes = lane.codes || []).push(r.status() + ' ' + (r.headers()['content-type'] || '') + ' ' + r.url().replace(/\/i\/[^/]+\//, '/i/<tok>/').slice(0, 140)); });
+    }
     const used0 = (await me(ctx)).plan.used.todayBytes;
     let cold, warm, failed = null;
     try { cold = await navigate(page, bytes, site.url); warm = await navigate(page, bytes, site.url); } catch (e) { failed = String(e).slice(0, 120); }
     await page.waitForTimeout(1500); // let the gate's usage counter catch up with the last frames
     const after = await me(ctx);
-    return { cold, warm, failed, usedDelta: after.plan.used.todayBytes - used0, me: after };
+    if (process.env.LB_VPS_IMGLANE === '1') console.log(`vps[${TIER}]: ${site.name} image lane answers: ${lane.ok} ok, ${lane.bad} not 200 ${JSON.stringify(lane.codes || [])}`);
+    return { cold, warm, failed, usedDelta: after.plan.used.todayBytes - used0, me: after, lane };
   } finally { await ctx.close(); }
 }
 
