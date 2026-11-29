@@ -348,7 +348,7 @@
                 on() {
                     const f = window.LB_features;
                     if (!f || f.imgLane !== true || Date.now() < this.offUntil) return false;
-                    try { if (ls.getItem('limitless:imglane:v1') !== '1') return false; } catch (_) { return false; }
+                    try { if (ls.getItem('limitless:imglane:v1') !== '1') return false; } catch (_) { return false; }   // opt-in: HALL privacy text says off until turned on
                     const m = window.LB_member, tier = m && m.membership === 'on' && m.plan && m.plan.tier;
                     if (tier !== 'cardinal' && tier !== 'prime' && tier !== 'executive') return false;
                     const st = window.LB_relayStatus && window.LB_relayStatus();
@@ -360,6 +360,7 @@
                     let u; try { u = new URL(abs); } catch (_) { return null; }
                     if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || abs.length > 2000) return null;
                     if (u.port && u.port !== '80' && u.port !== '443') return null;
+                    if (/\.svgz?$/i.test(u.pathname)) return null;   // the lane serves raster types only; a refused SVG would count as a failure
                     const h = u.hostname;
                     if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
                     let host; try { host = new URL(LB_relayTok.cur.url.replace(/^ws/, 'http')).host; } catch (_) { return null; }
@@ -6153,7 +6154,7 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                 for (const [k, v] of e) h[k] = v;
             }
             // 1.1 Ordinal speed throttle (features.speedCap): Ordinal rides public relays that never reach our gate, so the app paces response
-            // bodies (page fetches and the Downloads panel) to the plan's speedMbps with a token bucket (burst 0.25 s). Only the effective
+            // bodies (page fetches and the Downloads panel) to the plan's speedMbps with a token bucket (burst: catalog burstMb, else 0.25 s). Only the effective
             // tier ordinal with /_lb/me data is paced; paid tiers are limited by the relay. Known limit: the app is open source, so a modified copy skips it.
             window.LB_speedCap = (function () {
                 let tokens = 0, last = 0, at = 0;
@@ -6162,12 +6163,14 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                     if (!p || p.tier !== 'ordinal' || (window.LB_features && window.LB_features.speedCap === false)) return 0;
                     return Number(p.limits && p.limits.speedMbps) || Number(p.catalog && p.catalog.ordinal && p.catalog.ordinal.speedMbps) || 0;
                 };
+                // SV-13 page burst: the bucket holds the catalog's burstMb (Ordinal 1 MB), else 0.25 s of the rate.
+                const cap = (r) => { const m = window.LB_member, c = m && m.plan && m.plan.catalog && m.plan.catalog.ordinal; return Math.max(r * 250, (Number(c && c.burstMb) || 0) * 1048576); };
                 return {
                     mbps,
                     async pace(n, signal) {
                         const r = mbps() * 125; if (!r || !(n > 0)) return;   // bytes per ms
-                        const now = performance.now();
-                        tokens = Math.min(r * 250, (at === r ? tokens : r * 250) + (now - last) * r); at = r; last = now;
+                        const now = performance.now(), b = cap(r);
+                        tokens = Math.min(b, (at === r ? tokens : b) + (now - last) * r); at = r; last = now;
                         tokens -= n;
                         if (tokens >= 0) return;
                         await new Promise((res, rj) => {

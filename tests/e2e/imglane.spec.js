@@ -34,7 +34,7 @@ async function setup(page, { tier = 'prime', feature = true, optIn = true, saver
     window.LB_relayStatus = () => ({ ours: true, ownRelay: true, fallbackAllowed: false });
     LB_relayTok.cur = { url: 'wss://relay.test/wisp/', token: 'aa.bb.cc', ttl: 300, at: Date.now() };
     LB_relayTok.get = async () => LB_relayTok.cur;
-    if (optIn) LB_ls.setItem('limitless:imglane:v1', '1');
+    if (optIn !== null) LB_ls.setItem('limitless:imglane:v1', optIn ? '1' : '0');
     if (saver) LB_ls.setItem('limitless:datasaver:v1', '1');
   }, [HTML, tier, feature, optIn, saver]);
   return { lane, errors };
@@ -70,7 +70,7 @@ test('a lane error falls back to the normal path and the image still loads', asy
   expect(await f.evaluate(() => document.getElementById('i').getAttribute('src').startsWith('blob:'))).toBe(true);
 });
 
-for (const [name, opts] of [['Ordinal', { tier: 'ordinal' }], ['the member has not opted in', { optIn: false }], ['the build switch is off', { feature: false }]]) {
+for (const [name, opts] of [['Ordinal', { tier: 'ordinal' }], ['the member turned it off', { optIn: false }], ['the build switch is off', { feature: false }]]) {
   test(`no lane when ${name}`, async ({ page }) => {
     const { lane } = await setup(page, opts);
     await loadAndGetImg(page);
@@ -79,11 +79,27 @@ for (const [name, opts] of [['Ordinal', { tier: 'ordinal' }], ['the member has n
   });
 }
 
+test('a Cardinal member with no saved choice gets no lane (opt-in), and the settings switch shows off', async ({ page }) => {
+  const { lane } = await setup(page, { tier: 'cardinal', optIn: null });
+  await loadAndGetImg(page);
+  expect(lane).toEqual([]);
+  await page.evaluate(() => { document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member })); });
+  await page.evaluate(() => LB_go('limitless://settings/connection'));
+  await expect(page.locator('#settingsImgLaneSwitch')).toHaveAttribute('aria-checked', 'false');
+});
+
 test('LB_imgLane.url refuses non-public looking and odd destinations', async ({ page }) => {
   await setup(page);
   const r = await page.evaluate(() => ['http://localhost/a.png', 'https://10.0.0.1/a.png', 'https://intranet/a.png', 'https://[::1]/a.png', 'https://u:p@img.test/a.png', 'https://img.test:8443/a.png', 'ftp://img.test/a.png', 'data:image/png;base64,AAAA', 'https://img.test/a.png'].map((u) => LB_imgLane.url(u)));
   expect(r.slice(0, 8).every((x) => x === null)).toBe(true);
   expect(r[8]).toBe('https://relay.test/i/aa.bb.cc/w/https://img.test/a.png');
+});
+
+test('SVG images stay on the normal path (the VPS lane refuses SVG, and a refusal must not count toward the five-failure switch-off)', async ({ page }) => {
+  await setup(page);
+  const r = await page.evaluate(() => ['https://img.test/logo.svg', 'https://img.test/a.SVG?v=2', 'https://img.test/b.svgz', 'https://img.test/svg/a.png'].map((u) => LB_imgLane.url(u)));
+  expect(r.slice(0, 3)).toEqual([null, null, null]);
+  expect(r[3]).toBe('https://relay.test/i/aa.bb.cc/w/https://img.test/svg/a.png');
 });
 
 test('five failures in a row switch the lane off for two minutes', async ({ page }) => {

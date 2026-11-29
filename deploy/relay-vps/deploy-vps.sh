@@ -64,6 +64,8 @@ for i in $(seq 36); do
   sleep 5
 done
 box "$DC up -d --no-build --remove-orphans"
+# nginx renders site.conf.template only at container start, and a bind-mounted file change does not recreate it.
+box "$DC restart tls" >/dev/null
 box "echo $SHA > $STACK/.last-deploy-hash"
 
 fail() { echo "SMOKE FAIL: $*" >&2; echo "Running and recorded: $SHA. Roll back: deploy/relay-vps/deploy-vps.sh $PREV" >&2; exit 1; }
@@ -71,7 +73,7 @@ retry() { local i; for i in $(seq 15); do "$@" && return 0; sleep 2; done; retur
 RELAY_HOST="$(box "grep -E '^RELAY_HOST=' $STACK/.env | cut -d= -f2-")"
 health() { [ "$(box "curl -sk -o /dev/null -w '%{http_code}' --resolve $RELAY_HOST:443:127.0.0.1 https://$RELAY_HOST/healthz")" = 200 ]; }
 retry health || fail "https://$RELAY_HOST/healthz (from the VPS) did not return 200 within 30 s"
-wisp_no_token() { [ "$(box "curl -sk -o /dev/null -w '%{http_code}' --resolve $RELAY_HOST:443:127.0.0.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H 'Origin: https://evil.invalid' https://$RELAY_HOST/wisp/")" = 403 ]; }
+wisp_no_token() { [ "$(box "curl -sk --http1.1 -o /dev/null -w '%{http_code}' --resolve $RELAY_HOST:443:127.0.0.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H 'Origin: https://evil.invalid' https://$RELAY_HOST/wisp/")" = 403 ]; }
 wisp_no_token || fail "/wisp/ with a foreign Origin and no token was not refused with 403"
 other="$(box "curl -sk -o /dev/null -w '%{http_code}' --resolve $RELAY_HOST:443:127.0.0.1 https://$RELAY_HOST/")"
 [ "$other" = 404 ] || fail "/ returned $other instead of 404"

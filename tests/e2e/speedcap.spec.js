@@ -30,6 +30,13 @@ test.describe('Ordinal speed throttle', () => {
     expect(await page.evaluate(() => __time())).toBeGreaterThan(600);
   });
 
+  test('SV-13: the catalog burst lets the first 1 MB through at once, then the rate holds', async ({ page }) => {
+    const a = ordinal(8); a.plan.catalog = { ordinal: { speedMbps: 8, burstMb: 1 } };
+    await setup(page, a);
+    expect(await page.evaluate(() => __time())).toBeLessThan(400);
+    expect(await page.evaluate(() => __time())).toBeGreaterThan(600);
+  });
+
   test('a paid tier is not paced by the app', async ({ page }) => {
     await setup(page, me({ tier: 'cardinal' }, { tier: 'cardinal', limits: { speedMbps: 8 } }));
     expect(await page.evaluate(() => __time())).toBeLessThan(400);
