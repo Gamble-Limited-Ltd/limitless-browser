@@ -57,7 +57,7 @@ What changed, in plain language. Newest first.
 
 ## 1.2.0
 
-- Heavy sites stop freezing the tab: Steam no longer shows the "Page unresponsive" dialog, and Kahoot, Discord, YouTube and Spotify load far faster on a Chromebook.
+- Heavy sites stop freezing the tab: Steam no longer shows the "Page unresponsive" dialog, and Kahoot, Discord and Spotify load far faster on a Chromebook.
 - Pages use much less memory: styles and fonts are no longer copied into the page as huge text blocks, and only one font file per face is fetched.
 - Ad and tracker blocking no longer drops a site's own files on the first page.
 - The block list is now prepared in small steps, so the page stays responsive right after it loads.
