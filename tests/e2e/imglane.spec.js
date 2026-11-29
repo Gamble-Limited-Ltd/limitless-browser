@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { boot } = require('./helpers');
 
 // 1.2 native image lane (docs/1.2/IMGLANE.md). The relay's /i/ endpoint is a mocked route; the page's own network is a stub libcurl.
-// Lane URL: https://<relay host>/i/<token>/<w|s>/<image url>, only for Cardinal and above who opted in, with features.imgLane on.
+// Lane URL: https://<relay host>/i/<token>/<w|s>/<image url>, only for Cardinal and above unless the member turned it off, with features.imgLane on.
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const SETUP = `
@@ -79,13 +79,13 @@ for (const [name, opts] of [['Ordinal', { tier: 'ordinal' }], ['the member turne
   });
 }
 
-test('a Cardinal member with no saved choice gets no lane (opt-in), and the settings switch shows off', async ({ page }) => {
+test('a Cardinal member with no saved choice gets the lane by default (1.2.13), and the settings switch shows on', async ({ page }) => {
   const { lane } = await setup(page, { tier: 'cardinal', optIn: null });
   await loadAndGetImg(page);
-  expect(lane).toEqual([]);
+  expect(lane.length).toBeGreaterThan(0);
   await page.evaluate(() => { document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member })); });
   await page.evaluate(() => LB_go('limitless://settings/connection'));
-  await expect(page.locator('#settingsImgLaneSwitch')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#settingsImgLaneSwitch')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('LB_imgLane.url refuses non-public looking and odd destinations', async ({ page }) => {

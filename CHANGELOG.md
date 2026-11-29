@@ -5,6 +5,7 @@ What changed, in plain language. Newest first.
 ## 1.2.13
 
 - Paid plans load pages in a quick burst: the first part of every page (24 MB on Cardinal, 48 MB on Prime, 96 MB on Executive) now arrives at full speed, and the steady speed after that is higher too (Cardinal 20 Mbit/s, Prime 40 Mbit/s).
+- Faster images is now on by default for Cardinal plans and above. You can turn it off in Settings.
 - Faster images now fetches many pictures at once instead of six at a time, and logo-style pictures no longer switch it off for a while.
 - Schools where many members share one internet connection no longer hit a connection limit on our relay.
 - The free plan's speed limit lets the first megabyte of a page through at once.

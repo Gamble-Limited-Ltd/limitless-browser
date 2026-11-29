@@ -339,7 +339,7 @@
             };
             window.LB_relayTok = LB_relayTok;
             // ── Native image lane (1.2, features.imgLane, docs/1.2/IMGLANE.md) ───────────────────────────
-            // For Cardinal and above who opted in (limitless:imglane:v1): the frame's <img src> becomes
+            // For Cardinal and above, on unless the member turned it off (limitless:imglane:v1 = 0, since 1.2.13): the frame's <img src> becomes
             // https://<our relay host>/i/<relay token>/<w|s>/<image url>, so the browser loads and decodes it natively. The VPS fetches the
             // image without cookies, caches it and re-encodes big JPEG/PNG to WebP where the plan allows. Any error falls back to the
             // normal path (runtime loadMedia). Called by the frame runtime through window.top.LB_imgLane.
@@ -348,7 +348,7 @@
                 on() {
                     const f = window.LB_features;
                     if (!f || f.imgLane !== true || Date.now() < this.offUntil) return false;
-                    try { if (ls.getItem('limitless:imglane:v1') !== '1') return false; } catch (_) { return false; }   // opt-in: HALL privacy text says off until turned on
+                    try { if (ls.getItem('limitless:imglane:v1') === '0') return false; } catch (_) { return false; }   // on unless the member turned it off (HALL privacy text 2026-11-28)
                     const m = window.LB_member, tier = m && m.membership === 'on' && m.plan && m.plan.tier;
                     if (tier !== 'cardinal' && tier !== 'prime' && tier !== 'executive') return false;
                     const st = window.LB_relayStatus && window.LB_relayStatus();
@@ -1123,11 +1123,11 @@
                     dPaint();
                 }
 
-                // Image lane opt-in (1.2, limitless:imglane:v1, off by default): the card only shows when the build has features.imgLane
+                // Image lane switch (1.2, limitless:imglane:v1, on by default since 1.2.13): the card only shows when the build has features.imgLane
                 // and the plan is Cardinal or above.
                 const isw = document.getElementById('settingsImgLaneSwitch'), icard = document.getElementById('settingsImgLaneCard');
                 if (isw && icard) {
-                    const iOn = () => { try { return ls.getItem('limitless:imglane:v1') === '1'; } catch { return false; } };
+                    const iOn = () => { try { return ls.getItem('limitless:imglane:v1') !== '0'; } catch { return false; } };
                     const iPaint = () => {
                         const m = window.LB_member, t = m && m.membership === 'on' && m.plan && m.plan.tier;
                         icard.hidden = !(window.LB_features.imgLane === true && (t === 'cardinal' || t === 'prime' || t === 'executive'));
