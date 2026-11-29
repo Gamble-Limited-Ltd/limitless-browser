@@ -9,13 +9,17 @@ server {
   ssl_protocols TLSv1.2 TLSv1.3;
   ssl_session_cache shared:ssl:5m;
   ssl_session_timeout 1h;
-  # HTTP/1.1 only on purpose: browsers open WebSockets over h1.
+  # HTTP/2 for the lanes (one connection, many streams; HTTP/1.1 capped the image lane at 6 at a time). WebSockets still use their
+  # own HTTP/1.1 connection: nginx never offers WebSockets over HTTP/2 (RFC 8441), so browsers fall back by themselves.
+  http2 on;
   add_header Strict-Transport-Security "max-age=31536000" always;
   add_header X-Content-Type-Options nosniff always;
 
   # WISP: the relay gate checks Origin and the token (subprotocol lbt.<token>). nginx adds only limits.
+  # Per-address limits are only an abuse brake: classmates share one school address, and with HTTP/2 every lane request counts.
+  # The real per-member limits are in the gate (8 sockets per member, lane request rate).
   location ^~ /wisp/ {
-    limit_conn perip 64;
+    limit_conn perip 512;
     proxy_pass http://relaygate;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
@@ -32,7 +36,7 @@ server {
   # Native image lane (1.2): GET /i/<token>/<w|s>/<url>. Resolved at request time so the tls container starts without the
   # imglane service (it is a compose profile). No URI in proxy_pass: the request line reaches the lane as the client sent it.
   location ^~ /i/ {
-    limit_conn perip 32;
+    limit_conn perip 256;
     resolver 127.0.0.11 valid=10s ipv6=off;
     set $imglane http://imglane:8080;
     proxy_pass $imglane;

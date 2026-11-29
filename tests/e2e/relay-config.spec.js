@@ -49,3 +49,12 @@ test('0.3.0: prod nginx answers 410 on /wisp/ unless WISP_RELAY=1 (rehearsal onl
   expect(read('deploy/docker-compose.yml')).not.toContain('WISP_RELAY');
   expect(read('deploy/rehearsal/docker-compose.rehearsal.yml')).toContain('WISP_RELAY: "1"');
 });
+
+test('VPS relay nginx: HTTP/2 on the relay host, per-address limits sized for a shared school address (SV-12)', () => {
+  const t = read('deploy/relay-vps/site.conf.template');
+  const main = t.split(/^server \{/m)[1];
+  expect(main).toMatch(/^\s*http2 on;/m);
+  const lim = (loc) => Number((main.split(`location ^~ ${loc}`)[1].match(/limit_conn perip (\d+);/) || [])[1]);
+  expect(lim('/wisp/')).toBeGreaterThanOrEqual(512);
+  expect(lim('/i/')).toBeGreaterThanOrEqual(256);
+});
