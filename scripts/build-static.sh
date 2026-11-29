@@ -109,7 +109,7 @@ FEAT_VIDEOSOCK="${LB_FEATURE_VIDEOSOCK:-true}"
 FEAT_BOTCARD="${LB_FEATURE_BOTCARD:-true}"
 FEAT_REQHYGIENE="${LB_FEATURE_REQHYGIENE:-true}"
 FEAT_IMGLANE="${LB_FEATURE_IMGLANE:-true}"   # 1.2 native image lane: build on since 1.2.12 (Boss 2026-11-27); members still opt in (Settings, off by default), rollback LB_FEATURE_IMGLANE=false (docs/1.2/IMGLANE.md)
-FEAT_LANECOOKIE="${LB_FEATURE_LANECOOKIE:-false}"   # off until the HALL cookie line (section 9) is approved and live; SV-8 stable image-lane URLs via a relay cookie; needs the gate /i/session; rollback LB_FEATURE_LANECOOKIE=false
+FEAT_LANECOOKIE="${LB_FEATURE_LANECOOKIE:-true}"   # HALL section 9 cookie line live 2026-11-29 (952fdd3); SV-8 stable image-lane URLs via a relay cookie; needs the gate /i/session; rollback LB_FEATURE_LANECOOKIE=false
 FEAT_POPUPBRIDGE="${LB_FEATURE_POPUPBRIDGE:-true}"
 FEAT_VISIBLEFIRST="${LB_FEATURE_VISIBLEFIRST:-false}"   # 1.2 G1: opt-in until measured on a real site
 FEAT_GOOGLESIGNIN="${LB_FEATURE_GOOGLESIGNIN:-true}"   # J5: on from 1.2.2 (Boss 2026-11-19); rollback LB_FEATURE_GOOGLESIGNIN=false
