@@ -117,6 +117,8 @@ Every GLL ID account may use Limitless on the free Ordinal tier with no approval
 - **Retired:** a removed member's number (and a number given up at a Prime upgrade) moves to `numbers_retired` and is never offered again.
 
 ## 5. Tiers (values confirmed by Boss, 2026-11-10; paid-plan rows 2026-11-14)
+
+> Superseded: prices and caps now in docs/1.2/SPEED-NEXT.md K2/K3 and the gate catalog.
 | | Ordinal | Cardinal | Prime | Executive |
 |---|---|---|---|---|
 | Plan | free | paid | paid | invitation-only |

@@ -9,7 +9,7 @@ function frame(buf) {   // server -> client binary frame, unmasked
   return Buffer.concat([h, buf]);
 }
 
-function startWisp() {
+function startWisp({ delayMs = 0 } = {}) {   // delayMs: one-way delay per direction, to stand in for the RTT that CDP throttling does not apply to WebSockets
   const stats = { sockets: 0, connects: 0 };
   const server = http.createServer((_, res) => res.end('wisp'));
   server.on('upgrade', (req, sock) => {
@@ -18,7 +18,7 @@ function startWisp() {
       crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n' +
       (req.headers['sec-websocket-protocol'] ? 'Sec-WebSocket-Protocol: ' + req.headers['sec-websocket-protocol'].split(',')[0].trim() + '\r\n' : '') + '\r\n');
     const streams = new Map();
-    const send = (t, id, p) => { const b = Buffer.alloc(5 + p.length); b[0] = t; b.writeUInt32LE(id, 1); p.copy(b, 5); if (!sock.destroyed) sock.write(frame(b)); };
+    const send = (t, id, p) => { const b = Buffer.alloc(5 + p.length); b[0] = t; b.writeUInt32LE(id, 1); p.copy(b, 5); const f = frame(b); if (delayMs) setTimeout(() => { if (!sock.destroyed) sock.write(f); }, delayMs); else if (!sock.destroyed) sock.write(f); };
     const cont = Buffer.alloc(4); cont.writeUInt32LE(1000); send(3, 0, cont);
     const onMsg = (m) => {
       const t = m[0], id = m.readUInt32LE(1), p = m.subarray(5);
@@ -43,7 +43,7 @@ function startWisp() {
         acc = acc.subarray(off + len);
         const op = acc0 & 15;
         if (op === 8) { sock.end(); return; }
-        if (op === 2 && payload.length >= 5) onMsg(payload);   // shortcut: no fragmented frames (libcurl sends whole wisp packets)
+        if (op === 2 && payload.length >= 5) { if (delayMs) setTimeout(() => onMsg(payload), delayMs); else onMsg(payload); }   // shortcut: no fragmented frames (libcurl sends whole wisp packets)
       }
     });
     sock.on('error', () => {});
