@@ -77,9 +77,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 512
-    # The VPS has 2 vCPU and 2 GiB: leave room for relaygate, nginx and the OS.
+    # The VPS has 2 vCPU and 2 GiB. CPU shares, not a hard quota (SV-12): a quota throttles the relay in bursts even with idle
+    # cores; 768 against the default 1024 still lets relaygate and nginx win when the box is busy.
     mem_limit: 1g
-    cpus: 1.5
+    cpu_shares: 768
     logging:
       driver: local
       options: { max-size: "2m", max-file: "2" }

@@ -58,3 +58,20 @@ test('VPS relay nginx: HTTP/2 on the relay host, per-address limits sized for a 
   expect(lim('/wisp/')).toBeGreaterThanOrEqual(512);
   expect(lim('/i/')).toBeGreaterThanOrEqual(256);
 });
+
+test('VPS relay: CPU shares instead of a hard cap, DNS cache serves stale and warms the school site list (SV-12 rest)', () => {
+  const c = read('deploy/relay-vps/docker-compose.yml');
+  const relay = c.split(/^  relay:$/m)[1].split(/^  \w+:$/m)[0];
+  expect(relay).not.toMatch(/^\s*cpus:/m);
+  expect(relay).toMatch(/^\s*cpu_shares: \d+/m);
+  const u = read('deploy/dns/unbound.conf');
+  expect(u).toMatch(/^\s*serve-expired: yes/m);
+  expect(u).toMatch(/^\s*serve-expired-client-timeout: \d+/m);
+  const d = read('deploy/dns/Dockerfile');
+  expect(d).toMatch(/warm\.sh/);
+  const hosts = read('deploy/dns/warm-hosts.txt').split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+  expect(hosts.length).toBeGreaterThanOrEqual(30);
+  for (const h of hosts) expect(h).toMatch(/^[a-z0-9.-]+\.[a-z]{2,}$/);
+  const w = read('deploy/dns/warm.sh');
+  expect(w).toMatch(/exec unbound -d/);
+});
