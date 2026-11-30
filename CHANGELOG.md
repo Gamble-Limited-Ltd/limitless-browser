@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.2.14
+
+- Paid plans with Faster images: pictures you have already loaded now come straight from your browser's cache instead of being fetched again.
+- Connections stay up after a tab sits idle for a while, so coming back to a page no longer has to reconnect first.
+- The first visit to common school sites starts quicker, because our relay already knows where they are.
+
 ## 1.2.13
 
 - Paid plans load pages in a quick burst: the first part of every page (24 MB on Cardinal, 48 MB on Prime, 96 MB on Executive) now arrives at full speed, and the steady speed after that is higher too (Cardinal 20 Mbit/s, Prime 40 Mbit/s).
