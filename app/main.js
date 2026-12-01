@@ -746,7 +746,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -791,7 +791,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
+                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -10403,7 +10403,7 @@ _VIEWER_DL_JS +
             const lbRwPersistOn = () => { try { return window.LB_features.rewriteCache !== false && lbCacheOn(); } catch (_) { return false; } };
             const LB_RW_MIN = 16 * 1024;
             const lbRw = { pool: [], queue: [], disabled: false, timeoutMs: 3000, memo: new Map(), memoChars: 0,
-                stats: { worker: 0, sync: 0, memoHits: 0, fallback: 0, persistHits: 0, meriyahFallback: 0, tok: 0, tokFallback: 0 }, peak: 0, idleMs: 60000 };
+                stats: { worker: 0, sync: 0, memoHits: 0, fallback: 0, persistHits: 0, meriyahFallback: 0, tok: 0, tokFallback: 0, srvHit: 0, srvMiss: 0, srvPut: 0, srvFail: 0, srvMs: 0 }, peak: 0, idleMs: 60000 };
             // CL-7 (features.rwPool): pool size from the device (2 on 4 cores or fewer), one more only while 4+ scripts of 256 KB or more wait; workers above 2 close after 60 s idle. Off = fixed 2.
             const lbRwCap = () => {
                 if (window.LB_features.rwPool !== true) return 2;
@@ -10584,11 +10584,71 @@ _VIEWER_DL_JS +
             const lbRwWants = (src, imp) => src.indexOf('location') !== -1 || (imp && /\bimport\s*\(/.test(src));
             const lbImu = (out, url) => out.indexOf('__LB_IMU__') === -1 ? out : out.split('"__LB_IMU__"').join(JSON.stringify(url));
             // MS-8: rewrites that did real work during this load: count (rwN) and total wait (rwMs, overlapping waits add up)
-            async function rewriteJsAsync(src) {
+            // SV-4 G4-3 (features.srvRewrite): shared script cache on our VPS (/rw/, deploy/rwcache/). Reads for Cardinal and up, PUT for Prime and
+            // Executive. Output equals the device path with tokRewrite on, so it is used only while lbTokOn(). Every failure falls back silently.
+            const lbSrv = {
+                hs: null, stop: false, fails: 0, offUntil: 0, puts: 0,
+                tier() { const m = window.LB_member; return m && m.membership === 'on' && m.plan && m.plan.tier; },
+                host() {
+                    const f = window.LB_features, t = this.tier(), c = window.LB_relayTok && LB_relayTok.cur;
+                    if (!f || f.srvRewrite !== true || this.stop || Date.now() < this.offUntil || !window.LB_rwVerStamp || !lbTokOn()) return null;
+                    if (t !== 'cardinal' && t !== 'prime' && t !== 'executive') return null;
+                    const st = window.LB_relayStatus && window.LB_relayStatus();
+                    if (!st || !st.ownRelay || st.ours === false) return null;
+                    if (!c || LB_relayTok.denied || LB_relayTok.left() <= 20000) return null;
+                    try { return 'https://' + new URL(c.url.replace(/^ws/, 'http')).host + '/rw/'; } catch (_) { return null; }
+                },
+                note(ok) { if (ok) this.fails = 0; else { lbRw.stats.srvFail++; if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; } } },
+                reset() { this.hs = null; this.stop = false; this.fails = 0; this.offUntil = 0; this.puts = 0; },
+                ver(base) {
+                    if (!this.hs) {
+                        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 1500);
+                        this.hs = fetch(base + 'ver', { signal: ac.signal, credentials: 'omit', mode: 'cors' })
+                            .then(r => r.ok ? r.json() : null).then(j => !!j && j.rwVer === window.LB_rwVerStamp)
+                            .catch(() => false).then(ok => { clearTimeout(tm); if (!ok) this.note(false); return ok; });
+                    }
+                    return this.hs;
+                },
+                async sha(bytes) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join(''); },
+                // string on a verified hit, else null; q.miss = true on a clean 404
+                async get(src, imp, q) {
+                    const base = this.host(); if (!base || !(await this.ver(base)) || !this.host()) return null;
+                    const t0 = performance.now(), ac = new AbortController(), tm = setTimeout(() => ac.abort(), Math.min(1500, Math.ceil(src.length / 1024 * 3)));
+                    try {
+                        const bytes = new TextEncoder().encode(src), h = await this.sha(bytes);
+                        const r = await fetch(base + 'h/' + LB_relayTok.cur.token + '/' + h + '/' + window.LB_rwVerStamp + (imp ? '/i' : ''), { signal: ac.signal, credentials: 'omit', mode: 'cors' });
+                        if (r.status === 404) { this.note(true); q.miss = true; q.h = h; q.bytes = bytes; return null; }
+                        if (r.status === 403) this.stop = true;
+                        if (r.status !== 200) { this.note(false); return null; }
+                        const out = await r.text();
+                        if (await this.sha(new TextEncoder().encode(out)) !== r.headers.get('X-LB-Out-Sha')) { this.note(false); return null; }
+                        this.note(true); lbRw.stats.srvMs += performance.now() - t0; return out;
+                    } catch (_) { this.note(false); return null; } finally { clearTimeout(tm); }
+                },
+                async put(q, imp) {
+                    const base = this.host(), t = this.tier();
+                    if ((t !== 'prime' && t !== 'executive') || !base || this.puts >= 2) return;
+                    this.puts++; lbRw.stats.srvPut++;
+                    try {
+                        const gz = await new Response(new Blob([q.bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+                        const r = await fetch(base + 'h/' + LB_relayTok.cur.token + '/' + q.h + '/' + window.LB_rwVerStamp + (imp ? '/i' : ''), { method: 'PUT', body: gz, headers: { 'Content-Encoding': 'gzip' }, credentials: 'omit', mode: 'cors' });
+                        if (r.status === 429 || r.status >= 500) this.note(false);
+                    } catch (_) { this.note(false); } finally { this.puts--; }
+                },
+            };
+            // a script response any visitor would get the same: no cookie sent, no Set-Cookie, not private/no-store, Vary only Accept-Encoding
+            const lbRwPub = (r, url) => {
+                try {
+                    const h = r && r.headers || {}, cc = lbParseCC(h['cache-control']);
+                    if (!r || r.status !== 200 || h['set-cookie'] || cc['no-store'] || cc.private || getCookieHeader(url)) return false;
+                    return !String(h.vary || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).some(v => v !== 'accept-encoding');
+                } catch (_) { return false; }
+            };
+            async function rewriteJsAsync(src, pub) {
                 const c = window.__lbPerf.cur, t = performance.now();
-                try { return await rewriteJsRun(src); } finally { if (c && src && lbRwWants(src, lbImpOn())) { c.rwN = (c.rwN || 0) + 1; c.rwMs = (c.rwMs || 0) + performance.now() - t; } }
+                try { return await rewriteJsRun(src, pub === true); } finally { if (c && src && lbRwWants(src, lbImpOn())) { c.rwN = (c.rwN || 0) + 1; c.rwMs = (c.rwMs || 0) + performance.now() - t; } }
             }
-            async function rewriteJsRun(src) {
+            async function rewriteJsRun(src, pub) {
                 const imp = lbImpOn();
                 if (!src || !lbRwWants(src, imp)) return src;
                 if (src.length < LB_RW_MIN) { lbRw.stats.sync++; return lbRewrite(src, imp); }
@@ -10604,30 +10664,48 @@ _VIEWER_DL_JS +
                         if (typeof got === 'string') { lbRw.stats.persistHits++; lbRwMemoPut(key, got); return got; }
                     } else lbRwKV.open();
                 }
-                if (!lbRw.disabled && window.LB_features.worker !== false && typeof Worker !== 'undefined') {
-                    try {
-                        out = await new Promise((ok, fail) => { lbRw.queue.push({ id: ++_lbRwSeq, src, imp, ok, fail }); lbRwPump(); });
-                        lbRw.stats.worker++;
-                    } catch (e) {
-                        lbRw.stats.fallback++;
-                        if (e.message !== 'worker timeout') lbRwDisable();
-                        // never rewrite a big script on the main thread (Kahoot: one 24 to 29 s task, "Page unresponsive")
-                        // shortcut: it runs unrewritten, so its global location reads see the blob URL; meriyah or a size-aware queue if a site breaks
-                        skipped = src.length > 256 * 1024;
-                        out = skipped ? src : lbRewrite(src, imp);
+                const dev = async () => {
+                    let out, skipped = false;
+                    if (!lbRw.disabled && window.LB_features.worker !== false && typeof Worker !== 'undefined') {
+                        try {
+                            out = await new Promise((ok, fail) => { lbRw.queue.push({ id: ++_lbRwSeq, src, imp, ok, fail }); lbRwPump(); });
+                            lbRw.stats.worker++;
+                        } catch (e) {
+                            lbRw.stats.fallback++;
+                            if (e.message !== 'worker timeout') lbRwDisable();
+                            // never rewrite a big script on the main thread (Kahoot: one 24 to 29 s task, "Page unresponsive")
+                            // shortcut: it runs unrewritten, so its global location reads see the blob URL; meriyah or a size-aware queue if a site breaks
+                            skipped = src.length > 256 * 1024;
+                            out = skipped ? src : lbRewrite(src, imp);
+                        }
+                    } else {
+                        lbRw.stats.sync++;
+                        out = lbRewrite(src, imp);
                     }
-                } else {
-                    lbRw.stats.sync++;
-                    out = lbRewrite(src, imp);
-                }
+                    return { out, skipped };
+                };
+                const q = {}, big = src.length >= 256 * 1024;
+                let r, srvOut = null;
+                if (src.length >= 64 * 1024 && lbSrv.host()) {
+                    const sp = lbSrv.get(src, imp, q);
+                    if (big) {
+                        const dp = dev();
+                        const w = await Promise.race([sp.then(g => g === null ? dp : { out: g, srv: true }), dp]);
+                        if (w.srv) srvOut = w.out; else r = w;
+                    } else { srvOut = await sp; if (srvOut === null) r = await dev(); }
+                    if (srvOut !== null) { lbRw.stats.srvHit++; lbRwMemoPut(key, srvOut); if (pkey) lbRwKV.put(pkey, srvOut, srvOut.length * 2); return srvOut; }
+                    if (q.miss) lbRw.stats.srvMiss++;
+                } else r = await dev();
+                out = r.out; skipped = r.skipped;
                 if (skipped) { lbRw.stats.skipped = (lbRw.stats.skipped || 0) + 1; return out; }   // not cached: the next visit tries the worker again
                 lbRwMemoPut(key, out);
                 if (pkey) lbRwKV.put(pkey, out, out.length * 2);
+                if (q.miss && pub && !skipped) lbSrv.put(q, imp);
                 return out;
             }
             window.LB_rewrite = { sync: lbRewrite, async: rewriteJsAsync, stats: () => ({ ...lbRw.stats, disabled: lbRw.disabled }),
                 get timeoutMs() { return lbRw.timeoutMs; }, set timeoutMs(v) { lbRw.timeoutMs = v; },
-                dropMemo() { lbRw.memo.clear(); lbRw.memoChars = 0; },
+                dropMemo() { lbRw.memo.clear(); lbRw.memoChars = 0; }, srvReset() { lbSrv.reset(); },
                 poolSize: () => lbRw.pool.length, poolCap: lbRwCap, poolPeak: () => lbRw.peak, set idleMs(v) { lbRw.idleMs = v; }, kv: lbRwKV };
 
             // 1.2 N7 (features.hoverPrefetch, test hook LB_pf): a link hovered for 100 ms in the page (frame click router) fetches its
@@ -11648,7 +11726,7 @@ _VIEWER_DL_JS +
                         _cssBlobs.push({ u, blob });
                         return u;
                     }
-                    async function transformModuleSource(src, moduleUrl, embed) {
+                    async function transformModuleSource(src, moduleUrl, embed, pub) {
                         const specs = new Set();
                         for (const re of _esmPatterns) { re.lastIndex = 0; let m; while ((m = re.exec(src))) specs.add(m[3]); }
                         const specMap = new Map();
@@ -11669,7 +11747,7 @@ _VIEWER_DL_JS +
                             // dynamic import (D2): the import map is closed by then, so a finished dependency goes in by its blob: URL (short, no nesting)
                             specMap.set(spec, embed && /^blob:/.test(got) ? got : dep);
                         }));
-                        let out = lbImu(await rewriteJsAsync(src), moduleUrl).replace(/\bimport\.meta\.url\b/g, JSON.stringify(moduleUrl));
+                        let out = lbImu(await rewriteJsAsync(src, pub), moduleUrl).replace(/\bimport\.meta\.url\b/g, JSON.stringify(moduleUrl));
                         for (const re of _esmPatterns) {
                             out = out.replace(re, (full, pre, q, spec, q2) => {
                                 const rep = specMap.get(spec);
@@ -11684,7 +11762,7 @@ _VIEWER_DL_JS +
                         if (_esmBlobCache.size >= _esmMax) { log(`<i class="fas fa-triangle-exclamation" style="color:var(--warn)"></i> module graph exceeded ${_esmMax} — remaining chunks load direct`, "warn"); return absUrl; }
                         const promise = (async () => {
                             _esmBlobCache.set(absUrl, null);   // in-progress → cycle back-edges resolve to real URL
-                            let src;
+                            let src, pub = false;
                             try {
                                 const r = await Promise.race([
                                     qf(absUrl, { signal: tabCtrl.signal }, PRIORITY.js),
@@ -11693,11 +11771,12 @@ _VIEWER_DL_JS +
                                 if (!r.buf || !r.buf.byteLength) throw new Error('empty');
                                 if (embed && r.status >= 400) throw new Error('http ' + r.status);   // D2: an error page is not a module
                                 src = new TextDecoder('utf-8').decode(new Uint8Array(r.buf));
+                                pub = lbRwPub(r, absUrl);
                             } catch (e) {
                                 _esmBlobCache.delete(absUrl);   // fetch failed → let the browser try the real URL
                                 return absUrl;
                             }
-                            const out = await transformModuleSource(src, absUrl, embed);
+                            const out = await transformModuleSource(src, absUrl, embed, pub);
                             // data: URL, NOT blob:. On a file:// host the proxied page runs in an
                             // opaque-origin (blob:null) iframe; Chrome blocks it from loading any
                             // blob: URL the parent minted ("Not allowed to load local resource"),
@@ -11836,7 +11915,7 @@ _VIEWER_DL_JS +
                             if (activeTabId !== initiatorTabId) return;
                             if (jsR.buf && jsR.buf.byteLength) {
                                 // Decode → rewrite location refs to __lbLoc → re-encode as UTF-8 bytes.
-                                const jsText = lbImu(await rewriteJsAsync(new TextDecoder('utf-8').decode(new Uint8Array(jsR.buf))), jsUrl);
+                                const jsText = lbImu(await rewriteJsAsync(new TextDecoder('utf-8').decode(new Uint8Array(jsR.buf)), lbRwPub(jsR, jsUrl)), jsUrl);
                                 const bytes = new TextEncoder().encode(jsText);
                                 scr.removeAttribute('integrity');   // SRI hash won't match a data: URL; bytes already came via our proxy
                                 if (_blobOn) { scr.removeAttribute('src'); const blob = new Blob([bytes], { type: 'text/javascript' }); _blobScr.push({ scr, blob, u: await lbSbAcquire(bytes, blob) }); return; }
