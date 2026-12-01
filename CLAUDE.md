@@ -83,6 +83,8 @@ through `auth_request` (section 5 of that doc). Dev test server: 8599 (Playwrigh
   (`window.GustExt` alias kept), and the version lives in one constant `LB_VERSION`. Remaining `gust` strings are only
   the shim, aliases and credits.
 - Do not imply affiliation with GUST or Nautilus Labs beyond factual credit.
+- **Closed servers for paid value (Boss, 2026-12-01, `~/gll-planning/plans/03-ip-protection.md` D6):** new paid features are built as separate proprietary server programs (like lbgate and the image lane) behind a clean network boundary, not inside this AGPL app. `NOTICE` carries AGPL section 7(b)/(e) terms (keep our credit notice, no brand rights); forks must rename (HALL Brand Policy).
+- **Paid Plan rules tick (plan 03 S3, branch `item/paid-rules`):** the plan request form has a second box `#lbPlansRules` (link `#lbPlansRulesLink` to the HALL Limitless Addendum) and posts `paidRules: true`; gate `item/paid-rules` requires it. Ship both together, before `plans_open` goes on. Visual baselines of the plans form may need a refresh.
 - Do not add or extend filter-evasion or detection-evasion features without Boss's explicit decision.
 - Docs and UI copy: no em dashes, no invented facts. Keep docs (this file, the plan) updated in the same commit as the change.
 - Commit only when asked (stricter than the global git rule).

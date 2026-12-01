@@ -75,9 +75,10 @@ test.describe('plans page', () => {
     await expect(page.locator('#lbPlansTier')).toHaveValue('prime');
     await page.locator('#lbPlansNote').fill('school');
     await page.locator('#lbPlansAllowed').check();
+    await page.locator('#lbPlansRules').check();
     await page.locator('#lbPlansRequest button[type=submit]').click();
     await expect.poll(() => posts.length).toBe(1);
-    expect(posts[0]).toEqual({ tier: 'prime', note: 'school', allowed: true });
+    expect(posts[0]).toEqual({ tier: 'prime', note: 'school', allowed: true, paidRules: true });
   });
 
   test('a card button picks that plan in the form', async ({ page }) => {

@@ -4468,15 +4468,20 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                     });
                     const note = el('textarea', 'lb-pl-in'); note.id = 'lbPlansNote'; note.maxLength = 500; note.rows = 3; note.placeholder = 'Why would you like it? One or two sentences.'; note.setAttribute('aria-label', 'Reason');
                     const lab = el('label', 'lb-pl-row'); const box = el('input'); box.type = 'checkbox'; box.id = 'lbPlansAllowed'; lab.append(box, el('span', '', 'I am allowed to do this'));
+                    // Plan 03 S3: the gate refuses a request without this tick and stores the legal version.
+                    const rlab = el('label', 'lb-pl-row'); const rbox = el('input'); rbox.type = 'checkbox'; rbox.id = 'lbPlansRules';
+                    const rlink = el('a', '', 'Paid Plan rules'); rlink.id = 'lbPlansRulesLink'; rlink.href = 'https://hall.taps-holdings.org/legal/limitless-browser'; rlink.target = '_blank'; rlink.rel = 'noopener';
+                    const rtxt = el('span', '', 'I accept the '); rtxt.append(rlink, ': no reselling or sharing my plan, and no using Limitless to run a rival service.'); rlab.append(rbox, rtxt);
                     const send = el('button', 'lb-pl-btn solid', 'Send request'); send.type = 'submit';
                     const msg = el('p', 'lb-pl-msg'); msg.id = 'lbPlansMsg'; msg.setAttribute('role', 'status');
-                    form.append(el('p', '', 'Boss answers every request by hand and arranges payment in person. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), who, sel, tiles, note, lab, send, msg);
+                    form.append(el('p', '', 'Boss answers every request by hand and arranges payment in person. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), who, sel, tiles, note, lab, rlab, send, msg);
                     form.onsubmit = async (e) => {
                         e.preventDefault(); msg.className = 'lb-pl-msg';
                         if (!note.value.trim()) { msg.className = 'lb-pl-msg err'; msg.textContent = 'Please say why in a sentence.'; return; }
                         if (!box.checked) { msg.className = 'lb-pl-msg err'; msg.textContent = 'Please tick the box to continue.'; return; }
+                        if (!rbox.checked) { msg.className = 'lb-pl-msg err'; msg.textContent = 'Please accept the Paid Plan rules to continue.'; return; }
                         send.disabled = true; msg.textContent = 'Sending';
-                        const r = await planPost('/_lb/plan-request', { tier: sel.value, note: note.value.trim(), allowed: true });
+                        const r = await planPost('/_lb/plan-request', { tier: sel.value, note: note.value.trim(), allowed: true, paidRules: true });
                         send.disabled = false;
                         if (r.status === 200) { rerender(); return; }
                         msg.className = 'lb-pl-msg err';

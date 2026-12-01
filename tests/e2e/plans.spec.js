@@ -73,11 +73,16 @@ test('request form: needs a reason and the tick box, then posts and shows the wa
   await expect(page.locator('#lbPlansMsg')).toContainText('tick the box');
   expect(posts).toHaveLength(0);
   await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansRequest button[type=submit]').click();
+  await expect(page.locator('#lbPlansMsg')).toContainText('Paid Plan rules');
+  expect(posts).toHaveLength(0);
+  await expect(page.locator('#lbPlansRulesLink')).toHaveAttribute('href', 'https://hall.taps-holdings.org/legal/limitless-browser');
+  await page.locator('#lbPlansRules').check();
   await page.locator('#lbPlansTier').selectOption('prime');
   me = baseMe({ request: { status: 'open', tier: 'prime', retryAfter: null } });
   await page.locator('#lbPlansRequest button[type=submit]').click();
   await expect(page.locator('#lbPlansAccount')).toContainText('waiting for an answer');
-  expect(posts).toEqual([{ path: '/_lb/plan-request', body: { tier: 'prime', note: 'I use it for school', allowed: true } }]);
+  expect(posts).toEqual([{ path: '/_lb/plan-request', body: { tier: 'prime', note: 'I use it for school', allowed: true, paidRules: true } }]);
 });
 
 test('plans not open: the page still informs, but there is no form and no trial button', async ({ page }) => {
