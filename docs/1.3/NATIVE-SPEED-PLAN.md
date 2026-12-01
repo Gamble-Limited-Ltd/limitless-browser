@@ -48,9 +48,12 @@ Every Minor reports these sites in an "x native" table (spec 01 MS-6).
 | Executive | 1.3x, faster than native on Steam, Discord, Kahoot | under 100 ms | plus favourites prewarmed, Load Now, highest weight |
 
 ## 3. Where we are (2026-11-28)
-- **Prod:** 1.2.11 (`773a35f`, 2026-11-27 1:06 AM: CL-11 Discord `cssImgLate` on). 1.2.12 is prepared on `release/1.2.12` (TL-7 service
-  worker guard, CL-7 Worker pool from the device on, CL-10 sliced long tasks on, TL-2 rewriter gaps inside `rwGaps` off, image lane build switch
-  on with member opt-in off); the release record `docs/releases/1.2.12.md` says when it ships. Per-release history: `docs/releases/`.
+- **Prod:** 1.2.12 (`9a36a90`, tag `v1.2.12`, live 2026-11-28 11:52 AM: TL-7 service worker guard, CL-7 Worker pool from the device on,
+  CL-10 sliced long tasks on, TL-2 rewriter gaps inside `rwGaps` off, image lane build switch on with member opt-in off); before it 1.2.11
+  (`773a35f`, CL-11 Discord `cssImgLate` on). Per-release history: `docs/releases/`.
+- **Research 2026-11-28** (speed, plans, selling; proposals only, nothing decided): `docs/1.3/research/speed-plans-selling-2026-11-28.md`.
+  It proposes new items SV-12, SV-13, SV-15, CL-18, CL-19, CL-20, MS-10, MS-11 and PL-1 to PL-7, and flags SV-11 (Cloudflare terms) and the
+  SV-4 service placement (AGPL) as problems.
 - **Live switches since 2026-11-19:** meriyah (CL-1), 6 sockets for paid (CL-2), hover prefetch (LD-2), Lite view (LD-8), font swap and lazy
   embeds (LD-13, LD-14), token rewriter (CL-15), blob reuse (CL-6 A), CSS images after shown (CL-11).
 - **Still OFF:** lockdown CSP and `rwGaps` (TL-1, TL-2; on together after the real-site run), libcurl Worker (CL-8), SW document lane (TL-3).

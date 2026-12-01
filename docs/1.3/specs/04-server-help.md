@@ -57,7 +57,7 @@ NATIVE-SPEED-PLAN Phase 5, `docs/1.2/IMGLANE.md`. Design detail for the server r
   width and DPR.
 
 ## SV-4 Shared rewrite cache and server rewrite (was G3, G4, S2, 5.4)
-- **Status:** design done (research file). **Likely time:** 5 to 6 h + 2.5 days of plan size, three releases. **Tiers:** Prime and
+- **Status:** live in 1.3.0 (2026-12-01, `b33c536`, release record `docs/releases/1.3.0.md`); was: design done (research file). **Likely time:** 5 to 6 h + 2.5 days of plan size, three releases. **Tiers:** Prime and
   Executive trigger rewrites; Cardinal reads hits if Boss agrees (SV-D1).
 - **Why:** the first visit to Steam, Discord or Kahoot spends 2 to 5 s rewriting multi-MB public bundles on the Chromebook; the rewrite
   output does not depend on the page URL, so one rewrite can serve every member.
@@ -151,7 +151,9 @@ small or the upload improves.
 - **Rollback:** the app sends the token in the path again (`features.laneCookie=false`).
 
 ## SV-9 VPS network tuning (new, brainstorm D1)
-- **Status:** planned. **Likely time:** 1.5 h. VPS host change (standing-approved VPS work), logged in the release record.
+- **Status:** done on the VPS 2026-11-16 (BBR, fq, 16 MiB buffers, `tcp_notsent_lowat`, `tcp_mtu_probing`, unbound prefetch and
+  serve-expired; checked read-only 2026-11-28, `docs/1.3/research/2026-11-28/survey-server.md`); no before/after run recorded.
+  **Likely time:** 1.5 h. VPS host change (standing-approved VPS work), logged in the release record.
 - **Rules:** check `sysctl net.ipv4.tcp_available_congestion_control`; if `bbr` exists, set `net.core.default_qdisc=fq` and
   `net.ipv4.tcp_congestion_control=bbr` in `/etc/sysctl.d/90-limitless.conf`; TCP buffers `net.ipv4.tcp_rmem`/`tcp_wmem` max 8 MB
   (300 Mbit/s at about 60 ms RTT needs about 2.3 MB, doubled); unbound `prefetch: yes`, `serve-expired: yes`, `serve-expired-ttl: 3600`.

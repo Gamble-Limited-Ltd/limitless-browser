@@ -14,7 +14,7 @@ section 2.
 ## 1. Status of built items
 | id | item | old ids | switch | status |
 |---|---|---|---|---|
-| LD-1 | Visible-first images: in-view first, below the fold later, placeholder at once | G1 | `visibleFirst` (default false) | in 1.2.2, off; not measured on a real site |
+| LD-1 | Visible-first images: in-view first, below the fold later, placeholder at once | G1 | `visibleFirst` (default false) | in 1.2.2, off; measured 2026-12-01 (vpImages, 7 reps): -6 % to -12 % on fx-news, flat on fx-grid; rule not met, stays off |
 | LD-2 | Hover prefetch of the next same-site document (100 ms hover) | N7, 2.4 | `hoverPrefetch` (default true on the branch) | built on `speed/1.3-quick`, not released; **gate FAILED** 2026-11-18/19 overnight: fx-app and fx-frames +15 to +29 percent (one run) |
 
 ## LD-1 Turn on visible-first images
@@ -68,7 +68,7 @@ section 2.
 - **Measure:** `firstBytes` of the first image request on a repeat visit, on vs off.
 
 ## LD-5 Bring back instant repeat visits (`pageCache`, `warm`)
-- **Status:** built, off since 0.3.0. **Likely time:** 2 h measure + switch release.
+- **Status:** closed 2026-12-01 (LD-5, no code: repeat visits are already instant from the device caches). Was: built, off since 0.3.0. **Likely time:** 2 h measure + switch release.
 - **Rules:** run the official sites and the 42-site list with `pageCache` on (and `warm` on) against off; keep the "Updated, reload" chip
   behaviour. Turn on only under the no-break rule and when warm `shown` on 3 or more official sites improves by 30 percent or more.
 - **Edge cases:** signed-in pages (the cache already refuses HTML sent with a cookie); a member who switched plan mid-session (the

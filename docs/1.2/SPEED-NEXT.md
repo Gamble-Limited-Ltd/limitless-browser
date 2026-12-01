@@ -27,16 +27,16 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | CL-12 | G8 | device cache that survives | planned | 02 |
 | CL-13 | H7 | lighter app shell | measure first | 02 |
 | CL-14 | N10, H3 | transport bench (epoxy-tls vs libcurl.js) | planned (research) | 02 |
-| LD-1 | G1 | visible-first images | ready in 1.2.2, OFF; switch-on gate 2026-11-23 FAIL (Discord stops showing with it on; cold shown on fx-news/fx-slow unchanged, rule asks 30 percent). Next: find the Discord break, then re-gate. 2026-11-23 evening: code read rules out the obvious paths (in-view check is try/catch, 3.25 priority sorts like an image, no cache key change), no local repro; Discord-only repeats 2026-11-23 18:07 to 18:15: 0/3 shown with it ON and 0/2 with it OFF; earlier runs that day show Discord at 40 to 44 s when it does show. So the Discord fail is not LD-1: Discord sits at the 45 s limit on the chromebook profile either way (a CL-11 named-site item). LD-1 still fails its speed rule (no cold shown gain); parked until the `vpImages` mark from the spec is measured | 03 |
+| LD-1 | G1 | visible-first images | measured 2026-12-01 with the new `vpImages` mark (shipped in 1.3.0): fx-news cold -6 %, warm -12 %, fx-grid +4 % / -3 %, no layout shift; rule (20 % on 2 of 3) not met, stays OFF | 03 |
 | LD-2 | N7, 2.4 | hover prefetch | ready in 1.2.7, on (2026-11-23: the 11-22 sites fail was a stale branch without the YouTube block, plus Quizlet bot-check flake on both sides; speed 0 fail) | 03 |
 | LD-3 | H2, 4.3 | streamed documents | measure first (LD-3a) | 03 |
 | LD-4 | H1 | warm connections | planned | 03 |
-| LD-5 | pageCache, warm | instant repeat visits back on | built, OFF since 0.3.0; switch-on gate 2026-11-23 no-break PASS but warm shown unchanged (rule asks 30 percent on 3 official sites). 2026-11-23 evening: the cache works (e2e on `item/ld5-cache`), the gate was at fault: `featureEnv()` built base and candidate with pageCache and warm on, so the A/B compared on vs on (fixed on `tools/1.3-test-speed` `d208e0e`); re-gate with a real off base (`2026-11-23_1645-release_1.2.7/`): FAIL, no gain. fx-news-fresh warm shown 214 ms off vs 254 ms on (response cache and Instant Back already make it fast), warm load 209 ms slower with it on (the only gated fail); every other row within noise. Stays OFF; proposal: close LD-5 (the existing caches already deliver the instant repeat visit) | 03 |
+| LD-5 | pageCache, warm | instant repeat visits back on | CLOSED 2026-12-01, no code: the device caches already give instant repeat visits (fx-news-fresh warm shown about 190 ms); pageCache and warm stay off | 03 |
 | SV-0 | G6, 1.3 | VPS CPU and RAM budget | planned | 04 |
 | SV-1 | S1 | image lane (WebP, cache) | shipped 1.2.0, OFF | 04 |
 | SV-2 | 5.1, 5.2, G2 | image lane on, coverage | VPS `imglane` service up 2026-11-27 (gate `b5ab930`); HALL privacy "Faster images" line live 2026-11-27; build switch on in 1.2.12 (members opt in, off by default); real-pair lbtest check after deploy, coverage next | 04 |
 | SV-3 | N6, G2, 5.3 | resize to shown width, WebP only | planned | 04 |
-| SV-4 | S2, G3, G4, 5.4 | shared rewrite cache, server rewrite | planned (design done) | 04 |
+| SV-4 | S2, G3, G4, 5.4 | shared rewrite cache, server rewrite | LIVE in 1.3.0 2026-12-01 (`srvRewrite` on, VPS `rwcache`, rwVer stamp); gain to read from the rwcache counters | 04 |
 | SV-5 | G5, 5.5 | URL mode and overnight prewarm | planned | 04 |
 | SV-6 | G7 | home second-layer cache | later (parked) | 04 |
 | TL-1 | L1, L3 | lockdown CSP and 3 rewriter gaps | release A shipped in 1.2.5 (`cec4d6f`, 2026-11-19 14:28, switches OFF); release B (on) planned | 05 |
@@ -86,7 +86,7 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | LD-14 | lazy embeds | ready in 1.2.7, on (item gate PASS 2026-11-21 with it on) | 03 |
 | SV-7 | native fetch lane for public files | planned (privacy line) | 04 |
 | SV-8 | stable lane URLs with a relay cookie | planned | 04 |
-| SV-9 | VPS network tuning (BBR, buffers, unbound) | planned | 04 |
+| SV-9 | VPS network tuning (BBR, buffers, unbound) | done on the VPS 2026-11-16 (found 2026-11-28; spec said planned) | 04 |
 | SV-11 | Cloudflare free edge for lanes | spec written; go given (Boss, 2026-11-23: Claude does the Cloudflare side when it can, else Boss later); waits on SV-7, SV-8 and SV-2 (image lane on) | 04 |
 | TL-6 | leak zoo fixture | built on `tools/1.3-leakzoo` (`31bad31`, 65 cases, 34 known leaks), not merged | 05 |
 | TL-7 | no real service worker from proxied code (security) | built 2026-11-27 (`item/tl7-swguard` `d0c601d`, no switch); item gate 2026-11-27 23:45 PASS (sites 32/45 vs 28/45, speed 0 fail); IN 1.2.12 | 05 |
