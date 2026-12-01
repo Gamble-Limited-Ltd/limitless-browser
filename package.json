@@ -7,6 +7,7 @@
   "scripts": {
     "test": "playwright test",
     "test:legal": "tests/legal-v2/run.sh",
+    "test:rwcache": "npm ci --prefix deploy/rwcache --ignore-scripts --silent && node --test deploy/rwcache/test/*.test.mjs",
     "test:stack": "deploy/rehearsal/run.sh",
     "test:sites": "LB_SITES=1 deploy/rehearsal/run.sh --project=chromebook --workers=1 tests/stack/sites.spec.js; node scripts/sites-merge.mjs",
     "test:sites:smoke": "LB_SITES=1 LB_SITES_SMOKE=1 deploy/rehearsal/run.sh --project=chromebook --workers=1 tests/stack/sites.spec.js; node scripts/sites-merge.mjs",

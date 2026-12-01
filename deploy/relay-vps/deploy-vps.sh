@@ -24,9 +24,12 @@ GATE_SHA="$(git -C "$GATE_CONTEXT" rev-parse --short HEAD)"
 BOX_DIR="${BOX_DIR:-limitless-relay-vps}"     # on the box, relative to the login home
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-git archive "$SHA" deploy/relay deploy/dns deploy/relay-vps | tar -x -C "$WORK"
+RWPATHS=(); [ "${RWCACHE:-0}" != 1 ] || RWPATHS=(deploy/rwcache scripts/rw-node.mjs app/rewriter.js vendor/acorn vendor/meriyah)
+git archive "$SHA" deploy/relay deploy/dns deploy/relay-vps "${RWPATHS[@]}" | tar -x -C "$WORK"
 export RELAY_SHA="$SHA" DNS_SHA="$SHA" GATE_SHA GATE_CONTEXT
 IMAGES=(limitless-gate:"$GATE_SHA" limitless-relay:"$SHA" limitless-dns:"$SHA")
+# RWCACHE=1 also builds and ships the rewrite cache image. It is never started here (profile `rwcache`, see deploy/rwcache/README.md).
+[ "${RWCACHE:-0}" != 1 ] || { export RWCACHE_SHA="$SHA"; IMAGES+=(limitless-rwcache:"$SHA"); }
 
 # One place that runs a command where the stack lives.
 if [ -n "${BOX_SSH:-}" ]; then
@@ -42,7 +45,11 @@ echo "build: gate $GATE_SHA, relay and dns $SHA"
 ( cd "$WORK/deploy/relay-vps" \
   && touch relay.env \
   && RELAY_HOST=build.invalid ACME_EMAIL=build@invalid \
-     docker compose -p limitless-relay-vps build ) 
+     docker compose -p limitless-relay-vps build )
+if [ "${RWCACHE:-0}" = 1 ]; then
+  ( cd "$WORK/deploy/relay-vps" && touch rwcache.env && RELAY_HOST=build.invalid ACME_EMAIL=build@invalid \
+    docker compose -p limitless-relay-vps --profile rwcache build rwcache; rm -f rwcache.env )
+fi
 rm -f "$WORK/deploy/relay-vps/relay.env"
 
 PREV="$(box "cat $STACK/.last-deploy-hash 2>/dev/null || echo none")"
@@ -50,12 +57,12 @@ echo "ship: compose files to ${BOX_SSH:-this machine}:$STACK"
 [ -z "${BOX_SSH:-}" ] || docker save "${IMAGES[@]}" | box docker load >/dev/null
 box "mkdir -p $STACK"
 # Compose files only; the VPS's own .env, relay.env and .last-deploy-hash stay untouched.
-tar -C "$WORK/deploy/relay-vps" --exclude='.env' --exclude='relay.env' -c . | box "tar -C $STACK -x"
+tar -C "$WORK/deploy/relay-vps" --exclude='.env' --exclude='relay.env' --exclude='rwcache.env' -c . | box "tar -C $STACK -x"
 for f in .env relay.env; do
   box "test -f $STACK/$f" || { echo "missing $f on the box in $STACK (copy it from $f.example, S4-HOST-COMMANDS.md)." >&2; exit 1; }
 done
 
-DC="cd $STACK && GATE_SHA=$GATE_SHA RELAY_SHA=$SHA DNS_SHA=$SHA docker compose -p limitless-relay-vps --no-ansi"
+DC="cd $STACK && GATE_SHA=$GATE_SHA RELAY_SHA=$SHA DNS_SHA=$SHA RWCACHE_SHA=$SHA docker compose -p limitless-relay-vps --no-ansi"
 # Without a certificate nginx cannot start: bring certbot up first and wait for the first issue (up to 3 min).
 box "$DC up -d --no-build certbot"
 for i in $(seq 36); do
