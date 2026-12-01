@@ -6,6 +6,7 @@
 //   /app       module-graph app page: 24 ES modules, depth 4
 //   /slow      one image that takes 5 s and one script that takes 2 s (body end, plain script)
 //   /article   long article, text only
+//   /grid      Pinterest-like grid: 60 images (40-120 KB, 150-400 ms server latency each), about 12 in the first viewport
 //   /frames    page with 3 iframes (each a small page)
 // Compression (T5): text, svg, js, css and json bodies over 1 KB are sent gzip or br when Accept-Encoding allows it.
 // /echo-headers answers with the request headers as JSON.
@@ -57,6 +58,7 @@ const routes = {
   '/app': () => h('text/html', page('Fixture app', '', '<div id="out">loading</div><script type="module" src="/app/m/0.js"></script>')),
   '/slow': () => h('text/html', page('Fixture slow', '', '<h1>Slow</h1><p>Text that is ready at once.</p><img src="/slow/img.svg?d=5000" width="400" height="300" alt=""><p>More text.</p><script src="/slow/s.js?d=2000"></script>')),
   '/article': () => { const r = rng(7); let b = '<h1>Fixture article</h1>'; for (let i = 0; i < 220; i++) b += `<p>${para(r, 70)}</p>`; return h('text/html', page('Fixture article', '', b)); },
+  '/grid': () => h('text/html', page('Fixture grid', '<style>.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.g img{width:100%;height:240px;display:block}</style>', '<h1>Grid</h1><div class="g">' + Array.from({ length: 60 }, (_, i) => `<img src="/grid/img/${i + 1}.svg" width="300" height="240" alt="">`).join('') + '</div>')),
   '/frames': () => h('text/html', page('Fixture frames', '', '<h1>Frames</h1>' + [1, 2, 3].map((i) => `<iframe src="/frames/f${i}" width="420" height="260" title="f${i}"></iframe>`).join(''))),
   '/fault/slow-script': () => h('text/html', page('Fault slow script', '', '<h1 id="h">Late script</h1><script src="/fault/late.js?d=15000"></script><p id="after">after</p>')),
   '/fault/dead-third': () => h('text/html', page('Fault dead third party', '', '<h1 id="h">One dead host</h1><script src="http://10.89.85.10:8081/dead.js"></script><img src="http://10.89.85.10:8081/dead.png" width="10" height="10" alt=""><p id="after">after</p>')),
@@ -68,6 +70,7 @@ for (const i of [1, 2, 3]) routes[`/frames/f${i}`] = () => { const r = rng(50 + 
 function dynamic(url, q) {
   let m;
   if ((m = url.match(/^\/news\/img\/(\d+)\.svg$/))) return h('image/svg+xml', svgImage(+m[1], 6), ASSET);
+  if ((m = url.match(/^\/grid\/img\/(\d+)\.svg$/))) { const n = +m[1], r = rng(5000 + n); return h('image/svg+xml', svgImage(5000 + n, 40 + Math.floor(r() * 80)), { ...ASSET, delay: 150 + Math.floor(r() * 250) }); }
   if ((m = url.match(/^\/news\/js\/(\d+)\.js$/))) return h('text/javascript', jsFile(+m[1], 24), ASSET);
   if ((m = url.match(/^\/news\/css\/(\d+)\.css$/))) return h('text/css', css(+m[1], 12), ASSET);
   if (url === '/fault/late.js') return h('text/javascript', '(window.__late=1);document.title="late-ran";', { ...ASSET, delay: +q.get('d') || 15000 });
