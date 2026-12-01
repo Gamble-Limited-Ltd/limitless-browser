@@ -17,7 +17,7 @@ const A = JSON.parse(fs.readFileSync(aPath, 'utf8'));
 const B = JSON.parse(fs.readFileSync(bPath, 'utf8'));
 
 const TIME = ['firstBytes', 'dom', 'shown', 'load'];
-const REPORT = ['rxBytes', 'longTaskCount', 'longTaskMs'];
+const REPORT = ['vpImages', 'cls', 'rxBytes', 'longTaskCount', 'longTaskMs']; // vpImages and cls: LD-1, report only
 const pad = (s, n) => String(s).padEnd(n);
 const lpad = (s, n) => String(s).padStart(n);
 let failed = 0;

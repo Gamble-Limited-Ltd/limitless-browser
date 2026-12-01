@@ -6,7 +6,7 @@
 // tests/lib/profile.js). For each site in speed-sites.json, REPS times: a fresh browser context (empty caches, new
 // session), sign in as the mock user alice, load the site cold, then load the same URL again warm.
 // Per navigation: marks from window.__lbPerf (index.html go()): firstBytes, dom, shown, load in ms since the navigation
-// started; rxBytes/txBytes (CDP: HTTP encoded bytes plus WebSocket frames, i.e. what crossed the browser's network);
+// started (plus vpImages: all first-viewport images loaded, and cls: layout shift score of the first 5 s, LD-1, report only); rxBytes/txBytes (CDP: HTTP encoded bytes plus WebSocket frames, i.e. what crossed the browser's network);
 // longTaskCount/longTaskMs while the page is scrolled. All measured from outside, so the same harness runs against
 // older builds (the 0.2.3 baseline). Boot timings (navigation start to splash hidden, to start page interactive) are
 // taken on the sign-in landing (cold) and on a reload (repeat). The fixture news page also gets an in-page DOMParser
@@ -28,8 +28,8 @@ const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
 const REPS = parseInt(process.env.LB_SPEED_REPS || '7', 10);
 const PUBLIC_REPS = parseInt(process.env.LB_SPEED_PUBLIC_REPS || '3', 10);
-const MARKS = ['firstBytes', 'dom', 'shown', 'load'];
-const EXTRA = ['rxBytes', 'txBytes', 'longTaskCount', 'longTaskMs'];
+const MARKS = ['firstBytes', 'dom', 'shown', 'load', 'vpImages'];
+const EXTRA = ['rxBytes', 'txBytes', 'longTaskCount', 'longTaskMs', 'cls', 'vpImagesN'];
 const SITES = JSON.parse(fs.readFileSync(path.join(__dirname, 'speed-sites.json'), 'utf8'));
 const NO_PUBLIC = process.env.LB_SPEED_PUBLIC === '0';
 const ONLY = process.env.LB_SPEED_ONLY ? process.env.LB_SPEED_ONLY.split(',') : null;
@@ -42,7 +42,7 @@ const median = (a) => {
   const v = a.filter((x) => typeof x === 'number').sort((x, y) => x - y);
   if (!v.length) return null;
   const m = Math.floor(v.length / 2);
-  return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+  return v.length % 2 ? v[m] : Math.round(((v[m - 1] + v[m]) / 2) * 1000) / 1000; // 3 decimals: cls is a fraction
 };
 
 function sha() {
@@ -151,10 +151,12 @@ async function navigate(page, bytes, url) {
       { timeout: 60000, polling: 50 },
     );
   } catch (_) { /* record whatever marks exist */ }
-  const marks = await page.evaluate(() => ({ ...window.__lbPerf.runs[window.__lbPerf.runs.length - 1].marks }));
+  const rxBytes = bytes.rx, txBytes = bytes.tx; // loading only; scrolling can fetch lazy content but is measured separately
+  // LD-1: vpImages arrives with the frame's report and cls 5 s after it starts; wait for cls (at most 8 s), record what exists.
+  try { await page.waitForFunction(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return r && r.cls != null; }, null, { timeout: 8000, polling: 100 }); } catch (_) {}
+  const marks = await page.evaluate(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return { ...r.marks, cls: r.cls, vpImagesN: r.vpImagesN }; });
   const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160) : null; });
   if (errText) throw new Error('error card: ' + errText);
-  const rxBytes = bytes.rx, txBytes = bytes.tx; // loading only; scrolling can fetch lazy content but is measured separately
   return { ...marks, rxBytes, txBytes, ...(await scrollLongTasks(page)) };
 }
 

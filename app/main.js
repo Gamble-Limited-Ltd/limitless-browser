@@ -4039,8 +4039,14 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
             window.__lbPerf = {
                 runs: [], cur: null,
                 start(url) { window.LB_pagesFirst.begin(); const c = { url, t0: performance.now(), marks: {} }; this.cur = c; this.runs.push(c); if (this.runs.length > 60) this.runs.shift(); return c; },
-                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); lbPerfSample(c.marks.shown, c); } } }
+                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); lbPerfSample(c.marks.shown, c); if (c.vp) this.vp(c, c.vp); } } },
+                // LD-1: frame reports (vpimg: images in the first viewport done; cls: layout shift score of the first 5 s); mark-only
+                vp(c, d) { if (c.marks.shown == null) { c.vp = d; return; } c.vp = null; if (!d.n) c.marks.vpImages = c.marks.shown; else if (d.at) c.marks.vpImages = Math.max(c.marks.shown, Math.round(d.at - performance.timeOrigin - c.t0)); c.vpImagesN = d.n; }
             };
+            function lbPerfVp(d) {
+                const c = window.__lbPerf.cur; if (!c || !(d.at >= performance.timeOrigin + c.t0 - 50 || d.at === 0)) return;
+                if (d.t === 'cls') { if (typeof d.v === 'number') c.cls = Math.round(d.v * 1000) / 1000; } else window.__lbPerf.vp(c, d);
+            }
             // S9b: anonymous load-time sample (docs/1.0/PAID-TIERS-PLAN.md): signed-in members on a membership server only, 1 in 5 page
             // loads, at most one per 10 s, never with Data saver, never the URL or host. features.perf = false is the kill switch.
             let lbPerfLast = 0;
@@ -8041,6 +8047,36 @@ function _lazyArm() {
   addEventListener('error', _lazySched, true);
 }
 
+// LD-1 measurement only (no loading change): when every image in the first viewport has loaded (vpImages) and the layout shift
+// score of the first 5 s (cls). Posted up as {t:'vpimg'|'cls'}; times are absolute (timeOrigin + now) so the parent can place them.
+if (window.parent !== window) {
+  const abs = () => performance.timeOrigin + performance.now();
+  const up = m => { try { parent.postMessage(m, '*'); } catch (e) {} };
+  const go = () => {
+    const s0 = performance.now(), vh = innerHeight || 800, vw = innerWidth || 1200;
+    const imgs = [...document.images].filter(el => {
+      if (!(el.getAttribute('src') || el.getAttribute('srcset') || el.getAttribute('data-lb-src') || el.getAttribute('data-lb-srcset') || el.getAttribute('data-real-src') || el.getAttribute('data-blob-src'))) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none' && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+    });
+    const failed = new Set();
+    const ok = el => failed.has(el) || (!!el.getAttribute('src') && el.complete && el.naturalWidth > 0);
+    let sent = false;
+    const fin = (timeout) => { if (sent) return; sent = true; clearInterval(iv); up({ t: 'vpimg', n: imgs.length, at: timeout ? 0 : abs() }); };
+    const chk = () => { if (imgs.every(ok)) fin(false); };
+    addEventListener('error', e => { failed.add(e.target); chk(); }, true);
+    addEventListener('load', chk, true);
+    const iv = setInterval(chk, 200);
+    setTimeout(() => fin(true), 20000);
+    chk();
+    let cls = 0;
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && e.startTime <= s0 + 5000) cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+    setTimeout(() => up({ t: 'cls', v: cls, at: abs() }), 5000);
+  };
+  const arm = () => requestAnimationFrame(go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+}
+
 // LD-14: embeds the app held back (data-lb-lazyframe) start near the viewport (LB_LAZY.margin percent) or 8 s after load.
 const LB_LAZYFRAMES = ${JSON.stringify(window.LB_features.lazyFrames === true)};
 if (LB_LAZYFRAMES) {
@@ -9303,6 +9339,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 // A parked opener keeps its page alive but must not steer the active (popup) tab: only fetch and storage traffic passes.
                 if (lbPopups.size && lbIsParked(_replyTo) && !LB_PARK_OK.has(d.t)) return;
 
+                if (d.t === 'vpimg' || d.t === 'cls') { if (ev.source === frame.contentWindow) lbPerfVp(d); return; }
                 if (d.t === 'hp') { if (ev.source === frame.contentWindow && typeof d.u === 'string') lbPf.hover(d.u); return; }
                 if (d.t === 'hint') {
                     if (d.u && typeof d.u === 'string') _pendingNavHint = d.u;
