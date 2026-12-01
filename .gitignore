@@ -11,6 +11,7 @@ deploy/relay-vps/.env
 deploy/relay-vps/relay.env
 deploy/relay-vps/loadtest.env
 deploy/relay-vps/imglane.env
+deploy/relay-vps/rwcache.env
 deploy/relay-vps/lt/
 
 # Claude Code worktree folders (deploy.sh needs a clean tree)
