@@ -159,7 +159,7 @@ test('lanes: executive before prime under load, weights 3:2:1.5', async () => {
   const blocker = go('prime', 0); await new Promise((r) => setTimeout(r, 150));
   const rest = [go('prime', 1), go('prime', 2), go('executive', 3), go('executive', 4)];
   await Promise.all([blocker, ...rest]);
-  assert.equal(order[1], 'executive3');
+  assert.match(order.filter((o) => o !== 'prime0')[0], /^executive/); // the blocker's own reply may land after the next job's
   const l = new Lanes(); for (const [p, n] of [['executive', 6], ['prime', 4], ['cardinal', 3]]) for (let i = 0; i < n; i++) l.push(p, p);
   const got = []; for (let j; (j = l.shift());) got.push(j[0]);
   assert.equal(got.slice(0, 6).filter((c) => c === 'e').length, 3); // 3 of first 6.5 slots

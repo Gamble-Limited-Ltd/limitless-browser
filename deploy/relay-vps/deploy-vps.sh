@@ -24,7 +24,7 @@ GATE_SHA="$(git -C "$GATE_CONTEXT" rev-parse --short HEAD)"
 BOX_DIR="${BOX_DIR:-limitless-relay-vps}"     # on the box, relative to the login home
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-RWPATHS=(); [ "${RWCACHE:-0}" != 1 ] || RWPATHS=(deploy/rwcache scripts/rw-node.mjs app/rewriter.js vendor/acorn vendor/meriyah)
+RWPATHS=(); [ "${RWCACHE:-0}" != 1 ] || RWPATHS=(deploy/rwcache scripts/rw-node.mjs scripts/rw-ver.mjs app/rewriter.js app/tokrw.js vendor/acorn vendor/meriyah)
 git archive "$SHA" deploy/relay deploy/dns deploy/relay-vps "${RWPATHS[@]}" | tar -x -C "$WORK"
 export RELAY_SHA="$SHA" DNS_SHA="$SHA" GATE_SHA GATE_CONTEXT
 IMAGES=(limitless-gate:"$GATE_SHA" limitless-relay:"$SHA" limitless-dns:"$SHA")
