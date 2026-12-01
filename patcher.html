@@ -1054,7 +1054,7 @@ async function fetchWithTimeout(url, ms, opts={}) {
 // Since 1.0 the application script is a separate file (<script src="app/<sha>/main.js">). The patch definitions below match
 // its text, so it is put back inline here: the patched download is one self-contained Limitless.html, as before.
 async function inlineAppScript(html, base) {
-  const m = html.match(/<script src="(app\/[^"]+\.js)"><\/script>/);
+  const m = html.match(/<script src="(app\/[^"]*main\.js)"><\/script>/);
   if (!m) return html;
   const r = await fetchWithTimeout(new URL(m[1], base).href, 30000);
   if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + m[1]);

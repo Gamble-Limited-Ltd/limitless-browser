@@ -777,6 +777,8 @@
                     if (!r.ok) { window.LB_access = 'offline'; return window.LB_features; }
                     window.LB_access = 'ok';
                     const j = await r.json();
+                    // SV-4 G4-1: the build stamps the rewriter version (scripts/rw-ver.mjs); it keys the rewrite cache and the page cache
+                    if (j && typeof j.rwVer === 'string' && /^[0-9a-f]{64}$/.test(j.rwVer)) { window.LB_rwVerStamp = j.rwVer; try { _lbRwVer = ''; } catch (_) {} }
                     const f = j && j.features;
                     if (f && typeof f === 'object') {
                         if ('ownSockets' in f) { const n = Math.floor(Number(f.ownSockets)); window.LB_features.ownSockets = Number.isFinite(n) ? Math.max(1, Math.min(6, n)) : 1; }
@@ -10262,97 +10264,7 @@ _VIEWER_DL_JS +
                     // unrewritten; per-scope resolution is the upgrade if that bites.
                     // imp (1.2 D2, features.importHelper): also turn import(x) into __lbImport(x, "__LB_IMU__") (the caller swaps the marker
                     // for the script's real URL); that part also applies when a local binds `location`.
-                    function rewriteLocationRefs(src, imp) {
-                        if (!src || (src.indexOf('location') === -1 && !(imp && /\bimport\s*\(/.test(src)))) return src;
-                        let ast;
-                        // 1.2 N4 (features.meriyah): the Worker source carries meriyah only with the switch on (lbRwLoadLib); parseScript, then
-                        // parseModule (no mixed mode), then acorn as the last resort so nothing acorn handled regresses. mf counts the acorn saves.
-                        if (typeof meriyah !== 'undefined') {
-                            const mo = { ranges: true, next: true, webcompat: true, globalReturn: true };
-                            try { ast = meriyah.parseScript(src, mo); } catch (e) { try { ast = meriyah.parseModule(src, mo); } catch (e2) {} }
-                        }
-                        if (!ast) {
-                            try {
-                                ast = acorn.parse(src, { ecmaVersion: 'latest', allowReturnOutsideFunction: true,
-                                    allowAwaitOutsideFunction: true, allowHashBang: true, allowImportExportEverywhere: true });
-                            } catch (e) { return src; }
-                            if (typeof meriyah !== 'undefined') rewriteLocationRefs.mf = (rewriteLocationRefs.mf || 0) + 1;
-                        }
-                        let declared = false;
-                        const mark = id => { if (id && id.type === 'Identifier' && id.name === 'location') declared = true; };
-                        const pat = p => {
-                            if (!p) return;
-                            if (p.type === 'Identifier') mark(p);
-                            else if (p.type === 'ObjectPattern') p.properties.forEach(pr => pat(pr.value || pr.argument));
-                            else if (p.type === 'ArrayPattern') p.elements.forEach(pat);
-                            else if (p.type === 'AssignmentPattern') pat(p.left);
-                            else if (p.type === 'RestElement') pat(p.argument);
-                        };
-                        const edits = [], imps = [];
-                        // 1.2 (SPEED-AUDIT 4): the declared check rides the same walk (was a separate walk.full); a hit drops the edits below
-                        const fn = n => { if (n.id) mark(n.id); n.params.forEach(pat); };
-                        const cls = n => { if (n.id) mark(n.id); };
-                        const imp2 = n => mark(n.local);
-                        acorn.walk.ancestor(ast, {
-                            VariableDeclarator(n) { pat(n.id); },
-                            FunctionDeclaration: fn, FunctionExpression: fn, ArrowFunctionExpression: fn,
-                            ClassDeclaration: cls, ClassExpression: cls,
-                            CatchClause(n) { pat(n.param); },
-                            ImportDefaultSpecifier: imp2, ImportNamespaceSpecifier: imp2, ImportSpecifier: imp2,
-                            ImportExpression(n) {
-                                if (!imp) return;
-                                imps.push({ start: n.start, end: n.source.start, text: '__lbImport(' });
-                                imps.push({ start: n.source.end, end: n.source.end, text: ',"__LB_IMU__"' });
-                            },
-                            MemberExpression(n) {
-                                const dot = !n.computed && n.property.type === 'Identifier' && n.property.name === 'location';
-                                const br = n.computed && n.property.type === 'Literal' && n.property.value === 'location';   // obj["location"] — minified/obfuscated form the dot-case missed
-                                if ((!dot && !br) || n.object.type === 'Super') return;
-                                // Receiver guard: X.__lbLoc$ on a cross-origin window throws a
-                                // SecurityError that plain X.location would not — DDG's React error
-                                // boundary caught ours and unmounted the SERP. __lbSafe substitutes
-                                // a shim for receivers whose named-property access throws.
-                                const seq = n.object.type === 'SequenceExpression';   // (a,b).location — extra parens keep it one argument
-                                edits.push({ start: n.object.start, end: n.object.start, text: seq ? '__lbSafe((' : '__lbSafe(' });
-                                // An optional link below this access (a?.b.location) short-circuits
-                                // the original to undefined; __lbSafe(undefined).__lbLoc$ would
-                                // throw TypeError, so make our access optional too.
-                                let sc = false;
-                                for (let o = n.object; o; o = o.type === 'MemberExpression' ? o.object : o.type === 'CallExpression' ? o.callee : null)
-                                    if (o.optional) { sc = true; break; }
-                                if (sc)
-                                    edits.push({ start: n.object.end, end: n.property.end, text: (seq ? '))' : ')') + (dot ? '?.__lbLoc$' : '?.["__lbLoc$"') });
-                                else {
-                                    edits.push({ start: n.object.end, end: n.object.end, text: seq ? '))' : ')' });
-                                    edits.push({ start: n.property.start, end: n.property.end, text: dot ? '__lbLoc$' : '"__lbLoc$"' });
-                                }
-                            },
-                            Identifier(n, _st, anc) {
-                                if (n.name !== 'location') return;
-                                const p = anc[anc.length - 2];
-                                if (!p) return;
-                                if (p.type === 'MemberExpression' && !p.computed && p.property === n) return;   // .location, handled above
-                                if ((p.type === 'Property' || p.type === 'PropertyDefinition' || p.type === 'MethodDefinition') && !p.computed && p.key === n) return;   // {location:…} / class member key
-                                if (p.type === 'Property' && p.shorthand) return;   // {location} shorthand — leave (rare)
-                                edits.push({ start: n.start, end: n.end, text: '__lbLoc' });
-                            },
-                            VariablePattern(n, _st, anc) {   // acorn-walk routes assignment targets here, not Identifier
-                                if (n.name !== 'location') return;
-                                const p = anc[anc.length - 2];
-                                if (p && p.type === 'AssignmentExpression' && p.left === n)   // `location = x`
-                                    edits.push({ start: n.start, end: n.end, text: '__lbLoc' });
-                            }
-                        });
-                        if (declared) edits.length = 0;
-                        for (const e of imps) edits.push(e);
-                        if (!edits.length) return src;
-                        edits.sort((a, b) => b.start - a.start || (b.end - b.start) - (a.end - a.start));   // same-start tie: replacement before insertion, else the insert lands inside the replaced span
-                        // one join, walking the sorted list backwards (ascending): slicing the whole string per edit was quadratic (870 ms on Steam's 1.9 MB bundle)
-                        const parts = []; let pos = 0;
-                        for (let i = edits.length - 1; i >= 0; i--) { const e = edits[i]; parts.push(src.slice(pos, e.start), e.text); pos = e.end; }
-                        parts.push(src.slice(pos));
-                        return parts.join('');
-                    }
+                    function rewriteLocationRefs(src, imp) { return self.LBRewriter.rewrite(src, imp); }   // the code lives in app/rewriter.js (page, Worker and Node share it)
 
             // ── Worker rewriter (0.2.0) ──────────────────────────────────────────
             // rewriteLocationRefs parses the whole script with acorn (about 26 ms per 130 KB) and used to block the page
@@ -10443,7 +10355,7 @@ _VIEWER_DL_JS +
             const LB_TOKRW_V = 2;   // must equal VERSION in app/tokrw.js (tests/unit/tokrw.test.mjs checks)
             let _lbRwVer = '';
             // CL-15: the scanner's version is part of the key while the switch is on, so AST-path and scanner outputs never mix
-            const lbRwVer = () => lbRwHash(rewriteLocationRefs.toString()) + (lbTokOn() ? 'tok' + LB_TOKRW_V : '');
+            const lbRwVer = () => (window.LB_rwVerStamp || lbRwHash(window.LBRewriter ? String(LBRewriter.rewrite) + LBRewriter.WRAPPER : "")) + (lbTokOn() ? 'tok' + LB_TOKRW_V : '');
             async function lbRwKey(src) {
                 if (!_lbRwVer) _lbRwVer = lbRwVer();
                 let h;
@@ -10613,6 +10525,10 @@ _VIEWER_DL_JS +
                             } catch (_) {}
                         }
                         if (lbTokOn()) { await lbTokLoad(); if (lbTokText) t += '\n;' + lbTokText + '\n'; }
+                        // SV-4: the rewriter itself is app/rewriter.js (same text the page loaded), not rewriteLocationRefs.toString()
+                        const rr = await fetch(new URL((document.querySelector('script[src$="rewriter.js"]') || {}).src || 'app/rewriter.js', document.baseURI).href);
+                        if (!rr.ok) throw new Error('rewriter ' + rr.status);
+                        t += '\n;' + await rr.text() + '\n';
                         lbRwLib = t; lbRwPump();
                     })
                     .catch(() => lbRwDisable());
@@ -10620,8 +10536,8 @@ _VIEWER_DL_JS +
             function lbRwSource() {
                 const lib = lbRwLib;
                 if (!lib) throw new Error('acorn source not found');
-                return lib + '\n' + rewriteLocationRefs.toString() + '\n' +
-                    'onmessage = function (e) { var d = e.data; try { var o = null, tk = 0, tf = 0; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = rewriteLocationRefs(d.src, d.imp); postMessage({ id: d.id, out: o, mf: rewriteLocationRefs.mf || 0, tk: tk, tf: tf }); rewriteLocationRefs.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
+                return lib + '\n' +
+                    'onmessage = function (e) { var d = e.data; try { var o = null, tk = 0, tf = 0; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = LBRewriter.rewrite(d.src, d.imp); postMessage({ id: d.id, out: o, mf: LBRewriter.rewrite.mf || 0, tk: tk, tf: tf }); LBRewriter.rewrite.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
             }
             function lbRwSpawn() {
                 const blob = new Blob([lbRwSource()], { type: 'text/javascript' });
