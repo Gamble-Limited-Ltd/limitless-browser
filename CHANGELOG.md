@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.0
+
+- Paid plans: big sites like Steam, Discord and Kahoot open faster the first time. Their large script files are now prepared once on our server and shared, instead of every Chromebook doing the same work.
+- Your device's saved copies of prepared scripts are cleared once with this update, so the first visit to a busy site after updating may take a moment longer.
+
 ## 1.2.14
 
 - Paid plans with Faster images: pictures you have already loaded now come straight from your browser's cache instead of being fetched again.

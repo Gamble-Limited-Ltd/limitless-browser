@@ -11,9 +11,9 @@ const { tokRewrite } = require(path.join(root, 'app/tokrw.js'));
 const load = (f) => { const c = {}; c.window = c; c.self = c; vm.runInNewContext(fs.readFileSync(path.join(root, f), 'utf8'), c); return c; };
 const acorn = load('vendor/acorn/8.14.0/acorn.min.js').acorn;
 const meriyah = load('vendor/meriyah/7.4.2/meriyah.umd.min.js').meriyah;
-const m = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
-const a = m.indexOf('function rewriteLocationRefs(src, imp) {'), b = m.indexOf('// ── Worker rewriter (0.2.0)');
-const mk = (mer) => new Function('acorn', 'meriyah', m.slice(a, b) + '\nreturn rewriteLocationRefs;')(acorn, mer);
+// the AST path is the shared rewriter (app/rewriter.js), loaded with or without meriyah like the page and the Worker
+const rw = fs.readFileSync(path.join(root, 'app/rewriter.js'), 'utf8');
+const mk = (mer) => { const c = { acorn }; if (mer) c.meriyah = mer; c.window = c; c.self = c; vm.runInNewContext(rw, c); return c.LBRewriter.rewrite; };
 const ast = mk(undefined), astM = mk(meriyah);
 
 // output must equal the AST path, or be null (bail)
