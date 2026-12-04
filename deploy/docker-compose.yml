@@ -45,8 +45,14 @@ services:
       RELAY_URL: ws://relay:4000/
       # Shown on the admin panel Health page (deploy.sh sets WEB_SHA to the deployed commit).
       BUILD_SHA: ${WEB_SHA:-dev}
+      WAYFINDER_SERVICE_TOKEN_FILE: /run/secrets/wf-service-token
+      WAYFINDER_EDGE_SECRET_FILE: /run/secrets/wf-edge-secret
     volumes:
       - gate-data:/data
+      # Personal hosts, off unless WAYFINDER_V2=on in gate.env. Empty defaults keep today's env working.
+      - ${WAYFINDER_RUNTIME_DIR:-./wayfinder-runtime-empty}:/run/wayfinder:ro
+      - ${WAYFINDER_SERVICE_TOKEN_HOST_FILE:-./wayfinder-runtime-empty/no-token}:/run/secrets/wf-service-token:ro
+      - ${WAYFINDER_EDGE_SECRET_HOST_FILE:-./wayfinder-runtime-empty/no-token}:/run/secrets/wf-edge-secret:ro
     networks: [lb_internal, lb_relay, lb_gate_out]
     read_only: true
     tmpfs: [/tmp]
