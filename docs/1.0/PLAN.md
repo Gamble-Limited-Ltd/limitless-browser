@@ -19,7 +19,7 @@ This file is the index, the order of work and the ship gates. Detail lives in th
 | `PAID-TIERS-PLAN.md` | Approved 2026-11-13 (D1, D2): VPS relay, paid Cardinal / Prime / Limitless Executive, Ordinal free on public relays. All of it ships in 1.0; prices wait for measured numbers. |
 | `BASELINE.md`, `R1-WORKERS-RESULT.md` | T0 numbers for 0.2.3; the dropped Workers relay study. |
 | `REVIEW-2026-11-14.md` | Review pass: conflicts fixed (newest wins), 0.3.0 deploy hazards, 1.0 relay design, open questions for Boss. Read before building. |
-| `~/gll-planning/limitless-1.0/RELAY-OFF-CLOUDFLARE.md` | Option A: move `/wisp/` off Cloudflare on a direct home-IP path. Unnecessary now: the VPS was approved (D1a), so Option A is not built. |
+| Relay-off-Cloudflare note (internal) | Option A: move `/wisp/` off Cloudflare on a direct home-IP path. Unnecessary now: the VPS was approved (D1a), so Option A is not built. |
 
 ## 0. Refinement pass (2026-11-13): read this first
 ### 0.1 What changed and why it matters
@@ -260,7 +260,7 @@ From `~/.claude/docs/release-procedure.md`, plus this repo's tests:
 6. Zero open P0/P1. Release record (skill `release-record`) with pinned sha, rollback sha = the deployed 0.3.0 sha, and the exact commands.
 7. Privacy policy and Rules text for the new data live on HALL before or with the deploy (Boss pre-approved Claude's
    text on 2026-11-10: "auto approve your work, when work begins"; logged as a standing approval for this release).
-8. After deploy: smoke check, `~/gll-planning/rotation/rotate.sh check` says `preflight OK`, 24 h hold.
+8. After deploy: smoke check, the host preflight check passes, 24 h hold.
 Boss's Chromebook checklist (`TESTING.md` section 8) is advisory, never a blocker.
 
 ## 6. Decisions log (2026-11-10)
