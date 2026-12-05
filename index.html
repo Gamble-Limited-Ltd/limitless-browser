@@ -8708,8 +8708,8 @@ window._libcurlReady = true;
         // Totals only: nothing here shows which sites anyone visits (a report shows a domain only when the member chose to send it).
         var secMembers = el('section', 'lb-adm-card'), secInvites = el('section', 'lb-adm-card'), secCharts = el('section', 'lb-adm-card'),
             secHops = el('section', 'lb-adm-card'), secPlans = el('section', 'lb-adm-card'), secNotices = el('section', 'lb-adm-card'),
-            secReports = el('section', 'lb-adm-card'), secAudit = el('section', 'lb-adm-card'), secQueue = el('section', 'lb-adm-card');
-        secQueue.id = 'lbAdmQueue';
+            secReports = el('section', 'lb-adm-card'), secAudit = el('section', 'lb-adm-card'), secSpeed = el('section', 'lb-adm-card'), secQueue = el('section', 'lb-adm-card');
+        secQueue.id = 'lbAdmQueue'; secSpeed.id = 'lbAdmSpeed';
         [secMembers, secInvites, secCharts, secHops, secPlans, secNotices, secReports, secAudit].forEach(function (c, i) { c.id = 'lbAdm' + ['Members', 'Invites', 'Charts', 'Hops', 'Plans', 'Notices', 'Reports', 'Audit'][i]; });
         var X = { tab: 'overview', quick: null, transfer: null, invTab: 'sent', accepted: {}, members: null, filter: 'all', q: '', sel: null, profile: null, invites: null, newInvite: null, plans: null, live: null, d30: null, hops: null, notices: null, noticeEdit: null, reports: null, repCat: '', audit: null, auditAction: '', auditFrom: '', auditTo: '', off: false };
         var Q = { requests: null, outbox: null, perf: null };
@@ -9111,6 +9111,26 @@ window._libcurlReady = true;
                 d.top.forEach(function (x) { var tr = el('tr'); tr.append(el('td', 'lb-adm-num', x.number || 'No number'), el('td', '', fmtBytes(x.bytes))); t.body.appendChild(tr); });
                 secCharts.append(el('h3', '', 'Top by data'), t.wrap);
             }
+        }
+
+        // ---- AD-4 speed card: field numbers from members, totals only ----
+        async function loadSpeed() { var r = await api('GET', 'speed'); X.speed = r.status === 200 ? r.json : null; renderSpeed(); }
+        function renderSpeed() {
+            head(secSpeed, 'Speed', 'Page load times from members, last 7 days against the 7 before. Totals by device class; nothing per member or per site.');
+            var sp = X.speed, devs = sp && sp.devices ? sp.devices.filter(function (d) { return d.pageShown.now.n || d.pageShown.before.n; }) : [];
+            if (!devs.length) { secSpeed.appendChild(el('p', 'lb-adm-note', 'No speed samples yet')); return; }
+            var t = table(['Device', 'Samples', 'p50, 7 days', 'p50, before', 'p90, 7 days', 'p90, before']);
+            var m = function (v) { return v === null ? 'None' : msText(v); };
+            devs.forEach(function (d) {
+                var a = d.pageShown.now, b = d.pageShown.before, tr = el('tr');
+                tr.append(el('td', '', d.device), el('td', '', a.n + ' / ' + b.n), el('td', '', m(a.p50)), el('td', '', m(b.p50)), el('td', '', m(a.p90)), el('td', '', m(b.p90))); t.body.appendChild(tr);
+            });
+            secSpeed.appendChild(t.wrap);
+            var names = { docMs: 'Document', rwMs: 'Rewrite', longMs: 'Longest task' };
+            devs.forEach(function (d) {
+                var items = Object.keys(names).filter(function (k) { return d.breakdown[k] !== null && d.breakdown[k] !== undefined; }).map(function (k) { return { k: names[k], v: d.breakdown[k] }; });
+                if (items.length) secSpeed.appendChild(barChart('Where the time goes, ' + d.device + ' (median, 7 days)', items, msText));
+            });
         }
 
         // ---- per-hop timing ----
@@ -9608,7 +9628,7 @@ window._libcurlReady = true;
             updateSummary();
         }
 
-        var CARDS = [top, toast, secMembers, secInvites, secUsers, secUsage, secCharts, secHops, secPlans, secSw, secHealth, secNotices, secReports, secAudit];
+        var CARDS = [top, toast, secMembers, secInvites, secUsers, secUsage, secCharts, secHops, secSpeed, secPlans, secSw, secHealth, secNotices, secReports, secAudit];
         CARDS.splice(CARDS.indexOf(secInvites) + 1, 0, secQueue); CARDS.splice(CARDS.indexOf(secCharts), 0, secTransfer);
         CARDS.splice(CARDS.indexOf(toast) + 1, 0, tabBar, secGrant);
         inner.replaceChildren.apply(inner, CARDS);
@@ -9616,14 +9636,14 @@ window._libcurlReady = true;
         var liveTimer = null;
         function loadExtra() {
             // Not part of the "could not be loaded" toast: sections report for themselves.
-            return Promise.all([loadMembers(), loadInvites(), loadQueue(), loadTransfer(), loadPerf(), loadCharts(), loadHops(), loadPlans(), loadNotices(), loadReports(), loadAudit()]);
+            return Promise.all([loadMembers(), loadInvites(), loadQueue(), loadTransfer(), loadPerf(), loadCharts(), loadHops(), loadSpeed(), loadPlans(), loadNotices(), loadReports(), loadAudit()]);
         }
 
         function renderAll() {
             if (!S.who) return;
             sub.textContent = 'Version ' + S.who.version + (S.who.stepup ? '. Changes are unlocked.' : '. You will be asked for your password before the first change.');
             renderUsers(); renderUsage(); renderSwitches(); renderHealth();
-            renderMembers(); renderInvites(); renderQueue(); renderTransfer(); renderCharts(); renderHops(); renderPlans(); renderNotices(); renderReports(); renderAudit();
+            renderMembers(); renderInvites(); renderQueue(); renderTransfer(); renderCharts(); renderHops(); renderSpeed(); renderPlans(); renderNotices(); renderReports(); renderAudit();
         }
 
         function unavailable() {

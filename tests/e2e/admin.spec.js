@@ -120,6 +120,7 @@ function s7(path, method, req, st, over) {
   if (path === 'membership/outbox' && method === 'GET') return json({ mail: [{ id: 4, to: 'a@kmlhs.org', subject: 'Welcome <i>Prime</i>', body: 'Line one\nLine two', createdAt: Date.now() - 60000, sentAt: null }, { id: 3, to: 'old@kmlhs.org', subject: 'Old', body: 'x', createdAt: Date.now() - 9e6, sentAt: Date.now() - 8e6 }] });
   if (path === 'membership/transfer') return json({ stage: 'warn', fraction: 0.42 * 1.7, usedMeterGb: 3570, meterGb: 5000 });
   if (path.startsWith('membership/')) return json({ ok: true, signedOut: 1 });
+  if (path === 'speed') return over.speed ? json(over.speed) : json({ devices: [] });
   if (path === 'perf') return json({ daily: [{ day: '2026-10-20', device: 'desktop', metric: 'page_shown', n: 12, p50: 800, p90: 2100 }, { day: '2026-10-21', device: 'phone', metric: 'page_shown', n: 9, p50: 1500, p90: 4000 }] });
   if (path === 'usage/live') return json({ online: 2, sockets: 3, streams: 8, uplinkMbps: 18, fairShare: true, fairShareActive: false });
   if (path === 'usage/30d') return json({ days: Array.from({ length: 30 }, (_, i) => ({ day: '2026-10-' + String(i + 1).padStart(2, '0'), members: 2 + (i % 5), bytes: (1 + (i % 7)) * GB })), top: [{ number: '0102', bytes: 40 * GB }, { number: null, bytes: GB }] });
@@ -561,6 +562,25 @@ test.describe('admin panel S7', () => {
     await page.locator('#lbAdmStepup button[type=submit]').click();
     await expect.poll(() => st.calls).toContain('POST membership/outbox/sent');
     expect(st.bodies).toContainEqual({ id: 4 });
+  });
+
+  test('AD-4 speed card: numbers for two windows and the breakdown; empty state', async ({ page }) => {
+    mockApi(page, { speed: { devices: [{ device: 'phone', pageShown: { now: { n: 10, p50: 1500, p90: 4000 }, before: { n: 8, p50: 2500, p90: 6000 } }, breakdown: { docMs: 300, rwMs: 40, longMs: null } }] } });
+    await boot(page);
+    await openAdmin(page);
+    const c = sec(page, 'Speed');
+    await expect(c).toContainText('phone');
+    await expect(c).toContainText('1.5 s');
+    await expect(c).toContainText('6.0 s');
+    await expect(c.locator('svg.lb-adm-svg rect.lb-adm-bar')).toHaveCount(2);
+    await expect(c).not.toContainText('No speed samples yet');
+  });
+
+  test('AD-4 speed card says so when there are no samples', async ({ page }) => {
+    mockApi(page);
+    await boot(page);
+    await openAdmin(page);
+    await expect(sec(page, 'Speed')).toContainText('No speed samples yet');
   });
 
   test('charts: load-time p50 and p90 by day', async ({ page }) => {
