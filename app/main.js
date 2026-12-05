@@ -2469,6 +2469,8 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                             ? '<i class="fas fa-gear"></i>'
                             : tab.url === 'limitless://whats-new'
                             ? '<i class="fas fa-wand-magic-sparkles"></i>'
+                            : tab.url === 'limitless://bench'
+                            ? '<i class="fas fa-gauge-high"></i>'
                             : tab.url === 'limitless://admin'
                             ? '<i class="fas fa-user-shield"></i>'
                             : (isInvalidInternal(tab.url) || tab.hasError)
@@ -3737,6 +3739,22 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
             }
             LB_cache.applyCap = lbApplyCacheCap;
             window.LB_featuresReady.then(lbApplyCacheCap);
+            // MS-2 bench (limitless://bench): drop the device cache entries of one site (its base domain), memory and IndexedDB.
+            LB_cache.forgetHost = async (host) => {
+                const base = String(host).split('.').slice(-2).join('.'), hit = (u) => { try { const h = new URL(u).hostname; return h === base || h.endsWith('.' + base); } catch (_) { return false; } };
+                for (const k of [...memCache.keys()]) if (hit(k)) memCache.delete(k);
+                try { lbPageKV.clear(); lbRwKV.clear(); } catch (_) {}   // derived page/rewrite caches are keyed by hash, not host
+                if (!cacheDB) return;
+                await lbCacheSerial(() => new Promise((resolve) => {
+                    try {
+                        const tx = cacheDB.transaction('resources', 'readwrite'), req = tx.objectStore('resources').openCursor();
+                        let freed = 0;
+                        req.onsuccess = () => { const c = req.result; if (!c) return; if (hit(c.value.url)) { freed += c.value.size || 0; c.delete(); } c.continue(); };
+                        tx.oncomplete = () => { cacheSize = Math.max(0, cacheSize - freed); resolve(); };
+                        tx.onerror = tx.onabort = () => resolve();
+                    } catch { resolve(); }
+                }));
+            };
             window.LB_queueFetch = (...a) => queueFetch(...a);   // test hook
 
             function setTabTitle(text) {
@@ -4716,6 +4734,8 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
             window.LB_go = (u) => go(u, true);
             window.LB_goPost = (u, b) => go(u, true, 'POST', b);   // test hook
             window.LB_home = () => showNewTab(true);
+            // MS-2 bench: open a site in a new tab / close it again. Returns the tab id, or 0 when the plan's tab cap refused.
+            window.LB_benchTab = { open(url) { const n = tabs.length; createTab(url); return tabs.length > n ? tabs[tabs.length - 1].id : 0; }, close: (id) => closeTab(id) };
             // Leave an overlay page the way it was entered: back to the previous page of this tab, or the start page.
             window.LB_back = () => { if (histIdx > 0) $("back").click(); else showNewTab(true); };
 
