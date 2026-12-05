@@ -14,6 +14,8 @@
 // Output: test-results/speed-<sha>-<project>.json (medians). Gate only on `fixture: true` sites (public sites are
 // reported). Compare two runs with scripts/speed-compare.mjs.
 // Env: LB_SPEED_REPS (7), LB_SPEED_PUBLIC_REPS (3), LB_SPEED_PUBLIC=0 (fixtures only), LB_SPEED_ONLY=a,b, LB_SPEED_SHA.
+// LB_NATIVE=1: no app, no relay, no sign-in: every non-fixture site is loaded directly (same profile and throttle), cold only,
+// and written to test-results/native-<date>-<project>.json in the same shape (`blocked: true` when the site challenged it). Compare: scripts/x-native.mjs.
 // Quick tier (npm run test:speed:quick): chromebook only, 3 reps, fixtures only. Release gate: npm run test:speed.
 // The mock sign-in runs once per project; later contexts start from the saved cookies only (every other store is empty).
 // A navigation that ends in the error card is recorded as an error and not waited out (T3).
@@ -22,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { applyProfile } = require('../lib/profile');
+const { nativeLoad } = require('../lib/native');
 const { finishCeremony, grantRelayPlan } = require('./helpers-member');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
@@ -191,7 +194,7 @@ test.describe('speed', () => {
     const out = { sha: sha(), project, date: new Date().toISOString(), reps: REPS, publicReps: PUBLIC_REPS, base: BASE, boot: {}, sites: {} };
 
     // Boot: cold = sign-in landing in a fresh context, repeat = reload.
-    if (!ONLY) {
+    if (!ONLY && process.env.LB_NATIVE !== '1') {
       const cold = [], repeat = [];
       for (let i = 0; i < REPS; i++) {
         const { ctx, page } = await openPage(browser, testInfo);
@@ -206,6 +209,27 @@ test.describe('speed', () => {
       }
       out.boot = { cold: summarize(cold, ['splash', 'interactive']), repeat: summarize(repeat, ['splash', 'interactive']) };
       console.log(`speed[${project}]: boot cold splash ${out.boot.cold.splash.median} ms, interactive ${out.boot.cold.interactive.median} ms; repeat splash ${out.boot.repeat.splash.median} ms, interactive ${out.boot.repeat.interactive.median} ms`);
+    }
+
+    if (process.env.LB_NATIVE === '1') {
+      const nat = { sha: sha(), project, date: out.date, reps: PUBLIC_REPS, native: true, sites: {} };
+      for (const site of SITES) {
+        if (site.fixture || (ONLY && !ONLY.includes(site.name))) continue;
+        const runs = [];
+        for (let i = 0; i < PUBLIC_REPS; i++) {
+          try { runs.push(await nativeLoad(browser, testInfo, site.url)); } catch (e) { console.log(`native[${project}]: ${site.name} rep ${i + 1} failed: ${String(e).slice(0, 120)}`); }
+        }
+        const blocked = runs.length > 0 && runs.every((r) => r.cold.blocked);
+        const keys = ['firstBytes', 'dom', 'shown', 'load'];
+        const cold = summarize(runs.map((r) => r.cold), keys), warm = summarize(runs.map((r) => r.warm), keys);
+        nat.sites[site.name] = { url: site.url, fixture: false, reps: PUBLIC_REPS, ...(blocked ? { blocked: true } : {}), cold, warm };
+        console.log(`native[${project}]: ${site.name.padEnd(14)} shown ${cold.shown.median} load ${cold.load.median} ms${blocked ? ' (native blocked)' : ''}`);
+      }
+      fs.mkdirSync(path.join(__dirname, '..', '..', 'test-results'), { recursive: true });
+      const nf = path.join(__dirname, '..', '..', 'test-results', `native-${out.date.slice(0, 10)}-${project}.json`);
+      fs.writeFileSync(nf, JSON.stringify(nat, null, 2));
+      console.log(`native: wrote ${nf}`);
+      return;
     }
 
     for (const site of SITES) {

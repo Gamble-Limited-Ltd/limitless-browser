@@ -6,12 +6,15 @@
 // app hooks (LB_queueState polled every 50 ms, curl.fetch wrapped for per-request timing, LB_rewrite.stats, frame images).
 // A main thread that stops answering for 5 s is a result: Debugger.pause records where it was stuck.
 // Output: test-results/profile-<date>/<name>.json (+ .cpuprofile.gz).
+// LB_NATIVE=1 (with LB_PROFILE=1): load each URL directly (no app, no relay, same profile and throttle) and write the speed.spec shape to
+// test-results/native-<date>-<project>.json (cold and warm shown/load medians; `blocked: true` on a human check). Needs --workers=1.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { applyProfile } = require('../lib/profile');
 const { summarise } = require('../lib/cpuprofile');
+const { nativeLoad } = require('../lib/native');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
@@ -249,6 +252,20 @@ test.describe('client profile', () => {
     if (ONLY && !ONLY.includes(name)) continue;
     test(name, async ({ browser }, testInfo) => {
       test.setTimeout(20 * 60 * 1000);
+      if (process.env.LB_NATIVE === '1') {
+        const runs = [];
+        for (let i = 1; i <= REPS; i++) { try { runs.push(await nativeLoad(browser, testInfo, url)); } catch (e) { console.log(`native: ${name} r${i} failed: ${String(e).slice(0, 120)}`); } }
+        const med = (a) => { const v = a.filter((x) => typeof x === 'number').sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+        const ph = (k) => Object.fromEntries(['firstBytes', 'dom', 'shown', 'load'].map((m) => [m, { median: med(runs.map((r) => r[k][m])) }]));
+        const file = path.join(OUT, '..', `native-${DATE}-${testInfo.project.name}.json`);
+        let all = { project: testInfo.project.name, date: DATE, native: true, sites: {} };
+        try { all = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) {}
+        all.sites[name] = { url, fixture: false, reps: REPS, ...(runs.length && runs.every((r) => r.cold.blocked) ? { blocked: true } : {}), cold: ph('cold'), warm: ph('warm') };
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(all, null, 2));
+        console.log(`native: ${name} shown ${all.sites[name].cold.shown.median} load ${all.sites[name].cold.load.median}`);
+        return;
+      }
       const runs = [];
       for (let i = 1; i <= REPS; i++) {
         const r = await oneRep(browser, testInfo, name, url, i);
