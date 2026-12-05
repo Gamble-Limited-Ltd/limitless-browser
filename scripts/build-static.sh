@@ -121,7 +121,7 @@ FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-false}"   # lockdown
 FEAT_MERIYAH="${LB_FEATURE_MERIYAH:-true}"   # 1.2 N4
 FEAT_TOKREWRITE="${LB_FEATURE_TOKREWRITE:-true}"   # CL-15 token rewriter: on since 1.2.9, rollback LB_FEATURE_TOKREWRITE=false
 FEAT_SRVREWRITE="${LB_FEATURE_SRVREWRITE:-true}"   # SV-4 shared script cache client, on from 1.3.0 (HALL line live); rollback = false
-FEAT_IMGRESIZE="${LB_FEATURE_IMGRESIZE:-false}"   # SV-3 image lane resize to the shown width (bucket in the lane URL); off until measured; the gate accepts a bucket regardless
+FEAT_IMGRESIZE="${LB_FEATURE_IMGRESIZE:-true}"   # SV-3 image lane resize to the shown width (bucket in the lane URL); on since 1.3.2 (VPS cost run 2026-12-05); the gate accepts a bucket regardless
 FEAT_RWPOOL="${LB_FEATURE_RWPOOL:-true}"   # CL-7: rewrite Worker pool from the device, rollback LB_FEATURE_RWPOOL=false
 FEAT_BLOBREUSE="${LB_FEATURE_BLOBREUSE:-true}"   # CL-6 step A: one script blob URL per content hash, rollback LB_FEATURE_BLOBREUSE=false
 FEAT_CSSIMGLATE="${LB_FEATURE_CSSIMGLATE:-true}"   # CL-11: CSS background images load after the page is shown (Discord); on since 1.2.11, rollback LB_FEATURE_CSSIMGLATE=false

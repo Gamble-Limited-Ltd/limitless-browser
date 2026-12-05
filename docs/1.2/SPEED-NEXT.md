@@ -1,21 +1,141 @@
-# Speed and bot-check: next ideas (planning, 2026-11-17)
+# Speed, reach and bot checks: status ledger (restructured 2026-11-19)
 
-Written after the 1.2.0 integration run (record `docs/releases/1.2.0.md`). Builds on `docs/1.1/SPEED-AUDIT.md` sections 2 to 4b; ids
-there (C1 to C6, R1 to R4, S1 to S3) are not repeated. Nothing here is measured yet unless it says so. Every number that reaches an ad
-follows SPEED-AUDIT 4b (dated, same harness, device profile, median).
+**Since the 2026-11-19 overhaul this file is the ledger only.** The plan is `docs/1.3/NATIVE-SPEED-PLAN.md`; every item is specified in
+`docs/1.3/specs/` (new ids by area: MS measuring, CL client speed, LD loading, SV server help, TL through Limitless, BC bot checks, VD video,
+TS test speed, AD admin). The old ids below map to the new ones. Decision records that other files point to (pricing K to K3, the N2 parser
+bench, N3/N4/N8 status) are kept verbatim at the end. The idea tables of the 2026-11-17/18 version (sections A, B, C, E, F, G to J, T,
+Order) are folded into the specs; read them in git history (`git show ad5b465:docs/1.2/SPEED-NEXT.md`).
 
-Bottleneck recap (measured in 1.1 and 1.2 runs): Chromebook CPU on the page thread (rewrite, HTML parse, libcurl TLS), first-visit
-rewrite of multi-MB bundles (Steam, Discord, Kahoot), direct loads while the SW lane is off, and human checks on this VM's address.
+When an item changes status, update its row here and its status line in the spec, in the same commit.
 
-## A. Overnight tonight (time-boxed, measured, behind switches)
+## Ledger
+Status words: **shipped** (in prod, version), **ready** (in a prepared release), **built** (on a branch, not released), **planned**, **measure first**, **later**, **dropped**, **closed** (nothing to do).
 
-| id | idea | why | effort | how it is judged |
+| new id | old ids | item | status | spec |
 |---|---|---|---|---|
-| N1 | **Prebuilt compact blocklist**: `scripts/build-static.sh` turns `vendor/blocklist/<date>/hosts.txt` (4.5 MB text, 224k hosts) into a sorted 64-bit hash array file (about 1.8 MB, two `Uint32Array`s); lookup hashes each host label suffix and binary-searches. No `Set` is built at runtime, so no yields and no warm-visit task. | The speed gate failed on a ~90 ms warm-visit long task traced to `features.blocklistYield` (Set built in 4 ms slices). This removes the work instead of slicing it; also SPEED-AUDIT item 7's unbuilt half (memory). | small to medium | failing test first (warm visit has no long task from the blocklist); `npm test`, speed gate; memory before/after |
-| N2 | **Parser bench**: acorn 8.14 (today, `app/main.js` 9919) vs meriyah (ISC, ESTree, pure JS) vs oxc-parser WASM (MIT, ESTree-conformant) on the real bundles (Steam, Discord, Kahoot, Reddit) inside the rewrite Worker, chromium at 4x CPU. Bench only; do not swap tonight. | The first-visit rewrite of Steam's bundle is the largest single cost left. Old Node numbers put meriyah near 2x acorn; no browser numbers exist, so measure. | small | a table in this file: parse ms and total rewrite ms per bundle, AST compatibility notes (walker uses acorn-walk) |
-| N3 | **Rewrite skip scan**: before parsing, a cheap token scan; if a script contains none of the identifiers the rewriter touches (location, top, parent, eval, import, postMessage, document.domain, ...), skip the AST walk. Check first whether something like it already exists. | Many library chunks need no edit; skipping parse saves the full cost for them. | small | count of scripts skipped on the named sites, rewrite ms saved; zero new failures in `npm test` and sites |
+| CL-1 | N2, N4, 2.2 | meriyah parser, acorn fallback | ready in 1.2.6 (item gate PASS 2026-11-19) | 02 |
+| CL-2 | N8, 2.5, R2 | 6 sockets for paid tiers | ready in 1.2.6 (item gate PASS 2026-11-19) | 02 |
+| CL-3 | N3 | skip scripts with no `location`/`import(` | closed (exists since 1.0) | 02 |
+| CL-4 | N1 | compact blocklist | shipped 1.2.0 | 02 |
+| CL-5 | H4 | ad and tracker blocking on | shipped 1.0 | 02 |
+| CL-6 | 2.1 | stable script URLs (blob reuse, then code cache via the lane) | step A (blob reuse) SHIPPED ON in 1.2.10 (2026-11-26); step B planned | 02 |
+| CL-7 | 2.3 | rewrite Worker pool from the device | built 2026-11-25 (`item/cl7-pool`); item gate FAIL twice 2026-11-26: sites 32/45 then 29/45 vs base 35/45, Discord and Kahoot time out, Twitch slow; hold; 2026-11-26 fix: pool stays at 2 workers on 4 cores or fewer (hc-1 starved the page thread), hc-2 max 4 above (`ccb49fd`, merged with 1.2.10); item gate 2026-11-26 21:30: sites 35/45 = base, speed 0 fail, e2e 1 throttle-timing flake (5/5 on rerun); held: equal to the old pool on 4 cores or fewer, so no gain shown; needs a >4-core measurement; 2026-11-27 19:30 item gate on 8 cores (cb-high, forced): speed 26 pass, 0 fail, 2 inconclusive, cold loads equal or a little faster; IN 1.2.12 (on) | 02 |
+| CL-8 | C1, H5, Phase 3 | libcurl in a Worker, slices 2 to 5, then on | slice 1 shipped 1.2.0 OFF; rest planned | 02 |
+| CL-9 | N9, 3.6 | HTML parse in a Worker | measure first | 02 |
+| CL-10 | H6, 2.6 (Coolmath) | chunk remaining long tasks | built 2026-11-27 (`item/cl10-longtasks` `4ccd741`, switch `chunkTasks`): our worst Kahoot task 1.4 s to 0.7 s; still over 200 ms: `transformModuleSource` 192 ms, `lbImu` 152 ms, cache put 134 ms, Coolmath `_lazyCheck` 554 ms (site code mostly); item gate 2026-11-27 21:48 FAIL on noise only (2 known load flakes passed alone, Spotify miss passed alone), speed 0 fail; IN 1.2.12 (on); next: the three remaining tasks | 02 |
+| CL-11 | 2.6 | named-site fixes (Steam app, Discord, Kahoot, Khan, Tumblr) | Discord built 2026-11-26 (`item/cl11-discord` `22b574c`, switch `cssImgLate`, default off): cause was the page waiting for all ~265 images named in its linked CSS (55 s); with it on shown 21 to 22 s, 3 of 3; item gate with it on 2026-11-26 23:10 PASS (sites 37/45 vs 35/45, speed 0 fail); SHIPPED ON in 1.2.11 (`773a35f`, deployed 2026-11-27 1:06 AM Central, rollback `LB_FEATURE_CSSIMGLATE=false` or `./deploy.sh 409dcd7`); the rest of Discord's 21 s is 58 fonts and ~18 scripts. Kahoot, Khan, Steam, Tumblr still planned; 2026-11-27 Khan: Fastly bot check from the data-centre address, outside our control (no code fix); Steam: shown 9.5 s vs 16.6 s, the 22 to 26 s freeze is gone, the rest is queue wait (148 queued, 9.7 s average wait), image lane work helps | 02 |
+| CL-12 | G8 | device cache that survives | planned | 02 |
+| CL-13 | H7 | lighter app shell | measure first | 02 |
+| CL-14 | N10, H3 | transport bench (epoxy-tls vs libcurl.js) | planned (research) | 02 |
+| LD-1 | G1 | visible-first images | measured 2026-12-01 with the new `vpImages` mark (shipped in 1.3.0): fx-news cold -6 %, warm -12 %, fx-grid +4 % / -3 %, no layout shift; rule (20 % on 2 of 3) not met, stays OFF | 03 |
+| LD-2 | N7, 2.4 | hover prefetch | ready in 1.2.7, on (2026-11-23: the 11-22 sites fail was a stale branch without the YouTube block, plus Quizlet bot-check flake on both sides; speed 0 fail) | 03 |
+| LD-3 | H2, 4.3 | streamed documents | measure first (LD-3a) | 03 |
+| LD-4 | H1 | warm connections | planned | 03 |
+| LD-5 | pageCache, warm | instant repeat visits back on | CLOSED 2026-12-01, no code: the device caches already give instant repeat visits (fx-news-fresh warm shown about 190 ms); pageCache and warm stay off | 03 |
+| SV-0 | G6, 1.3 | VPS CPU and RAM budget | planned | 04 |
+| SV-1 | S1 | image lane (WebP, cache) | shipped 1.2.0, OFF | 04 |
+| SV-2 | 5.1, 5.2, G2 | image lane on, coverage | VPS `imglane` service up 2026-11-27 (gate `b5ab930`); HALL privacy "Faster images" line live 2026-11-27; build switch on in 1.2.12 (members opt in, off by default); real-pair lbtest check after deploy, coverage next | 04 |
+| SV-3 | N6, G2, 5.3 | resize to shown width, WebP only | planned | 04 |
+| SV-4 | S2, G3, G4, 5.4 | shared rewrite cache, server rewrite | LIVE in 1.3.0 2026-12-01 (`srvRewrite` on, VPS `rwcache`, rwVer stamp); gain to read from the rwcache counters | 04 |
+| SV-5 | G5, 5.5 | URL mode and overnight prewarm | planned | 04 |
+| SV-6 | G7 | home second-layer cache | later (parked) | 04 |
+| TL-1 | L1, L3 | lockdown CSP and 3 rewriter gaps | release A shipped in 1.2.5 (`cec4d6f`, 2026-11-19 14:28, switches OFF); release B (on) planned | 05 |
+| TL-2 | L3 rest | remaining rewriter gaps | built 2026-11-27 (`item/tl2-gaps` `1fe9035`, inside `rwGaps`; insertRule keeps rule order and index); item gate with it on 2026-11-27 19:55 PASS (sites 29/45 vs 28/45, speed 0 fail); in 1.2.12 with the switch off until lockdown; open: `_sanitizeMediaHTML` `\b` in a template literal | 05 |
+| TL-3 | L2, N5, 4.1, 4.2 | SW lane gaps, then lane on | lane shipped 1.2.0 OFF; gaps planned | 05 |
+| TL-4 | L4 | out of scope, documented | documented (`docs/1.3/OUT-OF-SCOPE.md`), wording for Boss | 05 |
+| TL-5 | (new) | direct-load table | planned | 05 |
+| BC-1 | 1.1 Part A | human-check detector | shipped 1.1.0 | 06 |
+| BC-2 | 1.1 Part B, J4 | request hygiene | shipped 1.1.0 | 06 |
+| BC-3 | J5, B5, 7.2 | Google sign-in card | ready in 1.2.2 | 06 |
+| BC-3b | K2 | YouTube blocked card | ready in 1.2.2 | 06 |
+| BC-4 | J1, B1, 7.1 | challenge experiment, then cards per kind | planned | 06 |
+| BC-5 | J2 | keep the member's own pass | planned (check first) | 06 |
+| BC-6 | J3 | relay reputation (rDNS, abuse page, counter) | rDNS done 2026-11-19 (forward-confirmed); no abuse page (Boss); request counter planned | 06 |
+| BC-7 | B2, T3 | challenges per site and vantage | planned | 06 |
+| BC-8 | B3, 7.3 | private search page | later (CPU budget) | 06 |
+| (none) | B4, 7.4 | home egress | dropped (Boss, 2026-11-19) | 06 |
+| VD-1 | I1, M-N5, Phase 6 | stream media bodies | planned | 07 |
+| VD-2 | I3 (non-YouTube) | quality at shown size, 480p start on small devices | planned | 07 |
+| VD-3 | I2 (non-YouTube) | posters through the image lane | planned (in SV-2) | 07 |
+| (none) | I3 Executive buffering, YouTube parts of I1 to I3 | | dropped | 07 |
+| MS-1 | 0.1 | native column | planned | 01 |
+| MS-2 | 0.2 | in-app bench for the school Chromebook | planned | 01 |
+| MS-3 | 0.3 | steadier gate | moved to TS-2, TS-4 | 08 |
+| MS-4 | 0.4, 1.1, B2 | real-VPS lane (`lbtest`) | accounts made 2026-11-19 (lbtest No. 0111 Cardinal $0, lbtest-free No. 0112 Ordinal; credentials `~/.config/gll-cloud/lbtest.env`); lane planned | 01 |
+| MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | planned | 01 |
+| MS-6 | Phase 0 exit | "x native" table per Minor | planned | 01 |
+| MS-7 | S9b samples | field numbers per release | exists | 01 |
+| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built on `tools/1.3-test-speed` (in use since 2026-11-19); TS-7, TS-8 planned | 08 |
+| AD-0 to AD-3 | K3 gate line | catalog prices, receipt, number suggest, Grant plan tab | ready in 1.2.6 (gate `2b346b0`) | 09 |
 
-N1 status 2026-11-17 night: BUILT (`features.compactBlocklist`, `scripts/build-blocklist.mjs`, committed `hosts.bin`, e2e `blocklist.spec.js`); speed gate numbers in `docs/releases/1.2.0.md`.
+New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
+
+| new id | item | status | spec |
+|---|---|---|---|
+| CL-15 | token-level rewriter with AST fallback | SHIPPED ON in 1.2.9 (`ddf9890`, deployed 2026-11-25 8:35 AM Central, rollback `LB_FEATURE_TOKREWRITE=false` or `./deploy.sh 443359b`): 0 parity differences on the golden corpus and official-site scripts, 8.4x faster than acorn on the 5 biggest bundles; sites rerun PASS; final speed A/B Chromebook 28/28 pass, Chromium 5 inconclusive near zero (shipped on Boss's override); record `docs/releases/1.2.9.md` on `release/1.2.9` | 02 |
+| CL-16 | adaptive defaults per device | planned (after MS-8) | 02 |
+| CL-17 | libcurl WASM compile check on the device | measure first | 02 |
+| LD-6 | connect to the search engine at boot | parked with LD-4 (Boss, 2026-11-20): no connect-only call in libcurl.js 0.7.5 | 03 |
+| LD-7 | connect while typing | parked with LD-4 (Boss, 2026-11-20): no connect-only call in libcurl.js 0.7.5 | 03 |
+| LD-8 | Lite view (Readability) | ready in 1.2.8 (`release/1.2.8`, item gate 2026-11-23_1817: e2e full pass, speed 0 fail, sites only Discord, which also fails on 1.2.7) | 03 |
+| LD-9 | fast restore after tab discard | planned | 03 |
+| LD-10 | prerender on strong intent | later | 03 |
+| LD-11 | fast search option | ready in 1.2.7 (item gate PASS 2026-11-21) | 03 |
+| LD-12 | idle prefetch of likely next pages | later (after LD-2) | 03 |
+| LD-13 | text before fonts (`font-display: swap`) | ready in 1.2.7, on (item gate PASS 2026-11-21 with it on) | 03 |
+| LD-14 | lazy embeds | ready in 1.2.7, on (item gate PASS 2026-11-21 with it on) | 03 |
+| SV-7 | native fetch lane for public files | planned (privacy line) | 04 |
+| SV-8 | stable lane URLs with a relay cookie | planned | 04 |
+| SV-9 | VPS network tuning (BBR, buffers, unbound) | done on the VPS 2026-11-16 (found 2026-11-28; spec said planned) | 04 |
+| SV-11 | Cloudflare free edge for lanes | spec written; go given (Boss, 2026-11-23: Claude does the Cloudflare side when it can, else Boss later); waits on SV-7, SV-8 and SV-2 (image lane on) | 04 |
+| TL-6 | leak zoo fixture | built on `tools/1.3-leakzoo` (`31bad31`, 65 cases, 34 known leaks), not merged | 05 |
+| TL-7 | no real service worker from proxied code (security) | built 2026-11-27 (`item/tl7-swguard` `d0c601d`, no switch); item gate 2026-11-27 23:45 PASS (sites 32/45 vs 28/45, speed 0 fail); IN 1.2.12 | 05 |
+| BC-9 | site status hints | planned | 06 |
+| MS-8 | field breakdown samples | SHIPPED in 1.2.10 (2026-11-26, combined e2e clean) | 01 |
+| MS-9 | "this page was slow" report | planned | 01 |
+| TS-9 | real-site recordings as fixtures | planned | 08 |
+| TS-10 | rewriter micro-bench per commit | planned | 08 |
+| TS-11 | automatic bisect | planned | 08 |
+| TS-12 | non-timing suites side by side | planned | 08 |
+| AD-4 | admin speed card | planned (after MS-8) | 09 |
+
+## Switches still off (checked 2026-11-23, Boss asked for every finished switch on in the next update)
+- lockdown + rwGaps (TL-1 B): the only on-run (2026-11-19 job C) lost images on 28 sites; needs TL-5 and TL-2 first.
+- curlWorker (CL-8): slice 1 of 5 built; slices 2 to 5 and a school-Chromebook run first.
+- swDoc (TL-3): TL-7 service worker guard (security) and the 5 lane gaps first.
+- imgLane (SV-2): HALL legal line (branch `legal/limitless-imglane-line`, approved), SV-0 VPS budget and an MS-4 run first; its own release.
+- visibleFirst (LD-1), pageCache + warm (LD-5): gated 2026-11-23, both stay off in 1.2.7 (see rows LD-1, LD-5 and docs/releases/1.2.7.md on release/1.2.7).
+
+## Release pace (Boss, 2026-11-18)
+Speed items ship as each one is ready, in small releases over days and weeks, not saved up into one big release. Each item keeps its feature switch so a rollback is a build flag, and one item per release pins any speed regression to its change. The release rules still apply (24 h hold after a Minor, at most 2 deploys a day, Boss runs every deploy).
+
+## Kept records
+
+### Tier ladder (Boss, 2026-11-18 afternoon)
+Free (Ordinal) traffic stays off our VPS. Relay-side work is paid only, as a ladder: **Cardinal** = shared cache + image shrink; **Prime** = plus server rewrite + prefetch; **Executive** = plus media help. When the VPS is busy, priority lanes: Executive, then Prime, then Cardinal (no hard CPU numbers promised).
+
+### K. Tiers, prices, caps, promises
+- Today (gate src/membership.ts, placeholders, not public): Ordinal free 3 Mbit/s, 240 min a day; Cardinal $15 a year, 15 Mbit/s, 12 GB a week; Prime $35 a year, 30 Mbit/s, 100 GB a month; Executive per person, 80 Mbit/s, 200 GB a month.
+- **Caps go weekly for all tiers** (e.g. Cardinal 12, Prime 25, Executive 50 GB a week; final numbers from cost).
+- **Prices from cost + margin** (VPS costs $40 a year, Boss 2026-11-18): VPS cost per member per tier from measured data and CPU, plus margin, checked against a student budget.
+- **Plan for up to 25 paid members** on the one VPS; adjust when membership changes. At full caps 2.5 TB fits about 48 Cardinal, 25 Prime or 12 Executive; the cache raises that.
+- **Promise = measured examples on our test pages only**, Ordinal against each paid tier, refreshed each release.
+
+### K2. Capacity plan (Boss, 2026-11-18 evening): 50 users, 4 Executives, no YouTube
+- **Target: about 50 paid members** on the one VPS (was 25). **Executive limited to 4 seats.**
+- **YouTube is not allowed on our relay.** Gate refuses WISP CONNECT to youtube.com, youtu.be, youtube-nocookie.com, googlevideo.com, ytimg.com (gate already sees the hostname per stream: `src/sites.ts` `isVideoHost`, `src/wisp.ts`), and the app shows a plain card instead of a broken page. **Blocked everywhere, all tiers (Boss):** the app refuses those hosts before any request (same place as the hosts blocklist, `LB_blocklist`, not switchable by the member), plus the gate refusal on our relay. Known limit: on public relays only the app enforces it (a modified copy of the open-source app skips it, as with the Ordinal speed cap). Effect: removes the worst data risk (YouTube fetched 43.7 MB to play 2.9 MB); I1 drops in rank, I2/I3 YouTube parts are dropped; other video sites (Twitch, Vimeo) stay under the gate's video cap.
+- Budget: 2,500 GB member traffic a month (5 TB both ways), planned at 80 percent = 2,000 GB. Reference mix: 23 Cardinal, 23 Prime, 4 Executive. No cache savings counted.
+- Usage scenarios without YouTube (estimates, GB a week C / P / E, then fleet GB a month): worst = everyone at cap (10/20/40: 3,683, over budget; 5/10/20: 1,842, fits); heavy 5/10/25: 1,928; average 2/4/8: 737; light 1/2/4: 368; minimal 0.3/0.6/1.5: 116.
+- **Caps decision (Boss): launch with 10/20/40 GB a week plus the auto pause at 80 percent of the month, measure one week of real per-member use, then lower if needed.** Previous note: : 10/20/40 GB a week only fits 50 members if most are not at cap (top-up and cap pause at 80 percent protects the box); 5/10/20 fits even the worst case. Measure one week of real per-member use (the gate already counts) before choosing.
+- Past the data budget the limits are uplink (`TOTAL_UPLINK_MBPS=300` set on the relay; check the RackNerd port speed) and 2 CPU cores (server rewrite, image shrink); at 50 members with about 25 online at once, about 12 Mbit/s each.
+
+### K3. Pricing (Claude proposal 2026-11-18; APPROVED by Boss 2026-11-19, not open for sale yet)
+- **Status (Boss, 2026-11-19):** the prices below are final. Plans stay closed (`plansOpen` false) until Boss opens them; the gate catalog already carries $15 / $25 / $50 and deals $10 / $20 / $40 (merged with 1.2.7, checked 2026-11-26).
+- Cost: VPS $40 a year, about $1.33 per TB of transfer; a full-cap seat costs $0.83 (Cardinal) to $3.47 (Executive) a year (research job E, PLAN-NOTES K). Price is set by what members will pay, not cost; capacity (K2) is the real limit.
+- Evidence: beta testers said about $12 a year for Cardinal and $20 to $25 for Prime.
+- Proposal, round $5 steps for cash: **Cardinal $15 a year (deal $10), Prime $25 (deal $20), Executive $50 (deal $40), Executive max 4 seats.** Deals $5 each, stackable to a floor ($10 / $15 / $30): early or beta members, bring a friend ($5 off both), pay 2 years at once, seasonal sales.
+- **Top-ups**: $5 = 20 GB, $10 = 50 GB, any paid tier, last until used or renewal; sales pause automatically at 80 percent of the VPS month.
+- Revenue at 50 members (23 C, 23 P, 4 E): list $1,120 a year, all at deal price $850, against $40 VPS; room for a second VPS ($40) when uplink or CPU runs out.
 
 ### N2 result: parser bench (R3, 2026-11-18, Chromium 4x CPU throttle on the page thread, medians of 5, ms)
 Method: the app's own `rewriteLocationRefs` (extracted from `app/main.js`, `imp` on) with only the parse call swapped; parse ms is the parse alone, rewrite ms is parse + the `acorn.walk.ancestor` walk + the edit join. Real bundles fetched on 2026-11-18 from this VM (not committed): Steam `store/main.js`, a Discord web app chunk, Kahoot's controller and one app chunk, one Reddit chunk. Bench deps (acorn 8.14.0, meriyah 7.4.2, `@oxc-parser/wasm` 0.60.0) installed only in a scratch directory, not in `package.json`.
@@ -42,34 +162,9 @@ Worker parser swap behind `features.meriyah` (build `LB_FEATURE_MERIYAH`, defaul
 ### N3 status (R3, 2026-11-18): the cheap form already exists
 `rewriteLocationRefs` begins with `if (!src || (src.indexOf('location') === -1 && !(imp && /\bimport\s*\(/.test(src)))) return src;`, so a script with no `location` substring and (with `importHelper`) no `import(` is never parsed. A token-level scan (word-boundary `location` or the string `'location'`) was tried on the 38 fetched bundles of 16 KB or more (28.6 MB): 27 contain the substring and the same 27 contain the token, so a finer scan skips nothing more here. No `rewriteSkip` switch was built.
 
-Order: N1 (it is the gate fix), then the existing tier measurement, then N2 and N3 only if time remains before 05:30.
 
-## B. Next release candidates (ranked by value for effort)
-
-| rank | id | idea | gain | effort | tiers | notes |
-|---|---|---|---|---|---|---|
-| 1 | S2 | **Shared rewrite cache on the VPS** (already in SPEED-AUDIT 4); add nightly pre-warm of the top 50 sites' public bundles | first visit to Steam/Discord/Kahoot skips the 10 s rewrite | medium | paid | public cookie-less script URLs only; needs privacy line like the image lane |
-| 2 | N4 | **Parser swap** if N2 shows a clear win (meriyah first: pure JS, no WASM load) | every first-visit rewrite | small to medium | all | keep acorn behind a switch as fallback |
-| 3 | N5 | **Turn on the SW document lane** after its gaps close (record "Open items") | removes direct loads (Steam front page 18), fixes privacy line "nothing loads outside Limitless" | medium | all | do not switch on before the direct-load counter reads 0 |
-| 4 | C1 | **libcurl Worker slices 2 to 5** | page thread stays responsive while images and scripts stream | 5 to 6 days | all | a real Chromebook run before the router slice |
-| 5 | N6 | **Image lane resize**: VPS resizes to the displayed width (`sizes`/layout width sent with the token), plus `srcset`, CSS `url()`, video posters | bulk images: far fewer bytes than WebP alone on photo-heavy pages | medium | paid | CPU budget per member (SPEED-AUDIT 4) |
-| 6 | N7 | **Hover and idle prefetch of the next document** through the proxy (link hover > 100 ms, same-site only, low queue priority) | perceived navigation 100s of ms faster | small | all, Ordinal under its cap | respects the speed cap and Data saver |
-| 7 | N8 | **6 WISP sockets for paid tiers** (SPEED-AUDIT R2) | fewer head-of-line stalls | small | paid | gate cap is 8 |
-| 8 | M-N5 | **Media streaming** (YouTube fetches 43.7 MB to append 2.9 MB) | video start time and data use | large | all | biggest data win for video |
-| 9 | N9 | **Worker HTML parse** (SPEED-AUDIT C3, htmlparser2 MIT) | Steam's 990 KB document off the page thread | medium | all | measure first |
-| 10 | N10 | **Transport bench: epoxy-tls vs libcurl.js 0.7.5** on the same WISP server, and WISP over WebTransport if the relay supports it | unknown; no published comparison exists | small (bench) | all | research only until numbers exist |
-
-**N7 status: BUILT 2026-11-18** (`features.hoverPrefetch`, build `LB_FEATURE_HOVERPREFETCH`, default true). Not measured yet: no navigation-time number (needs a real-site Chromebook run), no hit rate, no extra data cost.
-
-## C. Bot checks (allowed paths only: no CAPTCHA solving, IP rotation, residential proxies or fingerprint spoofing)
-
-| id | idea | gain | notes |
-|---|---|---|---|
-| B1 | **Member-solvable challenges**: make sure Cloudflare/Turnstile and similar checks render and can be completed by the member inside the proxy, and keep the clearance cookie for the session (and across sessions if the member opts in) | the 8 sites behind a human check become usable after one human click | the member solves it; nothing is automated. Needs a test per challenge vendor |
-| B2 | **Measure from the VPS address**, not this VM | paid members use the VPS; the 6 "new" human checks are this VM's address | part of tonight's tier run |
-| B3 | **Native search page** backed by a self-hosted SearXNG (AGPL) on the VPS with its limiter off for gate-authenticated members only | search without Google's challenge; results in the Limitless UI | SearXNG's public limiter allows 4 JSON calls per IP per hour, so it must be private behind the gate; upstream engines can still challenge the VPS; needs a privacy line (the VPS sees queries) |
-| B4 | **Home egress** for the short challenge-prone list (BOTCHECK-GOOGLE section 3) | residential address for reddit, quizlet, canva, chatgpt, medium, etsy | Boss decision, not implemented; 0.2 to 0.6 GB a day per 10 members on that list |
-| B5 | **Google sign-in**: popup bridge shipped; trace the real Google flow (allowed next step in BOTCHECK-GOOGLE) | tells us if "best effort" can become "works" | label stays best effort until measured |
+### N8 status (2026-11-18): BUILT
+6 WISP sockets for paid tiers. Effective sockets = min(setting, features.ownSockets, tier cap); tier cap 6 for cardinal, prime and executive with membership on, 4 otherwise. Caps raised to 6 in app/main.js (feature clamp, router clamp, setting, stepper) and scripts/build-static.sh (0 to 6, default 6). Rollback: build with LB_FEATURE_OWNSOCKETS=4. Checked: the gate (limitless-gate src/wisp.ts, config.ts) refuses a WebSocket upgrade with 429 once a user has 8 open sockets, counted per user across all windows; in-app tabs share one router, so one window peaks at 6 shards + `v/` + `dl/` = 8, exactly the cap (sockets open lazily). Two separate browser windows of one user can exceed 8 (already true at 4: 12), the failed open follows the normal failed-socket path. Tests: tests/e2e/router.spec.js (tier cap, rollback value, 6 shards).
 
 ## D. Sources (2026-11-17 web search)
 - oxc parser benchmark (Node, NAPI): https://github.com/oxc-project/bench-javascript-parser
@@ -78,7 +173,10 @@ Order: N1 (it is the gate fix), then the existing tier measurement, then N2 and 
 - SearXNG limiter (4 non-HTML requests per IP per hour): https://docs.searxng.org/admin/searx.limiter.html
 - no head-to-head epoxy-tls vs libcurl.js benchmark was found.
 
-Last verified: 2026-11-18
+Last verified: 2026-11-19
 
-### N8 status (2026-11-18): BUILT
-6 WISP sockets for paid tiers. Effective sockets = min(setting, features.ownSockets, tier cap); tier cap 6 for cardinal, prime and executive with membership on, 4 otherwise. Caps raised to 6 in app/main.js (feature clamp, router clamp, setting, stepper) and scripts/build-static.sh (0 to 6, default 6). Rollback: build with LB_FEATURE_OWNSOCKETS=4. Checked: the gate (limitless-gate src/wisp.ts, config.ts) refuses a WebSocket upgrade with 429 once a user has 8 open sockets, counted per user across all windows; in-app tabs share one router, so one window peaks at 6 shards + `v/` + `dl/` = 8, exactly the cap (sockets open lazily). Two separate browser windows of one user can exceed 8 (already true at 4: 12), the failed open follows the normal failed-socket path. Tests: tests/e2e/router.spec.js (tier cap, rollback value, 6 shards).
+## Overnight 2026-11-25/26 notes
+- rw-bench compares against a saved base, so machine load alone fails it (MS-8 and CL-7 benched the same rewriter as base and still failed with different files each run). FIXED 2026-11-26 on `tools/1.3-test-speed` (merged into `tools/1.3-profiles`): the gate passes the base tree, base and candidate are timed interleaved in one run, an identical rewriter skips the compare; saved base is the fallback only.
+- 1.2.9 rc speed rerun (Chromium profile, quiet window): 25 of 28 rows clean, 3 inconclusive (boot cold +41 ms, fx-news cold -105 ms), 0 fail.
+- First x-native table (paid tier, real VPS, cb-low and cb-mid, 8 sites, 3 reps): cold shown about 2.5x native (1.8x to 3.5x), warm shown 1x to 1.7x. Table: `~/gll-planning/reports/limitless-speed/x-native-2026-11-26.md`. VPS byte counter read near zero: cause found 2026-11-26, `/_lb/me` read the store copy that is flushed every 30 s, so a short run read before the flush (caps were never affected, they use the live count). Fixed in limitless-gate `b5ab930`, live in 1.2.11 (2026-11-27).
+- CI (GitHub Actions, public repo) approved 2026-11-25: unit + e2e run there on push (`.github/workflows/test.yml`); this replaces "gate runs on the VM only" for pass/fail tests. Speed A/B on CI is a trial only.
