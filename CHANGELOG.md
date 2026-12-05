@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.2
+
+- Faster: on plans with faster images, pictures now come at the size your screen shows them instead of full size, so pages with lots of photos load quicker and use less data.
+- Faster: when ChromeOS closes Limitless in the background to save memory, coming back now shows your last page right away while it refreshes.
+- Faster: Limitless keeps more of the sites you visit on your device, and keeps the parts that make a site start up the longest, so return visits are quicker, even the next day.
+
 ## 1.3.1
 
 - Fixed: searching (DuckDuckGo, Bing and others) often showed "This site is not answering", mostly after your Chromebook had been asleep or idle. Limitless now notices a connection that went stale and reconnects, and a page that does not answer in time gets one more try before you see an error.
