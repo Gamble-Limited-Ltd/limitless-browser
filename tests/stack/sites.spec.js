@@ -84,8 +84,11 @@ async function tryOnceInner(browser, testInfo, site, st) {
   const ctx = await browser.newContext({ baseURL: BASE, ...(SIGNED.get(site.name) ? { storageState: { cookies: SIGNED.get(site.name).cookies, origins: [] } } : {}) });
   const page = await ctx.newPage();
   const cons = [];
+  // TL-5: requests from the browser to anything but the local stack bypass the relay
+  const direct = { n: 0, hosts: {} };
+  page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return; direct.n++; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
   page.on('console', (m) => { const x = m.text(); if (/Content Security Policy|Refused to|X-Frame|frame-ancestors/i.test(x)) cons.push(x.slice(0, 160)); });
-  const res = { loaded: false, shown: null, load: null, category: null, detail: null };
+  const res = { loaded: false, shown: null, load: null, category: null, detail: null, direct };
   // at 100 s, look at what the app is doing (a stuck page makes evaluate hang, so it is raced against 5 s)
   const wd = setTimeout(async () => {
     st.diag = await Promise.race([
@@ -169,6 +172,7 @@ test.describe('real sites', () => {
       const rec = {
         url: site.url, cat: site.cat, sel: site.sel, reps: REPS, loadedCount: ok.length,
         shownMedian: median(ok.map((r) => r.shown)), loadMedian: median(ok.map((r) => r.load)),
+        cspBlocked: runs.some((r) => r.cspBlocked) ? runs.reduce((m, r) => { for (const [h, n] of Object.entries(r.cspBlocked || {})) m[h] = Math.max(m[h] || 0, n); return m; }, {}) : undefined,
         failures: cats, detail: fails[0] ? fails[0].detail : null, snippet: fails[0] ? fails[0].snippet : null, runs,
       };
       console.log(`sites: ${site.name.padEnd(18)} ${ok.length}/${REPS} shown ${rec.shownMedian} load ${rec.loadMedian} ${JSON.stringify(cats)} ${fails[0] ? String(fails[0].detail).slice(0, 80) : ''}`);

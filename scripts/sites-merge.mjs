@@ -4,6 +4,7 @@
 // Usage: node scripts/sites-merge.mjs [sha]   (default: the newest sites-* directory)
 import fs from 'fs';
 import path from 'path';
+import { loadBlocklist, rowsFor, toTable } from './direct-loads.mjs';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'test-results');
 let sha = process.argv[2];
@@ -33,3 +34,4 @@ const summary = {
 };
 fs.writeFileSync(path.join(root, `sites-${sha}.json`), JSON.stringify({ summary, sites }, null, 2));
 console.log(JSON.stringify(summary, null, 2));
+fs.writeFileSync(path.join(dir, 'SUMMARY.md'), `# Real-site run ${sha}\n\n## Direct loads (TL-5)\n\n` + toTable(rowsFor({ sites }, loadBlocklist(), new Date().toISOString().slice(0, 10))));
