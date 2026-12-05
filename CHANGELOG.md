@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.1
+
+- Fixed: searching (DuckDuckGo, Bing and others) often showed "This site is not answering", mostly after your Chromebook had been asleep or idle. Limitless now notices a connection that went stale and reconnects, and a page that does not answer in time gets one more try before you see an error.
+- Fixed: the "DuckDuckGo Lite (fastest)" search option showed DuckDuckGo's "unusual traffic" page. It now uses DuckDuckGo's plain HTML results, which are just as light.
+- New: if a page took more than 5 seconds to show, the Limitless menu offers "Tell us this page was slow". It sends the site's name and how long that load took, only when you press Send.
+
 ## 1.3.0
 
 - Paid plans: big sites like Steam, Discord and Kahoot open faster the first time. Their large script files are now prepared once on our server and shared, instead of every Chromebook doing the same work.
