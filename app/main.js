@@ -6145,6 +6145,12 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                 return _lbReconnect;
             }
             window.LB_deadlines = { connect: 10000, body: 30000 };   // L4 (ms); a test hook too
+            // Wake check: a Chromebook that slept or changed network keeps a relay socket the relay already closed (the relay drops
+            // silent sockets after 50 s), and the next request waits out the 10 s deadline into "not answering". A timer gap over 90 s
+            // or an 'online' event marks the link stale; the next page load reconnects first (search pages, 2026-12-05).
+            let lbLinkStale = false, lbTick = Date.now();
+            setInterval(() => { const n = Date.now(); if (n - lbTick > 90000) lbLinkStale = true; lbTick = n; }, 5000);
+            window.addEventListener('online', () => { lbLinkStale = true; });
             window.LB_queueState = () => ({ fetching, queued: fetchQueue.length });
             const LB_PREWARM_TOP = 6;
             const LB_IMG_ACCEPT = 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8';
@@ -10963,6 +10969,7 @@ _VIEWER_DL_JS +
                 const tabCtrl = new AbortController();
                 tabAbortControllers.set(initiatorTabId, tabCtrl);
                 if (initiatorTabId === activeTabId) abortCtrl = tabCtrl;
+                if (!_isRetry && lbLinkStale) { lbLinkStale = false; try { await lbReconnect(); } catch (_) {} if (tabCtrl.signal.aborted) return; }
 
                 // a page is already showing in this tab: keep it visible and usable behind the progress bar (it is replaced
                 // when the new one is ready); empty tabs and the serial path blank the frame and show the overlay as before
@@ -12252,7 +12259,10 @@ _VIEWER_DL_JS +
                     // have reached the site (POST, PUT, PATCH, DELETE). Site errors go straight to the error card with their category.
                     const _ec = lbErrClassOn();
                     const _idemNav = !method || /^(GET|HEAD|OPTIONS)$/i.test(method);
-                    const _triggerMatches = _ec ? (!!e.lbDrop && _idemNav) : ((_isDns && _fbDns) || (_isTimeout && _fbTimeout) || (_is5xx && _fb5xx)
+                    // A first-byte timeout on a GET is retried once too, on a fresh relay connection: a socket left half-open by an idle
+                    // network (school Wi-Fi, a sleeping Chromebook) swallows the request and only shows up as a timeout (search pages, 2026-12-05).
+                    const _ecTimeout = _ec && _idemNav && !e.lbDrop && e.lbCat === 'timeout';
+                    const _triggerMatches = _ec ? ((!!e.lbDrop || _ecTimeout) && _idemNav) : ((_isDns && _fbDns) || (_isTimeout && _fbTimeout) || (_is5xx && _fb5xx)
                         || (!_isDns && !_isTimeout && !_is5xx)); // generic errors always eligible
 
                     const _mainRetries = _ec ? 1 : (() => { try { return parseInt(ls.getItem('limitless:main:retries'), 10) || 3; } catch { return 3; } })();
@@ -12269,6 +12279,7 @@ _VIEWER_DL_JS +
                             try {
                                 log(`<i class="fas fa-rotate-left" style="color:var(--warn)"></i><span style="color:var(--warn)">Main retry ${_mi + 1}/${_mainRetries}</span> <span style="color:var(--tx3);font-family:var(--mono)">via ${_primaryHost}</span>`, 'warn');
                                 if (_fbDelay > 0 && _mi > 0) await new Promise(r => setTimeout(r, _fbDelay * 1000));
+                                if (_ecTimeout && _mi === 0) { try { await lbReconnect(); } catch (_) {} }
                                 if (tabAbortControllers.get(initiatorTabId)?.signal?.aborted) break;
                                 await go(url, false, method, body, true);
                                 _mainSuccess = true;

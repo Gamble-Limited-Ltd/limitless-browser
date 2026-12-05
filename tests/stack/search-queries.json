@@ -1,0 +1,50 @@
+[
+  {
+    "name": "q-weather",
+    "cat": "search",
+    "url": "weather chicago",
+    "sel": "[data-testid=result], article[data-nrn], .result, #links"
+  },
+  {
+    "name": "q-math",
+    "cat": "search",
+    "url": "how to solve quadratic equations",
+    "sel": "[data-testid=result], article[data-nrn], .result, #links"
+  },
+  {
+    "name": "q-games",
+    "cat": "search",
+    "url": "free online games unblocked",
+    "sel": "[data-testid=result], article[data-nrn], .result, #links"
+  },
+  {
+    "name": "q-wiki",
+    "cat": "search",
+    "url": "abraham lincoln wikipedia",
+    "sel": "[data-testid=result], article[data-nrn], .result, #links"
+  },
+  {
+    "name": "q-news",
+    "cat": "search",
+    "url": "news today",
+    "sel": "[data-testid=result], article[data-nrn], .result, #links"
+  },
+  {
+    "name": "bing-search",
+    "cat": "search",
+    "url": "https://www.bing.com/search?q=photosynthesis+for+kids",
+    "sel": "#b_results, li.b_algo"
+  },
+  {
+    "name": "brave-search",
+    "cat": "search",
+    "url": "https://search.brave.com/search?q=photosynthesis+for+kids",
+    "sel": "#results, .snippet"
+  },
+  {
+    "name": "ddg-lite",
+    "cat": "search",
+    "url": "https://lite.duckduckgo.com/lite/?q=photosynthesis+for+kids",
+    "sel": "table, .result-link"
+  }
+]

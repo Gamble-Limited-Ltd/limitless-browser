@@ -17,7 +17,8 @@ const { applyProfile } = require('../lib/profile');
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
 const REPS = parseInt(process.env.LB_SITES_REPS || '3', 10);
-const SITES = JSON.parse(fs.readFileSync(path.join(__dirname, 'real-sites.json'), 'utf8'));
+// LB_SITES_FILE=search-queries.json: typed searches (default engine) instead of addresses
+const SITES = JSON.parse(fs.readFileSync(path.join(__dirname, process.env.LB_SITES_FILE || 'real-sites.json'), 'utf8'));
 const ONLY = process.env.LB_SITES_ONLY ? process.env.LB_SITES_ONLY.split(',') : null;
 const SMOKE = process.env.LB_SITES_SMOKE === '1';
 const SHOWN_TIMEOUT = 45000;

@@ -5,7 +5,7 @@ const { boot } = require('./helpers');
 // Covers L2 (error classes, single-flight reconnect), L3 (no POST replay, no slow ladder for site errors),
 // L4 (deadlines free the queue slot), L5 (no "Queue full" for page requests), L10 (no base64 to the frame), L11 (log ring).
 
-// __script[url] = {status, headers, body, delay, fail: [msg, ...] (one message per attempt, then success), hang}
+// __script[url] = {status, headers, body, delay, fail: [msg, ...] (one message per attempt, then success), hang, hangFirst: n (first n attempts hang)}
 const SETUP = `
   window.__net = { log: [], script: {}, tries: {} };
   window.__swaps = 0;
@@ -20,7 +20,7 @@ const SETUP = `
       window.__net.log.push({ url, method: o.method, headers: h });
       const r = window.__net.script[url] || { status: 404, headers: {}, body: 'nope' };
       const n = (window.__net.tries[url] = (window.__net.tries[url] || 0) + 1);
-      if (r.hang) return new Promise(() => {});
+      if (r.hang || (r.hangFirst && n <= r.hangFirst)) return new Promise(() => {});
       if (r.delay) await new Promise((res) => setTimeout(res, r.delay));
       if (r.fail && n <= r.fail.length) { if (r.onFail) r.onFail(n); throw new Error(r.fail[n - 1]); }
       const bytes = r.bytes ? new Uint8Array(r.bytes) : new TextEncoder().encode(r.body || '');
@@ -129,6 +129,64 @@ test.describe('L3 navigation retries', () => {
       return { posts: __net.log.filter((x) => x.method === 'POST').length, f };
     }, O);
     expect(n.posts).toBe(1);
+  });
+
+  // Search pages (DuckDuckGo, Bing) that sat idle behind a half-open relay socket: the first byte never came, and the card showed
+  // "This site is not answering" with no second try. A GET navigation that times out reconnects once and tries again.
+  test('a GET navigation whose first byte times out reconnects once and loads on the second try', async ({ page }) => {
+    await setup(page);
+    const r = await page.evaluate(async (o) => {
+      LB_deadlines.connect = 400;
+      __respond(o + '/search?q=x', { headers: { 'content-type': 'text/html' }, body: '<html><body>results here</body></html>', hangFirst: 1 });
+      LB_go(o + '/search?q=x');
+      await new Promise((res) => setTimeout(res, 2500));
+      return { tries: __net.tries[o + '/search?q=x'], swaps: __swaps };
+    }, O);
+    await expect(page.frameLocator('#frame').locator('body')).toContainText('results here', { timeout: 3000 });
+    expect(r.tries).toBe(2);
+    expect(r.swaps).toBe(1);
+  });
+
+  test('a GET navigation that times out twice shows the timeout card after one retry', async ({ page }) => {
+    await setup(page);
+    await page.evaluate(async (o) => {
+      LB_deadlines.connect = 300;
+      __respond(o + '/slow', { hang: true });
+      LB_go(o + '/slow');
+    }, O);
+    await expect(page.frameLocator('#frame').locator('body')).toContainText('not answering', { timeout: 4000 });
+    expect(await page.evaluate((o) => __net.tries[o + '/slow'], O)).toBe(2);
+  });
+
+  test('a navigation POST that times out is not retried', async ({ page }) => {
+    await setup(page);
+    const n = await page.evaluate(async (o) => {
+      LB_deadlines.connect = 300;
+      __respond(o + '/', { headers: { 'content-type': 'text/html' }, body: '<html><body>start</body></html>' });
+      __respond(o + '/postslow', { hang: true });
+      LB_go(o + '/');
+      await new Promise((r) => setTimeout(r, 800));
+      window.__net.log.length = 0;
+      window.LB_goPost(o + '/postslow', 'a=1');
+      await new Promise((r) => setTimeout(r, 2000));
+      return __net.log.filter((x) => x.method === 'POST').length;
+    }, O);
+    expect(n).toBe(1);
+  });
+
+  test('after the device wakes or the network comes back, the next page load reconnects first, once', async ({ page }) => {
+    await setup(page);
+    const r = await page.evaluate(async (o) => {
+      __respond(o + '/a', { headers: { 'content-type': 'text/html' }, body: '<html><body>page a</body></html>' });
+      __respond(o + '/b', { headers: { 'content-type': 'text/html' }, body: '<html><body>page b</body></html>' });
+      window.dispatchEvent(new Event('online'));
+      await LB_go(o + '/a');
+      const afterA = __swaps;
+      await LB_go(o + '/b');
+      return { afterA, afterB: __swaps };
+    }, O);
+    expect(r.afterA).toBe(1);
+    expect(r.afterB).toBe(1);
   });
 
   test('a navigation POST is not replayed by the retry ladder', async ({ page }) => {
