@@ -157,3 +157,17 @@ test('laneCookie off: no session POST, token form', async ({ page }) => {
   expect(sess).toEqual([]);
   expect(lane).toEqual(['https://relay.test/i/aa.bb.cc/w/https://img.test/pics/a.png?x=1']);
 });
+
+// SV-3 (features.imgResize): the lane URL carries the layout width in device pixels, rounded up to a bucket.
+const SIZED = '<html><head><title>lane</title></head><body><img id="i" style="width:200px;height:100px" src="https://img.test/pics/a.png"></body></html>';
+test.describe('SV-3 resize bucket', () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const [on, want] of [[true, 'https://relay.test/i/aa.bb.cc/w/480/https://img.test/pics/a.png'], [false, 'https://relay.test/i/aa.bb.cc/w/https://img.test/pics/a.png']]) {
+    test(`switch ${on ? 'on: 200 CSS px at DPR 2 = bucket 480' : 'off: no bucket'}`, async ({ page }) => {
+      const { lane } = await setup(page);
+      await page.evaluate(([h, on]) => { window.__html = h; LB_features.imgResize = on; }, [SIZED, on]);
+      await loadAndGetImg(page);
+      expect(lane).toEqual([want]);
+    });
+  }
+});
