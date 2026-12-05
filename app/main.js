@@ -797,7 +797,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
+                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -3592,8 +3592,17 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                         const req = tx.objectStore('resources').index('byLastAccessed').openCursor();
                         const target = LB_CACHE_MAX * 0.9 - incoming;
                         let freed = 0;
+                        const keep = !!(window.LB_features && window.LB_features.cacheKeep);
+                        const rows = [];
                         req.onsuccess = () => {
                             const c = req.result;
+                            if (keep) {   // CL-12: scripts, CSS and fonts weigh 3, so their effective age is a third: shells outlive images. shortcut: scans every row once per eviction (eviction frees 10 % of the cap at a time), keep a weighted index if eviction shows up in profiles
+                                if (c) { const v = c.value; rows.push({ url: v.url, size: v.size || 0, score: (lbNow() - (v.lastAccessed || 0)) / (/css|javascript|ecmascript|font/i.test(v.mime || '') ? 3 : 1) }); c.continue(); return; }
+                                const store = tx.objectStore('resources');
+                                rows.sort((a, b) => b.score - a.score);
+                                for (const r of rows) { if (cacheSize - freed <= target) break; freed += r.size; store.delete(r.url); }
+                                return;
+                            }
                             if (!c || cacheSize - freed <= target) return;
                             freed += c.value.size || 0;
                             c.delete();
@@ -3712,6 +3721,22 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                 evaluate: lbCacheEvaluate,
             });
             window.LB_cache = LB_cache;
+            // CL-12: cap = min(400 MB, 10 % of the storage quota), never below the 200 MB floor; ask for persistent storage once per install.
+            async function lbApplyCacheCap() {
+                if (!(window.LB_features && window.LB_features.cacheKeep) || !navigator.storage) return;
+                try {
+                    const { quota } = await navigator.storage.estimate();
+                    if (quota > 0) LB_CACHE_MAX = Math.max(200 * 1024 * 1024, Math.min(400 * 1024 * 1024, Math.floor(quota * 0.1)));
+                } catch (_) {}
+                try {
+                    if (navigator.storage.persist && !localStorage.getItem('limitless:cache:persist:v1')) {
+                        localStorage.setItem('limitless:cache:persist:v1', '1');
+                        console.log('storage.persist:', await navigator.storage.persist());
+                    }
+                } catch (_) {}
+            }
+            LB_cache.applyCap = lbApplyCacheCap;
+            window.LB_featuresReady.then(lbApplyCacheCap);
             window.LB_queueFetch = (...a) => queueFetch(...a);   // test hook
 
             function setTabTitle(text) {
@@ -10449,6 +10474,27 @@ _VIEWER_DL_JS +
                 c._blob = blobUrl;
             }
             window.LB_pc = { kv: lbPageKV, key: lbPcKey, sig: lbPcSig };
+            // LD-9 (features.discardRestore): ChromeOS discarded the tab. Before libcurl is up, show the active tab's stored page marked
+            // "Refreshing" (go() reloads it behind it) and put the background tabs to sleep. Nothing stored: boot goes on as before.
+            async function lbDiscardRestore() {
+                try {
+                    const t = getActiveTab();
+                    for (const o of tabs) if (o !== t) o.sleeping = true;
+                    if (!t || !/^https?:/.test(t.url) || !lbPcOn()) return false;
+                    const pc = await lbPageKV.get(lbPcKey(t.url));
+                    if (!pc || pc.sig !== lbPcSig()) return false;   // expiry is ignored: go() refreshes it anyway
+                    const blobUrl = URL.createObjectURL(new Blob([pc.html], { type: 'text/html;charset=utf-8' }));
+                    _blobLoadPending = true;
+                    frame.removeAttribute('srcdoc');
+                    frame.style.display = 'block';
+                    frame.onload = () => { t.blobSrc = blobUrl; lbPcWatch(pc); frame.onload = null; };
+                    frame.src = blobUrl;
+                    if (pc.title) setTabTitle(pc.title);
+                    hideOverlay();
+                    setStatus('active', 'Refreshing');
+                    return true;
+                } catch (_) { return false; }
+            }
             const lbRwPersistOn = () => { try { return window.LB_features.rewriteCache !== false && lbCacheOn(); } catch (_) { return false; } };
             const LB_RW_MIN = 16 * 1024;
             const lbRw = { pool: [], queue: [], disabled: false, timeoutMs: 3000, memo: new Map(), memoChars: 0,
@@ -13642,6 +13688,7 @@ _VIEWER_DL_JS +
                     log("Cache initialized", "info");
 
                     let _lbF = await window.LB_featuresReady;
+                    const _lbDiscarded = tabsLoaded && _lbF && _lbF.discardRestore === true && document.wasDiscarded === true && await lbDiscardRestore();
                     // Our relay is for plans that include it. A plan without it (Ordinal, the free tier) gets 403 from the token route and
                     // browses on public relays exactly as in 0.3.0, instead of the "our relay is not reachable" consent wall.
                     if (_lbF && _lbF.ownRelay === true && window.LB_access === 'ok') { await LB_relayTok.get(true); if (LB_relayTok.denied) _lbF = Object.assign({}, _lbF, { ownRelay: false }); }
@@ -13709,7 +13756,7 @@ _VIEWER_DL_JS +
                     // behind the first page instead; pickPoolWisp ranks on whatever health data exists by then.
                     if (!LB_ownRelay && poolModeOn() && typeof curl !== 'undefined' && curl) {
                         benchmarkWispPool().then(() => { try { rememberFastestRelay(); } catch (e) {} LB_watchRelays(); }, () => {});
-                    } else if (poolModeOn() && LB_fallbackAllowed && typeof curl !== 'undefined' && curl) {
+                    } else if (!_lbDiscarded && poolModeOn() && LB_fallbackAllowed && typeof curl !== 'undefined' && curl) {
                         try {
                             showBootBenchmark();
                             const bench = benchmarkWispPool(setBootBenchmarkProgress).then(() => { try { rememberFastestRelay(); } catch (e) {} });
