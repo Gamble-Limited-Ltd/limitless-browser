@@ -6316,6 +6316,7 @@ html.zen-split-on #zenSplitClose { display: block; }
                                                     <a href="#" id="lbAboutWhatsNew" style="color:var(--ac);text-decoration:none;">What's new</a>
                                                     <a href="#" id="lbAboutPlans" style="color:var(--ac);text-decoration:none;">Plans</a>
                                                     <a href="#" id="lbAboutAdmin" hidden style="color:var(--ac);text-decoration:none;">Admin panel</a>
+                                                    <a href="#" id="lbAboutBench" hidden style="color:var(--ac);text-decoration:none;">Speed test</a>
                                                     <a href="https://github.com/Gamble-Limited-Ltd/limitless-browser" target="_blank" rel="noopener" style="color:var(--ac);text-decoration:none;">Source code</a>
                                                     <a href="https://github.com/Gamble-Limited-Ltd/limitless-browser/issues" target="_blank" rel="noopener" style="color:var(--ac);text-decoration:none;">Report an issue</a>
                                                     <a href="/legal/privacy.html" target="_blank" rel="noopener" style="color:var(--ac);text-decoration:none;">Privacy</a>
@@ -8446,7 +8447,8 @@ window._libcurlReady = true;
         var refreshBtn = btn('Refresh', '', function () { load(); });
         var closeBtn = btn('Close', '', function () { if (window.LB_back) window.LB_back(); else page.close(); });
         closeBtn.id = 'lbAdmClose';
-        var actions = el('div', 'lb-adm-acts'); actions.append(refreshBtn, closeBtn);
+        var benchBtn = btn('Speed test', '', function () { if (window.LB_go) window.LB_go('limitless://bench'); });
+        var actions = el('div', 'lb-adm-acts'); actions.append(benchBtn, refreshBtn, closeBtn);
         top.appendChild(actions);
         inner.append(top, toast, secUsers, secUsage, secSw, secHealth);
         var S = { who: null, users: null, usage: null, flags: null, health: null, editing: null, confirm: null };
@@ -9687,6 +9689,159 @@ window._libcurlReady = true;
         }
         window.LB_adminProbe = probe;
         setTimeout(probe, 4000);
+    })();
+    </script>
+    <script>
+    // MS-2 bench (limitless://bench). Owner and Executive members only. Loads the official sites one by one in a new tab, cold then warm,
+    // and reads the window.__lbPerf marks. Nothing is sent anywhere: the result is shown, copied by hand, and the last run kept in localStorage.
+    (function () {
+        'use strict';
+        var PAGE = 'limitless://bench', KEY = 'limitless:bench-last:v1', TIMEOUT = 45000;
+        var SITES = ['https://store.steampowered.com/', 'https://www.reddit.com/', 'https://discord.com/', 'https://classroom.google.com/', 'https://quizlet.com/',
+            'https://www.desmos.com/calculator', 'https://kahoot.com/', 'https://www.gimkit.com/', 'https://www.coolmathgames.com/', 'https://www.khanacademy.org/'];
+        function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+        function btn(label, cls, fn) { var b = el('button', 'lb-adm-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+        var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+        function tier() { var m = window.LB_member; return m && m.membership === 'on' && m.plan && m.plan.tier; }
+        async function allowed() {
+            if (tier() === 'executive') return true;
+            try { return !!(window.LB_adminProbe && await window.LB_adminProbe()); } catch (_) { return false; }
+        }
+
+        var root = el('div', 'lb-adm'); root.id = 'lbBench';
+        var inner = el('div', 'lb-adm-in'); root.appendChild(inner);
+        var rows = [], stopFlag = false, running = false, startedAt = '';
+        var progress = el('p', 'lb-adm-note', ''), tbody = el('tbody'), host = el('div');
+        var startBtn = btn('Start', 'pri', function () { run(); });
+        var stopBtn = btn('Stop', '', function () { stopFlag = true; progress.textContent = 'Stopping after this load.'; });
+        var copyBtn = btn('Copy', '', function () { copy(); });
+        var closeBtn = btn('Close', '', function () { if (window.LB_back) window.LB_back(); });
+        startBtn.id = 'lbBenchStart'; stopBtn.id = 'lbBenchStop'; copyBtn.id = 'lbBenchCopy'; stopBtn.disabled = true;
+        var acts = el('div', 'lb-adm-acts'); acts.append(startBtn, stopBtn, copyBtn, closeBtn);
+        var top = el('div', 'lb-adm-top'), head = el('div'); head.appendChild(el('h1', '', 'Speed test'));
+        head.appendChild(el('p', 'lb-adm-sub', 'Loads ten sites twice each, about 10 minutes. Press Start, wait, then press Copy and paste the result to us. Nothing is sent from here.'));
+        top.append(head, acts);
+        var card = el('section', 'lb-adm-card'), table = el('table');
+        var tr = el('tr');
+        ['Site', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Longest task (ms)', 'Native shown (s)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
+        var thead = el('thead'); thead.appendChild(tr); table.append(thead, tbody); card.appendChild(table);
+        function showMain() { inner.replaceChildren(top, progress, card); }
+        showMain();
+
+        function sites() { return (window.LB_benchSites && window.LB_benchSites.length ? window.LB_benchSites : SITES).slice(); }
+        function sec(v) { return v == null ? '-' : typeof v === 'string' ? v : (v / 1000).toFixed(1) + ' s'; }
+        function render() {
+            tbody.replaceChildren();
+            rows.forEach(function (r) {
+                var t = el('tr'); t.className = 'lb-bench-row';
+                t.appendChild(el('td', 'lb-adm-name', r.site.replace(/^https?:\/\//, '').replace(/\/$/, '')));
+                [r.cold && r.cold.shown, r.cold && r.cold.load, r.warm && r.warm.shown, r.warm && r.warm.load].forEach(function (v) { t.appendChild(el('td', '', sec(v))); });
+                t.appendChild(el('td', '', r.long == null ? '-' : String(r.long)));
+                var td = el('td'), inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.style.width = '70px'; inp.value = r.native == null ? '' : r.native;
+                inp.setAttribute('aria-label', 'Native shown seconds for ' + r.site);
+                inp.addEventListener('input', function () { r.native = inp.value === '' ? null : inp.value; save(); });
+                td.appendChild(inp); t.appendChild(td); tbody.appendChild(t);
+            });
+        }
+        function save() { try { localStorage.setItem(KEY, JSON.stringify({ at: startedAt, rows: rows })); } catch (_) {} }
+
+        // One load in a new tab. Waits for the load mark or the timeout, then closes the tab.
+        async function loadOnce(url) {
+            var P = window.__lbPerf, seen = new Set(P.runs), id = window.LB_benchTab.open(url);
+            if (!id) return { shown: 'no tab', load: 'no tab' };
+            var t0 = Date.now(), cur = null;
+            while (Date.now() - t0 < TIMEOUT) {
+                var fresh = P.runs.filter(function (r) { return !seen.has(r); });
+                cur = fresh[fresh.length - 1] || null;
+                if (cur && cur.marks.load != null) break;
+                await sleep(250);
+            }
+            var m = cur ? cur.marks : {}, done = m.load != null;
+            var out = { shown: m.shown != null ? m.shown : 'timeout', load: done ? m.load : 'timeout', long: cur && cur.long != null ? Math.round(cur.long) : null };
+            if (m.vpImages != null) out.vp = m.vpImages;
+            if (cur && cur.cls != null) out.cls = cur.cls;
+            try { window.LB_benchTab.close(id); } catch (_) {}
+            await sleep(500);
+            return out;
+        }
+
+        async function run() {
+            if (running) return;
+            running = true; stopFlag = false; startedAt = new Date().toISOString(); rows = []; render();
+            startBtn.disabled = true; stopBtn.disabled = false;
+            var list = sites();
+            for (var i = 0; i < list.length && !stopFlag; i++) {
+                var row = { site: list[i], cold: null, warm: null, long: null, native: null }; rows.push(row);
+                try {
+                    progress.textContent = 'Site ' + (i + 1) + ' of ' + list.length + ': ' + list[i] + ' (first visit)';
+                    await window.LB_cache.forgetHost(new URL(list[i]).hostname);
+                    row.cold = await loadOnce(list[i]); render();
+                    if (!stopFlag) {
+                        progress.textContent = 'Site ' + (i + 1) + ' of ' + list.length + ': ' + list[i] + ' (second visit)';
+                        row.warm = await loadOnce(list[i]);
+                    }
+                } catch (e) { row.cold = row.cold || { shown: 'error', load: 'error' }; }
+                row.long = Math.max((row.cold && row.cold.long) || 0, (row.warm && row.warm.long) || 0) || null;
+                render(); save();
+            }
+            running = false; startBtn.disabled = false; stopBtn.disabled = true;
+            progress.textContent = stopFlag ? 'Stopped. Press Copy to take what finished.' : 'Done. Press Copy and paste the result to us.';
+        }
+
+        function text() {
+            var m = window.LB_member, conn = navigator.connection && navigator.connection.effectiveType;
+            var h = [
+                'Limitless bench ' + (startedAt || new Date().toISOString()),
+                'Build: ' + window.LB_BUILD_SHA + ' Version: ' + (typeof LB_VERSION !== 'undefined' ? LB_VERSION : ''),
+                'Plan: ' + (tier() || 'none'),
+                'Memory GB: ' + (navigator.deviceMemory == null ? 'n/a' : navigator.deviceMemory) + ' Cores: ' + (navigator.hardwareConcurrency == null ? 'n/a' : navigator.hardwareConcurrency),
+                'Screen: ' + screen.width + 'x' + screen.height + (conn ? ' Connection: ' + conn : '')
+            ];
+            function f(x) { return x == null ? '-' : String(x); }
+            rows.forEach(function (r) {
+                var c = r.cold || {}, w = r.warm || {};
+                h.push(r.site + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
+                    ' | longest task ' + f(r.long) + ' | native ' + f(r.native) + (c.vp != null ? ' | vpImages ' + c.vp : '') + (c.cls != null ? ' | cls ' + c.cls : ''));
+            });
+            return h.join('\n');
+        }
+        async function copy() {
+            var t = text();
+            try { await navigator.clipboard.writeText(t); } catch (_) {
+                var ta = el('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (__) {}
+                ta.remove();
+            }
+            progress.textContent = 'Copied.';
+        }
+        window.LB_benchText = text;   // test hook
+
+        var page = {
+            title: 'Speed test',
+            open: async function () {
+                root.classList.add('show');
+                if (running) return;
+                if (!(await allowed())) { inner.replaceChildren(el('h1', '', 'Speed test'), el('p', 'lb-adm-note', 'The speed test is not available.')); return; }
+                if (!rows.length) { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.rows)) { rows = s.rows; startedAt = s.at || ''; render(); } } catch (_) {} }
+                showMain();
+            },
+            close: function () { root.classList.remove('show'); }
+        };
+        function register() {
+            if (!window.LB_pages) return false;
+            var nt = document.getElementById('newtab');
+            if (!nt || !nt.parentElement) return false;
+            nt.parentElement.appendChild(root);
+            window.LB_pages[PAGE] = page;
+            return true;
+        }
+        if (!register()) window.addEventListener('load', register);
+
+        var entry = document.getElementById('lbAboutBench');
+        if (entry) entry.addEventListener('click', function (e) { e.preventDefault(); if (window.LB_go) window.LB_go(PAGE); });
+        async function probe() { var ok = await allowed(); if (entry) entry.hidden = !ok; return ok; }
+        window.LB_benchProbe = probe;
+        setTimeout(probe, 4500);
     })();
     </script>
     <script>
