@@ -369,7 +369,7 @@
                     fetch('https://' + host + '/i/session', { method: 'POST', body: tok, credentials: 'include', mode: 'cors' })
                         .then(r => { if (r.status === 204) this.cookieFor = tok; }, () => {});
                 },
-                url(abs) {
+                url(abs, el) {
                     if (!this.on()) return null;
                     let u; try { u = new URL(abs); } catch (_) { return null; }
                     if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || abs.length > 2000) return null;
@@ -379,7 +379,13 @@
                     if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
                     let host; try { host = new URL(LB_relayTok.cur.url.replace(/^ws/, 'http')).host; } catch (_) { return null; }
                     const t = LB_relayTok.cur.token, cj = window.LB_features.laneCookie === true && this.cookieFor === t;
-                    return 'https://' + host + '/i/' + (cj ? 'c' : t) + '/' + (lbDataSaver() ? 's' : 'w') + '/' + abs.split('#')[0];
+                    return 'https://' + host + '/i/' + (cj ? 'c' : t) + '/' + (lbDataSaver() ? 's' : 'w') + '/' + this.bucket(el) + abs.split('#')[0];
+                },
+                // SV-3 (features.imgResize): layout width in device pixels rounded up to a bucket, as "<bucket>/" before the URL; '' = old form
+                bucket(el) {
+                    if (window.LB_features.imgResize !== true || !el) return '';
+                    const w = el.getBoundingClientRect().width * ((el.ownerDocument.defaultView || window).devicePixelRatio || 1);
+                    return w > 0 ? ([160, 320, 480, 640, 960, 1280, 1920].find(b => b >= w) || 1920) + '/' : '';
                 },
                 note(ok) { if (ok) this.fails = 0; else if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; } },
             };
@@ -746,7 +752,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, imgResize: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -791,7 +797,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
+                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -7619,7 +7625,7 @@ loadMedia();
 async function loadMedia() {
   // 1.2 native image lane: try the relay's /i/ URL as a plain <img src>; on any error fall through to the normal path below.
   if (attr === 'src' && el.tagName === 'IMG') {
-    let lu = null; try { lu = window.top.LB_imgLane && window.top.LB_imgLane.url(absUrl); } catch (e) {}
+    let lu = null; try { lu = window.top.LB_imgLane && window.top.LB_imgLane.url(absUrl, el); } catch (e) {}
     if (lu) {
       const ok = await new Promise(res => {
         const fin = v => { el.removeEventListener('load', onL); el.removeEventListener('error', onE); try { window.top.LB_imgLane.note(v); } catch (e) {} res(v); };

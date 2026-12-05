@@ -124,6 +124,8 @@ services:
       PORT: "8080"
       HOST: 0.0.0.0
       IMG_CACHE_DIR: /cache
+      UV_THREADPOOL_SIZE: "2"   # SV-3: small sharp footprint
+      MALLOC_ARENA_MAX: "2"
     networks: [box_front, box_egress]
     dns: [1.1.1.1, 9.9.9.9]
     volumes: [imgcache:/cache]
