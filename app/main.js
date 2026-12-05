@@ -1825,7 +1825,7 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
             const SEARCH_ENGINES = {
                 brave: "https://search.brave.com/search?q=",
                 ddg: "https://duckduckgo.com/?q=",
-                ddglite: "https://lite.duckduckgo.com/lite/?q=",   // LD-11: no scripts, no images, the fastest results page; an option, never the default
+                ddglite: "https://html.duckduckgo.com/html/?q=",   // LD-11: no scripts, the fastest results page; an option, never the default. html. not lite.: lite. answers our relay address with the "unusual traffic" page (2026-12-05)
                 google: "https://www.google.com/search?q=",
                 bing: "https://www.bing.com/search?q=",
                 custom: "https://example.com/search?q={q}"

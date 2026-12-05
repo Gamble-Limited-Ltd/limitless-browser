@@ -40,11 +40,5 @@
     "cat": "search",
     "url": "https://search.brave.com/search?q=photosynthesis+for+kids",
     "sel": "#results, .snippet"
-  },
-  {
-    "name": "ddg-lite",
-    "cat": "search",
-    "url": "https://lite.duckduckgo.com/lite/?q=photosynthesis+for+kids",
-    "sel": "table, .result-link"
   }
 ]
