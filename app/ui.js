@@ -69,6 +69,11 @@
         '-',
         ['plans', 'card', 'Plans', '', function () { if (window.LB_go) window.LB_go('limitless://plans'); }],
         ['membership', 'card', 'Membership', '', function () { openSettings('membership'); }],
+        ['slow', 'flag', 'Tell us this page was slow', '', function () {
+            var l = window.LB_slowLast, p = l && splitUrl(l.url); if (!p) return;
+            var t = {}; for (var k in l.b) if (typeof l.b[k] === 'number') t[k] = l.b[k];
+            window.LBReport.open('slow', p[1], { timings: t, device: l.b.device });
+        }],
         ['report', 'flag', 'Report a problem', '', function () { if (window.LBReport) window.LBReport.open(); }],
         ['settings', 'gear', 'Settings', 'Alt+P', proxy('settingsBtn')],
         ['dev', 'code', 'Developer mode', '', function () { setDev(!devOn()); }, 'check']
@@ -96,6 +101,7 @@
     function openMenu() {
         paintHeader(); paintMeter(); applyDev();
         var bm = menu.querySelector('[data-id="bookmarks"]'); var w = $('bookmarksWrap'); if (bm) bm.setAttribute('aria-checked', w && !w.classList.contains('hidden') ? 'true' : 'false');
+        var sl = menu.querySelector('[data-id="slow"]'); if (sl) sl.style.display = (window.LB_slowLast && window.LB_features && window.LB_features.slowReport !== false) ? '' : 'none';
         var lt = menu.querySelector('[data-id="lite"]'); if (lt) lt.style.display = (window.LB_features && window.LB_features.liteView === true) ? '' : 'none';
         menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
         var f = items()[0]; if (f) f.focus();
@@ -147,7 +153,7 @@
     /* ---------- Report a problem (ADMIN.md 8). POST /_lb/report; category ids are the gate's REPORT_CATEGORIES (limitless-gate src/panel.ts). ---------- */
     var CATS = [['slow', 'Slow'], ['broken', 'Broken site'], ['looks', 'Looks wrong'], ['account', 'Account'], ['bot', 'Bot check'], ['other', 'Other']];
     window.LBReport = {
-        open: function (cat, host) {
+        open: function (cat, host, extra) {
             var old = $('lbReportDlg'); if (old) old.remove();
             var d = el('div', 'lb-dlg'); d.id = 'lbReportDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'lbRepT');
             var card = el('div', 'lb-dlg-card');
@@ -156,6 +162,7 @@
             CATS.forEach(function (c) { var o = el('option', null, c[1]); o.value = c[0]; if (c[0] === cat || c[1] === cat) o.selected = true; sel.appendChild(o); });
             var note = el('textarea', 'lb-dlg-in'); note.id = 'lbRepNote'; note.maxLength = 500; note.rows = 4; note.placeholder = 'What happened? (500 characters)'; note.setAttribute('aria-label', 'What happened');
             var lab = el('label', 'lb-dlg-tick'); var tick = el('input'); tick.type = 'checkbox'; tick.id = 'lbRepHost'; lab.append(tick, el('span', null, "Include the site's address (domain only)"));
+            if (extra) { note.value = 'This page was slow.'; tick.checked = true; }
             var msg = el('div', 'lb-note'); msg.id = 'lbRepMsg'; msg.setAttribute('role', 'status');
             var row = el('div', 'lb-dlg-row'); var cancel = el('button', 'lb-btn', 'Cancel'); cancel.type = 'button'; var send = el('button', 'lb-btn lb-btn-p', 'Send'); send.type = 'button'; send.id = 'lbRepSend';
             row.append(cancel, send); card.append(h, sel, note, lab, msg, row); d.appendChild(card); document.body.appendChild(d);
@@ -168,6 +175,7 @@
                 send.disabled = true; msg.textContent = 'Sending';
                 var body = { category: sel.value, note: text };
                 if (tick.checked && host) { body.includeSite = true; body.site = 'https://' + host + '/'; }
+                if (extra) { body.timings = extra.timings; body.device = extra.device; }
                 fetch('/_lb/report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
                     .then(function (r) { if (!r.ok) throw new Error('x'); msg.textContent = 'Thank you. Your report was sent.'; send.hidden = true; cancel.textContent = 'Close'; })
                     .catch(function () { msg.textContent = 'Reports are not available right now. Please try again later.'; send.disabled = false; });
