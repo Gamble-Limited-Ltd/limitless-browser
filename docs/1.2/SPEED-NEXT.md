@@ -65,7 +65,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | planned | 01 |
 | MS-6 | Phase 0 exit | "x native" table per Minor | planned | 01 |
 | MS-7 | S9b samples | field numbers per release | exists | 01 |
-| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built on `tools/1.3-test-speed` (in use since 2026-11-19); TS-7, TS-8 planned | 08 |
+| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7, TS-8 planned | 08 |
 | AD-0 to AD-3 | K3 gate line | catalog prices, receipt, number suggest, Grant plan tab | ready in 1.2.6 (gate `2b346b0`) | 09 |
 
 New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
@@ -94,7 +94,7 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | MS-8 | field breakdown samples | SHIPPED in 1.2.10 (2026-11-26, combined e2e clean) | 01 |
 | MS-9 | "this page was slow" report | planned | 01 |
 | TS-9 | real-site recordings as fixtures | planned | 08 |
-| TS-10 | rewriter micro-bench per commit | planned | 08 |
+| TS-10 | rewriter micro-bench per commit | built, merged to main 2026-12-06 (loads `app/rewriter.js` via `scripts/rw-node.mjs`) | 08 |
 | TS-11 | automatic bisect | planned | 08 |
 | TS-12 | non-timing suites side by side | planned | 08 |
 | AD-4 | admin speed card | planned (after MS-8) | 09 |
