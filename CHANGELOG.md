@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.5
+
+- Behind the scenes: groundwork for moving page loading off the main screen thread, so pages stutter less while they load. It stays switched off until it passes our tests.
+
 ## 1.3.4
 
 - Clearer: when a site asks you to prove you are a person and that check cannot run inside Limitless, you now get a plain message saying so, with a button to open the site outside Limitless.
