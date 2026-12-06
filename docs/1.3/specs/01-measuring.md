@@ -27,7 +27,7 @@ published number is dated, names the device profile and the median and n (SPEED-
 - **Tests:** `scripts/x-native.test.mjs` (node --test) on two small JSON files: ratio, missing side, blocked row.
 
 ## MS-2 In-app bench for the school Chromebook (was 0.2)
-- **Status:** planned. **Likely time:** 3 h.
+- **Status:** built (1.3.2). First school-Chromebook run (2026-12-06) timed out on every site while hand loads were fine: fix on `item/ms2-benchfix` (not deployed): a later run in the same tab (redirect, in-page navigation) hid the finished load, timeouts are now 60 s for shown plus 20 s for the load event, and a miss names the stage it reached. Root cause on the device is not reproduced on this VM; rerun on the Chromebook after deploy and read the stage text. **Likely time:** 3 h.
 - **Rules:**
   1. `limitless://bench`, owner and Executive only (hidden otherwise, like `limitless://admin`).
   2. It loads the official sites one by one in a new tab, cold (cache cleared for that host first, not the whole cache) then warm, reads
