@@ -57,7 +57,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
 - **Tests:** `worker.spec.js`: pool size from a stubbed `hardwareConcurrency`; extra Worker only under the queue rule.
 
 ## CL-8 libcurl in a Worker, slices 2 to 5, then on (was C1, H5, Phase 3)
-- **Status:** slice 1 shipped in 1.2.0 OFF (public relays only). **Likely time:** about 18 h over 4 releases. **Tiers:** all; slice 2
+- **Status:** slice 1 shipped in 1.2.0 OFF (public relays only); slice 2 built on `item/cl8-s2`, OFF, not deployed (the Worker opens our relay's sockets with `lb.v1, lbt.<token>`, token sent at session start and on each renewal; the router stays on the page). **Likely time:** about 18 h over 4 releases. **Tiers:** all; slice 2
   makes it reach paid members. **Design:** `docs/1.2/SWCURL-DESIGN.md` 2.2.
 - **Slices (each its own release, switch `curlWorker` stays the one switch):**
   - 2 (2.5 h): relay token and our own relay in the Worker (`lbt.<token>` subprotocol, renewal message from the page, shards opened from the Worker).

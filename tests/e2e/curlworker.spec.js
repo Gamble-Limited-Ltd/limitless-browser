@@ -83,9 +83,22 @@ test('on: a worker script that cannot load falls back to the main thread', async
   expect(await page.evaluate(() => window.LB_CurlWorker.stats.created)).toBe(0);
 });
 
-test('on: our own relay URL never uses the Worker', async ({ page }) => {
+test('on: our relay sockets in the Worker carry lb.v1 + lbt.<token>, and a renewed token is used for new sockets', async ({ page }) => {
+  let tok = 'T1';
+  await page.route('**/_lb/relay-token', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: wisp.url, token: tok, ttl: 300 }) }));
   await boot(page, { features: { ownRelay: true, ownSockets: 4, curlWorker: true } });
   await page.evaluate(() => window.LB_featuresReady);
-  const used = await page.evaluate(async () => { const before = window.LB_CurlWorker.stats.created; await window.LB_swapSession(location.origin.replace(/^http/, 'ws') + '/wisp/'); return window.LB_CurlWorker.stats.created - before; });
-  expect(used).toBe(0);
+  const own = await page.evaluate(() => location.origin.replace(/^http/, 'ws') + '/wisp/');
+  const n0 = wisp.stats.protos.length;
+  await page.evaluate((u) => window.LB_swapSession(u), own);
+  expect(await page.evaluate(() => window.LB_CurlWorker.stats.created)).toBeGreaterThanOrEqual(1);
+  expect((await get(page, '/own')).t).toBe('hello /own');
+  expect(wisp.stats.protos.slice(n0)).toContain('lb.v1, lbt.T1');
+  // the page renews: the next socket the Worker opens must use the new token
+  tok = 'T2';
+  await page.evaluate(() => window.LB_relayTok.get(true));
+  const n1 = wisp.stats.protos.length;
+  await page.evaluate((u) => window.LB_swapSession(u), own + '2/');   // a shard URL: a new relay connection
+  expect((await get(page, '/own2')).t).toBe('hello /own2');
+  expect(wisp.stats.protos.slice(n1)).toContain('lb.v1, lbt.T2');
 });

@@ -329,6 +329,7 @@
                             const j = await r.json();
                             if (!j || typeof j.url !== 'string' || !/^wss?:\/\//.test(j.url) || typeof j.token !== 'string') { this.cur = null; return null; }
                             this.cur = { url: j.url, token: j.token, ttl: Number(j.ttl) > 0 ? Number(j.ttl) : 300, at: Date.now() };
+                            try { window.LB_CurlWorker && window.LB_CurlWorker.token(LB_OUR_WISP, this.cur); } catch (_) {}   // the curlWorker opens our relay sockets too
                             try { LB_imgLane.on(); } catch (_) {}   // a new token: start its image-lane cookie right away
                             return this.cur;
                         } catch (_) { this.cur = null; return null; }
@@ -1136,7 +1137,8 @@
                 if (!window.LB_CurlWorker && document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
                 const W = window.LB_CurlWorker;
                 if (!W || !W.available()) return null;
-                if (LB_OUR_WISP && url.startsWith(LB_OUR_WISP)) return null;
+                // Our relay: the Worker opens its sockets with `lb.v1, lbt.<token>` like LBRelaySocket; no token = the main thread (its own fallback path).
+                if (LB_OUR_WISP && url.startsWith(LB_OUR_WISP)) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (!t) return null; W.token(LB_OUR_WISP, t); }
                 try { if (LB_fallbackAllowed && ls.getItem(LB_MULTI_KEY) === '1') return null; } catch (_) {}
                 W.hooks.drop = (b) => LB_router.noteDrop(b);
                 W.hooks.fail = (b, h) => markWispFailed(b, h);

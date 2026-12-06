@@ -5,7 +5,7 @@
    window.LB_CurlWorker.hooks.drop(base) / .fail(base, host) are set by main.js (router epoch and relay cooldown). */
 (function () {
   'use strict';
-  let worker = null, workerFail = null, nextId = 0, nextSid = 0;
+  let worker = null, workerFail = null, tok = null, nextId = 0, nextSid = 0;
   const jobs = new Map(), waiting = new Map();   // id -> job, sid -> {ok, ko}
   const api = { hooks: {}, stats: { created: 0, fetches: 0 } };
 
@@ -58,6 +58,7 @@
     worker.onmessage = onMessage;
     worker.onerror = (e) => {   // a dead worker fails every job and every later session: the caller falls back to the main thread
       workerFail = new Error('libcurl worker failed: ' + (e && e.message || 'error')); worker = null;
+      console.warn('[lb] ' + workerFail.message + ': new sessions use the main thread');
       for (const j of [...jobs.values()]) { j.ko(workerFail); j.done(); }
       for (const w of [...waiting.values()]) w.ko(workerFail);
       waiting.clear();
@@ -94,6 +95,7 @@
   // Resolves with a session bound to `wisp`, or rejects (no Worker, worker script failed, wasm failed): the caller then uses the main thread.
   api.session = async function (wisp, conns) {
     const w = start();
+    if (tok) w.postMessage(tok);
     const sid = ++nextSid;
     const ready = new Promise((ok, ko) => waiting.set(sid, { ok, ko }));
     const timer = setTimeout(() => { const x = waiting.get(sid); if (x) { waiting.delete(sid); x.ko(new Error('libcurl worker start timed out')); } }, 30000);
@@ -102,6 +104,9 @@
     api.stats.created++;
     return new Session(sid);
   };
+  // The page's relay token (own = our relay base, t = LB_relayTok.cur): the Worker opens our relay sockets with `lb.v1, lbt.<token>`.
+  // Sent at session start and again on every renewal (LB_relayTok.get); a Worker that is not running yet gets it with its first session.
+  api.token = function (own, t) { if (!t) return; tok = { t: 'token', own, url: t.url, token: t.token, exp: t.at + t.ttl * 1000 }; if (worker) worker.postMessage(tok); };
   api.available = () => !workerFail && typeof Worker !== 'undefined';
   window.LB_CurlWorker = api;
 })();

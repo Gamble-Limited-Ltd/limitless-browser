@@ -4,13 +4,26 @@
    main -> worker: {t:'session', sid, wisp, conns}  {t:'conns', sid, n, host}  {t:'close', sid}  {t:'fetch', id, sid, url, opts}  {t:'abort', id}
    worker -> main: {t:'ready'}  {t:'head', id, status, headers:[[k,v]]}  {t:'chunk', id, buf}  {t:'end', id}  {t:'err', id, name, message}
                    {t:'drop', base}  {t:'fail', base, host}
-   shortcut: only plain WebSocket relays (public relays); our relay's token sockets and the router stay on the main thread, see the design doc. */
+   main -> worker also: {t:'token', own, url, token, exp} (our relay's token, renewed by the page).
+   shortcut: the router (LB_makeRouter, shards) stays on the main thread; the Worker opens the URLs libcurl asks for, our relay's with the token (CL-8 slice 3 moves the router). */
 'use strict';
 const Q = new URLSearchParams(self.location.search);
 self.__lbWasm = Q.get('w');
 importScripts(Q.get('g'));
 // After the import on purpose: Emscripten sets ENVIRONMENT_IS_WEB from `typeof window`, and the web branch calls document.*.
 self.window = self;
+
+// Our relay (features.curlWorker slice 2): the page posts {t:'token', own, url, token, exp} at session start and on every renewal. The glue
+// calls LB_openRelaySocket for each WISP socket (same hook as the page's LBRelaySocket): our relay sockets go to the token's URL with
+// `lb.v1, lbt.<token>` (+ `lbk.dl` for the dl/ base); no valid token or any other URL = a plain WebSocket, like the page's fallback.
+let tok = null;
+self.LB_openRelaySocket = (url) => {
+  if (tok && tok.own && url.startsWith(tok.own) && Date.now() < tok.exp) {
+    const dl = url.startsWith(tok.own + 'dl/');
+    return new WebSocket(tok.url, dl ? ['lb.v1', 'lbt.' + tok.token, 'lbk.dl'] : ['lb.v1', 'lbt.' + tok.token]);
+  }
+  return new WebSocket(url);
+};
 
 // Same drop and failure signals as LB_makeRouter.make on the main thread: a close we asked for is quiet, any other end of the relay
 // connection is a drop, a stream that never opened is a failure of that relay.
@@ -59,6 +72,7 @@ async function pump(id, r) {
 
 onmessage = async (e) => {
   const m = e.data;
+  if (m.t === 'token') { tok = m; return; }
   if (m.t === 'session') {
     try {
       booted = booted || libcurl.load_wasm();
