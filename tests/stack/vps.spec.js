@@ -136,7 +136,7 @@ test.describe('vps', () => {
       const keys = [...MARKS, ...EXTRA];
       out.sites[site.name] = { url: site.url, fixture: false, reps: REPS, cold: summarize(runs.cold, keys), warm: summarize(runs.warm, keys), ...(PUBLANE ? { pubLane: lane } : {}) };
       const c = out.sites[site.name].cold;
-      console.log(`vps[${ACCOUNT}]: ${site.name.padEnd(16)} cold shown ${c.shown.median} load ${c.load.median} ms, warm shown ${out.sites[site.name].warm.shown.median} load ${out.sites[site.name].warm.load.median} ms (${runs.cold.length}/${REPS} ok)`);
+      console.log(`vps[${ACCOUNT}]: ${site.name.padEnd(16)} cold shown ${c.shown.median} load ${c.load.median} ms, warm shown ${out.sites[site.name].warm.shown.median} load ${out.sites[site.name].warm.load.median} ms (ok: cold ${runs.cold.length}/${REPS}, warm ${runs.warm.length}/${REPS})`);
       flushBytes();
     }
     if (stop) { out.stopped = stop; console.log(`vps[${ACCOUNT}]: STOPPED early: ${stop}`); }
