@@ -19,6 +19,7 @@
     const m = ev.data;
     if (m.t === 'ready') { const w = waiting.get(m.sid); waiting.delete(m.sid); if (w) (m.message ? w.ko(rebuild(m.name, m.message)) : w.ok()); return; }
     if (m.t === 'drop') { try { api.hooks.drop && api.hooks.drop(m.base); } catch (_) {} return; }
+    if (m.t === 'dlrefused') { window.LB_dlRefusedAt = Date.now(); return; }
     if (m.t === 'fail') { try { api.hooks.fail && api.hooks.fail(m.base, m.host); } catch (_) {} return; }
     const j = jobs.get(m.id);
     if (!j) return;

@@ -3,7 +3,7 @@
    features.curlWorker (docs/1.2/SWCURL-DESIGN.md 2): libcurl runs here, off the page's main thread. app/curlproxy.js is the main-thread side.
    main -> worker: {t:'session', sid, wisp, conns}  {t:'conns', sid, n, host}  {t:'close', sid}  {t:'fetch', id, sid, url, opts}  {t:'abort', id}
    worker -> main: {t:'ready'}  {t:'head', id, status, headers:[[k,v]]}  {t:'chunk', id, buf}  {t:'end', id}  {t:'err', id, name, message}
-                   {t:'drop', base}  {t:'fail', base, host}
+                   {t:'drop', base}  {t:'fail', base, host}  {t:'dlrefused'}
    main -> worker also: {t:'token', own, url, token, exp} (our relay's token, renewed by the page).
    shortcut: the router (LB_makeRouter, shards) stays on the main thread; the Worker opens the URLs libcurl asks for, our relay's with the token (CL-8 slice 3 moves the router). */
 'use strict';
@@ -20,7 +20,11 @@ let tok = null;
 self.LB_openRelaySocket = (url) => {
   if (tok && tok.own && url.startsWith(tok.own) && Date.now() < tok.exp) {
     const dl = url.startsWith(tok.own + 'dl/');
-    return new WebSocket(tok.url, dl ? ['lb.v1', 'lbt.' + tok.token, 'lbk.dl'] : ['lb.v1', 'lbt.' + tok.token]);
+    const ws = new WebSocket(tok.url, dl ? ['lb.v1', 'lbt.' + tok.token, 'lbk.dl'] : ['lb.v1', 'lbt.' + tok.token]);
+    // Same signal as the page's LBRelaySocket: a download socket the relay refuses (429, allowance used up) tells the Downloads panel.
+    // shortcut: the page also treats "never opened while normal sockets work" as a refusal; the Worker has no relay-up state, so only the 429 close counts here.
+    if (dl) ws.addEventListener('close', (e) => { if (e.code === 4429 || /429/.test(e.reason || '')) postMessage({ t: 'dlrefused' }); });
+    return ws;
   }
   return new WebSocket(url);
 };

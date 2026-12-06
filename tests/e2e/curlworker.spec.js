@@ -102,3 +102,19 @@ test('on: our relay sockets in the Worker carry lb.v1 + lbt.<token>, and a renew
   expect((await get(page, '/own2')).t).toBe('hello /own2');
   expect(wisp.stats.protos.slice(n1)).toContain('lb.v1, lbt.T2');
 });
+
+test('on: a download socket our relay refuses (4429) in the Worker tells the Downloads panel, like the page socket does', async ({ page }) => {
+  const dlw = await startWisp({ refuseDl: true });
+  try {
+    await page.route('**/_lb/relay-token', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: dlw.url, token: 'D1', ttl: 300 }) }));
+    await boot(page, { features: { ownRelay: true, ownSockets: 4, curlWorker: true } });
+    await page.evaluate(() => window.LB_featuresReady);
+    const own = await page.evaluate(() => location.origin.replace(/^http/, 'ws') + '/wisp/');
+    // the refused socket never opens, so neither the session start nor the fetch settles on their own: give each a short window
+    await page.evaluate((u) => Promise.race([window.LB_swapSession(u), new Promise((r) => setTimeout(r, 5000))]), own + 'dl/');
+    expect(await page.evaluate(() => window.LB_CurlWorker.stats.created)).toBeGreaterThanOrEqual(1);
+    page.evaluate((p) => window.LB_queueFetch('http://127.0.0.1:' + p + '/dl', {}).catch(() => 0), port).catch(() => {});
+    await expect.poll(() => page.evaluate(() => window.LB_dlRefusedAt || 0)).toBeGreaterThan(0);
+    expect(dlw.stats.protos).toContain('lb.v1, lbt.D1, lbk.dl');
+  } finally { await dlw.close(); }
+});

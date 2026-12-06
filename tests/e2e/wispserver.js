@@ -9,14 +9,18 @@ function frame(buf) {   // server -> client binary frame, unmasked
   return Buffer.concat([h, buf]);
 }
 
-function startWisp({ delayMs = 0 } = {}) {   // delayMs: one-way delay per direction, to stand in for the RTT that CDP throttling does not apply to WebSockets
+function startWisp({ delayMs = 0, refuseDl = false } = {}) {   // refuseDl: close sockets that ask for lbk.dl with 4429, like the relay when the download allowance is used up
+   // delayMs: one-way delay per direction, to stand in for the RTT that CDP throttling does not apply to WebSockets
   const stats = { sockets: 0, connects: 0, protos: [] };
   const server = http.createServer((_, res) => res.end('wisp'));
+  const live = new Set();   // upgraded sockets: server.close() waits for them, closeAllConnections() does not reach them
   server.on('upgrade', (req, sock) => {
+    live.add(sock); sock.on('close', () => live.delete(sock));
     stats.sockets++; stats.protos.push(req.headers['sec-websocket-protocol'] || '');
     sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' +
       crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n' +
       (req.headers['sec-websocket-protocol'] ? 'Sec-WebSocket-Protocol: ' + req.headers['sec-websocket-protocol'].split(',')[0].trim() + '\r\n' : '') + '\r\n');
+    if (refuseDl && /lbk\.dl/.test(req.headers['sec-websocket-protocol'] || '')) { sock.end(Buffer.from([0x88, 2, 4429 >> 8, 4429 & 255])); return; }
     const streams = new Map();
     const send = (t, id, p) => { const b = Buffer.alloc(5 + p.length); b[0] = t; b.writeUInt32LE(id, 1); p.copy(b, 5); const f = frame(b); if (delayMs) setTimeout(() => { if (!sock.destroyed) sock.write(f); }, delayMs); else if (!sock.destroyed) sock.write(f); };
     const cont = Buffer.alloc(4); cont.writeUInt32LE(1000); send(3, 0, cont);
@@ -49,6 +53,6 @@ function startWisp({ delayMs = 0 } = {}) {   // delayMs: one-way delay per direc
     sock.on('error', () => {});
     sock.on('close', () => { for (const c of streams.values()) c.destroy(); });
   });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: 'ws://127.0.0.1:' + server.address().port + '/', stats, close: () => new Promise((r) => { server.closeAllConnections && server.closeAllConnections(); server.close(r); }) })));
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: 'ws://127.0.0.1:' + server.address().port + '/', stats, close: () => new Promise((r) => { for (const c of live) c.destroy(); server.closeAllConnections && server.closeAllConnections(); server.close(r); }) })));
 }
 module.exports = { startWisp };
