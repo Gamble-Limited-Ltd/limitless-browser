@@ -19,6 +19,9 @@
   "appscript.spec.js": [
    "rewrite"
   ],
+  "bc5-keeppass.spec.js": [
+   "botcheck"
+  ],
   "blocklist.spec.js": [
    "router"
   ],
@@ -40,6 +43,18 @@
   ],
   "chromebook.spec.js": [
    "boot"
+  ],
+  "cl10-chunktasks.spec.js": [
+   "rewrite"
+  ],
+  "cl11-cssimglate.spec.js": [
+   "images"
+  ],
+  "cl12-cachekeep.spec.js": [
+   "lane"
+  ],
+  "cl6a-blobreuse.spec.js": [
+   "rewrite"
   ],
   "compat.spec.js": [
    "rewrite"
@@ -82,8 +97,23 @@
   "import.spec.js": [
    "ui"
   ],
+  "ld11-ddglite.spec.js": [
+   "ui"
+  ],
+  "ld14-lazyframes.spec.js": [
+   "images"
+  ],
+  "ld8-lite.spec.js": [
+   "ui"
+  ],
+  "ld9-discard.spec.js": [
+   "ui"
+  ],
   "limits.spec.js": [
    "router"
+  ],
+  "lockdown.spec.js": [
+   "rewrite"
   ],
   "membership.spec.js": [
    "admin"
@@ -96,6 +126,12 @@
   ],
   "migration.spec.js": [
    "core"
+  ],
+  "ms2-bench.spec.js": [
+   "boot"
+  ],
+  "ms9-slowreport.spec.js": [
+   "ui"
   ],
   "n7-hoverprefetch.spec.js": [
    "lane"
@@ -135,8 +171,14 @@
   "reqhygiene.spec.js": [
    "core"
   ],
+  "rewriter-parity.spec.js": [
+   "rewrite"
+  ],
   "router.spec.js": [
    "router"
+  ],
+  "rwgaps.spec.js": [
+   "rewrite"
   ],
   "s3-back.spec.js": [
    "lane"
@@ -174,8 +216,14 @@
    "router",
    "admin"
   ],
+  "srvrewrite.spec.js": [
+   "rewrite"
+  ],
   "startpage.spec.js": [
    "ui"
+  ],
+  "sv7-publane.spec.js": [
+   "lane"
   ],
   "sw.spec.js": [
    "lane"
@@ -183,8 +231,14 @@
   "swdoc.spec.js": [
    "lane"
   ],
+  "swguard.spec.js": [
+   "lane"
+  ],
   "themes.spec.js": [
    "ui"
+  ],
+  "tokrw.spec.js": [
+   "rewrite"
   ],
   "trustedtypes.spec.js": [
    "rewrite"
@@ -215,6 +269,9 @@
    "core"
   ],
   "visiblefirst.spec.js": [
+   "images"
+  ],
+  "vpimages.spec.js": [
    "images"
   ],
   "worker.spec.js": [

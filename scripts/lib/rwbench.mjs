@@ -1,7 +1,10 @@
-// TS-10: rewriter micro-bench helpers. Until SV-4 G4-1 makes app/rewriter.js a module, the rewriter is extracted from app/main.js.
+// TS-10: rewriter micro-bench helpers. Trees with app/rewriter.js (SV-4 G4-1) load it through scripts/rw-node.mjs; older base trees
+// still get the rewriter extracted from app/main.js.
+const shared = (root) => fs.existsSync(path.join(root, 'app/rewriter.js'));
+const SHARED_FILES = ['vendor/acorn/8.14.0/acorn.min.js', 'vendor/meriyah/7.4.2/meriyah.umd.min.js', 'app/rewriter.js'];
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { loadRewriter as loadShared } from '../rw-node.mjs';
 
 // Pull `function rewriteLocationRefs(src, imp) {...}` out of app/main.js (the body ends at the first line closing at the same indent)
 // and bind it to the vendored acorn + acorn-walk, exactly as the app and its Worker do.
@@ -16,9 +19,13 @@ function parts(root) {
 }
 
 // Two trees with byte-identical rewriter text (function + vendored acorn) cannot differ in speed: the bench skips the compare.
-export const sameRewriter = (a, b) => { const x = parts(a), y = parts(b); return x.code === y.code && x.acornSrc === y.acornSrc; };
+export const sameRewriter = (a, b) => {
+  if (shared(a) && shared(b)) return SHARED_FILES.every((f) => fs.readFileSync(path.join(a, f), 'utf8') === fs.readFileSync(path.join(b, f), 'utf8'));
+  if (shared(a) || shared(b)) return false;
+  const x = parts(a), y = parts(b); return x.code === y.code && x.acornSrc === y.acornSrc; };
 
 export function loadRewriter(root) {
+  if (shared(root)) return loadShared(root).rewrite;
   const { code, acornSrc } = parts(root);
   const g = {}; new Function('self', 'window', 'globalThis', 'module', 'exports', acornSrc).call(g, g, g, g, undefined, undefined);
   const acorn = g.acorn || g.window?.acorn;
