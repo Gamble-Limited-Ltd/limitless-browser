@@ -52,7 +52,7 @@ test('video cap: nothing for cap 0 (Executive) or with the switch off', async ({
   await expect(page.locator('#lbVideoNote')).toHaveCount(0);
   await page.evaluate(() => { window.LB_features.videoCap = false; LB_member.plan.limits.videoMaxP = 480; });
   expect(await page.evaluate(() => LB_videoConfig('https://www.youtube.com/').cap)).toBe(0);
-  expect(await page.evaluate(() => { window.LB_features.videoCap = true; return LB_videoConfig('https://www.youtube-nocookie.com/embed/x'); })).toEqual({ cap: 480, one: true, yt: true });
+  expect(await page.evaluate(() => { window.LB_features.videoCap = true; return LB_videoConfig('https://www.youtube-nocookie.com/embed/x'); })).toEqual({ cap: 480, one: true, fit: false, yt: true });
 });
 
 test('video cap: a plain video prefers the largest source at or below the cap', async ({ page }) => {

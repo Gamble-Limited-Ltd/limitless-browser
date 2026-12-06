@@ -55,7 +55,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | BC-8 | B3, 7.3 | private search page | later (CPU budget) | 06 |
 | (none) | B4, 7.4 | home egress | dropped (Boss, 2026-11-19) | 06 |
 | VD-1 | I1, M-N5, Phase 6 | stream media bodies | planned | 07 |
-| VD-2 | I3 (non-YouTube) | quality at shown size, 480p start on small devices | planned | 07 |
+| VD-2 | I3 (non-YouTube) | quality at shown size, 480p start on small devices | built on item/vd2-quality, switch `videoFit` (build default true), not deployed | 07 |
 | VD-3 | I2 (non-YouTube) | posters through the image lane | planned (in SV-2) | 07 |
 | (none) | I3 Executive buffering, YouTube parts of I1 to I3 | | dropped | 07 |
 | MS-1 | 0.1 | native column | planned | 01 |
