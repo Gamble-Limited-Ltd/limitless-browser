@@ -98,7 +98,7 @@ Home upload is under 20 Mbit/s, so a home cache is slower than the VPS fetching 
 small or the upload improves.
 
 ## SV-7 Native fetch lane for public files (new, brainstorm A2)
-- **Status:** planned. **Likely time:** 6 to 8 h. **Tiers:** Cardinal and up. **Needs:** privacy line (D6) and the HALL legal change before
+- **Status:** built, off (app side and nginx `/p/` done, `features.pubLane` build default false; gate `/p/` route is the server half). **Likely time:** 6 to 8 h. **Tiers:** Cardinal and up. **Needs:** privacy line (D6) and the HALL legal change before
   it is switched on.
 - **Why:** every script, stylesheet and font today goes through libcurl.js (TLS, HTTP/2 and brotli in WASM, then a copy). The browser's
   own `fetch()` does all of that natively; the image lane already proves the server side.

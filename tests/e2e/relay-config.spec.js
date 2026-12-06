@@ -57,6 +57,8 @@ test('VPS relay nginx: HTTP/2 on the relay host, per-address limits sized for a 
   const lim = (loc) => Number((main.split(`location ^~ ${loc}`)[1].match(/limit_conn perip (\d+);/) || [])[1]);
   expect(lim('/wisp/')).toBeGreaterThanOrEqual(512);
   expect(lim('/i/')).toBeGreaterThanOrEqual(256);
+  expect(lim('/p/')).toBeGreaterThanOrEqual(256);
+  expect(main).toMatch(/location \^~ \/p\/ \{[^}]*set \$imglane http:\/\/imglane:8080;/);
 });
 
 test('VPS relay: CPU shares instead of a hard cap, DNS cache serves stale and warms the school site list (SV-12 rest)', () => {

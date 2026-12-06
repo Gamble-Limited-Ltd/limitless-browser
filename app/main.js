@@ -390,6 +390,60 @@
                 note(ok) { if (ok) this.fails = 0; else if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; } },
             };
             window.LB_imgLane = LB_imgLane;
+            // ── Public file lane (SV-7, features.pubLane, default off) ───────────────────────────────────
+            // A cookie-less GET for a script, stylesheet, font or JSON/WASM/text file goes to our relay's /p/ route (token form, or the SV-8 cookie
+            // form /p/c/ when the image lane already holds a live cookie), which answers only when any visitor would get the same bytes.
+            // 409 (not public), 415, 413: remember host + first path segment for the session and use libcurl at once. Network error, 429, 503:
+            // libcurl too, and 5 in a row open a 2 minute breaker. 403 or 404 stop the lane for the session. Called from doFetch.
+            const LB_pubLane = {
+                fails: 0, offUntil: 0, stop: false, own: new Set(), s: { hit: 0, fallback: 0, breaker: 0 },
+                stats() { return { hit: this.s.hit, fallback: this.s.fallback, breaker: this.s.breaker, ownPaths: this.own.size }; },
+                _reset() { this.fails = 0; this.offUntil = 0; this.stop = false; this.own.clear(); this.s = { hit: 0, fallback: 0, breaker: 0 }; },
+                key(u) { return u.host + '/' + u.pathname.split('/')[1]; },
+                laneUrl(abs, headers) {
+                    const f = window.LB_features;
+                    if (!f || f.pubLane !== true || this.stop || Date.now() < this.offUntil || abs.length > 2000) return null;
+                    for (const k in headers) if (/^(authorization|proxy-authorization|cookie|range|if-.*|x-.*(auth|token|key|csrf|session).*)$/i.test(k)) return null;
+                    let u; try { u = new URL(abs); } catch (_) { return null; }
+                    if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return null;
+                    if (u.port && u.port !== '80' && u.port !== '443') return null;
+                    const h = u.hostname;
+                    if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
+                    const acc = String(headers.Accept || headers.accept || '').toLowerCase();
+                    if (!/\.(m?js|css|woff2?|ttf|otf|json|wasm|txt)$/i.test(u.pathname) && !(/(json|javascript|css|wasm)/.test(acc) && !/html/.test(acc))) return null;
+                    if (this.own.has(this.key(u)) || getCookieHeader(abs)) return null;
+                    const m = window.LB_member, tier = m && m.membership === 'on' && m.plan && m.plan.tier;
+                    if (tier !== 'cardinal' && tier !== 'prime' && tier !== 'executive') return null;
+                    const st = window.LB_relayStatus && window.LB_relayStatus();
+                    if (!st || !st.ownRelay || st.ours === false) return null;
+                    const c = LB_relayTok.cur;
+                    if (!c || LB_relayTok.denied || LB_relayTok.left() <= 20000) return null;
+                    let host; try { host = new URL(c.url.replace(/^ws/, 'http')).host; } catch (_) { return null; }
+                    const cj = f.laneCookie === true && LB_imgLane.cookieFor === c.token;
+                    return 'https://' + host + '/p/' + (cj ? 'c' : c.token) + '/' + abs.split('#')[0];
+                },
+                // a normal doFetch result, or null = use libcurl
+                async get(abs, opts, headers) {
+                    const lu = this.laneUrl(abs, headers); if (!lu) return null;
+                    const u = new URL(abs), miss = () => { this.s.fallback++; return null; }, bad = () => { if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; this.s.breaker++; } return miss(); };
+                    let r;
+                    try { r = await fetch(lu, { credentials: 'include', signal: opts.signal }); } catch (e) { if (opts.signal?.aborted) throw e; return bad(); }
+                    if (r.status === 409 || r.status === 415 || r.status === 413) { this.own.add(this.key(u)); this.fails = 0; return miss(); }
+                    if (r.status === 403 || r.status === 404) { this.stop = true; return miss(); }
+                    if (r.status !== 200) return bad();
+                    let buf; try { buf = await r.arrayBuffer(); } catch (e) { if (opts.signal?.aborted) throw e; return bad(); }
+                    this.fails = 0; this.s.hit++;
+                    try { if (window.LB_siteBytes) window.LB_siteBytes(url, buf.byteLength); } catch (_) {}
+                    const hdrs = {}, map = { acao: 'allow-origin', acac: 'allow-credentials', acah: 'allow-headers', acam: 'allow-methods', aceh: 'expose-headers', acma: 'max-age' };
+                    r.headers.forEach((v, k) => {
+                        k = k.toLowerCase();
+                        const m = /^x-lb-origin-(.+)$/.exec(k);
+                        if (m) { if (map[m[1]]) hdrs['access-control-' + map[m[1]]] = v; } else if (!/^(access-control-|cross-origin-resource-policy$)/.test(k)) hdrs[k] = v;
+                    });
+                    return { status: 200, mime: (hdrs['content-type'] || '').split(';')[0].trim() || 'application/octet-stream', buf, headers: hdrs, finalUrl: abs };
+                },
+            };
+            window.LB_pubLane = LB_pubLane;
             class LBRelaySocket extends EventTarget {
                 constructor(url, d, markDown) {
                     super();
@@ -752,7 +806,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -797,7 +851,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
+                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;   // opt-in switches: only an explicit true
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -6267,6 +6321,11 @@ ${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.paren
                 const headers = {
                     ...(opts.headers || {})
                 };
+                // SV-7 public file lane (features.pubLane): a cookie-less GET for a public file; null = go on with libcurl below
+                if (method === "GET" && opts.body == null && !opts.__nav && !opts.__img && window.LB_features.pubLane === true) {
+                    const _pl = await LB_pubLane.get(url, opts, headers);
+                    if (_pl) return _pl;
+                }
                 // Savings (1.0 PLAN 0.2d): every image request asks for AVIF/WebP (features.imgAccept); libcurl.js already sends
                 // Accept-Encoding "deflate, gzip, br" and decodes the body, so features.compress off sends "identity" (kill switch).
                 if (window.LB_features.imgAccept !== false && !headers.Accept && !headers.accept &&

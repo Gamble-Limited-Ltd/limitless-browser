@@ -49,6 +49,21 @@ server {
     proxy_request_buffering off;
   }
 
+  # Public file lane (SV-7): /p/<token>/<url> and /p/c/<url>, same imglane upstream as /i/ (gate path split by route).
+  location ^~ /p/ {
+    limit_conn perip 256;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $imglane http://imglane:8080;
+    proxy_pass $imglane;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 30s;
+    proxy_buffering on;
+    proxy_request_buffering off;
+  }
+
   # Shared rewrite cache (SV-4): /rw/ver, GET and PUT /rw/h/<token>/<sha>/<rwVer>[/i]. Resolved at request time like /i/, so tls
   # starts without the rwcache service (compose profile). Bodies are gzip, 2 MB at most by the service; 3m here as a second brake.
   location ^~ /rw/ {

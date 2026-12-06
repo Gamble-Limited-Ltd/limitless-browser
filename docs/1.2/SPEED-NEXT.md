@@ -84,7 +84,7 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | LD-12 | idle prefetch of likely next pages | later (after LD-2) | 03 |
 | LD-13 | text before fonts (`font-display: swap`) | ready in 1.2.7, on (item gate PASS 2026-11-21 with it on) | 03 |
 | LD-14 | lazy embeds | ready in 1.2.7, on (item gate PASS 2026-11-21 with it on) | 03 |
-| SV-7 | native fetch lane for public files | planned (privacy line) | 04 |
+| SV-7 | native fetch lane for public files | built, off (app side + nginx `/p/`; `features.pubLane`, build default false; waits on the gate `/p/` route, privacy line D6 and the HALL legal change) | 04 |
 | SV-8 | stable lane URLs with a relay cookie | planned | 04 |
 | SV-9 | VPS network tuning (BBR, buffers, unbound) | done on the VPS 2026-11-16 (found 2026-11-28; spec said planned) | 04 |
 | SV-11 | Cloudflare free edge for lanes | spec written; go given (Boss, 2026-11-23: Claude does the Cloudflare side when it can, else Boss later); waits on SV-7, SV-8 and SV-2 (image lane on) | 04 |
