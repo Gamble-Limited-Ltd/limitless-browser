@@ -41,7 +41,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 ---
 
 ## BC-4 Challenge experiment, then the right card per site (was J1, B1, 7.1)
-- **Status:** planned. **Likely time:** 3 h experiment, then 3 to 5 h for the card work. **Tiers:** all.
+- **Status:** built, off; fixture run pending (`features.challengeCards`, `LB_CHALLENGE_PASSABLE` empty; fixtures and `tests/stack/challenge.spec.js` in place, results in `docs/1.3/BOTCHECK-RESULTS.md`). **Likely time:** 3 h experiment, then 3 to 5 h for the card work. **Tiers:** all.
 - **Why:** today a challenge shows the generic Human Check card. Members need to know whether trying again can work.
 - **Step 1, experiment (no product change):** three fixture pages in `tests/fixtures/sites/` and three real public test pages:
   1. a page that embeds a Turnstile widget with Cloudflare's published **test sitekeys** (always-pass, always-fail, interactive), served
@@ -61,7 +61,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
   4. The card never says Limitless will fix it, never names the vendor to the member, never offers a workaround.
 - **State:** none new; the per-site verdict is not stored on the device.
 - **Edge cases:** a login page that embeds a widget but works without it (the detector already ignores long pages; keep that); a site that
-  mixes an interstitial with a widget (treat as `widget`).
+  mixes an interstitial with a widget (treat as `widget`; exception, lead 2026-12-05: a Cloudflare managed challenge page embeds Turnstile itself, so `cf-mitigated` or its title markers win and it stays `interstitial`).
 - **Tests:** `tests/e2e/botcheck.spec.js` gets the kinds (10 true positives, 9 false positives today; add 3 per kind); fixture
   experiment script `tests/stack/challenge.spec.js` (stack, opt-in `LB_CHALLENGE=1`).
 - **Measured by:** BC-7 table: share of challenged loads that end shown after one human action.

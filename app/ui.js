@@ -489,6 +489,18 @@
         return false;
     };
 
+    // BC-4 (features.challengeCards): which kind of check a flagged page is. interstitial = Cloudflare managed / AWS WAF / "checking your
+    // browser" page; hard = DataDome, PerimeterX, Incapsula, Akamai block pages; widget = a captcha widget is the page (also a mix).
+    // '' when LB_botCheck says it is no challenge. Detection only, nothing here solves or retries a check.
+    window.LB_botKind = function (status, html, hdrs) {
+        if (!window.LB_botCheck(status, html, hdrs)) return '';
+        var t = String(html || '').slice(0, 60000), h = {}; try { Object.keys(hdrs || {}).forEach(function (k) { h[k.toLowerCase()] = String(hdrs[k]).toLowerCase(); }); } catch (_) {}
+        var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(t), title = m ? m[1].replace(/\s+/g, ' ').trim() : '';
+        if (/datadome/.test(h.server || '') || 'x-datadome' in h || /captcha-delivery\.com|px-captcha|_pxCaptcha|Press &(amp;)? Hold|perimeterx\.net|Incapsula incident ID|_Incapsula_Resource|errors\.edgesuite\.net|Reference #\d+\.[0-9a-f]+/i.test(t)) return 'hard';
+        if (/challenge/.test(h['cf-mitigated'] || '') || /challenge/.test(h['x-amzn-waf-action'] || '') || /^(Just a moment\.\.\.|Attention Required! \| Cloudflare|Checking your browser|Verifying you are human)/i.test(title) || /cdn-cgi\/challenge-platform\/h\/[a-z]\/orchestrate|cf-chl-|cf_chl_opt/i.test(t)) return 'interstitial';
+        return 'widget';
+    };
+
     /* ---------- Splash: the member's name, the number small beneath (UI.md 4). Cached per device (limitless:me:v1: name and number only) ---------- */
     var ME_KEY = 'limitless:me:v1';
     // 1.1 WP2: the number and tier word are a mono footer line at the very bottom of the splash (the mark draws in by CSS)
