@@ -265,6 +265,10 @@
    "media",
    "ui"
   ],
+  "vd2-videofit.spec.js": [
+   "media",
+   "ui"
+  ],
   "update.spec.js": [
    "core"
   ],

@@ -4,6 +4,9 @@ What changed, in plain language. Newest first.
 
 ## 1.3.5
 
+- Videos with several quality options now start at a size that fits the player, and at 480p on devices with 4 GB of memory or less, so they start sooner and use less data.
+- Sites with big scripts stutter less while they load: two more slow steps now pause to let the page respond.
+- The device speed test (limitless://bench) no longer marks a page as timed out when the site moved to another address after loading, and a real timeout now says which step it got stuck on.
 - Behind the scenes: groundwork for moving page loading off the main screen thread, so pages stutter less while they load. It stays switched off until it passes our tests.
 
 ## 1.3.4
