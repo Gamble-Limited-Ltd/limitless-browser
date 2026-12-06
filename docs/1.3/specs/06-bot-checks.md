@@ -41,7 +41,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 ---
 
 ## BC-4 Challenge experiment, then the right card per site (was J1, B1, 7.1)
-- **Status:** built, off; fixture run pending (`features.challengeCards`, `LB_CHALLENGE_PASSABLE` empty; fixtures and `tests/stack/challenge.spec.js` in place, results in `docs/1.3/BOTCHECK-RESULTS.md`). **Likely time:** 3 h experiment, then 3 to 5 h for the card work. **Tiers:** all.
+- **Status:** card ON in 1.3.4; fixture run done 2026-12-06 (Turnstile never draws, passable list stays empty); real-site row (Boss, one click) open (`features.challengeCards`, `LB_CHALLENGE_PASSABLE` empty; fixtures and `tests/stack/challenge.spec.js` in place, results in `docs/1.3/BOTCHECK-RESULTS.md`). **Likely time:** 3 h experiment, then 3 to 5 h for the card work. **Tiers:** all.
 - **Why:** today a challenge shows the generic Human Check card. Members need to know whether trying again can work.
 - **Step 1, experiment (no product change):** three fixture pages in `tests/fixtures/sites/` and three real public test pages:
   1. a page that embeds a Turnstile widget with Cloudflare's published **test sitekeys** (always-pass, always-fail, interactive), served

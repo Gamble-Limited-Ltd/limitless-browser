@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.4
+
+- Clearer: when a site asks you to prove you are a person and that check cannot run inside Limitless, you now get a plain message saying so, with a button to open the site outside Limitless.
+
 ## 1.3.3
 
 - Behind the scenes: groundwork for faster first visits on paid plans, and clearer messages when a site asks you to prove you are a person. Both stay switched off until they pass our tests.

@@ -119,7 +119,7 @@ FEAT_PUBLANE="${LB_FEATURE_PUBLANE:-false}"   # SV-7 public file lane (/p/): off
 FEAT_POPUPBRIDGE="${LB_FEATURE_POPUPBRIDGE:-true}"
 FEAT_VISIBLEFIRST="${LB_FEATURE_VISIBLEFIRST:-false}"   # 1.2 G1: opt-in until measured on a real site
 FEAT_GOOGLESIGNIN="${LB_FEATURE_GOOGLESIGNIN:-true}"   # J5: on from 1.2.2 (Boss 2026-11-19); rollback LB_FEATURE_GOOGLESIGNIN=false
-FEAT_CHALLENGECARDS="${LB_FEATURE_CHALLENGECARDS:-false}"   # BC-4 per-kind human-check cards: off until the fixture run is written up
+FEAT_CHALLENGECARDS="${LB_FEATURE_CHALLENGECARDS:-true}"   # BC-4 per-kind human-check cards: on since 1.3.4 (fixture run 2026-12-06, docs/1.3/BOTCHECK-RESULTS.md)
 FEAT_RWGAPS="${LB_FEATURE_RWGAPS:-false}"   # rwGaps
 FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-false}"   # lockdown
 FEAT_MERIYAH="${LB_FEATURE_MERIYAH:-true}"   # 1.2 N4
