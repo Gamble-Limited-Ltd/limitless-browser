@@ -9716,7 +9716,7 @@ window._libcurlReady = true;
     // and reads the window.__lbPerf marks. Nothing is sent anywhere: the result is shown, copied by hand, and the last run kept in localStorage.
     (function () {
         'use strict';
-        var PAGE = 'limitless://bench', KEY = 'limitless:bench-last:v1', TIMEOUT = 45000;
+        var PAGE = 'limitless://bench', KEY = 'limitless:bench-last:v1', TIMEOUT = 60000, GRACE = 20000;
         var SITES = ['https://store.steampowered.com/', 'https://www.reddit.com/', 'https://discord.com/', 'https://classroom.google.com/', 'https://quizlet.com/',
             'https://www.desmos.com/calculator', 'https://kahoot.com/', 'https://www.gimkit.com/', 'https://www.coolmathgames.com/', 'https://www.khanacademy.org/'];
         function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -9765,19 +9765,28 @@ window._libcurlReady = true;
         }
         function save() { try { localStorage.setItem(KEY, JSON.stringify({ at: startedAt, rows: rows })); } catch (_) {} }
 
-        // One load in a new tab. Waits for the load mark or the timeout, then closes the tab.
+        // One load in a new tab. Waits for the shown mark (TIMEOUT), then for the load mark (GRACE after shown: a slow device or a site
+        // with a late subresource shows long before the frame's load event). A miss says which stage it reached. Then closes the tab.
         async function loadOnce(url) {
-            var P = window.__lbPerf, seen = new Set(P.runs), id = window.LB_benchTab.open(url);
+            var P = window.__lbPerf, seen = new Set(P.runs), id = window.LB_benchTab.open(url), L = window.LB_benchLimits || {};
             if (!id) return { shown: 'no tab', load: 'no tab' };
-            var t0 = Date.now(), cur = null;
-            while (Date.now() - t0 < TIMEOUT) {
+            var limit = L.timeout || TIMEOUT, grace = L.grace || GRACE, t0 = Date.now(), shownAt = 0, cur = null;
+            while (true) {
                 var fresh = P.runs.filter(function (r) { return !seen.has(r); });
-                cur = fresh[fresh.length - 1] || null;
+                // a later run (redirect, in-page navigation, a site's own request) must not hide the load of the one we opened
+                cur = fresh.find(function (r) { return r.marks.load != null; }) || fresh[fresh.length - 1] || null;
                 if (cur && cur.marks.load != null) break;
+                if (cur && cur.marks.shown != null && !shownAt) shownAt = Date.now();
+                if (shownAt ? Date.now() - shownAt > grace : Date.now() - t0 > limit) break;
                 await sleep(250);
             }
-            var m = cur ? cur.marks : {}, done = m.load != null;
-            var out = { shown: m.shown != null ? m.shown : 'timeout', load: done ? m.load : 'timeout', long: cur && cur.long != null ? Math.round(cur.long) : null };
+            var m = cur ? cur.marks : {}, s = Math.round(limit / 1000) + ' s';
+            var stage = !cur ? 'no navigation started' : m.firstBytes == null ? 'no first bytes' : m.dom == null ? 'no document parsed' : 'no first paint mark';
+            var out = {
+                shown: m.shown != null ? m.shown : 'timeout: ' + stage + ' after ' + s,
+                load: m.load != null ? m.load : m.shown != null ? 'timeout: no load event ' + Math.round(grace / 1000) + ' s after shown' : 'timeout: ' + stage,
+                long: cur && cur.long != null ? Math.round(cur.long) : null
+            };
             if (m.vpImages != null) out.vp = m.vpImages;
             if (cur && cur.cls != null) out.cls = cur.cls;
             try { window.LB_benchTab.close(id); } catch (_) {}

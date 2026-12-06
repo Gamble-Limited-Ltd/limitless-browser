@@ -670,7 +670,7 @@
     function videoCap() { var l = limits(), c = l && Number(l.videoMaxP); return feat('videoCap') && c > 0 ? c : 0; }
     window.LB_videoConfig = function (baseUrl) {
         var h = ''; try { h = new URL(baseUrl).hostname; } catch (_) {}
-        return { cap: videoCap(), one: feat('oneVideo'), yt: /(^|\.)youtube(-nocookie)?\.com$/.test(h) };
+        return { cap: videoCap(), one: feat('oneVideo'), fit: feat('videoFit'), yt: /(^|\.)youtube(-nocookie)?\.com$/.test(h) };
     };
     /* The first-time-per-session note, called from the page runtime. */
     window.LB_videoNote = function (cap) {
@@ -683,7 +683,7 @@
     };
     /* Runs inside every proxied page (injected by makeProxyScript as source text), so it cannot use anything from this file. */
     window.LB_videoRuntime = String(function (C) {
-        if (!C || (!C.cap && !C.one)) return;
+        if (!C || (!C.cap && !C.one && !C.fit)) return;
         var Q = [['tiny', 144], ['small', 240], ['medium', 360], ['large', 480], ['hd720', 720], ['hd1080', 1080], ['hd1440', 1440], ['hd2160', 2160], ['highres', 4320]];
         var noted = false;
         function note() { if (noted || !C.cap) return; noted = true; try { window.top.LB_videoNote(C.cap); } catch (_) {} }
@@ -706,7 +706,7 @@
             };
             setInterval(apply, 1500);
         }
-        if (C.cap && !C.yt) {
+        if ((C.cap || C.fit) && !C.yt) {
             var res = function (s) {
                 var t = ['size', 'res', 'data-res', 'data-quality', 'label', 'title', 'data-real-src', 'data-lb-src', 'src'].map(function (a) { return s.getAttribute(a) || ''; }).join(' ');
                 var m = /(\d{3,5})\s*[x×]\s*(\d{3,4})/.exec(t) || /(?:^|[^\d])(\d{3,4})\s*p\b/i.exec(t) || /^\s*(\d{3,4})\s*$/.exec(s.getAttribute('size') || s.getAttribute('res') || s.getAttribute('data-res') || '');
@@ -716,8 +716,15 @@
                 each('video', function (v) {
                     if (v.__lbq || v.currentTime > 0) return;
                     var ss = [].slice.call(v.querySelectorAll('source')); if (ss.length < 2) return;
+                    // VD-2 (C.fit): also stay under the shown height times DPR (0 = not laid out) and 480 on a device with 4 GB or less (deviceMemory missing = unknown, not small)
+                    var lim = C.cap || 1e9;
+                    if (C.fit) {
+                        var sh = Math.ceil(v.getBoundingClientRect().height * (window.devicePixelRatio || 1)), dm = navigator.deviceMemory;
+                        if (sh > 0) lim = Math.min(lim, sh);
+                        if (dm > 0 && dm <= 4) lim = Math.min(lim, 480);
+                    }
                     var best = null, bh = 0, low = null, lh = 1e9;
-                    ss.forEach(function (s) { var x = res(s); if (!x) return; if (x <= C.cap && x > bh) { best = s; bh = x; } if (x < lh) { low = s; lh = x; } });
+                    ss.forEach(function (s) { var x = res(s); if (!x) return; if (x <= lim && x > bh) { best = s; bh = x; } if (x < lh) { low = s; lh = x; } });
                     var pick = best || low; if (!pick) return;
                     v.__lbq = 1;
                     if (v.firstElementChild !== pick) { v.insertBefore(pick, v.firstChild); try { v.load(); } catch (_) {} }

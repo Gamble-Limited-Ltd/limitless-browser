@@ -27,7 +27,7 @@ Area code **VD**. Old ids merged here: SPEED-NEXT I1 to I3, M-N5, NATIVE-SPEED-P
 - **Rollback:** `LB_FEATURE_MEDIASTREAM=false`.
 
 ## VD-2 Quality at the shown size (was I3, non-YouTube part)
-- **Status:** planned, after VD-1. **Likely time:** 2 h.
+- **Status:** built on `item/vd2-quality` (switch `features.videoFit`, `LB_FEATURE_VIDEOFIT=false` to roll back), not deployed. Extends the `videoCap` runtime in `app/ui.js`; test `tests/e2e/vd2-videofit.spec.js`. **Likely time:** 2 h.
 - **Rules:** for `<video>` with several sources, pick the largest source not above the player's on-screen height times DPR, capped by the
   plan's `videoMaxP` (existing `videoCap` logic); on a device with 4 GB or less (`navigator.deviceMemory`), start at 480p.
 

@@ -80,7 +80,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
   set of steps that need a DOM. Superseded by LD-3 if streaming documents land first; decide after LD-3a.
 
 ## CL-10 Chunk the remaining long tasks (was H6, 2.6 Coolmath)
-- **Status:** planned. **Likely time:** 3 to 5 h.
+- **Status:** hash/encode slices live since 1.2.12 (`chunkTasks`); module transform and `lbImu` sliced on `item/cl10-tasks2` (4x CPU, 3.3 MB: 463 ms to 142 ms, same bytes), not released; IndexedDB cache put (134 ms) left: the browser clones the string, slicing would change the stored format; Coolmath `_lazyCheck` is site code. **Likely time:** 3 to 5 h.
 - **Rules:** a trace of the official sites (profile harness, `tests/lib/cpuprofile.js`) lists every long task over 200 ms caused by our
   code (app or injected runtime, by function); each one either moves to a Worker, gets split with `scheduler.yield()` (fallback
   `setTimeout(0)`), or gets a written reason. Coolmath's 7.9 s task and Kahoot's 5.1 to 5.7 s tasks first.

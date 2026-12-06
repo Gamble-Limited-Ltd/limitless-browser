@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,7 +852,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -10675,6 +10675,26 @@ _VIEWER_DL_JS +
                 }
                 return str.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
             }
+            // CL-10 follow-up: same result as lbImu / String.replace(re, fn), but yields between pieces so a big module is not one long task
+            async function lbImuAsync(out, url) {
+                if (!lbChunkOn() || out.length < LB_CHUNK_MIN || out.indexOf('__LB_IMU__') === -1) return lbImu(out, url);
+                const M = '"__LB_IMU__"', rep = JSON.stringify(url), parts = []; let i = 0, t = performance.now();
+                for (let j; (j = out.indexOf(M, i)) !== -1; i = j + M.length) {
+                    parts.push(out.slice(i, j), rep);
+                    if (performance.now() - t > 20) { await lbYield(); t = performance.now(); }
+                }
+                parts.push(out.slice(i));
+                return parts.join('');
+            }
+            async function lbReplaceSliced(str, re0, fn) {   // fresh RegExp: the shared global patterns keep lastIndex across awaits
+                const re = new RegExp(re0.source, re0.flags); let res = '', last = 0, m, t = performance.now();
+                while ((m = re.exec(str))) {
+                    res += str.slice(last, m.index) + fn(...m); last = m.index + m[0].length;
+                    if (m[0] === '') re.lastIndex++;
+                    if (performance.now() - t > 20) { await lbYield(); t = performance.now(); }
+                }
+                return res + str.slice(last);
+            }
             function lbRwHash(str) {
                 let h1 = 0x811c9dc5, h2 = 0x01000193;
                 for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
@@ -10892,7 +10912,7 @@ _VIEWER_DL_JS +
                 if (q.miss && pub && !skipped) lbSrv.put(q, imp);
                 return out;
             }
-            window.LB_rewrite = { sync: lbRewrite, async: rewriteJsAsync, stats: () => ({ ...lbRw.stats, disabled: lbRw.disabled }),
+            window.LB_rewrite = { imuAsync: lbImuAsync, sync: lbRewrite, async: rewriteJsAsync, stats: () => ({ ...lbRw.stats, disabled: lbRw.disabled }),
                 get timeoutMs() { return lbRw.timeoutMs; }, set timeoutMs(v) { lbRw.timeoutMs = v; },
                 dropMemo() { lbRw.memo.clear(); lbRw.memoChars = 0; }, srvReset() { lbSrv.reset(); },
                 poolSize: () => lbRw.pool.length, poolCap: lbRwCap, poolPeak: () => lbRw.peak, set idleMs(v) { lbRw.idleMs = v; }, kv: lbRwKV };
@@ -11894,7 +11914,7 @@ _VIEWER_DL_JS +
                     // dynamically-injected <script src> (fetched at runtime, not in the
                     // initial HTML) get the same location rewrite. See the 'qjs' handler.
                     try { window.__lbRewriteJs = (s, u) => { const i = lbImpOn(), o = lbRewrite(s, i); return i && u ? lbImu(o, u) : o; }; } catch (e) {}
-                    window.__lbEsmDyn = (u) => proxyEsmModule(u, true);   // D2: the 'qmod' handler
+                    window.__lbEsmDyn = (u) => proxyEsmModule(u, true); window.__lbEsmXform = transformModuleSource;   // D2: the 'qmod' handler
                     // import / export … from "spec"   |   import "spec"   |   import("spec")
                     const _esmPatterns = [
                         /((?:^|[^.\w$])(?:import|export)\b[^'"()]*?\bfrom\s*)(['"])([^'"\n]+)(\2)/g,
@@ -11944,13 +11964,18 @@ _VIEWER_DL_JS +
                             // dynamic import (D2): the import map is closed by then, so a finished dependency goes in by its blob: URL (short, no nesting)
                             specMap.set(spec, embed && /^blob:/.test(got) ? got : dep);
                         }));
-                        let out = lbImu(await rewriteJsAsync(src, pub), moduleUrl).replace(/\bimport\.meta\.url\b/g, JSON.stringify(moduleUrl));
-                        for (const re of _esmPatterns) {
-                            out = out.replace(re, (full, pre, q, spec, q2) => {
-                                const rep = specMap.get(spec);
-                                return rep ? pre + q + rep + q2 : full;
-                            });
+                        const imu = JSON.stringify(moduleUrl), one = (full, pre, q, spec, q2) => {
+                            const rep = specMap.get(spec);
+                            return rep ? pre + q + rep + q2 : full;
+                        };
+                        let out = await lbImuAsync(await rewriteJsAsync(src, pub), moduleUrl);
+                        if (lbChunkOn() && out.length > LB_CHUNK_MIN && imu.indexOf('$') === -1) {   // CL-10: same text, in slices
+                            out = await lbReplaceSliced(out, /\bimport\.meta\.url\b/g, () => imu);
+                            for (const re of _esmPatterns) out = await lbReplaceSliced(out, re, one);
+                            return out;
                         }
+                        out = out.replace(/\bimport\.meta\.url\b/g, imu);
+                        for (const re of _esmPatterns) out = out.replace(re, one);
                         return out;
                     }
                     async function proxyEsmModule(absUrl, embed) {
@@ -12008,7 +12033,7 @@ _VIEWER_DL_JS +
                         if (t && t !== 'text/javascript' && t !== 'application/javascript' && t !== 'module') return;
                         const code = scr.textContent;
                         if (!code || !lbRwWants(code, lbImpOn())) return;
-                        try { scr.textContent = lbImu(await rewriteJsAsync(code), url); } catch {}
+                        try { scr.textContent = await lbImuAsync(await rewriteJsAsync(code), url); } catch {}
                     }));
 
                     // JS - keep as external scripts to preserve defer/module semantics.
