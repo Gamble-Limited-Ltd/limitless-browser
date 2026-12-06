@@ -125,3 +125,13 @@ test('switch off sends nothing to /p/', async ({ page }) => {
   expect((await get(page, 'https://cdn.test/a.js')).text).toBe('/* libcurl */');
   expect(lane.urls).toEqual([]);
 });
+
+test('the device test key turns the lane on without the build switch (MS-4 runs)', async ({ page }) => {
+  await boot(page, { init: () => localStorage.setItem('limitless:publane-test:v1', '1') });
+  expect(await page.evaluate(() => LB_features.pubLane)).toBe(true);
+});
+
+test('without the device test key the build switch decides', async ({ page }) => {
+  await boot(page);
+  expect(await page.evaluate(() => LB_features.pubLane)).toBe(false);
+});
