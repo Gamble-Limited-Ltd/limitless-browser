@@ -18,10 +18,10 @@ PROJECT=limitless-browser-rehearsal
 # 0.3.0 builds ship with our relay off; the rehearsal keeps a working relay (WISP_RELAY=1 on web) and tests the 1.0 path.
 # LB_REHEARSAL_RELAYOFF=1 builds the real 0.3.0 defaults instead (the relay is still reachable there: WISP_RELAY=1 stays on the web container).
 if [ "${LB_REHEARSAL_RELAYOFF:-0}" != 1 ]; then export LB_FEATURE_OWNRELAY=true LB_FEATURE_OWNSOCKETS=4 LB_FEATURE_PAGECACHE=true LB_FEATURE_WARM=true; fi
-# Speed run (LB_SPEED=1) or fault run (LB_FAULTS=1, tests/stack/failures.spec.js): start the fixture sites container and give the relay the TEST-ONLY config that allows the fixture subnet
+# Speed run (LB_SPEED=1) , fault run (LB_FAULTS=1, tests/stack/failures.spec.js) or challenge run (LB_CHALLENGE=1, tests/stack/challenge.spec.js): start the fixture sites container and give the relay the TEST-ONLY config that allows the fixture subnet
 # (prod config.toml keeps allow_non_global = false; tests/e2e/relay-config.spec.js asserts it). Exported before every
 # compose call so `down` also removes the fixtures container.
-if [ "${LB_SPEED:-0}" = 1 ] || [ "${LB_FAULTS:-0}" = 1 ]; then
+if [ "${LB_SPEED:-0}" = 1 ] || [ "${LB_FAULTS:-0}" = 1 ] || [ "${LB_CHALLENGE:-0}" = 1 ]; then
   export COMPOSE_PROFILES=fixtures
   RELAY_SRC="$HERE/relay-fixtures.toml"
 fi

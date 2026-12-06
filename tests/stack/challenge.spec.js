@@ -4,7 +4,7 @@
 // Pages come from tests/fixtures/sites/server.js (/challenge/<case>) and use the vendors' published TEST sitekeys only.
 // Records per case: renders (widget iframe/element present), error (the page's error text or an error card), token (length, 0 = none).
 // Output: test-results/challenge-<sha>.json; copy the rows into docs/1.3/BOTCHECK-RESULTS.md. Nothing here clicks a widget or solves anything.
-const { test } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 const { applyProfile } = require('../lib/profile');
@@ -12,10 +12,26 @@ const { applyProfile } = require('../lib/profile');
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const FIX = process.env.LB_FIXTURES_URL || 'http://10.89.85.10:8080';
 const CASES = ['turnstile-pass', 'turnstile-fail', 'turnstile-interactive', 'hcaptcha-pass', 'recaptcha-pass'];
+const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
 const out = [];
+
+// Same mock-GATE sign-in as sites.spec.js (alice).
+async function signIn(page) {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
+  await page.waitForURL(`${MOCK}/oidc/authorize**`);
+  await page.locator('input[name=user][value=alice]').check();
+  await page.locator('#continue').click();
+  await expect(page.locator('#url')).toBeVisible({ timeout: 90000 });
+  const skip = page.locator('#tutorialOverlay button', { hasText: 'Skip tour' });
+  try { await skip.waitFor({ state: 'visible', timeout: 4000 }); await skip.click(); } catch (_) {}
+  const no = page.locator('#lbRelayNo');
+  if (await no.isVisible().catch(() => false)) await no.click();
+}
 
 test.skip(process.env.LB_CHALLENGE !== '1', 'LB_CHALLENGE=1 only');
 test.describe.configure({ mode: 'serial' });
+test.setTimeout(180000);
 
 for (const name of CASES) {
   test('challenge fixture ' + name, async ({ browser }, testInfo) => {
@@ -24,6 +40,7 @@ for (const name of CASES) {
     const row = { case: name, renders: false, error: null, token: 0, date: new Date().toISOString().slice(0, 10) };
     try {
       await applyProfile(page, testInfo);
+      await signIn(page);
       await page.locator('#url').fill(`${FIX}/challenge/${name}`);
       await page.keyboard.press('Enter');
       const fh = await page.waitForSelector('#frame', { timeout: 30000 });

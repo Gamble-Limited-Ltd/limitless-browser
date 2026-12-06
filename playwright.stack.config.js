@@ -16,10 +16,10 @@ module.exports = defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    // Chromebook profile (tests/lib/profile.js): only the speed harness runs under it.
+    // Chromebook profile (tests/lib/profile.js): only the speed harness and the BC-4 challenge fixtures run under it.
     {
       name: 'chromebook',
-      testMatch: /(speed|boot-size|sites|profile)\.spec\.js/,
+      testMatch: /(speed|boot-size|sites|profile|challenge)\.spec\.js/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, lbProfile: 'chromebook' },
     },
   ],
