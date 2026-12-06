@@ -63,16 +63,22 @@ async function signInReal(page) {
   const user = process.env.LB_VPS_USER, pass = process.env.LB_VPS_PASS;
   if (!user || !pass) throw new Error('LB_VPS_USER / LB_VPS_PASS not set');
   try {
-    await page.getByRole('link', { name: 'Sign in with GLL ID' }).click({ timeout: 30000 });
-    const login = page.getByLabel('Login name or email');
+    // The gate's own direct sign-in form on the Limitless page (identifier + password), not the GLL ID redirect.
+    const login = page.locator('input[name="identifier"]');
     await login.waitFor({ timeout: 60000 });
     await login.focus(); await page.keyboard.insertText(user);
-    const pw = page.getByLabel('Password', { exact: true });
-    if (!(await pw.isVisible().catch(() => false))) { await page.getByRole('button', { name: 'Next' }).click(); await pw.waitFor({ timeout: 30000 }); }
-    await pw.focus(); await page.keyboard.insertText(pass);
+    await page.locator('input[name="password"]').focus(); await page.keyboard.insertText(pass);
     await page.keyboard.press('Enter');
-    await page.waitForURL((u) => u.origin === new URL(BASE).origin, { timeout: 90000 });
+    // After a legal version change the gate asks once for the age/terms box plus the password again (company test account only).
+    const age = page.locator('input[type="checkbox"]');
+    if (await Promise.race([age.first().waitFor({ timeout: 30000 }).then(() => true), page.locator('#url').waitFor({ timeout: 30000 }).then(() => false)]).catch(() => false)) {
+      await age.first().check();
+      await page.locator('input[name="password"]').focus(); await page.keyboard.insertText(pass);
+      await page.getByRole('button', { name: /continue/i }).click();
+    }
+    await page.locator('#url').waitFor({ state: 'visible', timeout: 90000 });
   } catch (e) {
+    if (process.env.LB_VPS_DEBUG) { const u = new URL(page.url()); console.log('signin-debug', u.host + u.pathname, JSON.stringify(await page.locator('h1,h2,[role=alert],.error,.err').allInnerTexts().catch(() => [])), (await page.locator('body').innerText().catch(() => '')).slice(0, 300).replace(/\s+/g, ' ')); }
     throw new Error('sign-in failed (details withheld: sign-in page)');
   }
 }
