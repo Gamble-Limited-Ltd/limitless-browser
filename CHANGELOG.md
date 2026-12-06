@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.3.3
+
+- Behind the scenes: groundwork for faster first visits on paid plans, and clearer messages when a site asks you to prove you are a person. Both stay switched off until they pass our tests.
+
 ## 1.3.2
 
 - Faster: on plans with faster images, pictures now come at the size your screen shows them instead of full size, so pages with lots of photos load quicker and use less data.
