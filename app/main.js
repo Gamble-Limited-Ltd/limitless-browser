@@ -806,7 +806,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -851,7 +851,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -1799,6 +1799,7 @@
                 'Access Forbidden': ['This page is not open to you', 'The site said you do not have permission to see it.', 'Broken site'],
                 'Internal Server Error': ['The site had a problem', 'It answered with an error of its own. Try again in a little while.', 'Broken site'],
                 'Google Sign-in': ['Google sign-in is not available inside Limitless', 'Google blocks sign-in through any service that sits in the middle of the connection, on purpose, to protect accounts. Limitless is one, so it cannot be used to sign in.', 'Google sign-in'],
+                'Challenge Blocked': ['This site\'s check cannot run inside Limitless', 'The site asked to confirm you are a person, and that check does not work here. You can try again, or open the address outside Limitless.', 'Bot check'],
                 'Human Check': ['This site asked for a human check', 'It may not work through a shared relay.', 'Bot check'],
                 'YouTube Blocked': ['YouTube is not available in Limitless.', 'Videos and pages from YouTube are not allowed on any plan.', 'Not available'],
                 'Site Refused': ['This site sent back an empty page', 'Its protection may reject connections like this one, or the page may be gone.', 'Broken site']
@@ -1815,6 +1816,14 @@
             window.LB_isGoogleSignin = function (u) {
                 try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'accounts.google.com' && /^\/(servicelogin|signin|v\d\/signin|accountchooser|interactivelogin|o\/oauth2)(\/|$)/i.test(x.pathname); } catch (_) { return false; }
             };
+            // BC-4: interstitial kinds that may finish inside the page; empty today, one line turns it on once the fixture run says so. Never solves or retries a check.
+            window.LB_CHALLENGE_PASSABLE = new Set([]);
+            function lbChallengeBar(on) {
+                let b = document.getElementById('lbChallengeBar');
+                if (!on) { if (b) b.remove(); return; }
+                if (!b) { b = document.createElement('div'); b.id = 'lbChallengeBar'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:0;right:0;z-index:50;padding:6px 14px;font:13px/1.4 var(--lb-fb,system-ui);background:var(--lb-surf,#0e131c);color:var(--lb-fg,#eae6dc);border-bottom:1px solid var(--lb-line,#232a38)'; b.textContent = 'This site is checking that you are a person. Complete it below.'; document.body.appendChild(b); }
+                b.style.top = Math.max(0, frame.getBoundingClientRect().top) + 'px';
+            }
             // 1.2 M (features.errCard): a 4xx/5xx document with nothing to show: no visible text, no media or form, no script that could draw one
             function lbBlankError(html) {
                 if (html.length > 4000) return false;
@@ -1835,7 +1844,8 @@
                 const rest = (errorSuggestions || []).slice(0, 4).map(x => `<li>${_esc(x)}</li>`).join('');
                 const rs = (() => { try { const s = window.LB_relayStatus && window.LB_relayStatus(); return s ? (s.ours ? 'own' : 'public') : ''; } catch (_) { return ''; } })();
                 const tech = [['Type', errorType], ['Code', errorCode], ['Address', url], ['Detail', errorDescription], ['Relay', rs]].filter(r => r[1]).map(r => `<dt>${_esc(r[0])}</dt><dd>${_esc(r[1])}</dd>`).join('');
-                const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in';
+                const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in', ch = errorType === 'Challenge Blocked';
+                if (ch) window.__lbChallengeUrl = url;
                 const dot = (bad) => `<i class="${bad ? 'x' : ''}" aria-hidden="true"></i>`;
                 const hops = hop && !bot && !gs ? `<div class="hops" role="group" aria-label="Where it failed: ${hop === 'you' ? 'your device' : hop === 'relay' ? 'the relay' : 'the site'}"><span>${dot(hop === 'you')}You${hop === 'you' ? '<b class="vh"> (failed)</b>' : ''}</span>&rarr;<span>${dot(hop === 'relay')}Relay${hop === 'relay' ? '<b class="vh"> (failed)</b>' : ''}</span>&rarr;<span>${dot(hop === 'site')}${_esc(host || 'Site')}${hop === 'site' ? '<b class="vh"> (failed)</b>' : ''}</span></div>` : '';
                 frame.srcdoc = `<!DOCTYPE html>
@@ -1875,8 +1885,9 @@ ${hops}
 ${bot ? '' : (rest ? '<ul>' + rest + '</ul>' : '')}
 <div class="row">
 ${gs ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button>` : ''}
-${bot || gs ? '' : `<button class="p" id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>`}
-${gs ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.parent.postMessage({type:'lbReport', cat:'${_esc(calm[2])}'}, '*')">Report a problem</button>`}
+${ch ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', card:'challenge', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button><button id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>` : ''}
+${bot || gs || ch ? '' : `<button class="p" id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>`}
+${gs || ch ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.parent.postMessage({type:'lbReport', cat:'${_esc(calm[2])}'}, '*')">Report a problem</button>`}
 <button onclick="window.parent.postMessage({type:'goBack'}, '*')">Go back</button>
 </div>
 <details><summary>Technical details</summary><dl>${tech}</dl></details>
@@ -11358,7 +11369,14 @@ _VIEWER_DL_JS +
 
                     const html = new TextDecoder().decode(r.buf);
                     window.LB_liteSeen(url, html, r.status, method);
-                    if (window.LB_botCheck && window.LB_botCheck(r.status, html, r.headers)) {   // S6: plain card, never a way around it (UI.md, TESTING 10; 1.1: real interstitials only)
+                    // BC-4 (features.challengeCards, off = the old card below): a kind per check; all cannot-run-here until LB_CHALLENGE_PASSABLE says an interstitial can finish
+                    const _bk = window.LB_features.challengeCards === true && window.LB_botKind ? window.LB_botKind(r.status, html, r.headers) : '';
+                    if (_bk) lbChallengeBar(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial')); else if (window.LB_features.challengeCards === true) lbChallengeBar(false);
+                    if (_bk && !(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial'))) {
+                        hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
+                        renderErrorPage(url, 'Challenge Blocked', 'bot-check-' + _bk, '', []); tabAbortControllers.delete(initiatorTabId); return;
+                    }
+                    if (!_bk && window.LB_botCheck && window.LB_botCheck(r.status, html, r.headers)) {   // S6: plain card, never a way around it (UI.md, TESTING 10; 1.1: real interstitials only)
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
                         renderErrorPage(url, 'Human Check', 'bot-check', '', []); tabAbortControllers.delete(initiatorTabId); return;
                     }
@@ -12783,6 +12801,7 @@ _VIEWER_DL_JS +
                 if (e.data && e.data.type === 'openDevTools') {
                     toggleLogs();
                 }
+                if (e.data && e.data.type === 'lbOpenOutside' && e.data.card === 'challenge') { try { const u = String(e.data.url); if (window.LB_features.challengeCards === true && u === window.__lbChallengeUrl && /^https?:$/.test(new URL(u).protocol)) window.open(u, '_blank', 'noopener'); } catch (_) {} return; }
                 if (e.data && e.data.type === 'lbOpenOutside' && window.LB_features.googleSignin === true) { try { if (window.LB_isGoogleSignin(String(e.data.url))) window.open(String(e.data.url), '_blank', 'noopener'); } catch (_) {} return; }
                 if (e.data && e.data.type === 'lbReport' && window.LBReport) window.LBReport.open(String(e.data.cat || ''), pageUrl && /^https?:/.test(pageUrl) ? new URL(pageUrl).hostname : '');
             });

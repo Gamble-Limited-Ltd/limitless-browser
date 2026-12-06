@@ -53,3 +53,74 @@ test('bot check: headers are optional and features.botCard=false restores the ol
   });
   expect(r).toEqual([false, false, true]);
 });
+
+// BC-4 (features.challengeCards): LB_botKind says which kind of check a flagged page is. 3 true positives per kind.
+const KINDS = [
+  ['interstitial', 403, '<html><body>Enable JavaScript</body></html>', { 'cf-mitigated': 'challenge' }],
+  ['interstitial', 403, cfJs, CF],
+  ['interstitial', 202, '<html><body></body></html>', { 'x-amzn-waf-action': 'challenge' }],
+  ['widget', 429, '<html><head><title>Verify you are human</title></head><body><h1>Please verify you are human</h1><div class="g-recaptcha" data-sitekey="k"></div></body></html>', {}],
+  ['widget', 403, '<title>Security check</title><p>Verify you are human</p><div class="cf-turnstile"></div>', {}],
+  ['widget', 403, '<title>Robot check</title><p>Please verify you are not a robot</p><div class="h-captcha" data-sitekey="k"></div>', {}],
+  ['hard', 403, '<html><head><title>x</title></head><body><iframe src="https://geo.captcha-delivery.com/captcha/?initialCid=x"></iframe></body></html>', { server: 'DataDome' }],
+  ['hard', 403, '<html><head><title>Access to this page has been denied</title></head><body><div id="px-captcha"></div><p>Press &amp; Hold to confirm you are a human</p></body></html>', {}],
+  ['hard', 403, '<html><head><title>Access Denied</title></head><body>Reference #18.5a1b2c3d.1700000000.abc <a href="https://errors.edgesuite.net/18.5a">x</a></body></html>', { server: 'AkamaiGHost' }],
+  ['', 403, '<title>Sign in</title><form><input name=u><div class="g-recaptcha"></div></form>' + pad(2500), {}],
+  ['', 403, '<h1>Forbidden</h1>', {}],
+];
+
+test('bot kinds: interstitial, widget and hard are told apart; ordinary pages have no kind', async ({ page }) => {
+  await boot(page);
+  const got = await page.evaluate((cases) => cases.map(([, st, html, h]) => window.LB_botKind(st, html, h)), KINDS);
+  KINDS.forEach((c, i) => expect.soft(got[i], c[0] + ' #' + i).toBe(c[0]));
+});
+
+const SETUP = `
+  window.__opened = [];
+  window.open = (...a) => { window.__opened.push(a); return null; };
+  window.LB_net.curl = {
+    active_requests: 0, close() {}, set_connections() {},
+    async fetch(url) {
+      const b = new TextEncoder().encode('<html><head><title>Just a moment...</title></head><body>Checking</body></html>');
+      return { status: 403, headers: new Headers({ 'content-type': 'text/html', 'cf-mitigated': 'challenge' }), arrayBuffer: async () => b.buffer.slice(0) };
+    },
+  };
+`;
+const URL1 = 'https://example.test/page?a=1';
+
+test('challengeCards on: the new card has Try again and Open outside, names no vendor, and the button opens the address noopener', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(SETUP);
+  await page.evaluate((u) => { LB_features.challengeCards = true; LB_go(u); }, URL1);
+  const f = page.frameLocator('#frame');
+  await expect(f.locator('h1')).toHaveText("This site's check cannot run inside Limitless", { timeout: 6000 });
+  await expect(f.locator('body')).not.toContainText(/cloudflare|turnstile|datadome|recaptcha|hcaptcha|fix/i);
+  await expect(f.locator('#retry')).toBeVisible();
+  await f.locator('#outside').click();
+  expect(await page.evaluate(() => __opened)).toEqual([[URL1, '_blank', 'noopener']]);
+  // a message for any other address is ignored
+  await page.evaluate(() => window.postMessage({ type: 'lbOpenOutside', card: 'challenge', url: 'https://evil.test/' }, '*'));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => __opened.length)).toBe(1);
+});
+
+test('challengeCards off (default): the old Human Check card, no Open outside button, the message does nothing', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(SETUP);
+  expect(await page.evaluate(() => LB_features.challengeCards)).toBe(false);
+  await page.evaluate((u) => LB_go(u), URL1);
+  const f = page.frameLocator('#frame');
+  await expect(f.locator('h1')).toHaveText('This site asked for a human check', { timeout: 6000 });
+  await expect(f.locator('#outside')).toHaveCount(0);
+  await page.evaluate((u) => window.postMessage({ type: 'lbOpenOutside', card: 'challenge', url: u }, '*'), URL1);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => __opened.length)).toBe(0);
+});
+
+test('challengeCards on with interstitial passable: page shown as is with a slim bar', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(SETUP);
+  await page.evaluate((u) => { LB_features.challengeCards = true; LB_CHALLENGE_PASSABLE.add('interstitial'); LB_go(u); }, URL1);
+  await expect(page.locator('#lbChallengeBar')).toHaveText('This site is checking that you are a person. Complete it below.', { timeout: 6000 });
+  await expect(page.frameLocator('#frame').locator('body')).toContainText('Checking');
+});

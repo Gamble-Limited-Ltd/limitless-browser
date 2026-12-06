@@ -1,0 +1,49 @@
+// @ts-check
+// BC-4 step 1: what do captcha widgets do inside Limitless? Opt-in (LB_CHALLENGE=1), stack, NOT in npm test. Run through the rehearsal stack:
+//   LB_CHALLENGE=1 flock /tmp/limitless-rehearsal.lock deploy/rehearsal/run.sh --project=chromebook tests/stack/challenge.spec.js
+// Pages come from tests/fixtures/sites/server.js (/challenge/<case>) and use the vendors' published TEST sitekeys only.
+// Records per case: renders (widget iframe/element present), error (the page's error text or an error card), token (length, 0 = none).
+// Output: test-results/challenge-<sha>.json; copy the rows into docs/1.3/BOTCHECK-RESULTS.md. Nothing here clicks a widget or solves anything.
+const { test } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+const { applyProfile } = require('../lib/profile');
+
+const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
+const FIX = process.env.LB_FIXTURES_URL || 'http://10.89.85.10:8080';
+const CASES = ['turnstile-pass', 'turnstile-fail', 'turnstile-interactive', 'hcaptcha-pass', 'recaptcha-pass'];
+const out = [];
+
+test.skip(process.env.LB_CHALLENGE !== '1', 'LB_CHALLENGE=1 only');
+test.describe.configure({ mode: 'serial' });
+
+for (const name of CASES) {
+  test('challenge fixture ' + name, async ({ browser }, testInfo) => {
+    const ctx = await browser.newContext({ baseURL: BASE });
+    const page = await ctx.newPage();
+    const row = { case: name, renders: false, error: null, token: 0, date: new Date().toISOString().slice(0, 10) };
+    try {
+      await applyProfile(page, testInfo);
+      await page.locator('#url').fill(`${FIX}/challenge/${name}`);
+      await page.keyboard.press('Enter');
+      const fh = await page.waitForSelector('#frame', { timeout: 30000 });
+      await page.waitForTimeout(20000);
+      const srcdoc = await fh.getAttribute('srcdoc');
+      if (srcdoc && /Error - Limitless/.test(srcdoc)) row.error = 'error card: ' + srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160);
+      else {
+        const frame = await fh.contentFrame();
+        const r = await frame.evaluate(() => ({ renders: !!document.querySelector('.cf-turnstile iframe, .h-captcha iframe, .g-recaptcha iframe'), res: (document.getElementById('result') || {}).textContent || '' }));
+        row.renders = r.renders;
+        const m = /^token:(\d+)/.exec(r.res); if (m) row.token = +m[1]; else if (/^error:/.test(r.res)) row.error = r.res.slice(0, 80);
+      }
+    } catch (e) { row.error = 'harness: ' + String(e.message).slice(0, 120); }
+    out.push(row);
+    await ctx.close();
+  });
+}
+
+test.afterAll(() => {
+  if (!out.length) return;
+  fs.mkdirSync('test-results', { recursive: true });
+  fs.writeFileSync(path.join('test-results', `challenge-${process.env.LB_SPEED_SHA || 'dev'}.json`), JSON.stringify(out, null, 1));
+});

@@ -98,6 +98,16 @@ function encode(hit, ae) {
   return { body: zcache.get(key), enc };
 }
 
+// BC-4 challenge experiment: one widget per page with the vendors' PUBLISHED TEST sitekeys (never real ones). Each page writes its outcome to #result.
+const CHALLENGE = {
+  'turnstile-pass': ['https://challenges.cloudflare.com/turnstile/v0/api.js', '<div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-callback="done" data-error-callback="bad"></div>'],
+  'turnstile-fail': ['https://challenges.cloudflare.com/turnstile/v0/api.js', '<div class="cf-turnstile" data-sitekey="2x00000000000000000000AB" data-callback="done" data-error-callback="bad"></div>'],
+  'turnstile-interactive': ['https://challenges.cloudflare.com/turnstile/v0/api.js', '<div class="cf-turnstile" data-sitekey="3x00000000000000000000FF" data-callback="done" data-error-callback="bad"></div>'],
+  'hcaptcha-pass': ['https://js.hcaptcha.com/1/api.js', '<div class="h-captcha" data-sitekey="10000000-ffff-ffff-ffff-000000000001" data-callback="done" data-error-callback="bad"></div>'],
+  'recaptcha-pass': ['https://www.google.com/recaptcha/api.js', '<div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI" data-callback="done" data-error-callback="bad"></div>'],
+};
+for (const [k, [src, widget]] of Object.entries(CHALLENGE)) routes[`/challenge/${k}`] = () => h('text/html', page('Challenge ' + k, '', `<h1>Challenge ${k}</h1>${widget}<p id="result">waiting</p><script>function done(t){document.getElementById('result').textContent='token:'+(t?t.length:0)}function bad(e){document.getElementById('result').textContent='error:'+e}</script><script src="${src}" async defer></script>`));
+
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/healthz') { res.end('ok'); return; }
