@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "test": "playwright test",
+    "test:unit": "node --test tests/unit/*.test.mjs",
     "test:legal": "tests/legal-v2/run.sh",
     "test:rwcache": "npm ci --prefix deploy/rwcache --ignore-scripts --silent && node --test deploy/rwcache/test/*.test.mjs",
     "test:stack": "deploy/rehearsal/run.sh",
