@@ -1,0 +1,12 @@
+[
+  { "name": "steam", "url": "https://store.steampowered.com/" },
+  { "name": "reddit", "url": "https://www.reddit.com/" },
+  { "name": "discord", "url": "https://discord.com/" },
+  { "name": "google-classroom", "url": "https://classroom.google.com/" },
+  { "name": "quizlet", "url": "https://quizlet.com/" },
+  { "name": "desmos", "url": "https://www.desmos.com/calculator" },
+  { "name": "khan-academy", "url": "https://www.khanacademy.org/math/cc-sixth-grade-math/cc-6th-negative-number-topic/cc-6th-negative-numbers-intro/v/introduction-to-negative-numbers" },
+  { "name": "kahoot", "url": "https://kahoot.it/" },
+  { "name": "gimkit", "url": "https://www.gimkit.com/join" },
+  { "name": "coolmath-games", "url": "https://www.coolmathgames.com/" }
+]
