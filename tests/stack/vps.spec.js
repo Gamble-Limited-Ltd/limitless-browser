@@ -2,9 +2,9 @@
 // MS-4 real-VPS lane (docs/1.3/specs/01-measuring.md). Runs only with LB_VPS=1, through scripts/vps-lane.sh (which enforces the
 // 22:00 to 06:00 Chicago window and the monthly GB meter, and loads the credentials). NOT part of `npm test`.
 // Opens PROD Limitless, signs in once through the real GLL ID page as the lbtest (Cardinal) or lbtest-free (Ordinal) account, saves the
-// session cookies to test-results/vps-state-<account>.json (gitignored, mode 600), then loads tests/stack/official-sites.json in the
+// session cookies to ~/.local/state/limitless-tests/results/vps-state-<account>.json (gitignored, mode 600), then loads tests/stack/official-sites.json in the
 // chromebook profile: LB_VPS_REPS (3) fresh contexts per site, each loading cold then warm, exactly like speed.spec.js (same helpers,
-// tests/lib/speed-core.js). Output test-results/vps-<date>-<account>[-<LB_VPS_TAG>].json has speed.spec.js's shape, so
+// tests/lib/speed-core.js). Output ~/.local/state/limitless-tests/results/vps-<date>-<account>[-<LB_VPS_TAG>].json has speed.spec.js's shape, so
 //   node scripts/x-native.mjs test-results/vps-....json test-results/native-....json
 // works (native: LB_NATIVE=1 LB_SPEED_SITES=tests/stack/official-sites.json, see CLAUDE.md).
 // Bytes meter: every CDP Network.loadingFinished encodedDataLength plus WebSocket frames in all pages of the run (sign-in excluded
@@ -30,7 +30,7 @@ const SITES = JSON.parse(fs.readFileSync(process.env.LB_VPS_SITES || path.join(_
 const MARKS = ['firstBytes', 'dom', 'shown', 'load', 'vpImages'];
 const EXTRA = ['rxBytes', 'txBytes', 'longTaskCount', 'longTaskMs', 'cls', 'vpImagesN'];
 const THROTTLE = /throttl|too many|slow(ed)? down|rate limit/i;
-const DIR = path.join(__dirname, '..', '..', 'test-results');
+const DIR = process.env.LB_VPS_OUT || path.join(require('os').homedir(), '.local', 'state', 'limitless-tests', 'results');   // outside test-results/: Playwright wipes that folder on every run
 const STATE = path.join(DIR, `vps-state-${ACCOUNT}.json`);
 
 const laneStats = (page) => page.evaluate(() => { try { return window.LB_pubLane && window.LB_pubLane.stats ? JSON.parse(JSON.stringify(window.LB_pubLane.stats())) : null; } catch (e) { return null; } }).catch(() => null);
