@@ -47,13 +47,20 @@ services:
       BUILD_SHA: ${WEB_SHA:-dev}
       WAYFINDER_SERVICE_TOKEN_FILE: /run/secrets/wf-service-token
       WAYFINDER_EDGE_SECRET_FILE: /run/secrets/wf-edge-secret
+      # The Lighthouse admin plug (listener on 3316, internal network only, never published).
+      LIGHTHOUSE_PLUG: "on"
+      LIGHTHOUSE_JWKS_URL: http://lighthouse:3910/.well-known/jwks.json
     volumes:
       - gate-data:/data
       # Personal hosts, off unless WAYFINDER_V2=on in gate.env. Empty defaults keep today's env working.
       - ${WAYFINDER_RUNTIME_DIR:-./wayfinder-runtime-empty}:/run/wayfinder:ro
       - ${WAYFINDER_SERVICE_TOKEN_HOST_FILE:-./wayfinder-runtime-empty/no-token}:/run/secrets/wf-service-token:ro
       - ${WAYFINDER_EDGE_SECRET_HOST_FILE:-./wayfinder-runtime-empty/no-token}:/run/secrets/wf-edge-secret:ro
-    networks: [lb_internal, lb_relay, lb_gate_out]
+    networks:
+      lb_internal:
+      lb_relay:
+      lb_gate_out:
+      gll_lighthouse: { aliases: [limitless-plug] }
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -127,6 +134,8 @@ services:
       options: { max-size: "1m", max-file: "2" }
 
 networks:
+  # The Lighthouse (GLL admin panel) reaches the gate plug here. Created by the Lighthouse project.
+  gll_lighthouse: { external: true, name: gll_lighthouse }
   # web <-> gate. No outside access at all.
   lb_internal:
     internal: true

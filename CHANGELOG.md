@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.4.0
+
+- New: if your account has been restricted by The Lighthouse, GLL Safety, you now see a clear screen with the reason, how long it lasts and a link to appeal, instead of a plain refusal.
+- Behind the scenes: the Limitless sign-in service now answers to The Lighthouse, so GLL staff can look up a member, restrict an account and pause new sign-ins.
+
 ## 1.3.5
 
 - Videos with several quality options now start at a size that fits the player, and at 480p on devices with 4 GB of memory or less, so they start sooner and use less data.
