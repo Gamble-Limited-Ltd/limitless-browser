@@ -8120,6 +8120,21 @@ const origInsert = Node.prototype.insertBefore;
 const origSetAttr = Element.prototype.setAttribute;
 Element.prototype.setAttribute = function(name, value) { const tag = this.tagName; if (LB_RWGAPS && value && !/^(data:|blob:)/i.test(value)) { if ((tag === 'IMG' || tag === 'SOURCE') && name === 'srcset') { this.srcset = value; return; } if (tag === 'SCRIPT' && name === 'src') { this.src = value; return; } if (tag === 'LINK' && name === 'href' && /(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || '')) { this.href = value; return; } } if (tag === 'LINK' && name === 'href' && (this.rel || '').includes('stylesheet')) { if (value && !/^(data:|blob:)/i.test(value)) { this.href = value; return; } } if ((tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE') && (name === 'src' || name === 'poster')) { if (value && !/^(data:|blob:)/i.test(value)) { this[name] = value; return; } } if (tag === 'IFRAME' && name === 'src' && value && !/^(data:|blob:|about:|javascript:)/i.test(value)) { if (proxyIframe(this, value)) return; try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} return; } return origSetAttr.call(this, name, value); };
 
+// L3 TL-2 (features.rwGaps): a <meta http-equiv=refresh> made by script made the browser navigate the frame itself (a direct load). Park the
+// http-equiv under another name so the browser never sees it, then processEl() follows the refresh through the proxy, like the static case does.
+if (LB_RWGAPS && window.HTMLMetaElement) {
+  const _isRefresh = v => /^\\s*refresh\\s*$/i.test(String(v));
+  const _heDesc = Object.getOwnPropertyDescriptor(HTMLMetaElement.prototype, 'httpEquiv');
+  if (_heDesc && _heDesc.set) Object.defineProperty(HTMLMetaElement.prototype, 'httpEquiv', { get: _heDesc.get, set(v) { if (_isRefresh(v)) { this.__lbRefresh = true; v = 'x-lb-refresh'; } _heDesc.set.call(this, v); }, configurable: true });
+  const _saMeta = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function(n, v) { if (this.tagName === 'META' && String(n).toLowerCase() === 'http-equiv' && _isRefresh(v)) { this.__lbRefresh = true; v = 'x-lb-refresh'; } return _saMeta.call(this, n, v); };
+}
+function _followMetaRefresh(m) {
+  m.__lbRefresh = false;
+  const c = m.getAttribute('content') || '', u = c.match(/url\\s*=\\s*['"]?([^'";\\s]+)/i), d = c.match(/^\\s*(\\d+)/);
+  if (u) setTimeout(() => { try { locProxy.href = resolve(u[1].trim()); } catch {} }, d ? parseInt(d[1], 10) * 1000 : 0);
+}
+
 const processedEls = new WeakMap(); // url -> true, so we re-process if src changed
 // SVG sprite <use> proxying. Sites render <use href="/assets/sprite.svg#icon">;
 // from the opaque iframe that cross-origin sprite can't load, so every icon
@@ -8232,6 +8247,7 @@ if (LB_LAZYFRAMES) {
 function processEl(el) {
   if (!el.tagName) return;
   const tag = el.tagName;
+  if (el.__lbRefresh) _followMetaRefresh(el);
   if (tag.toLowerCase() === 'use') { _proxyUse(el); return; }
   const isMedia = tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE';
   const currentSrc = isMedia ? (el.getAttribute('src') || '') : '';
