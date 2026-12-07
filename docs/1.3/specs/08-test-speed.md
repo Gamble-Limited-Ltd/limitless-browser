@@ -177,8 +177,21 @@ Each item has: **id** (old ids), **status**, **why**, **rules** (numbered, testa
 - **Rules:** in the rc tier, `npm test` (static server on its own port, `LB_E2E_PORT`) runs at the same time as the sites suite; neither
   ever runs during a speed step (`gate.sh` holds the speed step alone). Memory guard: start the second suite only with 4 GB or more free.
 
+## Plan for what is left (Boss, 2026-12-07: "plans for 10"; build in a later session)
+State: TS-1 to TS-6 and TS-10 are on `main` (2026-12-06). The rc tier has run (1.2.12, 1.2.13), so TS-12 only needs its saving read
+from those runs. No `docs/1.3/baseline/` exists yet.
+| order | item | slice | done test | size |
+|---|---|---|---|---|
+| 1 | TS-12 | read the 1.2.12 and 1.2.13 rc `SUMMARY.md` times against a serial rc run; write the saving here; status done | number written, or a fix if the side-by-side run lost time | 1 h |
+| 2 | TS-8 | `gate.sh` writes `docs/1.3/baseline/<version>.md` when `--tier rc` runs on a tagged sha; first file from the next release | the file appears for the next release with medians, date, harness hash | 1 h |
+| 3 | TS-7 | sites suite records `challenge` and vantage per load; `SUMMARY.md` gains "challenges per 100 loads" | unit test on a fixture result set; one sites run shows the line | 1.5 h |
+| 4 | TS-11 | `gate.sh --bisect` over item refs, failing rows only, A/B per tip | dry run on two known refs (one slow by a planted delay) names the planted one | 3 h |
+| 5 | TS-9 | `scripts/record-site.mjs` + fixtures container serving recordings; rows skip with a note when absent | local fixture round-trip with zero requests outside fixture hosts | 6 h |
+Release strategy: tooling only, nothing reaches members; each item merges to `main` when its done test passes. TS-7 feeds spec 06
+BC-7, so it goes before BC-7. Open: none for Boss (TS-9 recordings never leave this VM, rule 1).
+
 ## Order
 TS-1, TS-2, TS-3, TS-12 first (one evening, small), then TS-5 and TS-6 (one night), TS-10, then TS-4 (largest; needs Boss's OK on D3),
 TS-9 recordings, TS-11 bisect, then TS-7, TS-8. Total about 30 to 33 agent hours.
 
-Last verified: 2026-11-19
+Last verified: 2026-12-07
