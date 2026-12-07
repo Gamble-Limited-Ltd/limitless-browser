@@ -46,3 +46,20 @@ test('switch on: a direct load is blocked and counted, the page still renders', 
   expect(await page.evaluate(() => window.LB_lockdown.recent.some((u) => u.includes('leak.example.test')))).toBe(true);
   expect(await fr.locator('#ok').textContent()).toBe('hello');
 });
+
+test('switch on: our own late-image marker (about:blank#lbci=) is not counted as a blocked load', async ({ page }) => {
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, lockdown: true, cssImgLate: true } });
+  await page.evaluate(SETUP);
+  await page.evaluate(() => {
+    __respond('https://late.test/', { headers: { 'content-type': 'text/html' }, body: '<html><head><title>t</title><link rel="stylesheet" href="/s.css"></head><body><p id="ok">x</p><div class="a" style="width:5px;height:5px"></div></body></html>' });
+    __respond('https://late.test/s.css', { headers: { 'content-type': 'text/css' }, body: '.a{background:url(img/p.png)}' });
+    __respond('https://late.test/img/p.png', { headers: { 'content-type': 'image/png' }, body: 'x', delay: 1500 });
+  });
+  await page.evaluate(() => window.LB_featuresReady);
+  await page.evaluate(() => { window.LB_go('https://late.test/'); });
+  await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.shown != null; }, null, { timeout: 15000 });
+  const fr = await (await page.locator('#frame').elementHandle()).contentFrame();
+  await fr.waitForSelector('#ok');
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => (window.LB_rewrite.stats().cspBlocked || {}).about || 0)).toBe(0);
+});

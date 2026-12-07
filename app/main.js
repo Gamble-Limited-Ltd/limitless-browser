@@ -7860,6 +7860,21 @@ DOMParser.prototype.parseFromString = function(str, type, ...rest) {
   if (type === 'text/html') str = _sanitizeMediaHTML(str);
   return _origParseFromString.call(this, str, type, ...rest);
 };
+// L3 TL-2 (features.rwGaps): document.write of script/media markup (Tumblr writes its chunk <script src> tags). Scripts become late scripts
+// (loaded through the proxy once parsing is done, like a parsed script that missed the deadline), media goes the innerHTML way.
+// shortcut: a written script runs after the parser instead of in place; a write that splits a tag over two calls is not touched.
+if (LB_RWGAPS) {
+  const _wrFix = (a) => {
+    const h = a.join('');
+    if (!/<(script|img|video|audio|source|iframe|link)[\\s>\\/]/i.test(h)) return a;
+    const t = document.createElement('template'); t.innerHTML = h;
+    t.content.querySelectorAll('script').forEach(s => { const v = s.getAttribute('src');   // not script[src]: the L6 selector rewrite above turns that into script[data-original-src]
+      if (!v || /^(data:|blob:)/i.test(v) || (s.getAttribute('type') || '').toLowerCase() === 'module') return;
+      s.setAttribute('data-original-src', resolve(v)); s.setAttribute('data-lb-late', ''); s.removeAttribute('src'); });
+    return [_sanitizeMediaHTML(t.innerHTML)];
+  };
+  ['write', 'writeln'].forEach(m => { const o = Document.prototype[m]; Document.prototype[m] = function(...a) { return o.apply(this, _wrFix(a)); }; });
+}
 const _origInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;
 Element.prototype.insertAdjacentHTML = function(pos, html) { return _origInsertAdjacentHTML.call(this, pos, _sanitizeMediaHTML(html)); };
 
@@ -10664,7 +10679,7 @@ _VIEWER_DL_JS +
                 if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src blob: data: about:;';
                 if (!window.LB_lockdown) window.LB_lockdown = { recent: [] };
                 const o = /^https?:$/.test(location.protocol) ? location.origin + ' ' : '';
-                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; frame-src blob: data: about:;";
+                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src blob: data: about:;";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
             }
             function lbLockdownNote(u) {
                 let h = String(u || '?');
@@ -11497,6 +11512,8 @@ _VIEWER_DL_JS +
                     // Strip preconnect/dns-prefetch — they fire outside the proxy tunnel in a blob iframe.
                     // Also strip modulepreload: Next.js/React/Vite emit these for ES module chunks;
                     // inside a blob iframe they resolve against blob: origin and fail with CORS errors.
+                    // L3 TL-2 (features.rwGaps): the frame cannot set the tab icon, and the browser fetched these straight
+                    if (window.LB_features.rwGaps === true) doc.querySelectorAll('link[rel~="icon" i], link[rel~="apple-touch-icon" i], link[rel~="apple-touch-icon-precomposed" i], link[rel~="mask-icon" i]').forEach(l => l.remove());
                     doc.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"], link[rel="prerender"], link[rel="prefetch"], link[rel="modulepreload"]').forEach(l => l.remove());
                     // Any other preload is fetched by the browser from the real URL, outside the relay (Coolmath: 23 images, 4 fonts;
                     // measured with the profile spec's direct-load counter). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
@@ -11831,8 +11848,8 @@ _VIEWER_DL_JS +
                                 const absUrl = new URL(m[2], baseUrl).href;
                                 todo.set(m[0], `url("${absUrl}")`);
                                 const ext = absUrl.split('?')[0].split('.').pop().toLowerCase();
-                                const isFont = /woff2?|ttf|otf|eot/.test(ext);
-                                const isImg = /png|jpg|jpeg|gif|svg|webp|ico/.test(ext);
+                                const isFont = /woff2?|ttf|otf|eot/.test(ext) || (window.LB_features.rwGaps === true && keepFont.has(m[0]));   // L3: an extensionless face URL (fonts.gstatic /l/font?kit=) is still a font
+                                const isImg = /png|jpg|jpeg|gif|svg|webp|ico/.test(ext) || (window.LB_features.rwGaps === true && !isFont);   // L3: avif, extensionless image URLs: route, never leave direct
                                 if (isImg && !fontsOnly && !isFont && lateImg) todo.set(m[0], `url("about:blank#lbci=${encodeURIComponent(absUrl)}")`);   // CL-11: the frame fetches it after the page is shown
                                 else if (isFont || (isImg && !fontsOnly)) todo.set(m[0], { abs: absUrl, ext, isFont });
                             } catch { todo.delete(m[0]); }
@@ -11917,11 +11934,19 @@ _VIEWER_DL_JS +
                         if (tabCtrl.signal.aborted || !tabs.find(t => t.id === initiatorTabId)) return false;
                     }
 
-                    const inlineStyles = [...doc.querySelectorAll('style')];
+                    // L3 TL-2 (features.rwGaps): also the images named in inline <style> and style="" attributes (custom properties too), and the
+                    // same inside <template> content (declarative shadow roots); before, those images were left for the browser to fetch straight
+                    const _gapsCss = window.LB_features.rwGaps === true;
+                    const _cssRoots = [doc];
+                    if (_gapsCss) for (let i = 0; i < _cssRoots.length; i++) _cssRoots[i].querySelectorAll('template').forEach(t => _cssRoots.push(t.content));
+                    const inlineStyles = _cssRoots.flatMap(r => [...r.querySelectorAll('style')]);
                     await Promise.all(inlineStyles.map(async styleEl => {
                         const css = styleEl.textContent;
                         if (!css || !css.includes('url(')) return;
-                        try { styleEl.textContent = await rewriteCssUrls(css, url, true); } catch { }
+                        try { styleEl.textContent = await rewriteCssUrls(css, url, !_gapsCss); } catch { }
+                    }));
+                    if (_gapsCss) await Promise.all(_cssRoots.flatMap(r => [...r.querySelectorAll('[style*="url("]')]).map(async el => {
+                        try { el.setAttribute('style', await rewriteCssUrls(el.getAttribute('style'), url, false)); } catch { }
                     }));
 
                     };
