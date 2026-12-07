@@ -17,8 +17,15 @@ not listed fails the suite (new leak). A listed case that stops leaking fails th
   template-content, domparser-adopt, css-insertrule, css-replacesync.
 - TL-3 (frames, workers, navigation): iframe-srcdoc-img, worker-importscripts, worker-fetch, sharedworker-importscripts, meta-refresh.
 
-With `lockdown` and `rwGaps` on, 64 of 65 are clean (blocked or routed). Left: **meta-refresh** (a navigation, which `default-src` does not govern).
-`img-srcset-attr` and the other rwGaps cases are routed, the rest are blocked (lockdown counts them in `cspBlocked`).
+## Result, main 1.4.0 (2026-12-07, branch item/tl2-general)
+- Switches off: 34 of 65 leak, the same 34 as on 1.2.5 (all listed in `KNOWN_LEAKS`, run as `test.fail()`; the suite is green). TL-7 and the
+  TL-2 items 1-3 sit behind `rwGaps`, so nothing changes with it off.
+- `lockdown` + `rwGaps` on (`LB_LEAKZOO_FEATURES='{"lockdown":true,"rwGaps":true}'`): 65 of 65 clean. `meta-refresh` closed in this branch
+  (TL-2: a `<meta http-equiv=refresh>` made by script is parked by the runtime and followed through the proxy, `rwgaps.spec.js`).
+  The worker cases (worker-importscripts, worker-fetch, sharedworker-importscripts) are clean only because lockdown blocks them (counted in
+  `cspBlocked`, the worker still cannot load them): routing them is TL-3. `innerhtml-img` flaked once in a parallel run, green alone and on rerun.
+- Tags in `KNOWN_LEAKS`: TL-1B closed by lockdown plus rwGaps, TL-2 closed by rwGaps (link-preload-imagesrcset, innerhtml-img, innerhtml-img-srcset,
+  insertadjacenthtml, contextual-fragment, template-content, domparser-adopt, css-insertrule, css-replacesync, meta-refresh), TL-3 workers and iframe-srcdoc-img.
 
 ## Clean today (31): they reach the proxy or are dropped
 Routed through the proxy: img-new, img-setattr, img-srcset-prop, picture-source-srcset, audio-src, video-src, video-source-child,

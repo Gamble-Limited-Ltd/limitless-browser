@@ -109,6 +109,9 @@
   "ld9-discard.spec.js": [
    "ui"
   ],
+  "leakzoo.spec.js": [
+   "rewrite"
+  ],
   "limits.spec.js": [
    "router"
   ],

@@ -91,6 +91,21 @@ test('rwGaps: link href set before rel still goes through the proxy', async ({ p
   expect(await blocked(page)).toBe(0);
 });
 
+test('rwGaps: a meta refresh made by script navigates through the proxy, not directly', async ({ page }) => {
+  const direct = [];
+  await page.context().route('https://gap.test/next', (r) => { direct.push(r.request().url()); r.fulfill({ status: 418, body: 'direct' }); });
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, lockdown: true, rwGaps: true } });
+  await page.evaluate(SETUP);
+  await page.evaluate((html) => {
+    __respond('https://gap.test/', { headers: { 'content-type': 'text/html' }, body: html });
+    __respond('https://gap.test/next', { headers: { 'content-type': 'text/html' }, body: '<html><head><title>n</title></head><body><p id="ok">next</p></body></html>' });
+  }, page_('var m=document.createElement("meta");m.httpEquiv="refresh";m.content="0;url=https://gap.test/next";document.head.appendChild(m);'));
+  await page.evaluate(() => window.LB_featuresReady);
+  await page.evaluate(() => { window.LB_go('https://gap.test/'); });
+  await expect.poll(() => page.evaluate(() => window.__count(/gap\.test\/next/))).toBeGreaterThan(0);
+  expect(direct).toEqual([]);
+});
+
 test('switch off: the same runtime loads still go direct (and are blocked under lockdown)', async ({ page }) => {
   await run(page, 'var i=new Image();i.setAttribute("srcset","https://cdn.gap.test/a.jpg 1x");document.body.appendChild(i);', {});
   expect(await page.evaluate(() => window.LB_features.rwGaps)).toBe(false);
