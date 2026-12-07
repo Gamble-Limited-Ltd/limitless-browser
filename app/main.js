@@ -9621,12 +9621,19 @@ parent.postMessage({ t: 'ready' }, '*');
                         const _late = lbLateJs.get(url); lbLateJs.delete(url);
                         const r = await (_late || queueFetch(url, { signal: msgSignal }, PRIORITY.js));
                         if (r.skipped || !r.buf || !r.buf.byteLength) { lbPostTo(_replyTo, { t: 'r', i, e: 'empty' }, '*'); return; }
-                        let jsText = new TextDecoder('utf-8').decode(new Uint8Array(r.buf));
-                        try { if (window.__lbRewriteJs) jsText = window.__lbRewriteJs(jsText, url); } catch (e) {}
-                        const bytes = new TextEncoder().encode(jsText);
-                        let bin = ''; const CH = 32768;
-                        for (let j = 0; j < bytes.length; j += CH) bin += String.fromCharCode.apply(null, bytes.subarray(j, j + CH));
-                        const dataUrl = 'data:text/javascript;charset=utf-8;base64,' + Base64.encode(bin);
+                        // CL-10: chunkTasks moves the rewrite to the Worker and slices decode, encode and base64 (same bytes, no task of 1 to 4 s)
+                        const _chunk = lbChunkOn() && r.buf.byteLength >= LB_CHUNK_MIN;
+                        let jsText = await lbDecodeSliced(r.buf);
+                        if (_chunk) { try { const o = await rewriteJsAsync(jsText, lbRwPub(r, url)); jsText = lbImpOn() ? await lbImuAsync(o, url) : o; } catch (e) {} }
+                        else try { if (window.__lbRewriteJs) jsText = window.__lbRewriteJs(jsText, url); } catch (e) {}
+                        const bytes = _chunk ? await lbEncodeSliced(jsText, true) : new TextEncoder().encode(jsText);
+                        let dataUrl;
+                        if (lbChunkOn()) dataUrl = 'data:text/javascript;charset=utf-8;base64,' + await lbB64Sliced(bytes);
+                        else {
+                            let bin = ''; const CH = 32768;
+                            for (let j = 0; j < bytes.length; j += CH) bin += String.fromCharCode.apply(null, bytes.subarray(j, j + CH));
+                            dataUrl = 'data:text/javascript;charset=utf-8;base64,' + Base64.encode(bin);
+                        }
                         log(`<i class="fas fa-code" style="color:#a78bfa"></i> dyn-js ${url.slice(0, 40)} (${(bytes.length / 1024).toFixed(0)}K)`, "ok");
                         lbPostTo(_replyTo, { t: 'r', i, d: dataUrl }, '*');
                     } catch (e) {
@@ -10685,6 +10692,20 @@ _VIEWER_DL_JS +
                 }
                 parts.push(out.slice(i));
                 return parts.join('');
+            }
+            // CL-10 (2026-12): the same bytes-to-text and bytes-to-base64 as one pass, in slices with a yield between (streaming decode keeps
+            // split characters; base64 slices are multiples of 3 bytes so only the last one pads)
+            async function lbDecodeSliced(buf) {
+                const u8 = new Uint8Array(buf);
+                if (!lbChunkOn() || u8.length < LB_CHUNK_MIN) return new TextDecoder('utf-8').decode(u8);
+                const dec = new TextDecoder('utf-8'); let s = '';
+                for (let i = 0; i < u8.length; i += LB_CHUNK_STEP) { s += dec.decode(u8.subarray(i, Math.min(i + LB_CHUNK_STEP, u8.length)), { stream: true }); await lbYield(); }
+                return s + dec.decode();
+            }
+            async function lbB64Sliced(bytes) {
+                const STEP = 98304; let s = '';
+                for (let i = 0; i < bytes.length; i += STEP) { s += Base64.encode(bytes.subarray(i, i + STEP)); if (i + STEP < bytes.length) await lbYield(); }
+                return s;
             }
             async function lbReplaceSliced(str, re0, fn) {   // fresh RegExp: the shared global patterns keep lastIndex across awaits
                 const re = new RegExp(re0.source, re0.flags); let res = '', last = 0, m, t = performance.now();
@@ -12137,8 +12158,8 @@ _VIEWER_DL_JS +
                             if (activeTabId !== initiatorTabId) return;
                             if (jsR.buf && jsR.buf.byteLength) {
                                 // Decode → rewrite location refs to __lbLoc → re-encode as UTF-8 bytes.
-                                const jsText = lbImu(await rewriteJsAsync(new TextDecoder('utf-8').decode(new Uint8Array(jsR.buf)), lbRwPub(jsR, jsUrl)), jsUrl);
-                                const bytes = new TextEncoder().encode(jsText);
+                                const jsText = await lbImuAsync(await rewriteJsAsync(await lbDecodeSliced(jsR.buf), lbRwPub(jsR, jsUrl)), jsUrl);
+                                const bytes = lbChunkOn() && jsText.length >= LB_CHUNK_MIN ? await lbEncodeSliced(jsText, true) : new TextEncoder().encode(jsText);
                                 scr.removeAttribute('integrity');   // SRI hash won't match a data: URL; bytes already came via our proxy
                                 if (_blobOn) { scr.removeAttribute('src'); const blob = new Blob([bytes], { type: 'text/javascript' }); _blobScr.push({ scr, blob, u: await lbSbAcquire(bytes, blob) }); return; }
                                 let bin = '';

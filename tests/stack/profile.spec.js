@@ -35,6 +35,10 @@ const URLS = [
   ['kahoot', 'https://kahoot.it/'],
   ['discord', 'https://discord.com/'],
   ['coolmath', 'https://www.coolmathgames.com/'],
+  ['wiki-chromebook', 'https://en.wikipedia.org/wiki/Chromebook'],
+  ['mdn-js', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript'],
+  ['github-vscode', 'https://github.com/microsoft/vscode'],
+  ['bbc-news', 'https://www.bbc.com/news'],
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
