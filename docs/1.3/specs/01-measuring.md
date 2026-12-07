@@ -60,7 +60,8 @@ published number is dated, names the device profile and the median and n (SPEED-
 - **Exit:** a dated "x native" table for the official sites with native, Ordinal and Cardinal through the real VPS.
 
 ## MS-5 VPS capacity checks (was 1.3, 1.4)
-- **Status:** planned. **Likely time:** 2.5 h.
+- **Status:** live. Sampler on the VPS since 2026-11-20 (`deploy/relay-vps/SAMPLER.md`); hourly transfer push to Kuma monitor
+  "Limitless: VPS transfer" from the Gamble VM cron (`# limitless-vps-meter`, log `~/.local/log/vps-meter.log`) since 2026-12-07.
 - **Rules:**
   1. A sampler on the VPS (`deploy/relay-vps/sample.sh`, cron every minute for one week) writes CPU per container, RAM, disk and uplink
      to a local file; no hostnames, no member ids.

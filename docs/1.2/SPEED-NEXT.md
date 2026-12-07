@@ -32,7 +32,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | LD-3 | H2, 4.3 | streamed documents | measure first (LD-3a) | 03 |
 | LD-4 | H1 | warm connections | planned | 03 |
 | LD-5 | pageCache, warm | instant repeat visits back on | CLOSED 2026-12-01, no code: the device caches already give instant repeat visits (fx-news-fresh warm shown about 190 ms); pageCache and warm stay off | 03 |
-| SV-0 | G6, 1.3 | VPS CPU and RAM budget | planned | 04 |
+| SV-0 | G6, 1.3 | VPS CPU and RAM budget | first table 2026-12-07 from one week of samples (spec 04); redo after paid load | 04 |
 | SV-1 | S1 | image lane (WebP, cache) | shipped 1.2.0, OFF | 04 |
 | SV-2 | 5.1, 5.2, G2 | image lane on, coverage | VPS `imglane` service up 2026-11-27 (gate `b5ab930`); HALL privacy "Faster images" line live 2026-11-27; build switch on in 1.2.12 (members opt in, off by default); real-pair lbtest check after deploy, coverage next | 04 |
 | SV-3 | N6, G2, 5.3 | resize to shown width, WebP only | planned | 04 |
@@ -62,7 +62,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | MS-2 | 0.2 | in-app bench for the school Chromebook | planned | 01 |
 | MS-3 | 0.3 | steadier gate | moved to TS-2, TS-4 | 08 |
 | MS-4 | 0.4, 1.1, B2 | real-VPS lane (`lbtest`) | accounts made 2026-11-19 (lbtest No. 0111 Cardinal $0, lbtest-free No. 0112 Ordinal; credentials `~/.config/gll-cloud/lbtest.env`); lane built (not yet run), `scripts/vps-lane.sh` | 01 |
-| MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | planned | 01 |
+| MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | sampler live on the VPS since 2026-11-20 (branch `tools/1.3-measure`, merged to main 2026-12-07); hourly Kuma push "Limitless: VPS transfer" from the Gamble VM cron since 2026-12-07 | 01 |
 | MS-6 | Phase 0 exit | "x native" table per Minor | planned | 01 |
 | MS-7 | S9b samples | field numbers per release | exists | 01 |
 | TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7, TS-8 planned | 08 |

@@ -24,7 +24,12 @@ NATIVE-SPEED-PLAN Phase 5, `docs/1.2/IMGLANE.md`. Design detail for the server r
 ---
 
 ## SV-0 CPU and memory budget (measure before sizing anything; was G6, 1.3)
-- **Status:** planned (uses MS-5's sampler). **Likely time:** 2 h + one week of samples.
+- **Status:** first table 2026-12-07 (below). Redo it the first week after plans open: today's load is tiny (10 GB this month).
+- **Week 2026-11-30 to 12-07 (10080 one-minute samples, `node scripts/vps-meter-alert.mjs --report`):** host load1 peak 1.56 on 2 vCPU,
+  RAM available never under 1019 of 1967 MB, disk at most 25 percent. Peak CPU per container (percent of one vCPU; avg in brackets):
+  imglane 40 (0.1), relaygate 13 (0.7), dns 9 (0.1), rwcache 8 (0.1), relay 7 (0.0), tls 3, certbot 143 for one renewal minute,
+  the `gll-offsite` set (another project, not ours) 17 at most per container. Peaks are a stricter reading than the p95 the rule asks for.
+  Verdict: everything in section 0 fits today with over 1 vCPU and about 1 GB spare even at peak; nothing waits on SV-0 now.
 - **Rules:** with the relay at its evening peak (one week of samples), write down the spare CPU and RAM at p95. Then:
   - image lane gets what it needs at 10 images a second (13.5 ms CPU each measured, so about 0.15 vCPU), cap 0.75;
   - server rewrite gets the rest up to 0.5 vCPU and 512 MB;
