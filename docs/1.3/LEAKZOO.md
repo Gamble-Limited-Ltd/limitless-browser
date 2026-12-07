@@ -27,6 +27,14 @@ not listed fails the suite (new leak). A listed case that stops leaking fails th
 - Tags in `KNOWN_LEAKS`: TL-1B closed by lockdown plus rwGaps, TL-2 closed by rwGaps (link-preload-imagesrcset, innerhtml-img, innerhtml-img-srcset,
   insertadjacenthtml, contextual-fragment, template-content, domparser-adopt, css-insertrule, css-replacesync, meta-refresh), TL-3 workers and iframe-srcdoc-img.
 
+### Added 2026-12-07 (branch item/tl2-families, from the TL-5 real-site blocks)
+Four zoo cases (69 total, 38 leak with switches off, all clean with both on): css-customprop-attr (url() in a style attribute custom property),
+dsd-style (style inside a declarative shadow root `<template>`), document-write-script, link-icon-static (inconclusive: no request in the stub).
+The zoo counts a blocked load as clean, so the routing itself is checked in `rwgaps.spec.js`. Fixes (all behind `rwGaps`): inline `<style>` and
+`style=""` images and `<template>` content are rewritten in the static pass, extensionless CSS urls (font kits) and avif are routed, frame icon
+links are dropped, `document.write` of script tags loads through the proxy. Own marker: `about:blank#lbci=` (CL-11) was counted as blocked
+under lockdown (25 on MDN); `img-src` now allows `about:`.
+
 ## Clean today (31): they reach the proxy or are dropped
 Routed through the proxy: img-new, img-setattr, img-srcset-prop, picture-source-srcset, audio-src, video-src, video-source-child,
 video-poster-attr, video-poster-js, track-src, static-img, css-cssText, css-link-stylesheet, script-src-js, dynamic-import, fetch, xhr,

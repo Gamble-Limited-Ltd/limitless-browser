@@ -11,10 +11,10 @@ async function run(page, script, features) {
   await page.evaluate(SETUP);
   await page.evaluate((html) => {
     __respond('https://gap.test/', { headers: { 'content-type': 'text/html' }, body: html });
-    for (const [u, t] of [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg'], ['a.mp3', 'audio/mpeg'], ['a.js', 'text/javascript'], ['bg.png', 'image/png'], ['f.woff2', 'font/woff2'], ['a.css', 'text/css']]) {
+    for (const [u, t] of [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg'], ['a.mp3', 'audio/mpeg'], ['a.js', 'text/javascript'], ['bg.png', 'image/png'], ['f.woff2', 'font/woff2'], ['a.css', 'text/css'], ['x.png', 'image/png'], ['y.png', 'image/png'], ['z.png', 'image/png'], ['w.png', 'image/png']]) {
       __respond('https://cdn.gap.test/' + u, { headers: { 'content-type': t }, body: 'x' });
     }
-  }, page_(script));
+  }, /^<html/.test(script) ? script : page_(script));
   await page.evaluate(() => window.LB_featuresReady);
   await page.evaluate(() => { window.LB_go('https://gap.test/'); });
   await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.shown != null; }, null, { timeout: 15000 });
@@ -104,6 +104,33 @@ test('rwGaps: a meta refresh made by script navigates through the proxy, not dir
   await page.evaluate(() => { window.LB_go('https://gap.test/'); });
   await expect.poll(() => page.evaluate(() => window.__count(/gap\.test\/next/))).toBeGreaterThan(0);
   expect(direct).toEqual([]);
+});
+
+// static markup (parser stage): CSS images the page names in its own HTML went to the browser straight (inline style elements kept images
+// direct, style attributes and <template>/shadow-root styles were never looked at)
+const STATIC = '<html><head><title>t</title><style>#a{background:url(https://cdn.gap.test/x.png)}</style></head><body><p id="ok">hello</p>' +
+  '<div id="a" style="width:5px;height:5px"></div>' +
+  '<style>#b{background-image:var(--g)}</style><div id="b" style="width:5px;height:5px;--g:url(https://cdn.gap.test/y.png)"></div>' +
+  '<div id="c"><template shadowrootmode="open"><style>:host{display:block;width:5px;height:5px;background:url(https://cdn.gap.test/z.png)}</style><p>s</p></template></div>' +
+  '<link rel="icon" href="https://cdn.gap.test/w.png"></body></html>';
+test('rwGaps: static inline CSS images, style-attribute custom properties and shadow-root styles go through the proxy; frame icon links are dropped', async ({ page }) => {
+  await run(page, STATIC, { rwGaps: true });
+  for (const f of ['x.png', 'y.png', 'z.png']) await expect.poll(() => page.evaluate((f) => window.__count(new RegExp(f)), f), { message: f }).toBeGreaterThan(0);
+  await page.waitForTimeout(800);
+  expect(await blocked(page)).toBe(0);
+  expect(await page.evaluate(() => window.__count(/w\.png/))).toBe(0);
+});
+
+test('switch off: static inline CSS images still go direct (blocked under lockdown)', async ({ page }) => {
+  await run(page, STATIC, {});
+  await expect.poll(() => blocked(page)).toBeGreaterThan(0);
+});
+
+test('rwGaps: document.write of a script tag loads it through the proxy', async ({ page }) => {
+  await run(page, 'document.write("<scr"+"ipt src=\\"https://cdn.gap.test/a.js\\"></scr"+"ipt>");', { rwGaps: true });
+  await expect.poll(() => page.evaluate(() => window.__count(/a\.js/))).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(await blocked(page)).toBe(0);
 });
 
 test('switch off: the same runtime loads still go direct (and are blocked under lockdown)', async ({ page }) => {
