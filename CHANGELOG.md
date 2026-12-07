@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.4.1
+
+- Sites that load very large scripts stutter less while they load: that work is now split into small pieces so the page keeps responding.
+- Behind the scenes: a test set for pages that try to load things around Limitless, and groundwork for routing more of them through it. Switched off until it passes our tests.
+
 ## 1.4.0
 
 - New: if your account has been restricted by The Lighthouse, GLL Safety, you now see a clear screen with the reason, how long it lasts and a link to appeal, instead of a plain refusal.
