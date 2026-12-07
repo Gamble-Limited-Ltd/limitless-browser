@@ -34,3 +34,13 @@ Rows from `scripts/direct-loads.mjs`. "needed" = blocked host not on the blockli
 | spotify | 61 | 0 | 29 | - | 2026-12-07 |
 | tumblr | 46 | 0 | 43 | - | 2026-12-07 |
 | w3schools | 11 | 0 | 7 | - | 2026-12-07 |
+| github | 10 | 0 | 10 | - | 2026-12-07 (TL-2 families, `abd1877`) |
+| google-drive | 0 | 0 | 2 | - | 2026-12-07 (TL-2 families) |
+| mdn | 0 | 0 | 0 | - | 2026-12-07 (TL-2 families) |
+| spotify | 0 | 0 | 5 | - | 2026-12-07 (TL-2 families) |
+| tumblr | 7 | 0 | 4 | - | 2026-12-07 (TL-2 families; Tumblr does not load in the suite on 1.4.0 either) |
+| w3schools | 1 | 0 | 1 | - | 2026-12-07 (TL-2 families) |
+
+Left after TL-2 families (2026-12-07): GitHub 10 = React module scripts from `github.githubassets.com` (module loader or import map, a new family);
+Tumblr 7 = 3 manifest icons (`favicon`, `apple-touch-icon` from markup the favicon rule did not see) and 4 `.pnj` avatar images; W3Schools 1 =
+one `.webp` image set from script. Spotify 0 in this run (the reCAPTCHA frame did not appear).
