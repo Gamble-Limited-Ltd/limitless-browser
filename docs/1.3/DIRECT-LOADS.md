@@ -28,3 +28,9 @@ Rows from `scripts/direct-loads.mjs`. "needed" = blocked host not on the blockli
 | tumblr | 46 | 0 | 43 | - | 2026-12-05 |
 | w3schools | 11 | 0 | 7 | - | 2026-12-05 |
 | walmart | - | - | 0 | - | 2026-12-05 |
+| github | 52 | 0 | 50 | - | 2026-12-07 |
+| google-drive | 2 | 0 | 1 | - | 2026-12-07 |
+| mdn | 32 | 0 | 4 | - | 2026-12-07 |
+| spotify | 61 | 0 | 29 | - | 2026-12-07 |
+| tumblr | 46 | 0 | 43 | - | 2026-12-07 |
+| w3schools | 11 | 0 | 7 | - | 2026-12-07 |
