@@ -104,7 +104,7 @@ old fingerprint and would only cause a loop.
 - **Rollback:** part of BX-3's switch.
 
 ## BX-5 Smarter quiet retry
-- **Status:** planned. **Likely time:** 2 to 3 h. **Tiers:** all. **Switch:** `features.checkRetry`.
+- **Status:** built 2026-12-10, live in 1.4.2 with the switch off. Not tested yet: the paid path and the real pool pin and restore. **Likely time:** 2 to 3 h. **Tiers:** all. **Switch:** `features.checkRetry`.
 - **Why:** N7, N50.
 - **Rules:**
   1. When `LB_botKind` flags a document (any kind) on a GET navigation that is not already a retry, `go()` retries once before the card:

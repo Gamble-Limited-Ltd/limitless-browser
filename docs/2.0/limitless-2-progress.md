@@ -3,12 +3,13 @@
 Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 
 ## Status
-Planned 2026-12-07. Nothing built. Starts after the January list (paid plans open to buy) ships or is parked.
+Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
-Next: wave A (PLAN section 9), smallest first: BX-6 report button, BX-5 quiet retry, BF-14 automatic reports, BX-8 search page.
+Next: wave A (PLAN section 9), smallest first: BF-14 automatic reports, BX-8 search page. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
+- 2026-12-10: 1.4.2 live (5:33 PM Central): BX-6 report button (on), BX-5 quiet retry (`checkRetry`, off). Record `docs/releases/1.4.2.md`.
 - 2026-12-07: plan written (16 question rounds with Boss), decisions N1 to N50.
 
 ## Carried over

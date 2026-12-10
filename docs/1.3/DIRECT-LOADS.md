@@ -1,6 +1,6 @@
 # Direct-load table (TL-5)
 
-Rows from `scripts/direct-loads.mjs`. "needed" = blocked host not on the blocklist; "-" = not measured in that run.
+Rows from `scripts/direct-loads.mjs`. 2026-12-10: TL-2 last families are merged (1.4.2, `rwGaps` off). This table needs a rerun with lockdown and `rwGaps` on before lockdown can be switched on. "needed" = blocked host not on the blocklist; "-" = not measured in that run.
 
 | site | blocked needed | blocked junk | direct | fallback | date |
 |---|---|---|---|---|---|
