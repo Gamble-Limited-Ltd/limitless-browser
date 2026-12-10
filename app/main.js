@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,7 +852,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -11018,6 +11018,13 @@ _VIEWER_DL_JS +
                 };
             })();
             window.LB_pf = lbPf;
+            // BX-5 (features.checkRetry): one quiet retry per host per 10 min (hard kind: once a day) before a challenge card; never POST, never in a popup flow
+            const lbCheckRetryAt = new Map();
+            function lbCheckRetryOk(host, kind) {
+                const now = Date.now(), k = kind === 'hard' ? 'h|' + host : host, win = kind === 'hard' ? 864e5 : 6e5;
+                if (now - (lbCheckRetryAt.get(k) || 0) < win || now - (lbCheckRetryAt.get(host) || 0) < 6e5) return false;
+                lbCheckRetryAt.set(k, now); lbCheckRetryAt.set(host, now); return true;
+            }
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) lbBF.leave(initiatorTabId, pageUrl);
@@ -11452,6 +11459,13 @@ _VIEWER_DL_JS +
                     window.LB_liteSeen(url, html, r.status, method);
                     // BC-4 (features.challengeCards, off = the old card below): a kind per check; all cannot-run-here until LB_CHALLENGE_PASSABLE says an interstitial can finish
                     const _bk = window.LB_features.challengeCards === true && window.LB_botKind ? window.LB_botKind(r.status, html, r.headers) : '';
+                    if (_bk && window.LB_features.checkRetry === true && !_isRetry && method === "GET" && !lbPopups.size && !tabCtrl.signal.aborted && lbCheckRetryOk(new URL(url).hostname, _bk)) {
+                        try {
+                            const _h = new URL(url).hostname, _pub = LB_ownRelay ? [] : rankPoolCandidates(_h, WISP).slice(0, 1);
+                            if (_pub.length) { await LB_swapSession(_pub[0], { pin: true }); } else await lbReconnect();
+                            if (!tabCtrl.signal.aborted) { await go(url, false, method, body, true); if (_pub.length) { try { await LB_swapSession(WISP); } catch (_) {} } return; }
+                        } catch (_) {}
+                    }
                     if (_bk) lbChallengeBar(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial')); else if (window.LB_features.challengeCards === true) lbChallengeBar(false);
                     if (_bk && !(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial'))) {
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
