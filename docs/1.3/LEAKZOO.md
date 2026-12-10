@@ -35,6 +35,18 @@ The zoo counts a blocked load as clean, so the routing itself is checked in `rwg
 links are dropped, `document.write` of script tags loads through the proxy. Own marker: `about:blank#lbci=` (CL-11) was counted as blocked
 under lockdown (25 on MDN); `img-src` now allows `about:`.
 
+### Added 2026-12-10 (branch item/tl2-last, the 18 loads left on GitHub, Tumblr, W3Schools)
+32 cases (101 total): runtime module scripts (module-script-src, -setattr, -type-late, -innerhtml), import maps (importmap-static, importmap-runtime),
+worker-module-url, icon and manifest links (link-shortcut-icon-js, link-apple-touch-js, link-manifest-js, link-manifest-static, link-apple-startup-static,
+link-icon-innerhtml), `.pnj` images by every path (img-pnj-*, picture-pnj-static), and image setters (img-upper-*, img-assign-srcset, img-setattributenode,
+-ns, img-attrs-setnameditem, img-proto-setter, img-clone-lazy, picture-source-setattr-js, css-bg-webp-*). The `.pnj` extension is not special anywhere;
+the real cause is style assignment from script (Chrome 156 has no prototype accessors, so `style.background = url()` was never rewritten).
+The zoo now also reads the lockdown CSP block count for `leak.fixture` (a blocked load is a needed load lost on a real site): with
+`lockdown: true` a case fails when blocked, unless it is in `LOCK_BLOCKED` (old unrelated cases plus the three below). With `{"lockdown":true,"rwGaps":true}`
+all pass; with only lockdown 16 of the new cases fail (failing first). Switches off: 16 new cases leak, listed in `KNOWN_LEAKS`.
+Not closed (no safe hook, lockdown blocks them): module-script-inline-import (runtime inline module with static imports), importmap-runtime,
+img-attrs-setnameditem.
+
 ## Clean today (31): they reach the proxy or are dropped
 Routed through the proxy: img-new, img-setattr, img-srcset-prop, picture-source-srcset, audio-src, video-src, video-source-child,
 video-poster-attr, video-poster-js, track-src, static-img, css-cssText, css-link-stylesheet, script-src-js, dynamic-import, fetch, xhr,

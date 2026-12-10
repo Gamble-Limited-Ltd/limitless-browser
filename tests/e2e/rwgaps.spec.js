@@ -11,7 +11,7 @@ async function run(page, script, features) {
   await page.evaluate(SETUP);
   await page.evaluate((html) => {
     __respond('https://gap.test/', { headers: { 'content-type': 'text/html' }, body: html });
-    for (const [u, t] of [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg'], ['a.mp3', 'audio/mpeg'], ['a.js', 'text/javascript'], ['bg.png', 'image/png'], ['f.woff2', 'font/woff2'], ['a.css', 'text/css'], ['x.png', 'image/png'], ['y.png', 'image/png'], ['z.png', 'image/png'], ['w.png', 'image/png']]) {
+    for (const [u, t] of [['a.jpg', 'image/jpeg'], ['b.jpg', 'image/jpeg'], ['a.mp3', 'audio/mpeg'], ['a.js', 'text/javascript'], ['bg.png', 'image/png'], ['f.woff2', 'font/woff2'], ['a.css', 'text/css'], ['x.png', 'image/png'], ['y.png', 'image/png'], ['z.png', 'image/png'], ['w.png', 'image/png'], ['m.js', 'text/javascript'], ['w.webp', 'image/webp'], ['i.png', 'image/png']]) {
       __respond('https://cdn.gap.test/' + u, { headers: { 'content-type': t }, body: 'x' });
     }
   }, /^<html/.test(script) ? script : page_(script));
@@ -137,4 +137,32 @@ test('switch off: the same runtime loads still go direct (and are blocked under 
   await run(page, 'var i=new Image();i.setAttribute("srcset","https://cdn.gap.test/a.jpg 1x");document.body.appendChild(i);', {});
   expect(await page.evaluate(() => window.LB_features.rwGaps)).toBe(false);
   await expect.poll(() => blocked(page)).toBeGreaterThan(0);
+});
+
+test('rwGaps: runtime module scripts and the page import map go through the proxy', async ({ page }) => {
+  await run(page, '<html><head><script type="importmap">{"imports":{"zoo":"https://cdn.gap.test/m.js"}}</script></head><body><p id="ok">hello</p><script>' +
+    'var s=document.createElement("script");s.type="module";s.src="https://cdn.gap.test/a.js";document.head.appendChild(s);</script></body></html>', { rwGaps: true });
+  await expect.poll(() => page.evaluate(() => window.__count(/cdn\.gap\.test\/a\.js/))).toBeGreaterThan(0);   // the runtime module script
+  await expect.poll(() => page.evaluate(() => window.__count(/cdn\.gap\.test\/m\.js/))).toBeGreaterThan(0);   // the import map entry
+  await page.waitForTimeout(500);
+  expect(await blocked(page)).toBe(0);
+});
+
+test('rwGaps: icon and manifest links made by script load nothing and keep their URL', async ({ page }) => {
+  const fr = await run(page, 'var l=document.createElement("link");l.rel="manifest";l.href="https://cdn.gap.test/i.png";document.head.appendChild(l);' +
+    'var k=document.createElement("link");k.setAttribute("href","https://cdn.gap.test/i.png");k.setAttribute("rel","shortcut icon");document.head.appendChild(k);' +
+    'document.getElementById("d").innerHTML="<link rel=apple-touch-icon href=https://cdn.gap.test/i.png>";', { rwGaps: true });
+  await page.waitForTimeout(500);
+  expect(await blocked(page)).toBe(0);
+  expect(await fr.evaluate(() => document.querySelector('link[rel=manifest]').href)).toBe('https://cdn.gap.test/i.png');
+});
+
+test('rwGaps: style.background/backgroundImage, setAttribute style and mixed-case or node setters go through the proxy', async ({ page }) => {
+  await run(page, 'var d=document.getElementById("d");d.style.backgroundImage="url(https://cdn.gap.test/w.webp)";' +
+    'var e=document.createElement("div");e.setAttribute("style","background:url(https://cdn.gap.test/x.png)");document.body.appendChild(e);' +
+    'var i=new Image();i.setAttribute("SRCSET","https://cdn.gap.test/y.png 1x");document.body.appendChild(i);' +
+    'var j=new Image();j.setAttributeNS(null,"src","https://cdn.gap.test/z.png");document.body.appendChild(j);', { rwGaps: true });
+  for (const f of ['w\\.webp', 'x\\.png', 'y\\.png', 'z\\.png']) await expect.poll(() => page.evaluate((f) => window.__count(new RegExp(f)), f)).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(await blocked(page)).toBe(0);
 });
