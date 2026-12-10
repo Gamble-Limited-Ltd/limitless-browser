@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.4.2
+
+- New: when a site will not load inside Limitless, the message now has a "Report this site" button, so we hear about broken sites without you writing anything.
+- Behind the scenes: groundwork for retrying a site through a different connection when it asks you to prove you are a person, and for routing more page parts through Limitless. Both are switched off until they pass our tests.
+
 ## 1.4.1
 
 - Sites that load very large scripts stutter less while they load: that work is now split into small pieces so the page keeps responding.
