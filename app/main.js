@@ -1848,6 +1848,12 @@
                 const tech = [['Type', errorType], ['Code', errorCode], ['Address', url], ['Detail', errorDescription], ['Relay', rs]].filter(r => r[1]).map(r => `<dt>${_esc(r[0])}</dt><dd>${_esc(r[1])}</dd>`).join('');
                 const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in', ch = errorType === 'Challenge Blocked';
                 if (ch) window.__lbChallengeUrl = url;
+                // BX-6: a report button on the challenge, Site Refused and error cards (not Human Check, Google or YouTube); the parent posts it
+                const rp = !bot && !gs && errorType !== 'YouTube Blocked';
+                if (rp) window.__lbCardUrl = url;
+                const rpKind = ch ? String(errorCode || '').replace(/^bot-check-/, '') : errorType === 'Site Refused' ? 'site_refused' : (ctx && ctx.lbCat) || String(errorType || 'error').toLowerCase().replace(/\W+/g, '_');
+                const rpDone = rp && window.LBUI && window.LBUI.siteReported && window.LBUI.siteReported(url);
+                const rpBtn = rp ? `<button id="reportSite"${rpDone ? ' disabled' : ''} onclick="this.disabled=true;this.textContent='Reported, thanks';window.parent.postMessage({type:'lbReportSite', url:${_esc(JSON.stringify(url))}, kind:${_esc(JSON.stringify(rpKind))}}, '*')">${rpDone ? 'Reported, thanks' : 'Report this site'}</button>` : '';
                 const dot = (bad) => `<i class="${bad ? 'x' : ''}" aria-hidden="true"></i>`;
                 const hops = hop && !bot && !gs ? `<div class="hops" role="group" aria-label="Where it failed: ${hop === 'you' ? 'your device' : hop === 'relay' ? 'the relay' : 'the site'}"><span>${dot(hop === 'you')}You${hop === 'you' ? '<b class="vh"> (failed)</b>' : ''}</span>&rarr;<span>${dot(hop === 'relay')}Relay${hop === 'relay' ? '<b class="vh"> (failed)</b>' : ''}</span>&rarr;<span>${dot(hop === 'site')}${_esc(host || 'Site')}${hop === 'site' ? '<b class="vh"> (failed)</b>' : ''}</span></div>` : '';
                 frame.srcdoc = `<!DOCTYPE html>
@@ -1890,6 +1896,7 @@ ${gs ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:
 ${ch ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', card:'challenge', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button><button id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>` : ''}
 ${bot || gs || ch ? '' : `<button class="p" id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>`}
 ${gs || ch ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.parent.postMessage({type:'lbReport', cat:'${_esc(calm[2])}'}, '*')">Report a problem</button>`}
+${rpBtn}
 <button onclick="window.parent.postMessage({type:'goBack'}, '*')">Go back</button>
 </div>
 <details><summary>Technical details</summary><dl>${tech}</dl></details>
@@ -12890,6 +12897,7 @@ _VIEWER_DL_JS +
                 if (e.data && e.data.type === 'openDevTools') {
                     toggleLogs();
                 }
+                if (e.data && e.data.type === 'lbReportSite') { try { const u = String(e.data.url); if (u === window.__lbCardUrl && /^https?:$/.test(new URL(u).protocol) && window.LBUI && window.LBUI.reportSite) window.LBUI.reportSite(u, String(e.data.kind || '').slice(0, 40)); } catch (_) {} return; }
                 if (e.data && e.data.type === 'lbOpenOutside' && e.data.card === 'challenge') { try { const u = String(e.data.url); if (window.LB_features.challengeCards === true && u === window.__lbChallengeUrl && /^https?:$/.test(new URL(u).protocol)) window.open(u, '_blank', 'noopener'); } catch (_) {} return; }
                 if (e.data && e.data.type === 'lbOpenOutside' && window.LB_features.googleSignin === true) { try { if (window.LB_isGoogleSignin(String(e.data.url))) window.open(String(e.data.url), '_blank', 'noopener'); } catch (_) {} return; }
                 if (e.data && e.data.type === 'lbReport' && window.LBReport) window.LBReport.open(String(e.data.cat || ''), pageUrl && /^https?:/.test(pageUrl) ? new URL(pageUrl).hostname : '');
