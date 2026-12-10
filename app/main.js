@@ -7836,7 +7836,7 @@ function _sanitizeMediaHTML(html) {
       if (srcset && !/^(data:|blob:)/i.test(srcset)) { el.removeAttribute('srcset'); el.setAttribute('data-lb-srcset', srcset); }
     });
     // L3 (rwGaps): a parser-made preload/prefetch link starts its fetch (href, imagesrcset) on insertion; keep the URL, load nothing (as the href setter does)
-    if (LB_RWGAPS) tpl.content.querySelectorAll('link[imagesrcset],link[rel~=preload],link[rel~=modulepreload],link[rel~=prefetch]').forEach(l => {
+    if (LB_RWGAPS) tpl.content.querySelectorAll('link[imagesrcset],link[rel~=preload],link[rel~=modulepreload],link[rel~=prefetch],link[rel~=icon i],link[rel~=apple-touch-icon i],link[rel~=apple-touch-icon-precomposed i],link[rel~=apple-touch-startup-image i],link[rel~=mask-icon i],link[rel~=manifest i],link[rel~=fluid-icon i],link[rel~=image_src i]').forEach(l => {
       const h = l.getAttribute('href'); if (h) l.setAttribute('data-original-href', h);
       l.removeAttribute('href'); l.removeAttribute('imagesrcset');
     });
@@ -7934,6 +7934,18 @@ function orderedScriptSwap(node, abs) {
   })();
 }
 const _scriptSrcDesc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'src');
+// L3 TL-2 (features.rwGaps): a <script type=module src> made at runtime (GitHub's React loader) loaded straight from the real URL. Same fetch as
+// import() (qmod: fetched, rewritten, a blob: URL); a failure fires error, never the real URL.
+function proxyModuleScript(node, abs) {
+  node.setAttribute('data-original-src', abs);
+  new Promise((rs, rj) => {
+    const i = ++rid;
+    const tm = setTimeout(() => { pending.delete(i); rj(new Error('qmod timeout')); }, 120000);
+    pending.set(i, { rs: (d) => rs(d && d.d), rj, tm });
+    parent.postMessage({ t: 'qmod', i, url: abs }, '*');
+  }).then((u) => { if (!u) throw new Error('no module'); node.removeAttribute('integrity'); _scriptSrcDesc.set.call(node, u); })
+    .catch(() => { try { node.dispatchEvent(new Event('error')); } catch (e) {} });
+}
 if (_scriptSrcDesc && _scriptSrcDesc.set) {
   Object.defineProperty(HTMLScriptElement.prototype, 'src', {
     get() { return this.getAttribute('data-original-src') || _scriptSrcDesc.get.call(this); },
@@ -7942,6 +7954,13 @@ if (_scriptSrcDesc && _scriptSrcDesc.set) {
       // Skip: empty, already-proxied (data:/blob:), our own re-entry (data-original-src
       // already set), or ES modules (their imports must resolve against a real origin —
       // the esm data:+importmap path handles those separately).
+      if (LB_RWGAPS && type === 'module' && v && !/^(data:|blob:|about:)/i.test(v) && !this.getAttribute('data-original-src')) {
+        const abs = resolve(v);
+        if (/^https?:/i.test(abs)) {
+          if (shouldSkip(abs)) { if (LB_NODIRECT) { const n = this; setTimeout(() => { try { n.dispatchEvent(new Event('error')); } catch (e) {} }, 0); return; } }
+          else { proxyModuleScript(this, abs); return; }
+        }
+      }
       if (!v || /^(data:|blob:|about:)/i.test(v) || type === 'module' || this.getAttribute('data-original-src')) {
         _scriptSrcDesc.set.call(this, v); return;
       }
@@ -8037,6 +8056,8 @@ function _proxyStylesheetLink(el, absUrl) {
   }).catch(() => { if (LB_NODIRECT) { try { el.dispatchEvent(new Event('error')); } catch (e) {} return; }   // never the real URL
     try { if (_linkHrefDesc && _linkHrefDesc.set) _linkHrefDesc.set.call(el, absUrl); else el.setAttribute('href', absUrl); } catch (e) {} });
 }
+// L3 TL-2 (rwGaps): icon and manifest links made at runtime are fetched by the browser on insertion; the frame cannot show a tab icon, so keep the URL and load nothing
+const _iconRel = /(^|\\s)(icon|apple-touch-icon|apple-touch-icon-precomposed|apple-touch-startup-image|mask-icon|manifest|fluid-icon|image_src)(\\s|$)/i;
 function _isStylesheetLink(el) {
   const rel = (el.rel || el.getAttribute('rel') || '').toLowerCase();
   return rel.includes('stylesheet') || (rel.includes('preload') && ((el.as || el.getAttribute('as') || '') === 'style'));
@@ -8047,7 +8068,7 @@ try {
       get() { return this.getAttribute('data-original-href') || _linkHrefDesc.get.call(this); },
       set(val) {
         // preload/prefetch made at runtime (webpack chunk preloads on Reddit) would load the real URL directly: keep the URL, load nothing
-        if (val && !/^(data:|blob:)/i.test(val) && !_isStylesheetLink(this) && /(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || this.getAttribute('rel') || '')) { this.setAttribute('data-original-href', resolve(val)); return; }
+        if (val && !/^(data:|blob:)/i.test(val) && !_isStylesheetLink(this) && (/(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || this.getAttribute('rel') || '') || (LB_RWGAPS && _iconRel.test(this.rel || this.getAttribute('rel') || '')))) { this.setAttribute('data-original-href', resolve(val)); return; }
         if (!val || /^(data:|blob:)/i.test(val) || !_isStylesheetLink(this)) { _linkHrefDesc.set.call(this, val); return; }
         const abs = resolve(val);
         if (shouldSkip(abs)) return;
@@ -8130,7 +8151,7 @@ if (LB_RWGAPS) {
 // L3 (features.rwGaps): href set before rel went native (the href setter above only knows the rel once it is set): when rel lands, re-route a stored href
 if (LB_RWGAPS) {
   const _relDesc = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'rel');
-  const _relFix = l => { const h = l.hasAttribute('href') && !l.hasAttribute('data-original-href') && l.getAttribute('href'); if (h && !/^(data:|blob:)/i.test(h) && (_isStylesheetLink(l) || /(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(l.getAttribute('rel') || ''))) { l.removeAttribute('href'); l.href = h; } };
+  const _relFix = l => { const h = l.hasAttribute('href') && !l.hasAttribute('data-original-href') && l.getAttribute('href'); if (h && !/^(data:|blob:)/i.test(h) && (_isStylesheetLink(l) || /(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(l.getAttribute('rel') || '') || _iconRel.test(l.getAttribute('rel') || ''))) { l.removeAttribute('href'); l.href = h; } };
   if (_relDesc && _relDesc.set) Object.defineProperty(HTMLLinkElement.prototype, 'rel', { get: _relDesc.get, set(v) { _relDesc.set.call(this, v); _relFix(this); }, configurable: true });
   const _sa = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function(n, v) { _sa.call(this, n, v); if (this.tagName === 'LINK' && n === 'rel') _relFix(this); };
@@ -8140,7 +8161,7 @@ const origAppend = Node.prototype.appendChild;
 const origInsert = Node.prototype.insertBefore;
 
 const origSetAttr = Element.prototype.setAttribute;
-Element.prototype.setAttribute = function(name, value) { const tag = this.tagName; if (LB_RWGAPS && value && !/^(data:|blob:)/i.test(value)) { if ((tag === 'IMG' || tag === 'SOURCE') && name === 'srcset') { this.srcset = value; return; } if (tag === 'SCRIPT' && name === 'src') { this.src = value; return; } if (tag === 'LINK' && name === 'href' && /(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || '')) { this.href = value; return; } } if (tag === 'LINK' && name === 'href' && (this.rel || '').includes('stylesheet')) { if (value && !/^(data:|blob:)/i.test(value)) { this.href = value; return; } } if ((tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE') && (name === 'src' || name === 'poster')) { if (value && !/^(data:|blob:)/i.test(value)) { this[name] = value; return; } } if (tag === 'IFRAME' && name === 'src' && value && !/^(data:|blob:|about:|javascript:)/i.test(value)) { if (proxyIframe(this, value)) return; try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} return; } return origSetAttr.call(this, name, value); };
+Element.prototype.setAttribute = function(name, value) { const tag = this.tagName; if (LB_RWGAPS && typeof name === 'string' && this.namespaceURI === 'http://www.w3.org/1999/xhtml') name = name.toLowerCase(); if (LB_RWGAPS && name === 'style' && typeof value === 'string' && value.includes('url(')) { const el = this; rewriteCss(value, BASE).then(r => origSetAttr.call(el, name, r)).catch(() => origSetAttr.call(el, name, value)); return; } if (LB_RWGAPS && value && !/^(data:|blob:)/i.test(value)) { if ((tag === 'IMG' || tag === 'SOURCE') && name === 'srcset') { this.srcset = value; return; } if (tag === 'SCRIPT' && name === 'src') { this.src = value; return; } if (tag === 'LINK' && name === 'href' && (/(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || '') || _iconRel.test(this.rel || ''))) { this.href = value; return; } } if (tag === 'LINK' && name === 'href' && (this.rel || '').includes('stylesheet')) { if (value && !/^(data:|blob:)/i.test(value)) { this.href = value; return; } } if ((tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE') && (name === 'src' || name === 'poster')) { if (value && !/^(data:|blob:)/i.test(value)) { this[name] = value; return; } } if (tag === 'IFRAME' && name === 'src' && value && !/^(data:|blob:|about:|javascript:)/i.test(value)) { if (proxyIframe(this, value)) return; try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} return; } return origSetAttr.call(this, name, value); };
 
 // L3 TL-2 (features.rwGaps): a <meta http-equiv=refresh> made by script made the browser navigate the frame itself (a direct load). Park the
 // http-equiv under another name so the browser never sees it, then processEl() follows the refresh through the proxy, like the static case does.
@@ -8150,6 +8171,22 @@ if (LB_RWGAPS && window.HTMLMetaElement) {
   if (_heDesc && _heDesc.set) Object.defineProperty(HTMLMetaElement.prototype, 'httpEquiv', { get: _heDesc.get, set(v) { if (_isRefresh(v)) { this.__lbRefresh = true; v = 'x-lb-refresh'; } _heDesc.set.call(this, v); }, configurable: true });
   const _saMeta = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function(n, v) { if (this.tagName === 'META' && String(n).toLowerCase() === 'http-equiv' && _isRefresh(v)) { this.__lbRefresh = true; v = 'x-lb-refresh'; } return _saMeta.call(this, n, v); };
+}
+// L3 TL-2 (features.rwGaps): newer Chrome puts the CSS property accessors (style.background, style.backgroundImage) on each style object, not on
+// CSSStyleDeclaration.prototype, so the prototype hooks above never ran. Put the same rewrite on the style object the first time it is handed out.
+if (LB_RWGAPS) {
+  const _styleDone = new WeakSet(), _styleProps = cssPropList.concat(['listStyle', 'borderImageSource', 'mask', 'webkitMaskImage']);
+  const _gpvNative = styleProto.getPropertyValue;
+  const _styleFix = st => { if (st && typeof st === 'object' && !_styleDone.has(st)) { _styleDone.add(st); _styleProps.forEach(prop => { const d = Object.getOwnPropertyDescriptor(st, prop); if (!d || !('value' in d) || !d.configurable) return;   // a data property: Chrome answers style.x through an interceptor on the object
+    const dash = prop.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    const acc = { get() { return _gpvNative.call(this, dash); }, set(val) { styleProto.setProperty.call(this, dash, val); }, configurable: true, enumerable: true };   // the setProperty hook above rewrites url()
+    Object.defineProperty(st, prop, acc); if (dash !== prop) Object.defineProperty(st, dash, acc); }); } return st; };
+  [HTMLElement.prototype, window.SVGElement && SVGElement.prototype, window.CSSStyleRule && CSSStyleRule.prototype].forEach(P => { const d = P && Object.getOwnPropertyDescriptor(P, 'style'); if (d && d.get) Object.defineProperty(P, 'style', { get() { return _styleFix(d.get.call(this)); }, set: d.set, configurable: true }); });
+  // the same load by another name: setAttributeNS(null, ...) and setAttributeNode(attr) skip the setAttribute hook above
+  const _lbAttrs = /^(src|srcset|href|poster|style)$/;
+  const _sans = Element.prototype.setAttributeNS, _san = Element.prototype.setAttributeNode;
+  Element.prototype.setAttributeNS = function(ns, n, v) { if (ns == null && _lbAttrs.test(String(n).toLowerCase())) return this.setAttribute(n, v); return _sans.call(this, ns, n, v); };
+  Element.prototype.setAttributeNode = function(a) { if (a && !a.ownerElement && !a.namespaceURI && _lbAttrs.test(a.name)) { const old = this.getAttributeNode(a.name); this.setAttribute(a.name, a.value); return old; } return _san.call(this, a); };
 }
 function _followMetaRefresh(m) {
   m.__lbRefresh = false;
@@ -11534,7 +11571,7 @@ _VIEWER_DL_JS +
                     // Also strip modulepreload: Next.js/React/Vite emit these for ES module chunks;
                     // inside a blob iframe they resolve against blob: origin and fail with CORS errors.
                     // L3 TL-2 (features.rwGaps): the frame cannot set the tab icon, and the browser fetched these straight
-                    if (window.LB_features.rwGaps === true) doc.querySelectorAll('link[rel~="icon" i], link[rel~="apple-touch-icon" i], link[rel~="apple-touch-icon-precomposed" i], link[rel~="mask-icon" i]').forEach(l => l.remove());
+                    if (window.LB_features.rwGaps === true) doc.querySelectorAll('link[rel~="icon" i], link[rel~="apple-touch-icon" i], link[rel~="apple-touch-icon-precomposed" i], link[rel~="apple-touch-startup-image" i], link[rel~="mask-icon" i], link[rel~="manifest" i], link[rel~="fluid-icon" i], link[rel~="image_src" i]').forEach(l => l.remove());
                     doc.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"], link[rel="prerender"], link[rel="prefetch"], link[rel="modulepreload"]').forEach(l => l.remove());
                     // Any other preload is fetched by the browser from the real URL, outside the relay (Coolmath: 23 images, 4 fonts;
                     // measured with the profile spec's direct-load counter). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
@@ -12177,6 +12214,26 @@ _VIEWER_DL_JS +
                     // a single instance per module (cycles included), and it reroutes any
                     // runtime import(realUrl) — webpack lazy chunks, dynamic imports — through
                     // the already-proxied data: URLs instead of an unproxied network fetch.
+                    // L3 TL-2 (features.rwGaps): the page's own import map keeps its real URLs (page entries win below), so a bare import
+                    // ("react") went straight to the real host. Fetch each single-module entry through the proxy and map it to the proxied copy;
+                    // prefix entries (trailing slash) cannot be proxied as one module and stay as they are.
+                    if (window.LB_features.rwGaps === true) {
+                        const imEl = doc.querySelector('script[type="importmap"]:not([data-lb-injected])');
+                        let imMap = null;
+                        try { imMap = imEl && JSON.parse(imEl.textContent || '{}'); } catch {}
+                        if (imMap && typeof imMap === 'object') {
+                            const fixMap = async (o) => { if (!o || typeof o !== 'object') return; await Promise.all(Object.keys(o).map(async k => {
+                                const v = o[k]; if (typeof v !== 'string' || /^(data:|blob:|about:)/i.test(v)) return;
+                                let abs; try { abs = new URL(v, url).href; } catch { return; }
+                                if (!/^https?:/i.test(abs) || /\/$/.test(abs) || shouldSkip(abs)) return;
+                                let m = abs; try { m = await proxyEsmModule(abs); } catch {}
+                                if (m !== abs) o[k] = m; else if (window.LB_features.noDirect !== false) delete o[k];   // never the real URL
+                            })); };
+                            await fixMap(imMap.imports);
+                            if (imMap.scopes && typeof imMap.scopes === 'object') for (const sc of Object.keys(imMap.scopes)) await fixMap(imMap.scopes[sc]);
+                            imEl.textContent = JSON.stringify(imMap);
+                        }
+                    }
                     // A <script type=importmap> must precede every module <script>.
                     if (_esmBlobCache.size) {
                         const _imports = {};

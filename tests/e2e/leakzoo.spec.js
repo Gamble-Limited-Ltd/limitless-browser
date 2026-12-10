@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { boot } = require('./helpers');
 const { SETUP } = require('./s3-helpers');
-const { cases, KNOWN_LEAKS } = require('./leakzoo-cases');
+const { cases, KNOWN_LEAKS, LOCK_BLOCKED } = require('./leakzoo-cases');
 
 // TL-6 leak zoo. Each case loads a page that tries one way of reaching https://leak.fixture/ outside the proxy path. The stubbed libcurl
 // answers everything that comes through the proxy; context.route and routeWebSocket see only what reaches the real network, so any hit
@@ -31,6 +31,10 @@ for (const c of cases) {
     const proxied = await page.evaluate((id) => window.__net.log.filter((x) => x.url.includes('/' + id)).length, c.id);
     // proxied = 0 and direct = 0 means the browser never asked (inconclusive: the case proves nothing about routing)
     test.info().annotations.push({ type: 'leak', description: `direct=${direct.length ? direct.join(' ') : 'none'} proxied=${proxied}` });
+    // lockdown counts a direct load as a CSP block (clean for the zoo, but a needed load lost on a real site): only cases in LOCK_BLOCKED may be blocked
+    const blocked = await page.evaluate(() => (window.LB_rewrite.stats().cspBlocked || {})['leak.fixture'] || 0);
+    test.info().annotations.push({ type: 'blocked', description: String(blocked) });
     expect(direct, 'requests that reached leak.fixture directly').toEqual([]);
+    if (features.lockdown && !LOCK_BLOCKED.includes(c.id)) expect(blocked, 'loads lockdown blocked (needed loads on a real site)').toBe(0);
   });
 }
