@@ -184,6 +184,17 @@
         }
     };
 
+    /* BX-6: "Report this site" on error cards. One report per site per day per device; the kind rides in the note (the gate has no kind field). */
+    var SR = 'limitless:sitereport:v1';
+    function srRead() { var d = null; try { d = JSON.parse(store(SR) || 'null'); } catch (_) {} var t = dayKey(); return d && d.day === t && Array.isArray(d.hosts) ? d : { day: t, hosts: [] }; }
+    window.LBUI.siteReported = function (url) { try { return srRead().hosts.indexOf(siteOf(new URL(url).hostname)) >= 0; } catch (_) { return true; } };
+    window.LBUI.reportSite = function (url, kind) {
+        var site; try { site = siteOf(new URL(url).hostname); } catch (_) { return; }
+        var d = srRead(); if (d.hosts.indexOf(site) >= 0) return;
+        d.hosts.push(site); store(SR, JSON.stringify(d));
+        fetch('/_lb/report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: 'broken', note: ('site_broken kind: ' + String(kind || 'error')).slice(0, 80), includeSite: true, site: 'https://' + site + '/' }) }).catch(function () {});
+    };
+
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;
     function splitUrl(v) {
@@ -815,6 +826,7 @@
         var l2 = p.slice(-2).join('.');
         return p.slice(p.length > 2 && (/^(co|com|org|net|gov|edu|ac|or|ne|go)\.[a-z]{2}$/.test(l2) || PRIV.indexOf(l2) >= 0) ? -3 : -2).join('.');
     }
+    window.LBUI.siteOf = siteOf;
     function dayKey(t) { var n = new Date(t || Date.now()); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
     var siteData = null, siteTimer = 0;
     function siteLoad() { if (siteData) return siteData; try { siteData = JSON.parse(store(SU) || 'null'); } catch (_) {} if (!siteData || typeof siteData.days !== 'object') siteData = { days: {} }; return siteData; }

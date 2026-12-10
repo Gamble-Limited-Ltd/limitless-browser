@@ -116,7 +116,7 @@ old fingerprint and would only cause a loop.
 - **Rollback:** switch off.
 
 ## BX-6 Report this site
-- **Status:** planned. **Likely time:** 2 h. **Tiers:** all. **Switch:** none (it is a button).
+- **Status:** built 2026-12-10 (`item/bx6-report`). The gate has no `site_broken` category, so it posts `broken` with the note `site_broken kind: <kind>`. **Likely time:** 2 h. **Tiers:** all. **Switch:** none (it is a button).
 - **Why:** N7.
 - **Rules:** a "Report this site" button on the challenge card, the Site Refused card and the error card posts to the existing
   `POST /_lb/report` (category `site_broken`, `site` = registrable domain, `includeSite: true`, kind from `LB_botKind` or the error
