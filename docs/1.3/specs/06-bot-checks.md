@@ -24,7 +24,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
   stored on the VPS.
 - Private Access Tokens need Apple device attestation; nothing to do for Chromebooks.
 - A Chrome User-Agent with curl's TLS fingerprint (libcurl.js) is described as a bot signal by blogs only; vendors do not document it.
-  Matching Chrome's TLS would be spoofing (excluded). See decision BC-D1.
+  Matching the member's own Chrome on the connection is now planned (BX-3, `docs/2.0/specs/10-bot-checks-2.md`, Boss 2026-12-07).
 - Google blocks sign-in in embedded or intercepted browsers by policy (Google OAuth policies, "disallowed_useragent"; Google Account help
   answer 7675428). The 1.2.2 card (J5) is the honest answer; the old plan to trace `K[z] is not a function` is dropped.
 - Data-centre addresses get more checks (our 2026-11-16 probe: VPS 20 of 48 front pages challenged, home 6 of 48). Hygiene alone does
@@ -101,6 +101,8 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 - **Exit:** the table exists and is less than 8 days old at each Minor release.
 
 ## BC-8 Private search page (was B3, 7.3)
+- **Replaced 2026-12-07** by BX-8 (`docs/2.0/specs/10-bot-checks-2.md`: own results page from DuckDuckGo, Boss N5). Kept below only as
+  the reason SearXNG was not chosen.
 - **Status:** later, only if spec 04's CPU budget (SV-0) leaves room; a privacy line is needed (Boss). **Likely time:** 5 to 8 h.
 - **What:** SearXNG (AGPL, fine next to an AGPL app) on the VPS, reachable only through the gate for paid members, limiter off for
   gate-authenticated requests only (its public limiter allows 4 JSON calls per IP per hour). Results render in a `limitless://search` page.
@@ -119,9 +121,8 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 - **Tests:** e2e: typing a listed host shows the hint; an unlisted host shows nothing; the card shows the reason.
 
 ## Decisions for Boss (also in the master plan)
-- **BC-D1 (answered 2026-11-19: keep the real UA) TLS mismatch:** keep sending the member's real User-Agent with libcurl's TLS (today, recommended) and say in the privacy and
-  help text that some sites may still check; or add a truthful " Limitless" suffix to the UA (honest, but likely more checks). Matching
-  Chrome's TLS is spoofing and is not an option.
+- **BC-D1 (answered 2026-11-19: keep the real UA; its "Chrome TLS matching is not an option" part superseded by `docs/2.0/PLAN.md` N1 and
+  N2, 2026-12-07):** keep sending the member's real User-Agent; the connection will match that same Chrome version (BX-3).
 - **BC-D2 (answered 2026-11-19: no abuse page).**
 - **BC-D3 (answered 2026-11-19: yes) Reverse DNS** step in the RackNerd panel (BC-6 step 1), Boss does it.
 

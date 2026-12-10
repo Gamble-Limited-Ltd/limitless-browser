@@ -16,8 +16,9 @@ specs: `docs/1.3/research/`. New ideas from the 2026-11-19 brainstorm (reasoning
 - Real-VPS test traffic: at most 50 GB a month on prod test accounts.
 - Real device: only a school Chromebook (no installs, short manual runs).
 - Gate runs: this VM only; the build PC is not used for Limitless (Boss, 2026-11-19).
-- Honest paths only for human checks: no CAPTCHA solving, IP rotation, residential proxies or fingerprint spoofing; home egress is dropped
-  (Boss, 2026-11-19); filter-evasion features need Boss's explicit decision.
+- Honest paths only for human checks: no CAPTCHA solving, IP rotation or residential proxies; home egress is dropped (Boss, 2026-11-19).
+  Matching the member's own Chrome version on the connection is allowed since 2026-12-07 (Boss, `docs/2.0/PLAN.md` N1, N2; built as
+  BX-3). Other filter-evasion features need Boss's explicit decision.
 - Every advertised number is measured, dated, names the profile, the median and n (SPEED-AUDIT 4b).
 - No-break rule (Boss, 2026-11-18): each item ships with its switch OFF and is turned on only when the official sites, the 42-site list and
   the full e2e suite pass with it on. Rollback is a build flag.
@@ -123,7 +124,6 @@ Each Minor ends with the rc tier of spec 08 (full e2e, A/B speed on both project
 - **Bigger VPS, GPU rental, home streaming hardware:** no spending.
 - **Home egress for challenge-prone sites:** dropped (Boss, 2026-11-19).
 - **Build PC for Limitless gate runs:** out of scope (Boss, 2026-11-19).
-- **Matching Chrome's TLS fingerprint:** spoofing, excluded.
 - **AVIF on the VPS:** 5 to 15x the CPU of WebP and a RAM risk on a 2 GB box (spec 04 SV-3).
 - **YouTube work** (video, thumbnails, Executive video buffering): YouTube is blocked on every tier.
 - **Home second-layer cache:** parked, home upload is slower than the VPS fetching itself.

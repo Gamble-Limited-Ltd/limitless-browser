@@ -6,6 +6,8 @@ Fork of GUST (Nautilus Labs, AGPLv3), rebranded for Gamble Limited Ltd. (GLL) as
 Stamp, not the full Gilded Ledger chrome. Copy neutral: "private browsing proxy".
 **Master plan, decisions and stages: `docs/PLAN.md`** (planning Q&A 2026-10-18). Rebrand details: `docs/REBRAND-PLAN.md`.
 Read both before touching names, credits, license text or features.
+**After January 2027: `docs/2.0/PLAN.md`** (2.0 perks bundle, bot checks round two, speed round two, browser features; decisions N1 to N50,
+progress `docs/2.0/limitless-2-progress.md`).
 - **State (checked 2026-11-09):** launched 2026-10-19 (0.1.0, `7067718`, deployed by Boss); prod `.last-deploy-hash`
   `c88ce5e` (0.2.3, legal v2, `LEGAL_VERSION=2026-11-08`, deployed by Boss 2026-11-08; the hash was written by hand on 2026-11-09, see Deploy).
 - **0.3.0 deployed by Boss 2026-11-15 09:43 (`072c108`, rotation preflight OK; 24 h hold until 2026-11-16 09:43).** 1.0 build started 2026-11-15. Release record `docs/releases/0.3.0.md` (Minor; speed gate fails on the fx-frames
@@ -89,7 +91,9 @@ through `auth_request` (section 5 of that doc). Dev test server: 8599 (Playwrigh
   (`window.GustExt` alias kept), and the version lives in one constant `LB_VERSION`. Remaining `gust` strings are only
   the shim, aliases and credits.
 - Do not imply affiliation with GUST or Nautilus Labs beyond factual credit.
-- Do not add or extend filter-evasion or detection-evasion features without Boss's explicit decision.
+- Do not add or extend filter-evasion or detection-evasion features without Boss's explicit decision. Decided so far: matching the member's own
+  Chrome version on the connection (BX-3, Boss 2026-12-07, `docs/2.0/PLAN.md` N1, N2); never CAPTCHA solvers, automated clicks, rotating
+  addresses or a workaround for Google sign-in.
 - Docs and UI copy: no em dashes, no invented facts. Keep docs (this file, the plan) updated in the same commit as the change.
 - Commit only when asked (stricter than the global git rule).
 

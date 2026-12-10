@@ -520,7 +520,7 @@ unknown: keep the 4-core assumption and also test a 2-core profile. Section 10.1
 
 ## 13. Dead ends (do not propose again without new facts)
 LD-5 page cache back on (no gain twice), LD-1 visible-first images (no cold gain), CL-7 bigger pool on 4 cores or fewer, oxc WASM parser
-(3 to 5x slower), AVIF on the VPS, home egress, home second-layer cache, cloud browser, own cloud gaming, Chrome TLS fingerprint matching,
+(3 to 5x slower), AVIF on the VPS, home egress, home second-layer cache, cloud browser, own cloud gaming, Chrome TLS fingerprint matching (reopened by Boss 2026-12-07, `docs/2.0/PLAN.md` N1),
 relay-side TLS termination, peer cache, overnight prewarm on the device, WISP compression, WebTransport, Early Hints, prerender, WASM
 threads, Cloudflare in front of proxied traffic (P3), Oracle for paid traffic (P12), `Accept: image/webp` against Steam's CDN (ignored),
 eager base64 of CSS images (1.28 GB heap on Discord), daytime gate A/B runs (noise).
