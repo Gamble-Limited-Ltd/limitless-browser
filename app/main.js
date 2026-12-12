@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, cookieHide: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,7 +852,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'cookieHide']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -3282,6 +3282,77 @@ ${rpBtn}
             window.LB_blocklist = LB_blocklist;
             if (location.protocol !== 'file:') LB_blocklist.loadWhenIdle();   // cached immutable by the service worker
 
+            // BF-12 rule 5: bot-check hosts are never blocked, whatever the list, custom filters or cookie CSS say.
+            const LB_CHALLENGE_HOSTS = ['challenges.cloudflare.com', 'hcaptcha.com', 'recaptcha.net', 'arkoselabs.com', 'funcaptcha.com', 'geetest.com', 'captcha-delivery.com'];
+            window.LB_isChallengeHost = (h) => LB_CHALLENGE_HOSTS.some(d => h === d || h.endsWith('.' + d));
+
+            // BF-12 rule 1: EasyList Cookie List as element-hiding CSS (generic `g` + per-host `h`), own switch, default on.
+            // Loaded at the same idle moment as the blocklist; a page that renders before then simply has no banner CSS.
+            const LB_cookies = (() => {
+                const URL_ = 'vendor/blocklist/cookies-2026-12-12/cookies.json';
+                let data = null, pending = null;
+                const on = () => { try { return window.LB_features.cookieHide === true && ls.getItem('limitless:adblock:cookies:v1') !== 'false'; } catch (_) { return false; } };
+                function load() {
+                    if (!pending) pending = fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(j => { data = j; return true; }).catch(() => { pending = null; return false; });
+                    return pending;
+                }
+                function selectors(host) {
+                    const out = data.g.slice();
+                    for (let h = host; ; ) { if (data.h[h]) out.push(...data.h[h]); const i = h.indexOf('.'); if (i < 0) break; h = h.slice(i + 1); }
+                    return out;
+                }
+                // chunks of 100 are validated through the CSSOM (one bad selector only costs its chunk, which is then retried one by one);
+                // the surviving rules are written as text because the page is serialized afterwards and CSSOM-only rules would be lost
+                function apply(doc, host) {
+                    if (!data || !on() || LB_isChallengeHost(host)) return 0;
+                    const st = doc.createElement('style'); doc.head.appendChild(st);
+                    const sels = selectors(host), rule = s => `${s}{display:none!important}`, ok = [];
+                    for (let i = 0; i < sels.length; i += 100) {
+                        const chunk = sels.slice(i, i + 100);
+                        try { st.sheet.insertRule(rule(chunk.join(','))); ok.push(rule(chunk.join(','))); } catch (_) { chunk.forEach(s => { try { st.sheet.insertRule(rule(s)); ok.push(rule(s)); } catch (_) {} }); }
+                    }
+                    st.textContent = ok.join('\n');
+                    return sels.length;
+                }
+                return { load, apply, on, loaded: () => !!data };
+            })();
+            window.LB_cookies = LB_cookies;
+            if (location.protocol !== 'file:') { let n = 0; const t = setInterval(() => { if (LB_blocklist.loaded() || ++n > 120) { clearInterval(t); if (window.LB_features.cookieHide === true) LB_cookies.load(); } }, 1000); }
+
+            // BF-12 rule 4: blocked requests per day, device only (limitless:adblock:stats:v1 = { d: { 'YYYY-MM-DD': [count, bytes] } }, 7 days).
+            // shortcut: bytes are a fixed estimate per request type (the response cache keeps no per-type sizes for blocked requests, which are
+            // never fetched) and the speed is the member's speed cap when one is set, else 8 Mbps; upgrade when the bandwidth meter exists.
+            const LB_adstats = (() => {
+                const KEY = 'limitless:adblock:stats:v1', EST = { js: 45e3, css: 15e3, img: 12e3, frame: 25e3, other: 5e3 };
+                const day = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+                let st = null, seen = new Set(), timer = null;
+                const prune = (o) => { const keep = {}; for (let i = 0; i < 7; i++) { const k = day(Date.now() - i * 864e5); if (o[k]) keep[k] = o[k]; } return keep; };
+                const get = () => { if (!st) { try { const j = JSON.parse(ls.getItem(KEY) || '{}'); st = prune(j && typeof j.d === 'object' && j.d || {}); } catch (_) { st = {}; } } return st; };
+                const kind = (u) => { const p = (u.split(/[?#]/)[0] || '').toLowerCase(); return /\.m?js$/.test(p) ? 'js' : /\.css$/.test(p) ? 'css' : /\.(gif|png|jpe?g|webp|svg|ico)$/.test(p) ? 'img' : /\.html?$|\/$/.test(p) ? 'frame' : 'other'; };
+                function flush() { clearTimeout(timer); timer = null; try { ls.setItem(KEY, JSON.stringify({ d: prune(get()) })); } catch (_) {} }
+                function hit(url) {
+                    if (seen.has(url)) return; if (seen.size > 5000) seen.clear(); seen.add(url);
+                    const s = get(), k = day(), e = s[k] || (s[k] = [0, 0]);
+                    e[0]++; e[1] += EST[kind(url)];
+                    if (!timer) timer = setTimeout(flush, 2000);
+                }
+                function summary() {
+                    let n = 0, bytes = 0; const s = prune(get());
+                    for (const k in s) { n += s[k][0]; bytes += s[k][1]; }
+                    let mbps = 8; try { mbps = window.LB_speedCap.mbps() || 8; } catch (_) {}
+                    return { n, bytes, secs: bytes * 8 / (mbps * 1e6) };
+                }
+                function text() {
+                    const { n, secs } = summary();
+                    const t = secs < 60 ? 'under a minute' : secs < 3600 ? 'about ' + Math.round(secs / 60) + ' min' : 'about ' + (secs / 3600).toFixed(1) + ' h';
+                    return `Blocked ${n.toLocaleString('en-US')} ads and trackers, saved ${t} this week`;
+                }
+                return { hit, summary, text, flush, reset: (reload) => { st = reload ? null : {}; seen = new Set(); } };
+            })();
+            window.LB_adstats = LB_adstats;
+            window.addEventListener('pagehide', () => LB_adstats.flush());
+
             // K2 (features.ytBlock): YouTube is not allowed in Limitless; a fixed list, independent of the ad-block switch and the allowlist
             const LB_YT = ['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'googlevideo.com', 'ytimg.com'];
             function lbIsYt(url) {
@@ -3296,11 +3367,14 @@ ${rpBtn}
                     const urlObj = new URL(url);
                     const host = urlObj.hostname.toLowerCase();
                     const full = url.toLowerCase();
-                    if (getCustomFilters().network.some(d => host.includes(d) || full.includes(d))) return true;
-                    if (LB_blocklist.loaded()) return LB_blocklist.hostBlocked(host);
-                    // host labels only: 'ads.' against the whole URL dropped Twitch's app chunk and every uploads. host
-                    return SKIP_DOMAINS.some(d => d.endsWith('.') ? host.startsWith(d) || host.includes('.' + d)
-                        : d.includes('.') ? host === d || host.endsWith('.' + d) : host.includes(d));
+                    if (LB_isChallengeHost(host)) return false;
+                    const hit = getCustomFilters().network.some(d => host.includes(d) || full.includes(d)) ? true
+                        : LB_blocklist.loaded() ? LB_blocklist.hostBlocked(host)
+                        // host labels only: 'ads.' against the whole URL dropped Twitch's app chunk and every uploads. host
+                        : SKIP_DOMAINS.some(d => d.endsWith('.') ? host.startsWith(d) || host.includes('.' + d)
+                            : d.includes('.') ? host === d || host.endsWith('.' + d) : host.includes(d));
+                    if (hit) LB_adstats.hit(url);
+                    return hit;
                 } catch {
                     return false;
                 }
@@ -7007,9 +7081,11 @@ function shouldSkip(url) {
   if (!BLOCK_ENABLED) return false;
   try {
     const h = new URL(url).hostname.toLowerCase();
-    if (SKIP.some(d => h.includes(d))) return true;
+    try { if (window.top.LB_isChallengeHost(h)) return false; } catch {}
     let bl = null; try { bl = window.top.LB_blocklist; } catch {}
-    return bl && bl.loaded() ? bl.hostBlocked(h) : SKIP_LEGACY.some(d => h.includes(d));
+    const hit = SKIP.some(d => h.includes(d)) || (bl && bl.loaded() ? bl.hostBlocked(h) : SKIP_LEGACY.some(d => h.includes(d)));
+    if (hit) { try { window.top.LB_adstats.hit(url); } catch {} }
+    return hit;
   } catch { return false; }
 }
 
@@ -10626,7 +10702,7 @@ _VIEWER_DL_JS +
             function lbPcKey(url) { if (!_lbRwVer) _lbRwVer = lbRwVer(); return url + '|' + _lbRwVer; }
             function lbPcSig() {
                 try {
-                    return lbRwHash([blockEnabled, ls.getItem('limitless:adblock:allowlist:v1'), mediaPref('limitless:webrtc:block:v1'), ls.getItem('limitless:ua:page:v1'),
+                    return lbRwHash([blockEnabled, ls.getItem('limitless:adblock:allowlist:v1'), ls.getItem('limitless:adblock:cookies:v1'), mediaPref('limitless:webrtc:block:v1'), ls.getItem('limitless:ua:page:v1'),
                         ls.getItem('limitless:spellcheck:v1'), ls.getItem('limitless:datasaver:v1'), JSON.stringify(getCustomFilters()), window.LB_BUILD_SHA,
                         window.LB_features.lazyImg, window.LB_features.fontSwap, window.LB_features.lazyFrames, ls.getItem('limitless:render:imglimit')].join('|'));
                 } catch (_) { return 'x'; }
@@ -11833,6 +11909,8 @@ _VIEWER_DL_JS +
                         } catch (e) { }
                     }
 
+                    try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(doc, h); } catch (e) { }
+
                     const cssLinks = [...doc.querySelectorAll('link[rel="stylesheet"]')];
 
                     // ── Pipeline kick-off (1.0 S1): start every subresource fetch of the document at once. The queue orders by
@@ -13026,6 +13104,7 @@ _VIEWER_DL_JS +
                 hideSiteInfo(); hideHistoryPopup();
                 updateAdblockUI();
                 if (typeof updatePauseSiteBtn === 'function') updatePauseSiteBtn();
+                const sv = $("adblockSavings"); if (sv) sv.textContent = LB_adstats.text();
                 const btnRect = blockToggle.getBoundingClientRect();
                 adblockModal.style.top = (btnRect.bottom + 13) + "px";
                 adblockModal.style.right = "auto";
@@ -13156,12 +13235,12 @@ _VIEWER_DL_JS +
                 const paused = isSitePaused();
                 if (paused) {
                     pauseSiteBtn.classList.add('site-paused');
-                    pauseSiteBtnText.textContent = 'Re-enable for this site';
-                    pauseSiteBtn.querySelector('i').className = 'fas fa-play';
+                    pauseSiteBtnText.textContent = 'Ad block on this site: off';
+                    pauseSiteBtn.querySelector('i').className = 'fas fa-toggle-off';
                 } else {
                     pauseSiteBtn.classList.remove('site-paused');
-                    pauseSiteBtnText.textContent = 'Pause for this site';
-                    pauseSiteBtn.querySelector('i').className = 'fas fa-pause';
+                    pauseSiteBtnText.textContent = noSite ? 'Ad block on this site: n/a' : 'Ad block on this site: on';
+                    pauseSiteBtn.querySelector('i').className = 'fas fa-toggle-on';
                 }
                 // Update big toggle appearance
                 if (paused) {
@@ -13206,6 +13285,16 @@ _VIEWER_DL_JS +
                 if (!ta) return;
                 const list = getAllowlist();
                 ta.value = list.join('\n');
+            }
+
+            const _ckSw = $("settingsCookieSwitch");
+            if (_ckSw) {
+                _ckSw.classList.toggle("on", LB_cookies.on());
+                _ckSw.addEventListener("click", () => {
+                    const on = !LB_cookies.on();
+                    try { ls.setItem('limitless:adblock:cookies:v1', on ? 'true' : 'false'); } catch (e) { }
+                    _ckSw.classList.toggle("on", on);
+                });
             }
 
             const _pauseSiteBtn = $("adblockPauseSiteBtn");
