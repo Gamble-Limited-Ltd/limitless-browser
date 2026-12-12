@@ -71,6 +71,8 @@ for i in $(seq 36); do
   sleep 5
 done
 box "$DC up -d --no-build --remove-orphans"
+# The image lane (profile imglane) runs the same gate image but a plain `up` never recreates it: do it whenever it is running.
+box "docker ps -q --filter name=limitless-relay-vps-imglane-1 | grep -q ." && box "$DC --profile imglane up -d --no-build --no-deps imglane"
 # nginx renders site.conf.template only at container start, and a bind-mounted file change does not recreate it.
 box "$DC restart tls" >/dev/null
 box "echo $SHA > $STACK/.last-deploy-hash"

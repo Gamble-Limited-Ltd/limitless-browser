@@ -66,3 +66,5 @@ curl -s -o /dev/null -w '%{http_code}' "$base/index.html" | grep -qE '^(401|403|
 
 echo "Deployed $SHA to 127.0.0.1:8580 (/legal/ 200, / without a session: $root_code, app not served)."
 echo "Rollback: ./deploy.sh $PREV"
+# The VPS gate (relay + image lane) must match the gate just built here; warns loudly, never fails the deploy.
+"$REPO/scripts/relay-drift.sh" || true
