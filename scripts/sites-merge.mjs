@@ -34,4 +34,8 @@ const summary = {
 };
 fs.writeFileSync(path.join(root, `sites-${sha}.json`), JSON.stringify({ summary, sites }, null, 2));
 console.log(JSON.stringify(summary, null, 2));
-fs.writeFileSync(path.join(dir, 'SUMMARY.md'), `# Real-site run ${sha}\n\n## Direct loads (TL-5)\n\n` + toTable(rowsFor({ sites }, loadBlocklist(), new Date().toISOString().slice(0, 10))));
+// TS-7: challenges per 100 loads, per vantage (runs written before TS-7 have no `challenge` and count as none)
+const byV = {};
+for (const r of all.flatMap((s) => s.runs.filter((x) => !x.skipped))) { const v = byV[r.vantage || 'rehearsal-home'] ||= { c: 0, n: 0 }; v.n++; if (r.challenge && r.challenge !== 'none') v.c++; }
+const chLine = Object.entries(byV).map(([v, { c, n }]) => `- ${v}: challenges per 100 loads: ${(100 * c / n).toFixed(1)} (${c} of ${n})`).join('\n');
+fs.writeFileSync(path.join(dir, 'SUMMARY.md'), `# Real-site run ${sha}\n\n## Bot checks (TS-7)\n\n${chLine}\n\n## Direct loads (TL-5)\n\n` + toTable(rowsFor({ sites }, loadBlocklist(), new Date().toISOString().slice(0, 10))));
