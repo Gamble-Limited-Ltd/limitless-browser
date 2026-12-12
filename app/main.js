@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, awakeTabs: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, searchPage: false, awakeTabs: false, cookieHide: false, autoReports: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,7 +852,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'awakeTabs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'searchPage', 'awakeTabs', 'cookieHide', 'autoReports']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -4858,6 +4858,104 @@ ${rpBtn}
                     }, wait);
                 };
             }
+            // ===== BX-8 Limitless search page (features.searchPage, build LB_FEATURE_SEARCHPAGE, off by default): with the ddg or ddglite engine,
+            // address bar and start page searches go to limitless://search?q=, which fetches html.duckduckgo.com/html/ (no cookies) and draws
+            // the results here. Untrusted markup is read with DOMParser and rebuilt with textContent; only http(s) links, DuckDuckGo's /l/?uddg= wrapper is undone.
+            {
+                const SP = 'limitless://search?q=', DDG = 'https://html.duckduckgo.com/html/', KEYS = ['q', 's', 'nextParams', 'v', 'o', 'dc', 'api', 'vqd', 'kl'];
+                const spOn = () => window.LB_features.searchPage === true && (selectedEngine === 'ddg' || selectedEngine === 'ddglite');
+                const spEl = document.createElement('div'); spEl.className = 'lb-wn lb-sr'; spEl.id = 'lbSearch';
+                newtab.parentElement.appendChild(spEl);
+                let spTok = 0, spWarm = 0;
+                const enc = encodeURIComponent;
+                const parseQs = (url) => { const m = new Map(); for (const [k, v] of new URLSearchParams(url.slice(SP.length - 2))) if (KEYS.includes(k)) m.set(k, v); return m; };
+                const qsOf = (m, sep) => Array.from(m, ([k, v]) => k + '=' + enc(v)).join(sep);
+                const spLink = (h) => {
+                    try {
+                        let u = new URL(h, DDG);
+                        if (/(^|\.)duckduckgo\.com$/.test(u.hostname) && u.pathname === '/l/') u = new URL(u.searchParams.get('uddg') || '');
+                        return /^https?:$/.test(u.protocol) ? u.href : null;
+                    } catch (_) { return null; }
+                };
+                const spParse = (html) => {
+                    const d = new DOMParser().parseFromString(html, 'text/html'), items = [];
+                    for (const r of d.querySelectorAll('.result')) {
+                        if (r.classList.contains('result--ad')) continue;
+                        const a = r.querySelector('.result__a'), href = a && spLink(a.getAttribute('href') || '');
+                        if (!href) continue;
+                        const u = r.querySelector('.result__url'), s = r.querySelector('.result__snippet');
+                        items.push({ href, title: a.textContent.trim() || href, url: u ? u.textContent.trim() : new URL(href).host, snip: s ? s.textContent.trim() : '' });
+                    }
+                    let next = null;
+                    for (const f of d.querySelectorAll('.nav-link form')) {
+                        const b = f.querySelector('input[type=submit]');
+                        if (!b || b.value !== 'Next') continue;
+                        next = new Map();
+                        for (const i of f.querySelectorAll('input[type=hidden]')) if (KEYS.includes(i.name)) next.set(i.name, i.value);
+                    }
+                    return { items, next, none: !!d.querySelector('.no-results'), anomaly: /anomaly-modal|anomaly\.js/.test(html) };
+                };
+                const spMk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+                const spShell = (q) => {
+                    const inner = spMk('div', 'lb-wn-in lb-sr-in');
+                    const top = spMk('p', 'lb-sr-top'), g = spMk('a', 'lb-sr-google', 'Search Google instead');
+                    g.href = '#'; g.dataset.lbHref = SEARCH_ENGINES.google + enc(q); top.appendChild(g);
+                    inner.appendChild(top);
+                    return inner;
+                };
+                const spRender = async (url, my) => {
+                    const m = parseQs(url), q = m.get('q') || '', real = DDG + '?' + qsOf(m, '&');
+                    const inner = spShell(q); spEl.replaceChildren(inner);
+                    inner.appendChild(spMk('p', 'lb-wn-state', 'Searching'));
+                    let r = null;
+                    try { r = await doFetch(real, { __nav: true, __nocookie: true }); } catch (_) {}
+                    if (my !== spTok) return;
+                    const html = r && r.buf ? new TextDecoder().decode(r.buf) : '';
+                    const p = r ? spParse(html) : null;
+                    inner.lastChild.remove();
+                    if (p && p.items.length) {
+                        const ol = spMk('ol', 'lb-sr-list');
+                        for (const it of p.items) {
+                            const li = spMk('li', 'lb-sr-item'), a = spMk('a', 'lb-sr-title', it.title);
+                            a.href = '#'; a.dataset.lbHref = it.href;
+                            li.append(a, spMk('div', 'lb-sr-url', it.url));
+                            if (it.snip) li.appendChild(spMk('p', 'lb-sr-snip', it.snip));
+                            ol.appendChild(li);
+                        }
+                        inner.appendChild(ol);
+                        if (p.next && p.next.get('s')) { const b = spMk('a', 'lb-sr-next', 'More results'); b.href = '#'; b.dataset.lbSearch = 'limitless://search?' + qsOf(p.next, '&'); inner.appendChild(b); }
+                        setTabTitle(q + ' - Search');
+                    } else if (p && p.none) {
+                        inner.appendChild(spMk('p', 'lb-wn-state', 'No results for "' + q + '".'));
+                        setTabTitle(q + ' - Search');
+                    } else if (r && (p.anomaly || (window.LB_botCheck && window.LB_botCheck(r.status, html, r.headers)) || r.status >= 400)) {
+                        const c = spMk('div', 'lb-sr-check');
+                        c.append(spMk('h2', '', 'DuckDuckGo wants a check'), spMk('p', '', 'Its human check cannot run inside Limitless. Try Google instead.'));
+                        inner.appendChild(c);
+                        setTabTitle('Human check');
+                    } else {
+                        if (typeof window.LB_autoReport === 'function') { try { window.LB_autoReport('search_parse', 'duckduckgo.com'); } catch (_) {} }
+                        go(real, false);   // markup changed: show the raw html page as the ddglite engine does
+                    }
+                };
+                window.LB_searchUrl = (q) => spOn() ? SP + enc(q) : '';
+                window.LB_searchRegister = (url) => {   // go() calls this for limitless://search?q=...
+                    for (const k of Object.keys(SKIN_PAGES)) if (k.startsWith(SP) && k !== url) delete SKIN_PAGES[k];
+                    SKIN_PAGES[url] = { title: 'Search', open: () => { spEl.classList.add('show'); spRender(url, ++spTok); }, close: () => { spTok++; spEl.classList.remove('show'); } };
+                };
+                spEl.addEventListener('click', (ev) => {
+                    const a = ev.target.closest && ev.target.closest('a');
+                    if (!a) return;
+                    ev.preventDefault();
+                    if (a.dataset.lbHref) go(a.dataset.lbHref, true); else if (a.dataset.lbSearch) go(a.dataset.lbSearch, true);
+                });
+                // SP-8: a HEAD to html.duckduckgo.com when the address bar gets focus warms the connection, at most once per 5 minutes
+                urlInput.addEventListener('focus', () => {
+                    if (!spOn() || typeof curl === 'undefined' || !curl || lbDataSaver() || Date.now() - spWarm < 300000) return;
+                    spWarm = Date.now();
+                    try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000); Promise.resolve(curl.fetch('https://html.duckduckgo.com/', { method: 'HEAD', redirect: 'manual', signal: ctl.signal })).catch(() => {}); } catch (_) {}
+                });
+            }
             window.LB_pages = SKIN_PAGES;
             window.LB_go = (u) => go(u, true);
             window.LB_goPost = (u, b) => go(u, true, 'POST', b);   // test hook
@@ -5914,6 +6012,8 @@ ${rpBtn}
                         return _p.href;
                     } catch { }
                 }
+                const _sp = window.LB_searchUrl && window.LB_searchUrl(u);   // BX-8 (features.searchPage)
+                if (_sp) return _sp;
                 return getSearchBase() + encodeURIComponent(u);
             }
 
@@ -6406,7 +6506,7 @@ ${rpBtn}
                     (opts.__img || /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(url.split(/[?#]/)[0]))) headers.Accept = LB_IMG_ACCEPT;
                 if (window.LB_features.compress === false && !headers['Accept-Encoding'] && !headers['accept-encoding']) headers['Accept-Encoding'] = 'identity';
                 let origin = new URL(url).origin;
-                const cookieHeader = getCookieHeader(url);
+                const cookieHeader = opts.__nocookie ? '' : getCookieHeader(url);   // BX-8: the search page fetch sends and stores no cookies
                 let usedJarCookie = false;
                 if (cookieHeader && !headers.Cookie && !headers.cookie) {
                     headers.Cookie = cookieHeader;
@@ -6625,7 +6725,7 @@ ${rpBtn}
                 while (resp.status >= 300 && resp.status < 400 && resp.headers?.get?.("location") && redirectCount < 12) {
                     // Capture Set-Cookie from each redirect hop before following (logins
                     // and consent flows set their cookie on the 3xx, not the final 200).
-                    captureSetCookies(origin, resp);
+                    if (!opts.__nocookie) captureSetCookies(origin, resp);
                     // 307/308 preserve method + body; 301/302/303 downgrade POST→GET.
                     const _preserve = resp.status === 307 || resp.status === 308;
                     const loc = resp.headers.get("location");
@@ -6692,7 +6792,7 @@ ${rpBtn}
                     if (cr) hdrs['content-range'] = cr;
                 }
                 const finalStatus = isPartial ? 206 : resp.status;
-                if (captureSetCookies(origin, resp)) {
+                if (!opts.__nocookie && captureSetCookies(origin, resp)) {
                     syncCookiesToFrame(origin);
                 }
                 if (resp.status >= 400) {
@@ -11209,6 +11309,7 @@ _VIEWER_DL_JS +
                 }
 
                 if (url.startsWith("limitless://lite?u=")) window.LB_liteRegister(url);
+                if (url.startsWith("limitless://search?q=") && window.LB_searchRegister) window.LB_searchRegister(url);
                 if (SKIN_PAGES[url]) {
                     if (activeTabId === initiatorTabId) showSkinPage(url, push);
                     return;
