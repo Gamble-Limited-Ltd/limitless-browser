@@ -197,6 +197,32 @@
         fetch('/_lb/report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: 'broken', note: ('site_broken kind: ' + String(kind || 'error')).slice(0, 80), includeSite: true, site: 'https://' + site + '/' }) }).catch(function () {});
     };
 
+    /* BF-14 (features.autoReports, off; the member's switch limitless:autoreports:v1, '0' = off): automatic problem reports.
+       Only a fixed event code, the registrable domain, plan tier, a deviceMemory class and the build go out: never a path, page content, text, cookies or id.
+       One POST per window (10 min), 50 events a day, the same code and domain once a day. LB_AR_T = [window, first wait] in ms is a test hook. */
+    var AQ = 'limitless:autoreportq:v1', AR_CODE = /^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown)$/;
+    var arTimer = 0, arLast = 0;
+    function arLs() { return window.LB_ls || localStorage; }
+    function arOn() { try { return window.LB_features.autoReports === true && arLs().getItem('limitless:autoreports:v1') !== '0'; } catch (_) { return false; } }
+    function arRead() { var d = null; try { d = JSON.parse(arLs().getItem(AQ) || 'null'); } catch (_) {} var t = dayKey(); return d && d.day === t && Array.isArray(d.q) && Array.isArray(d.seen) ? d : { day: t, n: 0, seen: [], q: [] }; }
+    function arFlush() {
+        arTimer = 0; var d = arRead(); if (!arOn() || !d.q.length) return;
+        var dm = navigator.deviceMemory, m = window.LB_member, tier = (m && m.membership === 'on' && m.plan && m.plan.tier) || 'ordinal';
+        var body = { events: d.q, tier: String(tier).slice(0, 16), device: dm > 0 ? (dm <= 2 ? 'low' : dm <= 4 ? 'mid' : 'high') : 'unknown', build: String(window.LB_BUILD_SHA || 'dev').slice(0, 64) };
+        d.q = []; arLast = Date.now(); try { arLs().setItem(AQ, JSON.stringify(d)); } catch (_) {}
+        try { fetch('/_lb/autoreport', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (_) {}
+    }
+    window.LB_autoReport = function (code, host) {
+        try {
+            if (!arOn() || !AR_CODE.test(code)) return;
+            var dom = siteOf(host || ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom) || /^[\d.]+$/.test(dom)) return;
+            var d = arRead(), key = code + '|' + dom;
+            if (d.seen.indexOf(key) >= 0 || d.n >= 50) return;
+            d.seen.push(key); d.n++; d.q.push({ code: code, domain: dom }); arLs().setItem(AQ, JSON.stringify(d));
+            if (!arTimer) { var T = window.LB_AR_T || [600000, 5000]; arTimer = setTimeout(arFlush, Math.max(T[1], arLast + T[0] - Date.now())); }
+        } catch (_) {}
+    };
+
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;
     function splitUrl(v) {

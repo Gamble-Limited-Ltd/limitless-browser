@@ -5517,6 +5517,16 @@ html.zen-split-on #zenSplitClose { display: block; }
                                             </div>
                                         </div>
                                         <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0 14px;">
+                                        <div class="settings-switch-row lb-a"><span class="lb-chip" aria-hidden="true"><i class="fas fa-flag"></i></span>
+                                            <div>
+                                                <div class="settings-switch-label">Automatic problem reports</div>
+                                                <div class="settings-hint">Sends a short note when a site fails to load: only the site's main domain and what went wrong, never the page, your typing or who you are. Does nothing until Limitless turns the feature on.</div>
+                                            </div>
+                                            <div class="settings-switch" id="settingsAutoReportsSwitch">
+                                                <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
+                                            </div>
+                                        </div>
+                                        <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0 14px;">
                                         <div>
                                             <div class="settings-switch-label" style="margin-bottom:4px;">Paused Sites (Allowlist)</div>
                                             <div class="settings-hint" style="margin-bottom:10px;">Adblock is paused on these sites. One hostname per line. Use "Ad block on this site" in the shield popup to add sites.</div>
@@ -9250,13 +9260,19 @@ window._libcurlReady = true;
         }
 
         // ---- reports ----
-        async function loadReports() { var r = await api('GET', 'reports' + (X.repCat ? '?category=' + encodeURIComponent(X.repCat) : '')); if (r.status === 200) X.reports = r.json; renderReports(); }
+        async function loadReports() { var r = await api('GET', 'reports' + (X.repCat ? '?category=' + encodeURIComponent(X.repCat) : '')); if (r.status === 200) X.reports = r.json; var ar = await api('GET', 'autoreports'); if (ar.status === 200) X.autoSites = ar.json.sites; renderReports(); }
         var CAT_NAMES = { slow: 'Slow', broken: 'Broken site', looks: 'Looks wrong', account: 'Account', bot: 'Bot check', other: 'Other' };
         function renderReports() {
             head(secReports, 'Problem reports', 'Sent by members from the menu. Kept 90 days. A site shows only if the member chose to include it.');
             var cats = [['', 'All']].concat(Object.keys(CAT_NAMES).map(function (k) { return [k, CAT_NAMES[k]]; }));
             var chips = el('div', 'lb-adm-chips'); cats.forEach(function (c) { var b = btn(c[1], X.repCat === c[0] ? 'pri' : '', function () { X.repCat = c[0]; loadReports(); }); b.setAttribute('aria-pressed', X.repCat === c[0] ? 'true' : 'false'); chips.appendChild(b); });
             secReports.appendChild(chips);
+            if (X.autoSites && X.autoSites.length) { // BF-14: automatic reports, counts per site over 7 days, no member data
+                secReports.appendChild(el('p', 'lb-adm-note', 'Most broken sites (last 7 days, automatic reports)'));
+                var ta = table(['Site', 'Events', 'What']);
+                X.autoSites.slice(0, 20).forEach(function (s) { var tr = el('tr'); tr.append(el('td', '', s.domain), el('td', 'lb-adm-num', String(s.count)), el('td', '', s.codes.map(function (c) { return c.code + ' ' + c.count; }).join(', '))); ta.body.appendChild(tr); });
+                secReports.appendChild(ta.wrap);
+            }
             if (!X.reports) { secReports.appendChild(el('p', 'lb-adm-note', 'Loading')); return; }
             if (!X.reports.reports.length) { secReports.appendChild(el('p', 'lb-adm-note', 'No reports.')); return; }
             var t = table(['When', 'Member', 'Type', 'Note', '']);
