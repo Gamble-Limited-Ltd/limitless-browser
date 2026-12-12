@@ -29,6 +29,9 @@
    "core",
    "boot"
   ],
+  "bc9-hints.spec.js": [
+   "botcheck"
+  ],
   "botcheck.spec.js": [
    "botcheck"
   ],

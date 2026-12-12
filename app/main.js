@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, cookieHide: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,7 +852,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -1861,11 +1861,57 @@
                 if (/<(img|iframe|video|canvas|input|form|svg|object|embed|picture)\b|<script\b[^>]*\bsrc=/i.test(html)) return false;
                 return html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>|&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().length < 20;
             }
+            // ===== BC-9 site status hints (features.siteHints, build LB_FEATURE_SITEHINTS, off by default): sites-status.json is fetched same-origin once,
+            // the host never leaves the page. A quiet line under the address bar and a line on the error / Human Check cards show the listed reason.
+            const LB_siteHints = (() => {
+                let data = null, pending = null;
+                const on = () => window.LB_features.siteHints === true;
+                function load() {
+                    if (!on()) return Promise.resolve(false);
+                    if (!pending) pending = fetch('sites-status.json', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(j => { data = new Map((Array.isArray(j) ? j : []).filter(x => x && x.site && x.status && x.status !== 'works' && x.reason).map(x => [String(x.site).toLowerCase(), String(x.reason)])); return true; }).catch(() => { pending = null; return false; });
+                    return pending;
+                }
+                function find(host) {
+                    if (!on() || !data || !host) return '';
+                    for (let h = String(host).toLowerCase(); h; ) { if (data.has(h)) return data.get(h); const i = h.indexOf('.'); if (i < 0) break; h = h.slice(i + 1); }
+                    return '';
+                }
+                function hostOf(v) {
+                    v = String(v || '').trim();
+                    if (!v || /\s/.test(v)) return '';
+                    try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : 'https://' + v).hostname; } catch (_) { return ''; }
+                }
+                function wire() {
+                    const inp = document.getElementById('url'); if (!inp) return;
+                    const line = document.createElement('div');
+                    line.id = 'lbSiteHint'; line.setAttribute('role', 'status'); line.hidden = true;
+                    line.style.cssText = 'position:fixed;z-index:2000;padding:6px 12px;border-radius:var(--radius-md,8px);background:var(--bg-elevated,var(--bg1));color:var(--tx2,var(--tx));border:1px solid var(--bd,transparent);font-size:12px;max-width:min(520px,90vw)';
+                    document.body.appendChild(line);
+                    const hide = () => { line.hidden = true; };
+                    const show = () => {
+                        if (!on()) return hide();
+                        load().then(() => {
+                            const t = inp.value.trim() === '' || document.activeElement !== inp ? '' : find(hostOf(inp.value));
+                            if (!t) return hide();
+                            const r = (inp.closest('.omnibox') || inp).getBoundingClientRect();
+                            line.textContent = t; line.style.left = r.left + 'px'; line.style.top = (r.bottom + 4) + 'px'; line.hidden = false;
+                        });
+                    };
+                    inp.addEventListener('input', show); inp.addEventListener('focus', show); inp.addEventListener('blur', hide);
+                    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') hide(); });
+                }
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+                if (location.protocol !== 'file:') setTimeout(load, 3000);
+                return { load, find, hostOf };
+            })();
+            window.LB_siteHints = LB_siteHints;
             function renderErrorPage(url, errorType, errorCode, errorDescription, errorSuggestions, ctx) {
                 const _esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
                 const calm = (LB_CALM[errorType] || ['This page could not be loaded', 'Something went wrong while loading it.', 'Broken site']).slice();
                 let host = ''; try { host = new URL(url).hostname; } catch (_) {}
                 const hop = ctx ? window.LB_errHop(errorType, ctx) : null;
+                const siteHint = errorType === 'Google Sign-in' || errorType === 'YouTube Blocked' ? '' : LB_siteHints.find(host); LB_siteHints.load();   // BC-9 (features.siteHints): the same reason line as under the address bar
                 if (hop === 'you') { calm[0] = 'You look to be offline'; calm[1] = 'This device has no connection right now. Check your network, then try again.'; }
                 else if (hop === 'relay') { calm[1] = 'The link to the relay dropped for a moment. Trying again usually fixes it.'; }
                 else if (hop === 'site' && errorType === 'Connection Timeout' && host) { calm[1] = host + ' did not respond within ' + Math.round(((window.LB_deadlines && window.LB_deadlines.connect) || 10000) / 1000) + ' seconds. The relay is fine; the site may be down or slow.'; }
@@ -1919,6 +1965,7 @@ dt{color:var(--mut)}dd{word-break:break-all;font-family:var(--fm)}
 <div class="body">
 <h1>${_esc(calm[0])}</h1>
 <p class="cause">${_esc(calm[1])}</p>
+${siteHint ? `<p class="cause" id="siteHint">${_esc(siteHint)}</p>` : ''}
 ${hops}
 ${bot ? '' : (rest ? '<ul>' + rest + '</ul>' : '')}
 <div class="row">
