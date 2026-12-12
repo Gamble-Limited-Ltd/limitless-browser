@@ -1,0 +1,3 @@
+cookies.json is derived from the EasyList Cookie List (https://easylist.to/), (c) the EasyList authors, licensed under
+Creative Commons Attribution 3.0 Unported (http://creativecommons.org/licenses/by/3.0/). Changes: only element-hiding
+rules were kept and converted to JSON (scripts/build-cookie-list.mjs); rules touching bot checks were removed.

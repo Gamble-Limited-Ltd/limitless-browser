@@ -4964,11 +4964,12 @@ html.zen-split-on #zenSplitClose { display: block; }
                             <strong id="adblockStatusText">Protection Active</strong>
                             <span id="adblockStatsCount">0</span> elements blocked on this page
                         </div>
+                        <div class="adblock-stats" id="adblockSavings" style="font-size:11px"></div>
                     </div>
                     <div class="adblock-footer">
                         <button class="adblock-pause-site-btn" id="adblockPauseSiteBtn">
                             <i class="fas fa-pause"></i>
-                            <span id="adblockPauseSiteBtnText">Pause for this site</span>
+                            <span id="adblockPauseSiteBtnText">Ad block on this site: on</span>
                         </button>
                         <button class="adblock-manage-btn" id="adblockManageBtn">
                             Manage Filters &amp; Settings
@@ -5504,10 +5505,21 @@ html.zen-split-on #zenSplitClose { display: block; }
                                                 </div>
                                             </div>
                                         </div>
+                                        <div class="settings-switch-row lb-a"><span class="lb-chip" aria-hidden="true"><i class="fas fa-cookie-bite"></i></span>
+                                            <div>
+                                                <div class="settings-switch-label">Hide cookie popups</div>
+                                                <div class="settings-hint">Hides cookie banners and consent pop-ups (EasyList Cookie List)</div>
+                                            </div>
+                                            <div class="settings-switch" id="settingsCookieSwitch">
+                                                <div class="settings-switch-track">
+                                                    <div class="settings-switch-thumb"></div>
+                                                </div>
+                                            </div>
+                                        </div>
                                         <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0 14px;">
                                         <div>
                                             <div class="settings-switch-label" style="margin-bottom:4px;">Paused Sites (Allowlist)</div>
-                                            <div class="settings-hint" style="margin-bottom:10px;">Adblock is paused on these sites. One hostname per line. Use "Pause for this site" in the shield popup to add sites.</div>
+                                            <div class="settings-hint" style="margin-bottom:10px;">Adblock is paused on these sites. One hostname per line. Use "Ad block on this site" in the shield popup to add sites.</div>
                                             <textarea class="settings-input" id="settingsAllowlistTextarea"
                                                 style="width:100%;height:120px;font-family:var(--mono);font-size:11px;resize:vertical;"
                                                 placeholder="example.com&#10;news.ycombinator.com"></textarea>
