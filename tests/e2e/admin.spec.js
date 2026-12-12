@@ -147,7 +147,8 @@ async function boot(page, { features = { ownRelay: true } } = {}) {
   if (await no.isVisible().catch(() => false)) await no.click();
   return errors;
 }
-const openAdmin = (page) => page.evaluate(() => window.LB_go('limitless://admin'));
+// #url shows before main.js has finished, so wait for LB_go (seen under load when e2e runs beside the sites suite)
+const openAdmin = async (page) => { await page.waitForFunction(() => typeof window.LB_go === 'function'); await page.evaluate(() => window.LB_go('limitless://admin')); };
 
 test.describe('admin panel entry', () => {
   test('hidden when whoami is 404; the page says it is not available', async ({ page }) => {

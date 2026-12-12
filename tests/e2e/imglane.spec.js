@@ -125,7 +125,8 @@ test('laneCookie on: the session POST carries the token, then images use the /i/
   await page.evaluate(() => LB_imgLane.on());
   await expect.poll(() => sess.length).toBe(1);
   expect(sess[0]).toEqual({ url: 'https://relay.test/i/session', body: 'aa.bb.cc' });
-  expect(await page.evaluate(() => LB_imgLane.url('https://img.test/a.png'))).toBe('https://relay.test/i/c/w/https://img.test/a.png');
+  // the POST is seen before its answer is applied: poll the result, not the request
+  await expect.poll(() => page.evaluate(() => LB_imgLane.url('https://img.test/a.png'))).toBe('https://relay.test/i/c/w/https://img.test/a.png');
   await loadAndGetImg(page);
   expect(lane).toEqual(['https://relay.test/i/c/w/https://img.test/pics/a.png?x=1']);
 });

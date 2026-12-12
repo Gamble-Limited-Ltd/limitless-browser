@@ -112,10 +112,10 @@ FEAT_DISCARDRESTORE="${LB_FEATURE_DISCARDRESTORE:-true}"   # LD-9: fast restore 
 FEAT_CACHEKEEP="${LB_FEATURE_CACHEKEEP:-true}"   # CL-12: bigger device cache, persist(), shells evicted last, rollback LB_FEATURE_CACHEKEEP=false
 FEAT_CHECKRETRY="${LB_FEATURE_CHECKRETRY:-false}"   # BX-5: one quiet retry before a challenge card; opt-in
 FEAT_SEARCHPAGE="${LB_FEATURE_SEARCHPAGE:-false}"   # BX-8: Limitless search page over html.duckduckgo.com; opt-in
-FEAT_COOKIEHIDE="${LB_FEATURE_COOKIEHIDE:-false}"   # BF-12: hide cookie banners by CSS; opt-in
-FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-false}"   # SP-10: awake tab count by plan; opt-in
-FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-false}"   # BC-9: quiet site status line under the address bar and on the cards; opt-in
-FEAT_AUTOREPORTS="${LB_FEATURE_AUTOREPORTS:-false}"   # BF-14: automatic problem reports (also needs the member switch limitless:autoreports:v1)
+FEAT_COOKIEHIDE="${LB_FEATURE_COOKIEHIDE:-false}"   # BF-12: hide cookie banners by CSS; opt-in (1.5.0 gate: every warm load slower, ~15k generic selectors per page)
+FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-true}"   # SP-10: awake tab count by plan; on since 1.5.0
+FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-true}"   # BC-9: quiet site status line under the address bar and on the cards; on since 1.5.0
+FEAT_AUTOREPORTS="${LB_FEATURE_AUTOREPORTS:-true}"   # BF-14: automatic problem reports (also needs the member switch limitless:autoreports:v1)
 FEAT_VIDEOSOCK="${LB_FEATURE_VIDEOSOCK:-true}"
 FEAT_BOTCARD="${LB_FEATURE_BOTCARD:-true}"
 FEAT_REQHYGIENE="${LB_FEATURE_REQHYGIENE:-true}"
