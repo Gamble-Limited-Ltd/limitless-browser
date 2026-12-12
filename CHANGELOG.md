@@ -2,6 +2,14 @@
 
 What changed, in plain language. Newest first.
 
+## 1.5.0
+
+- New: when you type the address of a site that is known not to work well inside Limitless, a quiet line under the address bar tells you why before you go, and the error message shows the same reason.
+- New: our own search results page, so searching does not trip a "prove you are a person" check as often.
+- New: cookie popups are hidden on many sites.
+- New: background tabs stay awake longer on paid plans before they go to sleep to save memory.
+- New: when a site fails to load, Limitless now tells us which site and what went wrong (never the page or who you are), so we can fix the ones that break most. You can turn this off in Settings.
+
 ## 1.4.3
 
 - New: you can install Limitless as an app (look for "Install Limitless" in the menu) so it opens in its own window.
