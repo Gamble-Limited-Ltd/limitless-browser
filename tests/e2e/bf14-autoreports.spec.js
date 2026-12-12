@@ -1,0 +1,68 @@
+// BF-14 (features.autoReports + limitless:autoreports:v1): batched, deduplicated, capped automatic problem reports.
+const { test, expect } = require('@playwright/test');
+const { boot } = require('./helpers');
+
+async function start(page, { on = true, member = null } = {}) {
+  const posts = [];
+  await page.route('**/_lb/autoreport', async (route) => { posts.push(JSON.parse(route.request().postData() || '{}')); await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+  await boot(page);
+  await page.evaluate(([o, m]) => { LB_features.autoReports = o; window.LB_AR_T = [1500, 100]; if (m) window.LB_ls.setItem('limitless:autoreports:v1', m); }, [on, member]);
+  return posts;
+}
+const sent = (posts) => posts.flatMap((p) => p.events);
+
+test('batched and deduplicated, nothing but code and registrable domain', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => { LB_autoReport('error_card:dns', 'www.shop.example.com'); LB_autoReport('error_card:dns', 'cdn.example.com'); LB_autoReport('challenge:turnstile', 'example.com'); LB_autoReport('page_crash', 'other.org'); });
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].events).toEqual([{ code: 'error_card:dns', domain: 'example.com' }, { code: 'challenge:turnstile', domain: 'example.com' }, { code: 'page_crash', domain: 'other.org' }]);
+  expect(Object.keys(posts[0]).sort()).toEqual(['build', 'device', 'events', 'tier']);
+  await page.evaluate(() => LB_autoReport('rewrite_fail', 'third.net'));
+  await page.waitForTimeout(700);
+  expect(posts.length).toBe(1); // at most one POST per window
+  await expect.poll(() => posts.length, { timeout: 5000 }).toBe(2);
+  expect(sent(posts).length).toBe(4);
+});
+
+test('unknown codes and bad hosts are dropped', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => { LB_autoReport('bogus', 'a.com'); LB_autoReport('error_card:Bad Class', 'a.com'); LB_autoReport('page_crash', '10.0.0.1'); LB_autoReport('page_crash', 'localhost'); LB_autoReport('page_crash', ''); });
+  await page.waitForTimeout(800);
+  expect(posts.length).toBe(0);
+});
+
+test('feature switch off sends nothing', async ({ page }) => {
+  const posts = await start(page, { on: false });
+  await page.evaluate(() => LB_autoReport('page_crash', 'a.com'));
+  await page.waitForTimeout(800);
+  expect(posts.length).toBe(0);
+});
+
+test('member switch off sends nothing', async ({ page }) => {
+  const posts = await start(page, { member: '0' });
+  await page.evaluate(() => LB_autoReport('page_crash', 'a.com'));
+  await page.waitForTimeout(800);
+  expect(posts.length).toBe(0);
+});
+
+test('at most 50 events a day', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => { for (let i = 0; i < 70; i++) LB_autoReport('page_crash', 'site' + i + '.com'); });
+  await expect.poll(() => posts.length).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(sent(posts).length).toBe(50);
+});
+
+test('an empty 403 error card reports error_card:site_refused', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => {
+    window.LB_swapSession = async () => window.LB_net.curl;
+    window.LB_net.curl = { active_requests: 0, close() {}, set_connections() {}, async fetch(url) {
+      if (!url.includes('/page')) return { status: 404, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
+      return { status: 403, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => new TextEncoder().encode('<html></html>').buffer };
+    } };
+  });
+  await page.evaluate(() => LB_go('https://example.test/page'));
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].events).toEqual([{ code: 'error_card:site_refused', domain: 'example.test' }]);
+});

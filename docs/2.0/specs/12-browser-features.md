@@ -163,7 +163,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 - **Rules:** same tokens and themes; visual baselines refreshed; every screen has empty, loading and error states.
 
 ## BF-14 Automatic problem reports
-- **Status:** planned. **Likely time:** 6 to 8 h. **Tiers:** all (N41). **Switch:** `features.autoReports` plus the member's off switch
+- **Status:** built, switch OFF (builder branch `item/bf14-autoreports`, not merged or deployed; the HALL privacy line must go live before the switch turns on; `page_crash` has no emitter yet, only the allowed code and `LB_autoReport`). **Likely time:** 6 to 8 h. **Tiers:** all (N41). **Switch:** `features.autoReports` plus the member's off switch
   `limitless:autoreports:v1` (Settings > Privacy, default on).
 - **Rules:**
   1. Sends only: registrable domain, an event code from a fixed list (`error_card:<class>`, `challenge:<kind>`, `rewrite_fail`,
