@@ -94,11 +94,16 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 - **Not done (needs spending or is not honest):** a second address, residential egress, rotating addresses.
 
 ## BC-7 Measure challenges per site and vantage (was B2, T3)
-- **Status:** planned. **Likely time:** 2 h (uses TS-7 in spec 08 and MS-4 in spec 01).
+- **Status:** table script and unit test done (`scripts/botcheck-table.mjs`); first real table needs a weekly run (see Weekly run). **Likely time:** 2 h (uses TS-7 in spec 08 and MS-4 in spec 01).
 - **Rules:** weekly, 1 load per site from each vantage (rehearsal home, VPS through `lbtest`), the 42-site list plus the 10 official sites;
   verdict by `LB_botCheck`; table `docs/1.3/BOTCHECK-SITES.md` with columns site, home, VPS, kind, works after one human action
   (from BC-4), date. Data use is under 1 GB a month (inside the 50 GB test budget).
 - **Exit:** the table exists and is less than 8 days old at each Minor release.
+- **Weekly run (not installed):** `scripts/gate.sh <sha> --tier rc` (holds `/tmp/limitless-rehearsal.lock`) writes `test-results/sites-<sha>.json`;
+  then `node scripts/botcheck-table.mjs home=test-results/sites-<sha>.json [vps=<file>] [after=<BC-4 json>] > docs/1.3/BOTCHECK-SITES.md`.
+  The sites suite stamps `vantage` from `LB_VANTAGE` (default `rehearsal-home`; set `LB_VANTAGE=vps` for a VPS-lane sites run). A systemd
+  user timer (`OnCalendar=Sun 23:00`, `ExecStart=.../scripts/gate.sh HEAD --tier rc` then the table command) is the right shape; not installed.
+  The VPS lane today is `vps.spec.js` (speed-shaped, no per-load `challenge`), so the VPS column reads "not run" until that lane records it.
 
 ## BC-8 Private search page (was B3, 7.3)
 - **Replaced 2026-12-07** by BX-8 (`docs/2.0/specs/10-bot-checks-2.md`: own results page from DuckDuckGo, Boss N5). Kept below only as

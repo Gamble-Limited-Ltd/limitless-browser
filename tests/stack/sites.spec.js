@@ -95,7 +95,8 @@ async function tryOnceInner(browser, testInfo, site, st) {
   const direct = { n: 0, hosts: {} };
   page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return; direct.n++; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
   page.on('console', (m) => { const x = m.text(); if (/Content Security Policy|Refused to|X-Frame|frame-ancestors/i.test(x)) cons.push(x.slice(0, 160)); });
-  const res = { loaded: false, shown: null, load: null, category: null, detail: null, direct };
+  // TS-7: challenge = none | card (the app's own Human Check / Challenge card, from LB_botCheck) | vendor (a vendor page the app did not flag). Detection only, never interacts.
+  const res = { loaded: false, shown: null, load: null, category: null, detail: null, direct, challenge: 'none', vantage: process.env.LB_VANTAGE || 'rehearsal-home' };
   // at 100 s, look at what the app is doing (a stuck page makes evaluate hang, so it is raced against 5 s)
   const wd = setTimeout(async () => {
     st.diag = await Promise.race([
@@ -127,7 +128,7 @@ async function tryOnceInner(browser, testInfo, site, st) {
       if (!res.loaded) { res.category = 'unblocked'; res.detail = outcome.err.slice(0, 160); }
       return res;
     }
-    if (outcome.err) { res.category = classifyError(outcome.err); res.detail = outcome.err.slice(0, 160); return res; }
+    if (outcome.err) { if (/Human Check|Challenge Blocked|bot.check/i.test(outcome.err)) res.challenge = 'card'; res.category = classifyError(outcome.err); res.detail = outcome.err.slice(0, 160); return res; }
     if (site.expect === 'blocked') { res.category = 'unblocked'; res.detail = 'page loaded, expected the blocked card'; return res; }
     const fh = await page.locator('#frame').elementHandle();
     const frame = await fh.contentFrame();
@@ -145,6 +146,7 @@ async function tryOnceInner(browser, testInfo, site, st) {
     if (!found && probe.len >= 400 && !BLOCKED.test(probe.head || '')) { found = true; via = 'text'; }
     res.loaded = found; res.via = via; res.textLen = probe.len;
     if (!found) res.snippet = probe.head;
+    if (!found && BLOCKED.test(probe.head || '')) res.challenge = 'vendor';
     if (!found) {
       if (cons.length) { res.category = 'csp'; res.detail = cons[0]; }
       else if (perr.length) { res.category = 'script'; res.detail = perr.slice(0, 3).join(' | ').slice(0, 200); }

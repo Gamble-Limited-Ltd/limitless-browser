@@ -132,7 +132,7 @@ Each item has: **id** (old ids), **status**, **why**, **rules** (numbered, testa
 - **Saving [est]:** 1 h to about 15 min (rc), about 5 min (item). **Rollback:** `LB_SITES_WORKERS=1`, no tag filter.
 
 ## TS-7 Bot-check metric in the site run (was T3)
-- **Status:** planned. **Likely time:** 1.5 h.
+- **Status:** done in code (`tests/stack/sites.spec.js` records `challenge` and `vantage`; `sites-merge.mjs` writes the per-vantage line in `SUMMARY.md`); a real sites run has not shown the line yet. **Likely time:** 1.5 h.
 - **Rules:** per site and rep the suite records `challenge: none|card|vendor` from `LB_botCheck` and the vantage (`rehearsal-home`,
   `vps`); `SUMMARY.md` gets "challenges per 100 loads" per vantage. Never retries a challenged load more than once and never interacts
   with a challenge (spec 06 rules).
