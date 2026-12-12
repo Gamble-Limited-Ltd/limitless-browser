@@ -6,9 +6,10 @@ Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
-Next: wave A (PLAN section 9), smallest first: BF-14 automatic reports, BX-8 search page. BX-5 stays off until the paid path and the real pool pin are tested.
+Wave A small items built and merged 2026-12-12 (`docs/2.0/WORK-2026-12-12.md`), all behind switches OFF; next: release 1.4.3, then switch-on checks, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
+- 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
 - 2026-12-10: 1.4.2 live (5:33 PM Central): BX-6 report button (on), BX-5 quiet retry (`checkRetry`, off). Record `docs/releases/1.4.2.md`.
 - 2026-12-07: plan written (16 question rounds with Boss), decisions N1 to N50.
 
