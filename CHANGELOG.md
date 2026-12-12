@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.4.3
+
+- New: you can install Limitless as an app (look for "Install Limitless" in the menu) so it opens in its own window.
+- New: the shield in the address bar now has a one-click "Ad block on this site" switch and shows how many ads and trackers it blocked this week and about how much time that saved.
+- Behind the scenes: groundwork for our own search results page, hiding cookie popups, smarter sleeping of background tabs by plan, and automatic problem reports. All are switched off until they pass our tests.
+
 ## 1.4.2
 
 - New: when a site will not load inside Limitless, the message now has a "Report this site" button, so we hear about broken sites without you writing anything.
