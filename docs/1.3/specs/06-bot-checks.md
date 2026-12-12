@@ -110,7 +110,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 - **Exit to start:** SV-0 says at least 0.25 vCPU and 256 MB are free at the evening peak.
 
 ## BC-9 Site status hints (new, brainstorm F1)
-- **Status:** planned. **Likely time:** 3 h. **Tiers:** all.
+- **Status:** built 2026-12-12 behind `features.siteHints` (build `LB_FEATURE_SITEHINTS`, off); waits for a release. Seeds live in `scripts/build-site-status.mjs` (`accounts.google.com` is its one non-registrable entry, so google.com itself shows nothing); the table `docs/1.3/BOTCHECK-SITES.md` is read when present. Test `tests/e2e/bc9-hints.spec.js`. **Likely time:** 3 h. **Tiers:** all.
 - **Rules:**
   1. At release time `scripts/build-site-status.mjs` writes `sites-status.json` into the build from the latest BC-7 table and the sites
      suite: `{site, status: works|slow|human-check|cannot-work-here, reason}` for listed sites only (registrable domain).
