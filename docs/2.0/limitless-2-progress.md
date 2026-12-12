@@ -6,7 +6,7 @@ Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
-Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF; next: switch-on checks (HALL privacy line for auto reports), then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
+Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). Next: slim cookieHide, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
 - 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
@@ -14,7 +14,7 @@ Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-20
 - 2026-12-07: plan written (16 question rounds with Boss), decisions N1 to N50.
 
 ## Carried over
-- From spec 06: BC-7 weekly table and BC-9 hints are still planned there; BX-1, BX-3 and BX-7 feed them.
+- From spec 06: BC-7 weekly table and BC-9 hints shipped in 1.5.0; BX-1, BX-3 and BX-7 feed them.
 - BC-4 real-site row (one human click by Boss) is still open; BX-1 step 3 covers it.
 
 ## Decisions logged
