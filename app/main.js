@@ -807,7 +807,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, awakeTabs: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -852,12 +852,41 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'awakeTabs']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
+            })();
+
+            // ── Install as an app (BF-7) ─────────────────────────────────────────────
+            // `beforeinstallprompt` is kept; the menu item "Install Limitless" (app/ui.js) and a one-time line above the page call
+            // LB_install.run(). Nothing shows when the event never fires (managed Chromebooks) or after install / in standalone mode.
+            window.LB_install = (function () {
+                let ev = null; const KEY = 'limitless:install-note:v1';
+                const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches; } catch (_) { return false; } };
+                const note = () => document.getElementById('lbInstallNote');
+                const done = () => { ev = null; const n = note(); if (n) n.remove(); try { localStorage.setItem(KEY, '1'); } catch (_) {} };
+                const api = {
+                    can: () => !!ev && !standalone(),
+                    run() { const e = ev; if (!e) return; e.prompt(); Promise.resolve(e.userChoice).catch(() => {}).then(() => done()); },
+                };
+                addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault(); ev = e;
+                    let seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch (_) {}
+                    if (seen || standalone() || note()) return;
+                    const mainEl = document.querySelector('main'); if (!mainEl || !mainEl.parentNode) return;
+                    const ub = document.createElement('div'); ub.className = 'lb-ub show'; ub.id = 'lbInstallNote'; ub.setAttribute('role', 'status');
+                    const msg = document.createElement('span'); msg.className = 'lb-ub-msg'; msg.textContent = 'Install Limitless as an app?';
+                    const go = document.createElement('button'); go.type = 'button'; go.id = 'lbInstallGo'; go.textContent = 'Install'; go.onclick = () => api.run();
+                    const gap = document.createElement('span'); gap.className = 'lb-ub-gap';
+                    const x = document.createElement('button'); x.type = 'button'; x.className = 'lb-ub-x'; x.setAttribute('aria-label', 'Dismiss'); x.title = 'Dismiss';
+                    x.innerHTML = '<i class="fas fa-xmark"></i>'; x.onclick = () => { ub.remove(); try { localStorage.setItem(KEY, '1'); } catch (_) {} };
+                    ub.append(msg, go, gap, x); mainEl.parentNode.insertBefore(ub, mainEl);
+                });
+                addEventListener('appinstalled', done);
+                return api;
             })();
 
             // ── Service worker app shell (S2, docs/1.0/SPEED.md 3.5) ───────────────────
@@ -2047,10 +2076,32 @@ ${rpBtn}
             // audio or video when it was left, or whose form had typed input (value different from its default).
             const LB_SLEEP_KEY = 'limitless:tabsleep:v1';
             function lbSleepMinutes() { try { const v = ls.getItem(LB_SLEEP_KEY); const n = v === null ? 10 : parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : 0; } catch (_) { return 10; } }
+            // SP-10: awake background tabs by plan (limits.awakeTabs from the gate wins, 0 = off; else free 3, cardinal 6, prime 10, executive 15);
+            // memory budget low takes a third off (min 1). Only for members with a plan; no member means the old behaviour.
+            function lbAwakeTabs() {
+                try {
+                    const m = window.LB_member; if (!m || m.membership !== 'on' || !m.plan || !window.LB_features || window.LB_features.tabSleep === false || window.LB_features.awakeTabs !== true) return 0;
+                    const o = m.plan.limits && m.plan.limits.awakeTabs, n = Number.isFinite(o) ? o : ({ cardinal: 6, prime: 10, executive: 15 }[m.plan.tier] || 3);
+                    return n > 0 && window.LB_memBudget().low ? Math.max(1, n - Math.floor(n / 3)) : n;
+                } catch (_) { return 0; }
+            }
             const lbSleep = {
+                // beyond the plan's awake count the least recently left background tab sleeps now (same exclusions as run)
+                trim(max = lbAwakeTabs()) {
+                    if (!max) return 0;
+                    const awake = tabs.filter(t => t.id !== activeTabId && !t.sleeping && (t.blobSrc || lbBF.map.has(t.id))).sort((x, y) => (x._leftAt || 0) - (y._leftAt || 0));
+                    let n = 0, over = awake.length - max;
+                    for (const t of awake) {
+                        if (over <= 0) break;
+                        if (t._media || t._dirty || t.hasAudio) continue;
+                        freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++; over--;
+                    }
+                    if (n) renderTabs();
+                    return n;
+                },
                 run(now = Date.now(), minutes = lbSleepMinutes()) {
-                    if (!minutes || (window.LB_features && window.LB_features.tabSleep === false)) return 0;
-                    let n = 0;
+                    let n = lbSleep.trim();
+                    if (!minutes || (window.LB_features && window.LB_features.tabSleep === false)) return n;
                     for (const t of tabs) {
                         if (t.id === activeTabId || t.sleeping || !t._leftAt || t._dirty || t._media || t.hasAudio) continue;
                         if (!t.blobSrc && !lbBF.map.has(t.id)) continue;
@@ -2063,6 +2114,7 @@ ${rpBtn}
                 // called as the member leaves a tab, before the media is paused
                 leaving(t, d) {
                     t._leftAt = Date.now(); t._media = false; t._dirty = false;
+                    setTimeout(() => lbSleep.trim(), 50);
                     try {
                         t._media = [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended);
                         t._dirty = [...d.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) ||

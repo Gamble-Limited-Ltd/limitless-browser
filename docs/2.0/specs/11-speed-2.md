@@ -141,7 +141,7 @@ Built inside BX-8 (spec 10): own results page, connection warm on focus, top-res
 - **Rollback:** switch off.
 
 ## SP-10 Tab memory by plan
-- **Status:** planned. **Likely time:** 3 to 4 h. **Tiers:** awake tabs free 3, Cardinal 6, Prime 10, Executive 15 (N48, admin settings).
+- **Status:** built on `item/sp10-bf7`, not merged, not deployed; switch `features.awakeTabs` OFF (`lbSleep.trim`, `lbAwakeTabs` in `app/main.js`; gate field `plan.limits.awakeTabs` overrides the tier default, 0 = off; test `tests/e2e/sp10-bf7.spec.js`; the gate does not send the field yet). **Likely time:** 3 to 4 h. **Tiers:** awake tabs free 3, Cardinal 6, Prime 10, Executive 15 (N48, admin settings).
 - **Why:** N15 "smart by plan".
 - **Rules:** beyond the plan's awake count, the least recently used background tab sleeps at once (same rules as `lbSleep`: never a tab
   playing audio or with typed input). `LB_memBudget().low` lowers every count by a third. The Settings time option stays.

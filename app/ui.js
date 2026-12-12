@@ -67,6 +67,7 @@
         ['theme', 'palette', 'Theme', '', proxy('lbThemeBtn')],
         ['fullscreen', 'fullscreen', 'Fullscreen', 'F11', proxy('fullscreenBtn')],
         '-',
+        ['install', 'download', 'Install Limitless', '', function () { if (window.LB_install) window.LB_install.run(); }],
         ['plans', 'card', 'Plans', '', function () { if (window.LB_go) window.LB_go('limitless://plans'); }],
         ['membership', 'card', 'Membership', '', function () { openSettings('membership'); }],
         ['slow', 'flag', 'Tell us this page was slow', '', function () {
@@ -102,6 +103,7 @@
         paintHeader(); paintMeter(); applyDev();
         var bm = menu.querySelector('[data-id="bookmarks"]'); var w = $('bookmarksWrap'); if (bm) bm.setAttribute('aria-checked', w && !w.classList.contains('hidden') ? 'true' : 'false');
         var sl = menu.querySelector('[data-id="slow"]'); if (sl) sl.style.display = (window.LB_slowLast && window.LB_features && window.LB_features.slowReport !== false) ? '' : 'none';
+        var ins = menu.querySelector('[data-id="install"]'); if (ins) ins.style.display = window.LB_install && window.LB_install.can() ? '' : 'none';
         var lt = menu.querySelector('[data-id="lite"]'); if (lt) lt.style.display = (window.LB_features && window.LB_features.liteView === true) ? '' : 'none';
         menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
         var f = items()[0]; if (f) f.focus();

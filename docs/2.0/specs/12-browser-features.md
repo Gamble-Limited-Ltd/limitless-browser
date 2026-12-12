@@ -89,7 +89,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 - **Rollback:** switch off (only the first profile shows; others stay stored).
 
 ## BF-7 Install as an app
-- **Status:** planned. **Likely time:** 3 to 4 h. **Tiers:** all (N32).
+- **Status:** built on `item/sp10-bf7`, not merged, not deployed (`manifest.webmanifest`, `LB_install` in `app/main.js`, menu item `install`, nginx exact location; icon is `favicon.svg` with sizes any, no PNGs; test `tests/e2e/sp10-bf7.spec.js`). **Likely time:** 3 to 4 h. **Tiers:** all (N32).
 - **Rules:**
   1. `manifest.webmanifest` (name Limitless, icons from the Orbit mark, `display: standalone`, `start_url: /`, theme colour from
      Luxury); served gated like the app (fetched with credentials: `<link rel=manifest crossorigin=use-credentials>`).
