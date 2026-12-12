@@ -27,7 +27,8 @@ export function toMarkdown({ home, vps, after = {}, date }) {
   for (const n of names) {
     const h = home?.sites[n], v = vps?.sites[n];
     const kind = [...new Set([...(h?.runs || []), ...(v?.runs || [])].map((r) => r.challenge).filter((k) => k && k !== 'none'))].join('/') || '-';
-    out.push(`| ${n} | ${cell(h?.runs)} | ${cell(v?.runs)} | ${kind} | ${after[n] || 'not measured'} | ${date} |`);
+    let host = n; try { host = new URL((h || v).url).hostname.replace(/^www\./, ''); } catch (_) {}   // BC-9 matches by web address
+    out.push(`| ${host} | ${cell(h?.runs)} | ${cell(v?.runs)} | ${kind} | ${after[n] || 'not measured'} | ${date} |`);
   }
   out.push('');
   for (const [label, d] of [['Home (rehearsal)', home], ['VPS', vps]]) {

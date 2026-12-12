@@ -18,3 +18,11 @@ test('challenges per 100 loads, skipped reps ignored', () => {
 });
 test('no VPS data at all', () => assert.match(toMarkdown({ home, date: 'd' }), /VPS: challenges per 100 loads: not run/));
 test('no em dashes', () => assert.ok(!md.includes('—')));
+
+test('BC-9 reads the table by web address, not by suite name', async () => {
+  const { toMarkdown } = await import('./botcheck-table.mjs');
+  const { parseTable } = await import('./build-site-status.mjs');
+  const home = { sites: { bbc: { url: 'https://www.bbc.com/news', runs: [{ challenge: 'card', loaded: false }] } } };
+  const rows = parseTable(toMarkdown({ home, date: '2026-12-12' }));
+  assert.deepEqual(rows.map((r) => r.site), ['bbc.com']);
+});
