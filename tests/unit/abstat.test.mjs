@@ -78,3 +78,23 @@ test('undecided after MAX_PAIRS pairs run is inconclusive even when pairs were d
   assert.equal(v.n, 7);
   assert.notEqual(v.verdict, 'continue');
 });
+
+// TS-13: the item tier stops undecided rows at ITEM_MAX_PAIRS, unless the row leans slower than the bound (then up to MAX_PAIRS).
+test('item cap: an undecided row that does not lean slower is inconclusive at ITEM_MAX_PAIRS', async () => {
+  const { ITEM_MAX_PAIRS } = await import('../../scripts/lib/abstat.mjs');
+  assert.equal(ITEM_MAX_PAIRS, 6);
+  const a = noisy(ITEM_MAX_PAIRS, 1000, 900, 2), b = noisy(ITEM_MAX_PAIRS, 1000, 900, 52);
+  const d = decide(pairs(a, b), { maxPairs: ITEM_MAX_PAIRS });
+  assert.equal(d.verdict, 'inconclusive');
+  assert.ok(d.diff <= d.bound);
+  assert.equal(decide(pairs(a, b)).verdict, 'continue');   // default cap is still 9
+});
+
+test('item cap: an undecided row leaning slower keeps going to MAX_PAIRS', () => {
+  const a = noisy(6, 1000, 900, 8), b = a.map((x, i) => x + 250 + (i % 2 ? 700 : -700));
+  const d = decide(pairs(a, b), { maxPairs: 6 });
+  assert.ok(d.diff > d.bound, 'fixture leans slower');
+  assert.equal(d.verdict, 'continue');
+  const a9 = noisy(MAX_PAIRS, 1000, 900, 8), b9 = a9.map((x, i) => x + 250 + (i % 2 ? 700 : -700));
+  assert.notEqual(decide(pairs(a9, b9), { maxPairs: 6 }).verdict, 'continue');
+});

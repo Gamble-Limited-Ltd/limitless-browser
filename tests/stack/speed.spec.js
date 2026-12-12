@@ -231,6 +231,7 @@ test.describe('speed', () => {
     const AB = process.env.REHEARSAL_AB_DIR;
     expect(AB, 'run.sh sets REHEARSAL_AB_DIR when LB_DIST_B is given').toBeTruthy();
     const { decide, MIN_PAIRS, MAX_PAIRS } = await import('../../scripts/lib/abstat.mjs');
+    const CAP = Number(process.env.LB_SPEED_MAX_PAIRS) || MAX_PAIRS;   // TS-13: gate.mjs sets ITEM_MAX_PAIRS on the item tier
     const project = testInfo.project.name;
     const SHA = { a: process.env.LB_SPEED_SHA_A || 'a', b: process.env.LB_SPEED_SHA_B || 'b' };
     const env = { load1: [], noisy: 0 };
@@ -259,7 +260,7 @@ test.describe('speed', () => {
       let done = true;
       for (const row of it.rows) {
         const pairs = r.a.map((x, i) => [val(x, row), val(r.b[i], row)]);
-        const d = decide(pairs);
+        const d = decide(pairs, { maxPairs: CAP });
         verdicts[`${it.name} ${row}`] = { ...d, gated: it.gated, pairs };
         if (d.verdict === 'continue') done = false;
       }

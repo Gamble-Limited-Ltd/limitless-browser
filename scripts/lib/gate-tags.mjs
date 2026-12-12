@@ -22,3 +22,11 @@ export function tagsFromDiff(T, changed, explicit) {
   }
   return { full: false, tags: [...tags], specs };
 }
+
+// TS-13: item tier speed step only when a changed path can change speed (tests/tags.json speedPaths) or a feature is switched.
+// An unmapped path counts as speed-relevant, like it forces the full e2e suite.
+export function needsSpeed(T, changed, features) {
+  if (Object.keys(features).length) return true;
+  const prefixes = Object.keys(T.sources);
+  return changed.some((f) => T.speedPaths.some((x) => f === x || f.startsWith(x)) || !prefixes.some((x) => f === x || f.startsWith(x)) && !/^tests\/e2e\//.test(f));
+}

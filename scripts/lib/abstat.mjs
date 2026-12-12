@@ -5,6 +5,8 @@
 //   continue     fewer than MIN_PAIRS usable pairs, or undecided below MAX_PAIRS pairs run (dropped pairs count)
 //   inconclusive undecided at MAX_PAIRS, or 3 dropped pairs (counts as a fail for a release, a warning for an item)
 export const MIN_PAIRS = 4, MAX_PAIRS = 9, RESAMPLES = 2000, MAX_DROPPED = 3;
+// TS-13: item tier cap. An undecided row stops here unless its median leans slower than the bound; then it runs on to MAX_PAIRS.
+export const ITEM_MAX_PAIRS = 6;
 
 /** Bound from the gate rule kept from speed-compare.mjs: 10 percent of A and at least 100 ms. */
 export const bound = (medianA, pct = 10, floor = 100) => Math.max((medianA * pct) / 100, floor);
@@ -30,7 +32,7 @@ export const median = (v) => {
  * pairs: [[a, b], ...] in run order; a side that is not a number drops the pair.
  * Returns { verdict, n, dropped, medianA, medianB, diff, lo, hi, bound, reason? }.
  */
-export function decide(pairs, { seed = 1, pct = 10, floor = 100 } = {}) {
+export function decide(pairs, { seed = 1, pct = 10, floor = 100, maxPairs = MAX_PAIRS } = {}) {
   const ok = pairs.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
   const dropped = pairs.length - ok.length, n = ok.length;
   const base = { n, dropped };
@@ -49,7 +51,8 @@ export function decide(pairs, { seed = 1, pct = 10, floor = 100 } = {}) {
   const out = { ...base, medianA, medianB, diff: medianB - medianA, lo, hi, bound: lim };
   if (hi < lim) return { ...out, verdict: 'pass' };
   if (lo > lim) return { ...out, verdict: 'fail' };
-  return { ...out, verdict: pairs.length >= MAX_PAIRS ? 'inconclusive' : 'continue', ...(pairs.length >= MAX_PAIRS ? { reason: `undecided at ${n} usable of ${pairs.length} pairs` } : {}) };
+  const stop = pairs.length >= MAX_PAIRS || (pairs.length >= maxPairs && out.diff <= lim);
+  return { ...out, verdict: stop ? 'inconclusive' : 'continue', ...(stop ? { reason: `undecided at ${n} usable of ${pairs.length} pairs` } : {}) };
 }
 
 /** Gate step verdict from the abtest summaries of each project: a fail row fails; inconclusive fails an rc run, warns an item run. */

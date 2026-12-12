@@ -8,9 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, stepsFor, cacheKey } from './lib/gate-args.mjs';
 import { prune, cacheable } from './lib/gate-cache.mjs';
-import { selectSpecs, tagsFromDiff } from './lib/gate-tags.mjs';
+import { selectSpecs, tagsFromDiff, needsSpeed } from './lib/gate-tags.mjs';
 import { pauseAction, inQuietWindow, sideBySide } from './lib/gate-quiet.mjs';
-import { abVerdict } from './lib/abstat.mjs';
+import { abVerdict, ITEM_MAX_PAIRS } from './lib/abstat.mjs';
 
 const TOOLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOME = os.homedir();
@@ -138,7 +138,7 @@ const STEP = {
   // TS-4 (default): base (A) and candidate (B) interleaved in one stack, verdict per row from scripts/lib/abstat.mjs. Never reuses an old base run.
   speedab: (wt) => quiet(() => {
     const rc = args.tier === 'rc', projects = rc ? ['chromium', 'chromebook'] : ['chromebook'];
-    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0' }) };
+    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0', LB_SPEED_MAX_PAIRS: String(ITEM_MAX_PAIRS) }) };
     const r = sh(`deploy/rehearsal/run.sh ${rc ? '' : '--project=chromebook '}tests/stack/speed.spec.js`, { cwd: wt, env, log: 'speed-ab.log' });
     const sums = projects.map((p) => {
       const f = path.join(wt, `test-results/abtest-${baseSha}-${sha}-${p}.json`);
@@ -221,7 +221,11 @@ try {
     if (!fs.existsSync(path.join(CACHE, 'dist', base.key))) baseWt = mk(baseSha, 'base');
     const t = Date.now(); DIST.base = ensureDist(baseSha, baseWt || wt, true); rows.push({ step: 'build base', min: (Date.now() - t) / 60000, verdict: DIST.base.hit ? 'cached' : 'built', note: DIST.base.key });
   }
+  // TS-13: item tier skips speed when nothing in the diff can change speed and no feature is switched (tests/tags.json speedPaths).
+  const changed = git('diff', '--name-only', `${baseSha}...${sha}`).stdout.split('\n').filter(Boolean);
+  const skipSpeed = args.tier === 'item' && !args.forceSpeed && !needsSpeed(TAGS, changed, args.features);
   for (const s of steps) {
+    if (s === 'speed' && skipSpeed) { rows.push({ step: s, min: 0, verdict: 'skipped', note: 'no speed-relevant change (TS-13); --speed forces it' }); continue; }
     const x = await STEP[s === 'speed' && args.ab ? 'speedab' : s]?.(wt);
     if (!x) { rows.push({ step: s, min: 0, verdict: 'not built', note: '' }); continue; }
     if (x.skipped) { rows.push({ step: s, min: 0, verdict: 'skipped', note: x.skipped }); continue; }

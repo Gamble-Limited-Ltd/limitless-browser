@@ -27,3 +27,16 @@ test('diff to tags: shared helper forces full; main.js needs --tags; docs only n
   assert.deepEqual(tagsFromDiff(T, ['theme/chrome.css', 'tests/e2e/foo.spec.js'], []), { full: false, tags: ['ui'], specs: ['foo.spec.js'] });
   assert.deepEqual(tagsFromDiff(T, ['mystery/file.js'], []), { full: true });
 });
+
+// TS-13: the item tier skips the speed step when no changed path can change speed and no feature is switched.
+test('needsSpeed: app, shell, vendor or deploy changes need speed; docs, tests and harness do not; --features always does', async () => {
+  const { needsSpeed } = await import('../../scripts/lib/gate-tags.mjs');
+  assert.equal(needsSpeed(T, ['docs/x.md', 'tests/e2e/foo.spec.js', 'CLAUDE.md'], {}), false);
+  assert.equal(needsSpeed(T, ['app/main.js'], {}), true);
+  assert.equal(needsSpeed(T, ['index.html'], {}), true);
+  assert.equal(needsSpeed(T, ['vendor/libcurl/0.7.5/libcurl.wasm'], {}), true);
+  assert.equal(needsSpeed(T, ['deploy/web/nginx.conf'], {}), true);
+  assert.equal(needsSpeed(T, ['docs/x.md'], { searchPage: 'true' }), true);
+  assert.equal(needsSpeed(T, [], {}), false);
+  assert.equal(needsSpeed(T, ['mystery/file.js'], {}), true);   // unmapped path: run it
+});

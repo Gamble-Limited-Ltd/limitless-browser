@@ -290,6 +290,27 @@
   ],
   "ytblock.spec.js": [
    "router"
+  ],
+  "bf12-adblock.spec.js": [
+   "router",
+   "ui"
+  ],
+  "bf14-autoreports.spec.js": [
+   "core"
+  ],
+  "bx5-retry.spec.js": [
+   "botcheck"
+  ],
+  "bx6-report.spec.js": [
+   "botcheck",
+   "ui"
+  ],
+  "bx8-search.spec.js": [
+   "ui"
+  ],
+  "sp10-bf7.spec.js": [
+   "ui",
+   "boot"
   ]
  },
  "sources": {
@@ -376,5 +397,19 @@
   "admin": [],
   "boot": [],
   "core": []
- }
+ },
+ "speedPaths": [
+  "app/",
+  "index.html",
+  "sw.js",
+  "vendor/",
+  "fonts/",
+  "theme/",
+  "favicon.svg",
+  "deploy/",
+  "scripts/build-static.sh",
+  "scripts/build-blocklist.mjs",
+  "scripts/build-cookie-list.mjs",
+  "package.json"
+ ]
 }

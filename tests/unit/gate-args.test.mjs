@@ -22,7 +22,7 @@ test('bad input throws', () => {
 });
 
 test('tier to steps', () => {
-  assert.deepEqual(stepsFor('item'), ['rwbench', 'e2e', 'speed', 'sites']);
+  assert.deepEqual(stepsFor('item'), ['rwbench', 'e2e+sites', 'speed']);
   assert.deepEqual(stepsFor('rc'), ['rwbench', 'speed', 'e2e+sites', 'profile', 'bootsize']);
 });
 
@@ -45,4 +45,9 @@ test('--steps filters the tier list; --speed-reps sets reps; unknown step throws
 test('A/B speed step is the default; --no-ab turns it off', () => {
   assert.equal(parseArgs(['r']).ab, true);
   assert.equal(parseArgs(['r', '--no-ab']).ab, false);
+});
+
+test('--speed forces the speed step on the item tier (TS-13)', () => {
+  assert.equal(parseArgs(['r']).forceSpeed, false);
+  assert.equal(parseArgs(['r', '--speed']).forceSpeed, true);
 });

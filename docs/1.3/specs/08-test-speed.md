@@ -177,6 +177,18 @@ Each item has: **id** (old ids), **status**, **why**, **rules** (numbered, testa
 - **Rules:** in the rc tier, `npm test` (static server on its own port, `LB_E2E_PORT`) runs at the same time as the sites suite; neither
   ever runs during a speed step (`gate.sh` holds the speed step alone). Memory guard: start the second suite only with 4 GB or more free.
 
+## TS-13 Faster item tier (Boss, 2026-12-12)
+- **Status:** built 2026-12-12, unit tested; first measured on the 1.4.4 item gate. **Likely time:** 1 h.
+- **Why:** item gates took 122 to 131 min, 82 to 92 of them in the speed step; 6 to 14 of 32 rows ended inconclusive at 9 pairs,
+  which only warns on the item tier.
+- **Rules:**
+  1. Item tier cap `ITEM_MAX_PAIRS` = 6 (`scripts/lib/abstat.mjs`, env `LB_SPEED_MAX_PAIRS` set by `gate.mjs`): an undecided row stops at
+     6 pairs unless its median leans slower than the bound, then it runs on to 9 as before. rc keeps 9 for every row.
+  2. Item tier order: `rwbench`, `e2e+sites` (TS-12, side by side with the 4 GB guard), then `speed` alone.
+  3. Item tier skips `speed` when no changed path matches `speedPaths` in `tests/tags.json` and no `--features` is given; an unmapped
+     path counts as speed-relevant. `--speed` forces it. rc never skips.
+- **Tests:** `tests/unit/abstat.test.mjs` (cap, lean-slower), `gate-tags.test.mjs` (`needsSpeed`), `gate-args.test.mjs` (order, `--speed`).
+
 ## Plan for what is left (Boss, 2026-12-07: "plans for 10"; build in a later session)
 State: TS-1 to TS-6 and TS-10 are on `main` (2026-12-06). The rc tier has run (1.2.12, 1.2.13), so TS-12 only needs its saving read
 from those runs. No `docs/1.3/baseline/` exists yet.
