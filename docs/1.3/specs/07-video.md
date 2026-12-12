@@ -13,7 +13,7 @@ Area code **VD**. Old ids merged here: SPEED-NEXT I1 to I3, M-N5, NATIVE-SPEED-P
   after abort, on a non-YouTube player now.
 
 ## VD-1 Stream media bodies to the frame (was I1, M-N5, Phase 6)
-- **Status:** planned. **Likely time:** 12 to 20 h over 3 releases. **Tiers:** all. Saves VPS data as well as start time.
+- **Status:** steps 1 to 3 built on `item/vd1-mediastream` (switch `features.mediaStream`, `LB_FEATURE_MEDIASTREAM`, default false), not deployed; test `tests/e2e/vd1-mediastream.spec.js`. Fixture run (stub libcurl at 16 KB per 4 ms, plain fetch+Range loop, counting sink): first append 13 to 24 ms on against 316 to 660 ms off; seek-heavy script (8 ranges, 6 cancelled after 256 KB) read 2.62 MB for 2.62 MB appended on, 7.34 MB off (2.8x): 64 percent less read; an abort stops the read at the same 64 KB chunk. Not yet measured with real libcurl, a real MSE player or on the gate. XHR media reads and `<video src>` (no frame fetch) are not on the stream path. **Likely time:** 12 to 20 h over 3 releases. **Tiers:** all. Saves VPS data as well as start time.
 - **Step 1, measure (2 h):** a fixture page with an MSE player (hls.js or a plain MSE loop, licence-checked) fed by the fixtures server;
   count bytes read by libcurl against bytes appended, with and without the player aborting.
 - **Step 2, stream (`features.mediaStream`, default false):** media and Range requests (`noBodyCap` path) hand the body to the frame in 64
