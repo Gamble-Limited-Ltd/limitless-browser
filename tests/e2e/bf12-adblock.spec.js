@@ -112,3 +112,17 @@ test('challenge hosts are never blocked, and no cookie selector touches a challe
   expect(r.bad).toBe(0);
   expect(r.n).toBeGreaterThan(1000);
 });
+
+test('generic cookie selectors are picked by id/class present, far fewer than the full list', async ({ page }) => {
+  await load(page);
+  const r = await page.evaluate(() => {
+    const d = document.implementation.createHTMLDocument('x');
+    d.body.innerHTML = '<div id="AcceptCookies">c</div><div class="keep">k</div>';
+    const t0 = performance.now(), n = window.LB_cookies.apply(d, 'plain.test'), ms = performance.now() - t0;
+    const st = d.head.querySelector('style');
+    return { n, ms, hides: st.textContent.includes('AcceptCookies') };
+  });
+  expect(r.n).toBeLessThan(500);
+  expect(r.hides).toBe(true);
+  console.log('apply ms', r.ms, 'selectors', r.n);
+});

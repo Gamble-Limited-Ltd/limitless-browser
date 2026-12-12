@@ -3390,15 +3390,31 @@ ${rpBtn}
             // Loaded at the same idle moment as the blocklist; a page that renders before then simply has no banner CSS.
             const LB_cookies = (() => {
                 const URL_ = 'vendor/blocklist/cookies-2026-12-12/cookies.json';
-                let data = null, pending = null;
+                let data = null, pending = null, idx = null;
                 const on = () => { try { return window.LB_features.cookieHide === true && ls.getItem('limitless:adblock:cookies:v1') !== 'false'; } catch (_) { return false; } };
                 function load() {
                     if (!pending) pending = fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-                        .then(j => { data = j; return true; }).catch(() => { pending = null; return false; });
+                        .then(j => { data = j; idx = index(j.g); return true; }).catch(() => { pending = null; return false; });
                     return pending;
                 }
-                function selectors(host) {
-                    const out = data.g.slice();
+                // uBlock-style: key each generic selector by the id/class of its rightmost compound; backslash escapes and attribute-only ones go to `other`
+                function index(g) {
+                    const id = new Map(), cls = new Map(), other = [];
+                    for (const s of g) {
+                        const c = s.includes('\\') ? '' : (s.replace(/\[[^\]]*\]|\([^)]*\)/g, '').split(/[\s>+~]+/).filter(Boolean).pop() || ''), m = /([#.])([\w-]+)/.exec(c);
+                        if (!m) { other.push(s); continue; }
+                        const mp = m[1] === '#' ? id : cls; (mp.get(m[2]) || mp.set(m[2], []).get(m[2])).push(s);
+                    }
+                    return { id, cls, other };
+                }
+                // shortcut: banners inserted after apply() are not caught, re-apply on DOM mutation if that proves a real gap
+                function selectors(doc, host) {
+                    const out = idx.other.slice(), seen = new Set();
+                    for (const el of doc.querySelectorAll('[id],[class]')) {
+                        if (el.id && !seen.has('#' + el.id)) { seen.add('#' + el.id); const a = idx.id.get(el.id); if (a) out.push(...a); }
+                        const cn = el.getAttribute('class');
+                        if (cn) for (const c of cn.split(/\s+/)) if (c && !seen.has('.' + c)) { seen.add('.' + c); const a = idx.cls.get(c); if (a) out.push(...a); }
+                    }
                     for (let h = host; ; ) { if (data.h[h]) out.push(...data.h[h]); const i = h.indexOf('.'); if (i < 0) break; h = h.slice(i + 1); }
                     return out;
                 }
@@ -3407,7 +3423,7 @@ ${rpBtn}
                 function apply(doc, host) {
                     if (!data || !on() || LB_isChallengeHost(host)) return 0;
                     const st = doc.createElement('style'); doc.head.appendChild(st);
-                    const sels = selectors(host), rule = s => `${s}{display:none!important}`, ok = [];
+                    const sels = selectors(doc, host), rule = s => `${s}{display:none!important}`, ok = [];
                     for (let i = 0; i < sels.length; i += 100) {
                         const chunk = sels.slice(i, i + 100);
                         try { st.sheet.insertRule(rule(chunk.join(','))); ok.push(rule(chunk.join(','))); } catch (_) { chunk.forEach(s => { try { st.sheet.insertRule(rule(s)); ok.push(rule(s)); } catch (_) {} }); }
