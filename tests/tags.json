@@ -22,6 +22,16 @@
   "bc5-keeppass.spec.js": [
    "botcheck"
   ],
+  "bc9-hints.spec.js": [
+   "botcheck"
+  ],
+  "bf12-adblock.spec.js": [
+   "router",
+   "ui"
+  ],
+  "bf14-autoreports.spec.js": [
+   "core"
+  ],
   "blocklist.spec.js": [
    "router"
   ],
@@ -29,14 +39,21 @@
    "core",
    "boot"
   ],
-  "bc9-hints.spec.js": [
-   "botcheck"
-  ],
   "botcheck.spec.js": [
    "botcheck"
   ],
   "busy.spec.js": [
    "lane"
+  ],
+  "bx5-retry.spec.js": [
+   "botcheck"
+  ],
+  "bx6-report.spec.js": [
+   "botcheck",
+   "ui"
+  ],
+  "bx8-search.spec.js": [
+   "ui"
   ],
   "cache.spec.js": [
    "lane"
@@ -218,6 +235,10 @@
   "smoke.spec.js": [
    "core"
   ],
+  "sp10-bf7.spec.js": [
+   "ui",
+   "boot"
+  ],
   "speedcap.spec.js": [
    "router",
    "admin"
@@ -227,6 +248,9 @@
   ],
   "startpage.spec.js": [
    "ui"
+  ],
+  "streamdoc.spec.js": [
+   "rewrite"
   ],
   "sv7-publane.spec.js": [
    "lane"
@@ -271,12 +295,12 @@
    "media",
    "ui"
   ],
+  "update.spec.js": [
+   "core"
+  ],
   "vd2-videofit.spec.js": [
    "media",
    "ui"
-  ],
-  "update.spec.js": [
-   "core"
   ],
   "visiblefirst.spec.js": [
    "images"
@@ -293,27 +317,6 @@
   ],
   "ytblock.spec.js": [
    "router"
-  ],
-  "bf12-adblock.spec.js": [
-   "router",
-   "ui"
-  ],
-  "bf14-autoreports.spec.js": [
-   "core"
-  ],
-  "bx5-retry.spec.js": [
-   "botcheck"
-  ],
-  "bx6-report.spec.js": [
-   "botcheck",
-   "ui"
-  ],
-  "bx8-search.spec.js": [
-   "ui"
-  ],
-  "sp10-bf7.spec.js": [
-   "ui",
-   "boot"
   ]
  },
  "sources": {
