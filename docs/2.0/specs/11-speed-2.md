@@ -108,7 +108,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** switch off.
 
 ## SP-7 Instant back and forward by plan
-- **Status:** planned. **Likely time:** 8 to 12 h. **Tiers:** free 1, Cardinal 2, Prime 3, Executive 5 pages per tab (N15).
+- **Status:** built on `item/sp7-liveback`, not merged, not deployed; switch `features.liveBack` OFF (`lbLive` in `app/main.js`; gate field `plan.limits.liveBack` overrides the tier count, 0 = off; test `tests/e2e/sp7-liveback.spec.js`; the gate does not send the field yet). Not measured on the Chromebook. **Likely time:** 8 to 12 h. **Tiers:** free 1, Cardinal 2, Prime 3, Executive 5 pages per tab (N15).
   **Switch:** `features.liveBack`.
 - **Why:** N9, N15. Today Instant Back keeps the rendered blob (scripts run again on back); real Chrome keeps the live page.
 - **Rules:**
@@ -116,7 +116,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
      replacing it, up to the plan's count per tab; Back shows the kept frame at once with its scroll and state.
   2. Memory: when `LB_memBudget().low` or `performance.memory` (when present) shows the tab over its share, the oldest kept frame is
      dropped (falls back to today's blob `lbBF`); at most 2 kept frames across all tabs on a 4 GB device for free, scaled by plan.
-  3. Not kept: pages with an open WebSocket to a host that is not the page's own, pages playing media, POST results, pages with
+  3. Not kept: pages with any open WebSocket (go() closes every socket on navigation, so even own-host sockets would be dead), pages playing media, POST results, pages with
      `Cache-Control: no-store`.
   4. A kept frame that receives no focus for 10 minutes is dropped.
 - **Tests:** e2e: a fixture page with a counter keeps its count after back; plan counts honoured; low-memory drop path; no-store not kept.
