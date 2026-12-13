@@ -808,7 +808,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +853,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -4238,6 +4238,7 @@ ${rpBtn}
                                 return;
                             }
                             e.preventDefault();
+                            window.__lbInstantFav = fav.url;
                             go(fav.url, true);
                         });
 
@@ -4365,7 +4366,7 @@ ${rpBtn}
             window.__lbPerf = {
                 runs: [], cur: null,
                 start(url) { window.LB_slowLast = null; window.LB_pagesFirst.begin(); const c = { url, t0: performance.now(), marks: {} }; this.cur = c; this.runs.push(c); if (this.runs.length > 60) this.runs.shift(); return c; },
-                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); } } },
+                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); } } },
                 // LD-1: frame reports (vpimg: images in the first viewport done; cls: layout shift score of the first 5 s); mark-only
                 vp(c, d) { if (c.marks.shown == null) { c.vp = d; return; } c.vp = null; if (!d.n) c.marks.vpImages = c.marks.shown; else if (d.at) c.marks.vpImages = Math.max(c.marks.shown, Math.round(d.at - performance.timeOrigin - c.t0)); c.vpImagesN = d.n; }
             };
@@ -11052,6 +11053,51 @@ _VIEWER_DL_JS +
                     return true;
                 } catch (_) { return false; }
             }
+            // SP-9 (features.instantStart, Prime and Executive, a trial counts): after a visit to a start page favourite a static copy (scripts and
+            // handlers removed) is kept in LimitlessPages under 'instant|<url>'. Clicking the favourite shows it at once under a bar, the frame is
+            // inert (no pointer, no keys), and the live page replaces it at 'shown'. Older than 3 days: not shown. A page that set or was sent
+            // cookies is kept only with "Also for sites I am signed in to" (limitless:instantstart:signedin:v1, default off).
+            const LB_INSTANT_MAX_AGE = 3 * 24 * 3600 * 1000;
+            const lbInstant = {
+                on() { try { const m = window.LB_member, p = m && m.membership === 'on' && m.plan; return window.LB_features.instantStart === true && !!p && [p.tier, p.trial && p.trial.tier].some(t => t === 'prime' || t === 'executive'); } catch (_) { return false; } },
+                key(u) { try { return 'instant|' + new URL(u).href; } catch (_) { return 'instant|' + u; } },
+                isFav(u) { try { const h = new URL(u).href; return favorites.some(f => f && f.url && new URL(f.url, 'https://x.invalid/').href === h); } catch (_) { return false; } },
+                store(u, html, signed) {
+                    try {
+                        if (!this.on() || !this.isFav(u) || (signed && ls.getItem('limitless:instantstart:signedin:v1') !== 'true') || html.length > 1.5e6) return;
+                        const d = new DOMParser().parseFromString(html, 'text/html');
+                        d.querySelectorAll('script,noscript,iframe,object,embed,link[rel~=preload],link[rel~=modulepreload],meta[http-equiv=refresh]').forEach(n => n.remove());
+                        d.querySelectorAll('*').forEach(n => { for (const a of [...n.attributes]) if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value) || (/^(src|srcset|href)$/i.test(a.name) && /^blob:/i.test(a.value))) n.removeAttribute(a.name); });
+                        const h = '<!DOCTYPE html>' + d.documentElement.outerHTML;
+                        lbPageKV.put(this.key(u), { html: h, title: (d.title || '').trim(), ts: lbNow() }, h.length * 2).catch(() => {});
+                    } catch (_) {}
+                },
+                async show(u, tabId) {
+                    try {
+                        if (!this.on()) return false;
+                        const rec = await lbPageKV.get(this.key(u));
+                        if (!rec || lbNow() - rec.ts > LB_INSTANT_MAX_AGE || activeTabId !== tabId) return false;
+                        const url = URL.createObjectURL(new Blob([rec.html], { type: 'text/html;charset=utf-8' }));
+                        const prev = frame.src;
+                        _blobLoadPending = true;
+                        frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.inert = true; frame.src = url;
+                        lbRevoke(prev, 2000);
+                        let bar = document.getElementById('lbInstantBar');
+                        if (!bar) {
+                            bar = document.createElement('div'); bar.id = 'lbInstantBar'; bar.textContent = 'Loading the live page';
+                            bar.style.cssText = 'position:fixed;left:0;right:0;z-index:99998;padding:4px 12px;font-size:12px;text-align:center;background:var(--bg-elevated,#222);color:var(--tx,#fff);pointer-events:none';
+                            document.body.appendChild(bar);
+                        }
+                        const r = frame.getBoundingClientRect(); bar.style.top = r.top + 'px'; bar.hidden = false;
+                        if (rec.title) setTabTitle(rec.title);
+                        hideOverlay();
+                        clearTimeout(this.t); this.t = setTimeout(() => this.end(), 20000);
+                        return true;
+                    } catch (_) { return false; }
+                },
+                end() { clearTimeout(this.t); try { frame.inert = false; const b = document.getElementById('lbInstantBar'); if (b) b.hidden = true; } catch (_) {} }
+            };
+            window.LB_instant = lbInstant;
             const lbRwPersistOn = () => { try { return window.LB_features.rewriteCache !== false && lbCacheOn(); } catch (_) { return false; } };
             const LB_RW_MIN = 16 * 1024;
             const lbRw = { pool: [], queue: [], disabled: false, timeoutMs: 3000, memo: new Map(), memoChars: 0,
@@ -11855,6 +11901,7 @@ _VIEWER_DL_JS +
                     // Cached rewritten page (features.pageCache): show it now, the normal load continues behind it.
                     let _pcShown = null, _docIn = false;
                     const _pcUrl = url;
+                    if (window.__lbInstantFav === url && method === 'GET' && !_isRetry) { window.__lbInstantFav = null; lbInstant.show(url, initiatorTabId).then(ok => { if (ok && _docIn) lbInstant.end(); }); }
                     // The lookup runs beside the document fetch (opening the store must never delay a cold navigation); it shows the
                     // stored page only if it answers before the document does.
                     if (!_isRetry && method === "GET" && activeTabId === initiatorTabId && lbPcOn()) {
@@ -13162,6 +13209,7 @@ _VIEWER_DL_JS +
                         lbRevoke(prevBlobUrl, 2000);
                     }
                     if (!_pcChip && method === 'GET' && !/no-store/i.test((r.headers && r.headers['cache-control']) || '')) lbBF.save(initiatorTabId, url, newBlobUrl, _newBytes, (doc.title || '').trim());
+                    if (method === 'GET' && url === _pcUrl && !r.skipped && lbInstant.on()) { let hc = false; try { hc = !!getCookieHeader(url); } catch (_) {} lbInstant.store(url, finalHtml, hc || !!(r.headers && r.headers['set-cookie'])); }
                     // Store the rewritten page for the next visit when the document may be cached at all.
                     if (method === 'GET' && lbPcOn() && url === _pcUrl && !r.skipped) {
                         try {
@@ -15468,6 +15516,13 @@ _VIEWER_DL_JS +
                         document.querySelectorAll('input[type=text], textarea').forEach(el => el.spellcheck = nowOn);
                         try { lbPostTo(frame.contentWindow, { type: 'limitless:spellcheck', enabled: nowOn }, '*'); } catch (_) { }
                     };
+                }
+
+                const instSwitch = $("settingsInstantSignedSwitch");
+                if (instSwitch) {
+                    const k = 'limitless:instantstart:signedin:v1';
+                    instSwitch.classList.toggle("on", ls.getItem(k) === 'true');
+                    instSwitch.onclick = () => { const on = instSwitch.classList.toggle("on"); try { ls.setItem(k, on ? 'true' : 'false'); } catch (_) { } };
                 }
 
                 // ── Files & Media settings wiring ──────────────────────────
