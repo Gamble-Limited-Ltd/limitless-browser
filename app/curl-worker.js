@@ -5,7 +5,8 @@
    worker -> main: {t:'ready'}  {t:'head', id, status, headers:[[k,v]]}  {t:'chunk', id, buf}  {t:'end', id}  {t:'err', id, name, message}
                    {t:'drop', base}  {t:'fail', base, host}  {t:'dlrefused'}
    main -> worker also: {t:'token', own, url, token, exp} (our relay's token, renewed by the page).
-   shortcut: the router (LB_makeRouter, shards) stays on the main thread; the Worker opens the URLs libcurl asks for, our relay's with the token (CL-8 slice 3 moves the router). */
+   the router (LB_makeRouter: shards, multi-relay, race, dl/ v/ sockets) runs here from the page's source (slice 3); the page keeps its own LB_router for the main-thread session, Settings and tests.
+   main -> worker also: {t:'router', src}  {t:'rcfg', cfg, reset}  {t:'rdl', op, hp, kind}  {t:'rstat'}; worker -> main also: {t:'rstat', opens, router}. */
 'use strict';
 const Q = new URLSearchParams(self.location.search);
 self.__lbWasm = Q.get('w');
@@ -29,26 +30,22 @@ self.LB_openRelaySocket = (url) => {
   return new WebSocket(url);
 };
 
-// Same drop and failure signals as LB_makeRouter.make on the main thread: a close we asked for is quiet, any other end of the relay
-// connection is a drop, a stream that never opened is a failure of that relay.
-libcurl.transport = class {
-  constructor(url) {
-    const i = url.lastIndexOf('/'), base = url.slice(0, i + 1), host = url.slice(i + 1).replace(/:\d+$/, '');
-    const ws = new libcurl.wisp.WispWebSocket(url);
-    let opened = false, failed = false, noted = false;
-    const fail = () => { if (!opened && !failed && !ws.__lbQuiet) { failed = true; postMessage({ t: 'fail', base, host }); } };
-    ws.addEventListener('open', () => { opened = true; });
-    ws.addEventListener('error', fail);
-    ws.addEventListener('close', fail);
-    const origClose = ws.close;
-    if (typeof origClose === 'function') ws.close = function () { ws.__lbQuiet = true; return origClose.apply(this, arguments); };
-    const drop = () => { if (!noted && !ws.__lbQuiet) { noted = true; postMessage({ t: 'drop', base }); } };
-    const conn = ws.connection && typeof ws.connection.addEventListener === 'function' ? ws.connection : null;
-    if (conn) { if (!self.__seen) self.__seen = new WeakSet(); if (!self.__seen.has(conn)) { self.__seen.add(conn); const cd = () => postMessage({ t: 'drop', base }); conn.addEventListener('error', cd); conn.addEventListener('close', cd); } }
-    else { ws.addEventListener('error', drop); ws.addEventListener('close', drop); }
-    return ws;
-  }
-};
+// The router (CL-8 slice 3): the page sends the source of its LB_makeRouter ({t:'router'}) and its settings snapshot ({t:'rcfg'}: own relay base,
+// sockets, multi-relay mode, relay health and cooldowns), and every WISP stream libcurl opens goes through it, same as LBTransport on the page.
+// Its drop and failure signals go back as {t:'drop'} and {t:'fail'} (page: LB_router.noteDrop, markWispFailed).
+let R = null, C = {}, CD = new Map();
+const rstat = { opens: 0 };
+const rank = (urls, host) => { const now = Date.now(), H = C.health || {}; return (urls || []).filter((u) => !H[u] || H[u][0] !== false).filter((u) => { const c = CD.get(u + '|' + host); return !c || c <= now; }).sort((a, b) => ((H[a] && H[a][1]) ?? 5000) - ((H[b] && H[b][1]) ?? 5000)); };
+function makeRouter(src) {
+  R = new Function(src)()({
+    ownBase: () => C.ownBase, videoSock: () => C.videoSock, ownSockets: () => C.ownSockets, multiOn: () => C.multiOn, mode: () => C.mode,
+    candidates: (h) => rank(C.pool, h), publicRoots: (h) => rank(C.pub, h),
+    markFailed: (root, host) => { CD.set(root + '|' + host, Date.now() + 300000); postMessage({ t: 'fail', base: root, host }); },
+    onDrop: (base) => postMessage({ t: 'drop', base }),
+    get Socket() { return libcurl.wisp.WispWebSocket; },
+  });
+  libcurl.transport = class { constructor(url, protocols) { rstat.opens++; return R.open(url, protocols); } };
+}
 
 const sessions = new Map(), jobs = new Map();
 let booted = null;
@@ -77,8 +74,13 @@ async function pump(id, r) {
 onmessage = async (e) => {
   const m = e.data;
   if (m.t === 'token') { tok = m; return; }
+  if (m.t === 'router') { try { makeRouter(m.src); } catch (err) { R = null; console.warn('[lb] worker router failed: ' + err.message); } return; }
+  if (m.t === 'rcfg') { C = m.cfg; CD = new Map(C.cd); if (R) { R.pinned = C.pinned || null; if (m.reset) R.reset(); } return; }
+  if (m.t === 'rdl') { if (R) { if (m.op === 'mark') R.dlMark(m.hp, m.kind); else R.dlUnmark(m.hp); } return; }
+  if (m.t === 'rstat') { postMessage({ t: 'rstat', opens: rstat.opens, router: !!R }); return; }
   if (m.t === 'session') {
     try {
+      if (!R) throw new Error('worker router missing');   // the page then uses the main thread
       booted = booted || libcurl.load_wasm();
       await booted;
       libcurl.set_websocket(m.wisp);

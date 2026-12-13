@@ -11,12 +11,12 @@ function frame(buf) {   // server -> client binary frame, unmasked
 
 function startWisp({ delayMs = 0, refuseDl = false } = {}) {   // refuseDl: close sockets that ask for lbk.dl with 4429, like the relay when the download allowance is used up
    // delayMs: one-way delay per direction, to stand in for the RTT that CDP throttling does not apply to WebSockets
-  const stats = { sockets: 0, connects: 0, protos: [] };
+  const stats = { sockets: 0, connects: 0, protos: [], urls: [] };
   const server = http.createServer((_, res) => res.end('wisp'));
   const live = new Set();   // upgraded sockets: server.close() waits for them, closeAllConnections() does not reach them
   server.on('upgrade', (req, sock) => {
     live.add(sock); sock.on('close', () => live.delete(sock));
-    stats.sockets++; stats.protos.push(req.headers['sec-websocket-protocol'] || '');
+    stats.sockets++; stats.urls.push(req.url); stats.protos.push(req.headers['sec-websocket-protocol'] || '');
     sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' +
       crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n' +
       (req.headers['sec-websocket-protocol'] ? 'Sec-WebSocket-Protocol: ' + req.headers['sec-websocket-protocol'].split(',')[0].trim() + '\r\n' : '') + '\r\n');

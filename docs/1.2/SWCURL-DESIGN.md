@@ -25,7 +25,7 @@ document; the page runs `LB_queueFetch` (the normal path) and replies `{status, 
 Cost: one extra postMessage hop per request and the page's main thread handles the reply (an `ArrayBuffer` in the transfer list, no copy besides the one `doFetch` already makes).
 A later step can move the whole fetch path into a shared worker; not needed for the goal.
 
-### 2.2 libcurl in a dedicated Worker, router stays on the main thread for now
+### 2.2 libcurl in a dedicated Worker (router moved into it in slice 3, `item/cl8-s3`: see CLAUDE.md)
 `app/curl-worker.js` runs the vendored glue (`vendor/libcurl/0.7.5/libcurl-glue.js`, generated from `index.html` by `scripts/extract-libcurl-glue.mjs`, one edit: the wasm URL
 comes from `self.__lbWasm`). `app/curlproxy.js` gives the rest of the app an `HTTPSession`-shaped object (`fetch`, `set_connections`, `close`, `active_requests`), so `doFetch`, `runQueue`,
 `LB_speedCap`, `lbApplyConnections` and the Downloads panel read the same shape and the stubbed-curl tests keep working. Bodies stream as chunks (a fresh copy per chunk,

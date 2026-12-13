@@ -5,7 +5,8 @@
    window.LB_CurlWorker.hooks.drop(base) / .fail(base, host) are set by main.js (router epoch and relay cooldown). */
 (function () {
   'use strict';
-  let worker = null, workerFail = null, tok = null, nextId = 0, nextSid = 0;
+  let worker = null, workerFail = null, tok = null, nextId = 0, nextSid = 0, routerSent = false;
+  let rstat = null;
   const jobs = new Map(), waiting = new Map();   // id -> job, sid -> {ok, ko}
   const api = { hooks: {}, stats: { created: 0, fetches: 0 } };
 
@@ -21,6 +22,7 @@
     if (m.t === 'drop') { try { api.hooks.drop && api.hooks.drop(m.base); } catch (_) {} return; }
     if (m.t === 'dlrefused') { window.LB_dlRefusedAt = Date.now(); return; }
     if (m.t === 'fail') { try { api.hooks.fail && api.hooks.fail(m.base, m.host); } catch (_) {} return; }
+    if (m.t === 'rstat') { const r = rstat; rstat = null; if (r) r(m); return; }
     const j = jobs.get(m.id);
     if (!j) return;
     if (m.t === 'head') {
@@ -58,7 +60,7 @@
     } catch (e) { throw (workerFail = e); }
     worker.onmessage = onMessage;
     worker.onerror = (e) => {   // a dead worker fails every job and every later session: the caller falls back to the main thread
-      workerFail = new Error('libcurl worker failed: ' + (e && e.message || 'error')); worker = null;
+      workerFail = new Error('libcurl worker failed: ' + (e && e.message || 'error')); try { worker.terminate(); } catch (_) {} worker = null; routerSent = false;
       console.warn('[lb] ' + workerFail.message + ': new sessions use the main thread');
       for (const j of [...jobs.values()]) { j.ko(workerFail); j.done(); }
       for (const w of [...waiting.values()]) w.ko(workerFail);
@@ -94,9 +96,11 @@
   }
 
   // Resolves with a session bound to `wisp`, or rejects (no Worker, worker script failed, wasm failed): the caller then uses the main thread.
-  api.session = async function (wisp, conns) {
+  // `router` = {src, cfg}: the page's LB_makeRouter source (sent once per Worker) and its settings snapshot (CL-8 slice 3, the router runs in the Worker).
+  api.session = async function (wisp, conns, router) {
     const w = start();
     if (tok) w.postMessage(tok);
+    if (router) { if (!routerSent) { routerSent = true; w.postMessage({ t: 'router', src: router.src }); } w.postMessage({ t: 'rcfg', cfg: router.cfg }); }
     const sid = ++nextSid;
     const ready = new Promise((ok, ko) => waiting.set(sid, { ok, ko }));
     const timer = setTimeout(() => { const x = waiting.get(sid); if (x) { waiting.delete(sid); x.ko(new Error('libcurl worker start timed out')); } }, 30000);
@@ -108,6 +112,11 @@
   // The page's relay token (own = our relay base, t = LB_relayTok.cur): the Worker opens our relay sockets with `lb.v1, lbt.<token>`.
   // Sent at session start and again on every renewal (LB_relayTok.get); a Worker that is not running yet gets it with its first session.
   api.token = function (own, t) { if (!t) return; tok = { t: 'token', own, url: t.url, token: t.token, exp: t.at + t.ttl * 1000 }; if (worker) worker.postMessage(tok); };
+  // Router settings or relay health changed on the page (reset: forget the per-site sticky relays); download marks of LB_dl.
+  api.sync = function (cfg, reset) { if (worker && routerSent) worker.postMessage({ t: 'rcfg', cfg, reset: !!reset }); };
+  api.dl = function (op, hp, kind) { if (worker && routerSent) worker.postMessage({ t: 'rdl', op, hp, kind }); };
+  api.routerStats = () => new Promise((ok) => { if (!worker) return ok(null); rstat = ok; worker.postMessage({ t: 'rstat' }); });
+  api._kill = () => { if (worker) worker.dispatchEvent(new ErrorEvent('error', { message: 'killed' })); };   // test hook: same path as a dying Worker
   api.available = () => !workerFail && typeof Worker !== 'undefined';
   window.LB_CurlWorker = api;
 })();

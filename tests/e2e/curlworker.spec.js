@@ -118,3 +118,56 @@ test('on: a download socket our relay refuses (4429) in the Worker tells the Dow
     expect(dlw.stats.protos).toContain('lb.v1, lbt.D1, lbk.dl');
   } finally { await dlw.close(); }
 });
+
+// CL-8 slice 3: the router runs in the Worker.
+const routerOpens = (page) => page.evaluate(() => window.LB_CurlWorker.routerStats());
+
+test('on: the router runs in the Worker (page router untouched), deadline abort keeps lbCat', async ({ page }) => {
+  await start(page, true);
+  await page.evaluate(() => { window.__pageRoutes = 0; const o = window.LB_router.open; window.LB_router.open = function () { window.__pageRoutes++; return o.apply(this, arguments); }; });
+  expect((await get(page, '/r')).t).toBe('hello /r');
+  const st = await routerOpens(page);
+  expect(st.router).toBe(true); expect(st.opens).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__pageRoutes)).toBe(0);
+  const r = await page.evaluate(async (port) => {
+    window.LB_deadlines.body = 500;
+    try { await window.LB_queueFetch('http://127.0.0.1:' + port + '/slow', {}); return 'finished'; } catch (e) { return e.name + ':' + e.lbCat; }
+  }, port);
+  expect(r).toBe('TimeoutError:timeout');
+});
+
+test('on: multi-relay in the Worker: a dead relay and a live one, traffic goes to the live one', async ({ page }) => {
+  const dead = 'ws://127.0.0.1:1/';
+  const n0 = wisp.stats.connects;
+  // health: every default pool relay and the dead one unhealthy, the live test relay fast; the session itself starts on the dead one
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, curlWorker: true }, arg: { live: wisp.url, dead },
+    init: ({ live, dead }) => { try {
+      localStorage.setItem('limitless:inst:v1', 'gi_t');
+      const k = (n) => 'gi_t:limitless:' + n;
+      localStorage.setItem(k('relay-fallback:v1'), '1'); localStorage.setItem(k('multirelay:v1'), '1');
+      localStorage.setItem(k('fallback:wisp'), live);
+      const h = {}; for (const u of ['wss://definitelyscience.com/wisp/', 'wss://mages.io/wisp/', 'wss://lichology.com/wisp/', 'wss://motor-cycle-part.org/wisp/', 'wss://wisp.terbiumon.top/wisp/', 'wss://anura.pro/', 'wss://wisp.mercurywork.shop/', dead]) h[u] = { healthy: false, latency: 9000 };
+      h[live] = { healthy: true, latency: 5 };
+      localStorage.setItem(k('wisp:health:v1'), JSON.stringify(h));
+    } catch (_) {} } });
+  await page.evaluate(() => window.LB_featuresReady);
+  await page.evaluate((u) => window.LB_swapSession(u), dead);
+  expect(await page.evaluate(() => window.LB_router.multiActive())).toBe(true);
+  expect((await get(page, '/multi')).t).toBe('hello /multi');
+  expect(wisp.stats.connects).toBeGreaterThan(n0);
+  expect((await routerOpens(page)).opens).toBeGreaterThan(0);
+});
+
+test('on: a dying Worker: the next session uses the page thread and the log says so', async ({ page }) => {
+  await start(page, true);
+  expect((await get(page, '/before')).t).toBe('hello /before');
+  const created = await page.evaluate(() => window.LB_CurlWorker.stats.created);
+  const ring = await page.evaluate(() => window.LB_logState().ring);
+  const warned = page.waitForEvent('console', (m) => /new sessions use the main thread/.test(m.text()));
+  await page.evaluate(() => window.LB_CurlWorker._kill());
+  await warned;
+  await page.evaluate((u) => window.LB_swapSession(u), wisp.url);
+  expect((await get(page, '/after-kill')).t).toBe('hello /after-kill');
+  expect(await page.evaluate(() => window.LB_CurlWorker.stats.created)).toBe(created);
+  expect(await page.evaluate(() => window.LB_logState().ring)).toBeGreaterThan(ring);   // the warn line 'libcurl worker is down' went to the log
+});

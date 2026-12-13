@@ -287,6 +287,7 @@
             function markWispFailed(url, host, cooldownMs = 5 * 60 * 1000) {
                 if (!url || !host) return;
                 wispHostCooldown.set(url + '|' + host, Date.now() + cooldownMs);
+                try { lbRouterSync(); } catch (_) {}   // hoisted: the Worker router ranks relays from this
             }
             function getWispPool() {
                 return [...new Set([...(LB_fallbackAllowed ? [LB_OUR_WISP, ...WISP_POOL_DEFAULTS] : [LB_OUR_WISP]), WISP, (function () { try { return ls.getItem('limitless:fallback:wisp') || DEFAULT_FALLBACK_WISP; } catch { return DEFAULT_FALLBACK_WISP; } })()].filter(Boolean))];
@@ -1160,18 +1161,28 @@
             window.LB_stats = { swaps: 0, b64: 0 };   // test hooks: session swaps and base64 encodes for the frame
             // features.curlWorker (docs/1.2/SWCURL-DESIGN.md 2): libcurl in a Worker, only for plain public-relay sockets (our relay's token
             // sockets and multi-relay need the router, which stays on this thread). null = use the main-thread HTTPSession.
+            // CL-8 slice 3: the Worker runs the same LB_makeRouter from this source and a snapshot of what the router reads on the page.
+            const lbRouterSrc = () => 'const LB_VIDEO_SUFFIXES=' + JSON.stringify(LB_VIDEO_SUFFIXES) + ';const LB_isVideoHost=' + LB_isVideoHost + ';' + LB_makeRouter + ';' + LBRaceSocket + ';return LB_makeRouter;';
+            function lbRouterCfg() {
+                const pub = [...new Set([...WISP_POOL_DEFAULTS, (() => { try { return ls.getItem('limitless:fallback:wisp') || DEFAULT_FALLBACK_WISP; } catch { return DEFAULT_FALLBACK_WISP; } })()].filter(u => u && u !== LB_OUR_WISP))];
+                const pool = getWispPool(), health = {};
+                for (const u of [...pool, ...pub]) health[u] = [wispHealth[u]?.healthy, wispHealth[u]?.latency];
+                return { ownBase: LB_OUR_WISP, videoSock: window.LB_features.videoSock !== false, ownSockets: LB_router.ownCount(), multiOn: LB_router.multiActive(),
+                    mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown] };
+            }
+            const lbRouterSync = (reset) => { const W = window.LB_CurlWorker; if (W && window.LB_features.curlWorker === true) W.sync(lbRouterCfg(), reset); };
             async function lbWorkerSession(url) {
                 if (window.LB_features.curlWorker !== true) return null;
                 // app/curlproxy.js loads right after this script (the patcher inlines only the first app/ script, so main.js must stay first)
                 if (!window.LB_CurlWorker && document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
                 const W = window.LB_CurlWorker;
-                if (!W || !W.available()) return null;
+                if (!W) return null;
+                if (!W.available()) { log('libcurl worker is down, new sessions use the main thread', 'warn'); return null; }
                 // Our relay: the Worker opens its sockets with `lb.v1, lbt.<token>` like LBRelaySocket; no token = the main thread (its own fallback path).
-                if (LB_OUR_WISP && url.startsWith(LB_OUR_WISP)) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (!t) return null; W.token(LB_OUR_WISP, t); }
-                try { if (LB_fallbackAllowed && ls.getItem(LB_MULTI_KEY) === '1') return null; } catch (_) {}
+                if (LB_OUR_WISP) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (t) W.token(LB_OUR_WISP, t); else if (url.startsWith(LB_OUR_WISP)) return null; }
                 W.hooks.drop = (b) => LB_router.noteDrop(b);
                 W.hooks.fail = (b, h) => markWispFailed(b, h);
-                try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE)))); }
+                try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE))), { src: lbRouterSrc(), cfg: lbRouterCfg() }); }
                 catch (e) { log('libcurl worker unavailable, using the main thread: ' + (e && e.message), 'warn'); return null; }
             }
             async function LB_swapSession(url, opts) {
@@ -1206,7 +1217,7 @@
                 return lbDlSess;
             }
             function lbDlSessionReset() { const o = lbDlSess; lbDlSess = null; if (o) setTimeout(() => { try { o.close(); } catch (_) {} }, 60000); }
-            window.LB_dl = { session: lbDlSession, reset: lbDlSessionReset, mark: (hp, k) => LB_router.dlMark(hp, k), unmark: (hp) => LB_router.dlUnmark(hp) };
+            window.LB_dl = { session: lbDlSession, reset: lbDlSessionReset, mark: (hp, k) => { LB_router.dlMark(hp, k); window.LB_CurlWorker && window.LB_CurlWorker.dl('mark', hp, k); }, unmark: (hp) => { LB_router.dlUnmark(hp); window.LB_CurlWorker && window.LB_CurlWorker.dl('unmark', hp); } };
             window.LB_net = { get curl() { return curl; }, set curl(v) { curl = v; }, get dlCurl() { return lbDlStub; }, set dlCurl(v) { lbDlStub = v; } };   // test hook
 
             // Settings > Connection: sockets to our relay, multi-relay switch and mode.
@@ -1219,7 +1230,7 @@
                     if (minus) minus.disabled = n <= 1;
                     if (plus) plus.disabled = n >= lbOwnSocketsCap();
                 };
-                const set = (n) => { try { ls.setItem(LB_OWN_SOCKETS_KEY, String(Math.max(1, Math.min(lbOwnSocketsCap(), n)))); } catch (_) {} render(); };
+                const set = (n) => { try { ls.setItem(LB_OWN_SOCKETS_KEY, String(Math.max(1, Math.min(lbOwnSocketsCap(), n)))); } catch (_) {} lbRouterSync(); render(); };
                 document.addEventListener('lb-member', render);
                 if (minus) minus.addEventListener('click', () => set(lbOwnSocketsSetting() - 1));
                 if (plus) plus.addEventListener('click', () => set(lbOwnSocketsSetting() + 1));
@@ -1270,13 +1281,13 @@
                 sw.addEventListener('click', () => {
                     if (locked) return;
                     try { ls.setItem(LB_MULTI_KEY, on() ? '0' : '1'); } catch (_) {}
-                    LB_router.reset();
+                    LB_router.reset(); lbRouterSync(true);
                     paint();
                 });
                 mode.addEventListener('change', () => {
                     if (locked) return;
                     try { ls.setItem(LB_MULTI_MODE_KEY, mode.value); } catch (_) {}
-                    LB_router.reset();
+                    LB_router.reset(); lbRouterSync(true);
                 });
                 paint();
                 window.LB_paintMultiRelay = () => { locked = !LB_fallbackAllowed; paint(); if (note) note.textContent = (locked ? lockedNote : '') + unlockedNote; };
