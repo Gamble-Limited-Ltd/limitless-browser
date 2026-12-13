@@ -808,7 +808,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, solvableChecks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +853,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'solvableChecks']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -3395,7 +3395,7 @@ ${rpBtn}
 
             // BF-12 rule 5: bot-check hosts are never blocked, whatever the list, custom filters or cookie CSS say.
             const LB_CHALLENGE_HOSTS = ['challenges.cloudflare.com', 'hcaptcha.com', 'recaptcha.net', 'arkoselabs.com', 'funcaptcha.com', 'geetest.com', 'captcha-delivery.com'];
-            window.LB_isChallengeHost = (h) => LB_CHALLENGE_HOSTS.some(d => h === d || h.endsWith('.' + d));
+            window.LB_isChallengeHost = (h, path) => LB_CHALLENGE_HOSTS.some(d => h === d || h.endsWith('.' + d)) || ((h === 'google.com' || h === 'www.google.com') && /^\/recaptcha\//.test(path || ''));   // BX-1: reCAPTCHA v2 also lives under google.com/recaptcha
 
             // BF-12 rule 1: EasyList Cookie List as element-hiding CSS (generic `g` + per-host `h`), own switch, default on.
             // Loaded at the same idle moment as the blocklist; a page that renders before then simply has no banner CSS.
@@ -3494,7 +3494,7 @@ ${rpBtn}
                     const urlObj = new URL(url);
                     const host = urlObj.hostname.toLowerCase();
                     const full = url.toLowerCase();
-                    if (LB_isChallengeHost(host)) return false;
+                    if (LB_isChallengeHost(host, urlObj.pathname)) return false;
                     const hit = getCustomFilters().network.some(d => host.includes(d) || full.includes(d)) ? true
                         : LB_blocklist.loaded() ? LB_blocklist.hostBlocked(host)
                         // host labels only: 'ads.' against the whole URL dropped Twitch's app chunk and every uploads. host
@@ -7339,6 +7339,7 @@ const LB_BLOBSCRIPTS = ${JSON.stringify(window.LB_features.blobScripts !== false
 const LB_MEDIASTREAM = ${JSON.stringify(window.LB_features.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
 const LB_RWGAPS = ${JSON.stringify(window.LB_features.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
+const LB_SOLV = ${JSON.stringify(window.LB_features.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
 const LB_CSSLATE = ${JSON.stringify(window.LB_features.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
   const MK = 'about:blank#lbci=';
@@ -7364,8 +7365,8 @@ function shouldSkip(url) {
   if (YT_BLOCK) { try { const y = new URL(url).hostname.toLowerCase(); if (YT_HOSTS.some(d => y === d || y.endsWith('.' + d))) return true; } catch {} }
   if (!BLOCK_ENABLED) return false;
   try {
-    const h = new URL(url).hostname.toLowerCase();
-    try { if (window.top.LB_isChallengeHost(h)) return false; } catch {}
+    const uo = new URL(url), h = uo.hostname.toLowerCase();
+    try { if (window.top.LB_isChallengeHost(h, uo.pathname)) return false; } catch {}
     let bl = null; try { bl = window.top.LB_blocklist; } catch {}
     const hit = SKIP.some(d => h.includes(d)) || (bl && bl.loaded() ? bl.hostBlocked(h) : SKIP_LEGACY.some(d => h.includes(d)));
     if (hit) { try { window.top.LB_adstats.hit(url); } catch {} }
@@ -8070,7 +8071,7 @@ window.XMLHttpRequest = function() {
   xhr.getAllResponseHeaders = () => Object.entries(respH).map(([k,v]) => k + ': ' + v).join('\\r\\n');
   xhr.overrideMimeType = () => {}; xhr.abort = () => fire('abort');
   xhr.send = async function(body) {
-    if (/^blob:/i.test(url)) { const native = new _XHR(); native.open(method, url, async); native.responseType = respType; Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = native.response; try { responseText = native.responseText; } catch {} fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
+    if (/^blob:/i.test(url)) { const native = new _XHR(); native.open(method, url, async); const syncRt = LB_SOLV && !async && respType; if (syncRt) native.overrideMimeType('text/plain; charset=x-user-defined'); else if (!(LB_SOLV && !async)) native.responseType = respType; /* BX-1: a window cannot set responseType on a sync XHR (hCaptcha does): read bytes as text and convert */ Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = syncRt ? null : native.response; try { responseText = native.responseText; } catch {} if (syncRt && state === 4) { const by = Uint8Array.from(native.responseText, c => c.charCodeAt(0) & 255); response = respType === 'arraybuffer' ? by.buffer : respType === 'blob' ? new Blob([by]) : respType === 'json' ? (() => { try { return JSON.parse(new TextDecoder().decode(by)); } catch { return null; } })() : responseText; } fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
     if (shouldSkip(url)) { status = 200; response = responseText = ''; setReady(4); fire('load'); fire('loadend'); return; }
     if (body) { const total = body.length || body.size || 1000; (uploadListeners['loadstart'] || []).forEach(fn => fn({ lengthComputable: true, loaded: 0, total })); (uploadListeners['progress'] || []).forEach(fn => fn({ lengthComputable: true, loaded: total, total })); (uploadListeners['load'] || []).forEach(fn => fn({ lengthComputable: true, loaded: total, total })); }
     if (body instanceof FormData) body = new URLSearchParams(body).toString();
@@ -8395,13 +8396,14 @@ function proxyIframe(node, rawUrl) {
   if (!/^https?:/i.test(abs) || shouldSkip(abs)) return false;   // caller blanks it
   const setSrc = (u) => { try { _iframeSrcDesc.set.call(node, u); } catch (e) {} };
   node.setAttribute('data-lb-frame-src', abs);                 // .src reads back the real URL
+  if (LB_SOLV && window.__lbFrames && window.__lbFrames.indexOf(node) < 0) window.__lbFrames.push(node);
   const i = ++rid;
   const tm = setTimeout(() => { pending.delete(i); setSrc('about:blank'); }, 20000);
   pending.set(i, { rs: (r) => {
-    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)));
+    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
     else setSrc('about:blank');                                  // not HTML / blocked → blank
   }, rj: () => setSrc('about:blank'), tm });
-  parent.postMessage({ t: 'proxyframe', i, url: abs }, '*');
+  parent.postMessage({ t: 'proxyframe', i, url: abs, po: LB_SOLV ? ORIGIN : undefined }, '*');
   return true;
 }
 if (_iframeSrcDesc && _iframeSrcDesc.set) {
@@ -9387,10 +9389,37 @@ history.replaceState = function(s, t, u) { if (u) { try { Object.assign(fakeLoc,
 // postMessage: this frame's real origin is opaque ("null") but pages pass their own (fake) origin, or the "null" they read from a
 // MessageEvent, as targetOrigin: the browser throws ("Invalid target origin 'null'") or silently drops the message. Calls on this
 // window accept any targetOrigin, string or options object. window.postMessage is an own property in Chromium, so wrap that.
-try { const _pm = window.postMessage; window.postMessage = function(m, t, x) { try { if (typeof t === 'string') t = '*'; else if (t && typeof t === 'object' && !Array.isArray(t)) t = Object.assign({}, t, { targetOrigin: '*' }); } catch (e) {} return x === undefined ? _pm.call(window, m, t) : _pm.call(window, m, t, x); }; } catch (e) {}
+var __lbPmN; try { const _pm = window.postMessage; __lbPmN = _pm; window.postMessage = function(m, t, x) { try { if (typeof t === 'string') t = '*'; else if (t && typeof t === 'object' && !Array.isArray(t)) t = Object.assign({}, t, { targetOrigin: '*' }); } catch (e) {} return x === undefined ? _pm.call(window, m, t) : _pm.call(window, m, t, x); }; } catch (e) {}
+
+// BX-1 (features.solvableChecks): a proxied child frame (data: URL) has the origin "null", so a widget and its page cannot talk: the sender's targetOrigin
+// never matches ("does not match the recipient window's origin") and the receiver sees event.origin "null" and ignores the message (Turnstile: "Ignored
+// message from wrong origin: null"). One hook per cause. (1) postMessage on a child window (and, in a child frame, on its parent) always goes out with
+// targetOrigin '*': every frame in the tree is ours. (2) MessageEvent.origin answers the real origin of a proxied frame (its data-lb-frame-src, the page's
+// own origin from window.__lbPO for the parent, ORIGIN for self) where the browser says "null". (3) event.source and iframe.contentWindow hand out the same
+// wrapper so identity checks (event.source === iframe.contentWindow) still hold.
+if (LB_SOLV) { try {
+  const _pmN = __lbPmN, _msD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source'), _moD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin');
+  const _cwD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'), _realParent = window.parent, inWidget = typeof window.__lbPO === 'string';
+  const wmap = new WeakMap(); window.__lbFrames = [];   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
+  const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
+    const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
+  const lbSolvWrap = (w) => { if (!w) return w; let p = wmap.get(w); if (p) return p; try { p = lbSolvMk(w); } catch (e) { return w; } wmap.set(w, p); return p; };
+  if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
+  try { const selfP = lbSolvMk(window); Object.defineProperty(window, 'frames', { get: () => selfP, configurable: true }); } catch (e) {}
+  if (_msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'source', { get() { const w = _msD.get.call(this); return (w === window.top || w === window) ? w : lbSolvWrap(w); }, configurable: true });
+  if (_moD && _moD.get && _msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'origin', { get() {
+    const o = _moD.get.call(this), w = _msD.get.call(this); if (!w) return o; if (w === window) return o === 'null' ? ORIGIN : o;
+    if (inWidget && w === _realParent) return window.__lbPO;
+    try { for (const f of window.__lbFrames) if (_cwD.get.call(f) === w) { const u = f.getAttribute('data-lb-frame-src'); if (u) return new URL(u).origin; } } catch (e) {}
+    try { if (o === 'null' && inWidget && w.parent === _realParent) return ORIGIN; } catch (e) {}   /* a sibling widget of the same vendor (reCAPTCHA anchor and bframe) */
+    return o; }, configurable: true });
+  if (inWidget) try { Object.defineProperty(Document.prototype, 'requestStorageAccess', { value: () => Promise.resolve(), configurable: true, writable: true }); Object.defineProperty(Document.prototype, 'hasStorageAccess', { value: () => Promise.resolve(true), configurable: true, writable: true }); } catch (e) {}   /* a data: frame is an insecure context, the call would reject (reCAPTCHA's anchor) */
+  if (inWidget) try { Object.defineProperty(window, 'parent', { get: () => lbSolvWrap(_realParent), configurable: true }); } catch (e) {}
+} catch (e) {} }
 
 const OrigWorker = window.Worker;
-if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const w = { onmessage: null, onerror: null, postMessage: () => {}, terminate: () => {}, addEventListener: () => {}, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn) => real.addEventListener(t, fn); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -9876,7 +9905,7 @@ parent.postMessage({ t: 'ready' }, '*');
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
             // the runtime 'proxyframe' handler so NO iframe, static or created at
             // runtime, ever loads a real cross-origin URL directly.
-            async function buildProxiedIframeHtml(iu, signal) {
+            async function buildProxiedIframeHtml(iu, signal, po) {
                 if (shouldSkip(iu)) return null;
                 let ir;
                 try {
@@ -9897,6 +9926,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 const ips = idoc.createElement('script');
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
+                if (po) { const pos = idoc.createElement('script'); pos.textContent = 'window.__lbPO=' + JSON.stringify(po) + ';'; idoc.head.insertBefore(pos, idoc.head.firstChild); }   // BX-1: the page's origin, for the widget's postMessage hooks
                 try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                 idoc.querySelectorAll('img, video, audio, source').forEach(el => {
                     ['src', 'poster'].forEach(attr => { const v = el.getAttribute(attr); if (v && !/^(data:|blob:)/i.test(v)) { el.removeAttribute(attr); el.setAttribute('data-lb-' + attr, v); } });
@@ -10101,7 +10131,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
-                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
+                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
                         lbPostTo(_replyTo, { t: 'r', i, d: html || '' }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
