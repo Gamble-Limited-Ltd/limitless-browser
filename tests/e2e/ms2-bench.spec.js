@@ -59,8 +59,8 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   expect([after.f.curlWorker, after.f.gameMode, after.f.solvableChecks, after.f.challengeCards]).toEqual([false, false, false, false]);
   expect(after.s).toEqual([true, false]);
   // partial after the speed rows, then the whole
-  expect(posts.map((p) => p.kind)).toEqual(['partial', 'final']);
-  const fin = posts[1];
+  expect(posts.map((p) => p.kind)).toEqual(['partial', 'partial', 'partial', 'final']);   // after speed, memory, game, then the whole
+  const fin = posts[3];
   expect(fin.header.build).toBeTruthy();
   expect(fin.header).toHaveProperty('ua');
   expect(fin.rows.map((r) => r.curlWorker)).toEqual(['on', 'on', 'off', 'off']);
@@ -72,6 +72,7 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   expect(fin.humanCheck.seen).toBe(false);
   expect(fin.flags.restored).toEqual({ curlWorker: false, gameMode: false, solvableChecks: false, challengeCards: false });
   expect(posts[0].memory).toBeNull();
+  expect(posts[1].memory).toMatchObject({ tabsOpened: 10 });
   const text = await page.evaluate(() => window.LB_benchText());
   const lines = text.split('\n');
   expect(lines[0]).toMatch(/^Limitless bench /);
@@ -107,7 +108,7 @@ test('a failed upload is retried three times and then says to press Copy', async
   await page.evaluate(() => { window.LB_benchSites = ['https://one.example.test/']; window.LB_go('limitless://bench'); });
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench')).toContainText('Could not send, press Copy', { timeout: 30000 });
-  expect(n).toBe(6);   // partial (3 tries) + final (3 tries)
+  expect(n).toBe(12);   // partials after speed, memory and game (3 tries each) + final (3 tries)
 });
 
 test('a Cardinal member is refused', async ({ page }) => {

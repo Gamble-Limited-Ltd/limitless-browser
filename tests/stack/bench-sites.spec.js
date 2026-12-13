@@ -7,6 +7,8 @@ const { test, expect } = require('@playwright/test');
 const { applyProfile } = require('../lib/profile');
 
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
+// LB_BENCH_STEPS=speed,memory,game,check (default all) and LB_BENCH_PASSES=on,off|keep narrow a run; on this VM a full run under the chromebook
+// profile has crashed the page in the game step (coolmathgames 0-2048 after 8+ loads, see CLAUDE.md MS-2), single steps pass.
 const SITES = (process.env.LB_BENCH_SITES || 'https://www.desmos.com/calculator,https://www.khanacademy.org/,https://quizlet.com/').split(',');
 
 test.skip(!process.env.LB_BENCH, 'real-site bench: LB_BENCH=1 only');
@@ -25,14 +27,20 @@ test('bench finishes real sites without timeout rows', async ({ page }, testInfo
   await applyProfile(page, testInfo);
   await expect.poll(() => page.evaluate(() => window.LB_benchProbe && window.LB_benchProbe()), { timeout: 30000 }).toBe(true);
   await page.evaluate((s) => { window.LB_benchSites = s; }, SITES);
+  if (process.env.LB_BENCH_PASSES) await page.evaluate((s) => { window.LB_benchPasses = s; }, process.env.LB_BENCH_PASSES.split(','));
+  if (process.env.LB_BENCH_STEPS) await page.evaluate((s) => { window.LB_benchSteps = s; }, process.env.LB_BENCH_STEPS.split(','));
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await page.locator('#lbBenchStart').click();
   // the human-check step is skipped (no one to click): press Skip as soon as the bar offers it
   const skip2 = page.locator('#lbBenchSkip');
   const done = /Results sent|Could not send/;
   const t0 = Date.now();
+  let last = '';
   while (Date.now() - t0 < 14 * 60000) {
-    if (done.test(await page.locator('#lbBench').innerText())) break;
+    const now = await page.locator('#lbBench').innerText();
+    const step = await page.locator('#lbBenchBar').innerText().catch(() => '');
+    if (step !== last) { last = step; console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${step}`); }
+    if (done.test(now)) break;
     if (await skip2.isVisible().catch(() => false)) await skip2.click().catch(() => {});
     await page.waitForTimeout(1000);
   }
@@ -41,6 +49,7 @@ test('bench finishes real sites without timeout rows', async ({ page }, testInfo
   console.log(text.split('\n').filter((l) => !l.startsWith('JSON: ')).join('\n'));
   await testInfo.attach('bench.txt', { body: text, contentType: 'text/plain' });
   const lines = text.split('\n').filter((l) => /^https:\/\/| error|^Errors:|^Game error/.test(l));
-  expect(lines.length).toBeGreaterThanOrEqual(SITES.length * 2);
+  const steps = (process.env.LB_BENCH_STEPS || 'speed').split(',');
+  if (steps.includes('speed')) expect(lines.length).toBeGreaterThanOrEqual(SITES.length * 2);
   expect(lines.join('\n')).not.toMatch(/timeout|no tab|error/i);
 });

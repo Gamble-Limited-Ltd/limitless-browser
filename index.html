@@ -9813,7 +9813,8 @@ window._libcurlReady = true;
         var barText = el('span'); barText.style.flex = '1';
         var skipBtn = btn('Skip', '', function () { skipFlag = true; }); skipBtn.id = 'lbBenchSkip'; skipBtn.hidden = true;
         bar.append(barText, skipBtn); document.body.appendChild(bar);
-        function say(t, big) { progress.textContent = t; barText.textContent = big || t; barText.style.fontSize = big ? '20px' : ''; }
+        function heapMb() { try { return performance.memory ? ' [heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB]' : ''; } catch (_) { return ''; } }
+        function say(t, big) { progress.textContent = t; barText.textContent = (big || t) + heapMb(); barText.style.fontSize = big ? '20px' : ''; }
         function barShow(on, skip) { bar.hidden = !on; skipBtn.hidden = !skip; }
 
         function sites() { return (window.LB_benchSites && window.LB_benchSites.length ? window.LB_benchSites : SITES).slice(); }
@@ -9902,16 +9903,17 @@ window._libcurlReady = true;
             // safety net for Stop and errors (undo runs newest first: the flag goes back, then a session made under it)
             undo.push(async function () { if (sessFlag !== was) await newSession(); });
             undo.push(function () { window.LB_features.curlWorker = was; });
-            for (var pass = 0; pass < 2 && !stopFlag; pass++) {
-                var on = pass === 0;
-                window.LB_features.curlWorker = on; await newSession();
+            var passes = window.LB_benchPasses || ['on', 'off'];   // test hook: 'keep' leaves curlWorker and the session alone
+            for (var pass = 0; pass < passes.length && !stopFlag; pass++) {
+                var on = passes[pass] === 'keep' ? was : passes[pass] === 'on';
+                if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; await newSession(); }
                 for (var i = 0; i < list.length && !stopFlag; i++) {
                     var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null }; result.rows.push(row);
                     try {
-                        say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * 2 + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', first visit)');
+                        say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * passes.length + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', first visit)');
                         await window.LB_cache.forgetHost(new URL(list[i]).hostname);
                         row.cold = await loadOnce(list[i]); render();
-                        if (!stopFlag) { say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * 2 + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', second visit)'); row.warm = await loadOnce(list[i]); }
+                        if (!stopFlag) { say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * passes.length + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', second visit)'); row.warm = await loadOnce(list[i]); }
                     } catch (e) { row.cold = row.cold || { shown: 'error', load: 'error', diag: { error: String(e && e.message || e) } }; }
                     row.long = Math.max((row.cold && row.cold.long) || 0, (row.warm && row.warm.long) || 0) || null;
                     render(); save();
@@ -10063,11 +10065,11 @@ window._libcurlReady = true;
             render(); barShow(true, false);
             var undo = [];
             try {
-                await speed(sites(), undo);
-                if (!stopFlag) { sendState = (await upload('partial')) ? 'partial sent' : 'partial not sent'; }
-                if (!stopFlag) { result.memory = await memory(); render(); save(); }
-                if (!stopFlag) { result.game = await game(undo); render(); save(); }
-                if (!stopFlag) { result.humanCheck = await human(undo); }
+                var steps = window.LB_benchSteps || ['speed', 'memory', 'game', 'check'];   // test hook: run only some steps
+                if (steps.indexOf('speed') >= 0) { await speed(sites(), undo); if (!stopFlag) { sendState = (await upload('partial')) ? 'partial sent' : 'partial not sent'; } }
+                if (!stopFlag && steps.indexOf('memory') >= 0) { result.memory = await memory(); render(); save(); await upload('partial'); }
+                if (!stopFlag && steps.indexOf('game') >= 0) { result.game = await game(undo); render(); save(); await upload('partial'); }
+                if (!stopFlag && steps.indexOf('check') >= 0) { result.humanCheck = await human(undo); }
             } catch (e) { result.errors.push(String(e && e.message || e)); }
             finally {
                 // everything the bench flipped goes back, newest first, whatever happened above
