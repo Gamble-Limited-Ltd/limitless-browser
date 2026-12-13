@@ -27,17 +27,17 @@ published number is dated, names the device profile and the median and n (SPEED-
 - **Tests:** `scripts/x-native.test.mjs` (node --test) on two small JSON files: ratio, missing side, blocked row.
 
 ## MS-2 In-app bench for the school Chromebook (was 0.2)
-- **Status:** built (1.3.2). First school-Chromebook run (2026-12-06) timed out on every site while hand loads were fine: fix on `item/ms2-benchfix` (not deployed): a later run in the same tab (redirect, in-page navigation) hid the finished load, timeouts are now 60 s for shown plus 20 s for the load event, and a miss names the stage it reached. Root cause on the device is not reproduced on this VM; rerun on the Chromebook after deploy and read the stage text. **Likely time:** 3 h.
+- **Status:** one-press version built on `item/bench-oneshot` (not deployed; gate side `item/bench-upload`). History: built 1.3.2; the first school-Chromebook run (2026-12-06) timed out on every site while hand loads were fine; 1.3.5 fixed the hidden-load bug (60 s + 20 s limits, a miss names its stage) and the real path now passes in the rehearsal stack under the Chromebook profile (`tests/stack/bench-sites.spec.js`). The device cause is still unknown, so every load row now carries diagnostics.
 - **Rules:**
   1. `limitless://bench`, owner and Executive only (hidden otherwise, like `limitless://admin`).
-  2. It loads the official sites one by one in a new tab, cold (cache cleared for that host first, not the whole cache) then warm, reads
-     `__lbPerf` marks and the longest task (`PerformanceObserver` `longtask` in the app page), and shows a table with Copy (plain text,
-     date, device memory, `navigator.hardwareConcurrency`, build sha, plan).
-  3. A "Native times" column the owner types by hand from a stopwatch run on the same device, or left empty and labelled "emulated
-     native" with MS-1's numbers.
-  4. Never sends the results anywhere; copy only.
-  5. Takes about 10 minutes for the 10 sites; one "Stop" button.
-- **Tests:** e2e with stub sites: table rows, copy text format, hidden for a Cardinal member.
+  2. One Start press runs everything, about 15 minutes, no other input except one optional click. Stop and Copy stay (Copy is the fallback).
+  3. Speed rows: 8 sites (Steam, Reddit, Classroom, Quizlet, Desmos, Kahoot, Coolmath, Khan), cold (cache cleared for that host) then warm, in two passes: `curlWorker` ON for all sites, then OFF (the libcurl session is swapped between passes). Each row keeps diagnostics: stage reached, all `__lbPerf` marks, whether the bench tab was active, `visibilityState`, `LB_relayStatus()`, curl worker fetch count, elapsed, error.
+  4. Memory row: 10 tabs open for about 30 s, then `performance.memory`, `measureUserAgentSpecificMemory()` (if present), `deviceMemory`, awake vs sleeping tabs.
+  5. Game row: `coolmathgames.com/0-2048`, frame timing in the top window for 20 s with game mode off and 20 s on (median fps, share of frames over 50 ms, longest frame, whether it engaged).
+  6. Human check (last, optional): with `solvableChecks` (and `challengeCards` plus the passable interstitial kind) on for the bench only, a Cloudflare check site opens, a bar says to click the box once or press Skip, up to 90 s. Records seen, passed, normal page after, `cf_clearance` in the jar, whether a reload goes straight through. Never clicks anything itself.
+  7. Everything the bench flips is put back in a `finally` (after a run, Stop or an error).
+  8. Sends the result itself: a partial after the speed rows and the whole at the end, `POST /_lb/bench` (3 tries with backoff; gate keeps the newest 50, owner reads them at `GET /_lb/admin/api/bench`). Shows "Results sent" or "Could not send, press Copy". Last run kept in localStorage.
+- **Tests:** `tests/e2e/ms2-bench.spec.js` (stubbed tab: upload body shape, A/B session order, restore of every flipped switch after a run and after Stop, retry then "Could not send"); stack `tests/stack/bench-sites.spec.js` (real path, `LB_BENCH=1`, needs the gate worktree with `/_lb/bench` via `GATE_CONTEXT`).
 - **Exit:** Boss runs it once before each Minor (MS-6).
 
 ## MS-3 Steadier speed gate
