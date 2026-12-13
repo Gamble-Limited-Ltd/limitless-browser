@@ -808,7 +808,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, liveBack: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +853,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'liveBack']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -2098,6 +2098,7 @@ ${rpBtn}
                 find(tabId, url) { const l = this.map.get(tabId); return l ? l.find(e => e.url === url) : null; },
                 _free(e) {
                     this.total -= e.bytes;
+                    lbLive.dropBlob(e.blob);
                     const tab = tabs.find(t => t.id === e.tabId);
                     if (e.blob === frame.src || (tab && tab.blobSrc === e.blob)) return;   // still the live or warm document of a tab
                     setTimeout(() => { try { URL.revokeObjectURL(e.blob); } catch (_) {} }, 300);
@@ -2127,6 +2128,67 @@ ${rpBtn}
                 },
             };
             window.LB_bf = lbBF;
+            // ── SP-7 live back (features.liveBack, docs/2.0/specs/11-speed-2.md) ───────────────────────────────────
+            // Leaving a page by a link keeps its iframe alive but hidden and inert (the same park as the popup bridge: `frame` always
+            // points at the visible one) up to the plan's count per tab; Back swaps the kept frame in with its state. Every kept page
+            // also has its lbBF entry, so dropping the frame (memory, idle, tab sleep, lbBF eviction) falls back to the blob.
+            function lbLiveCount() {
+                try {
+                    const m = window.LB_member, f = window.LB_features;
+                    if (!m || m.membership !== 'on' || !m.plan || !f || f.liveBack !== true || f.instantBack === false) return 0;
+                    const o = m.plan.limits && m.plan.limits.liveBack, n = Number.isFinite(o) ? o : ({ cardinal: 2, prime: 3, executive: 5 }[m.plan.tier] || 1);
+                    return Math.max(0, n);
+                } catch (_) { return 0; }
+            }
+            const lbLive = {
+                list: [], armed: null, idleMs: 600000,   // list is oldest first
+                heapOver() { try { const p = performance.memory; return !!(p && p.jsHeapSizeLimit && p.usedJSHeapSize > 0.75 * p.jsHeapSizeLimit); } catch (_) { return false; } },
+                isKept(win) { return this.list.length > 0 && this.list.some(e => lbInside(win, e.frame.contentWindow)); },
+                arm(tabId, url) { this.armed = url && lbLiveCount() ? { tabId, url } : null; },
+                kill(e) { const i = this.list.indexOf(e); if (i >= 0) this.list.splice(i, 1); try { e.frame.src = 'about:blank'; } catch (_) {} e.frame.remove(); },
+                dropBlob(blob) { for (const e of this.list.filter(x => x.blob === blob)) this.kill(e); },
+                trim() {
+                    const n = lbLiveCount(), cap = window.LB_memBudget().low ? n * 2 : Infinity;   // low memory: at most 2 per plan step across all tabs
+                    for (const id of new Set(this.list.map(e => e.tabId))) { const own = this.list.filter(e => e.tabId === id); while (own.length > n) this.kill(own.shift()); }
+                    while (this.list.length > cap) this.kill(this.list[0]);
+                    while (this.list.length && this.heapOver()) this.kill(this.list[0]);
+                },
+                sweep(now = Date.now()) { for (const e of this.list.filter(x => now - x.at > this.idleMs)) this.kill(e); this.trim(); },
+                // the page being left, if it may be kept: a stored GET document (so not no-store, POST or error), nothing playing, no open socket
+                canKeep() {
+                    const a = this.armed;
+                    if (!a || a.tabId !== activeTabId || !lbLiveCount() || lbPopups.size) return null;
+                    const e = lbBF.find(a.tabId, a.url), t = tabs.find(x => x.id === a.tabId);
+                    if (!e || !t || e.blob !== frame.src || t.hasAudio) return null;
+                    try {
+                        const d = frame.contentDocument; if (!d) return null;
+                        if ([...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended)) return null;
+                        if (wsMap.size) return null; // go() closes every socket on navigation, so a kept page would come back with dead sockets
+                    } catch (_) { return null; }
+                    return e;
+                },
+                // called where go() is about to replace the page in `frame`; afterwards `frame` is a fresh frame
+                park() {
+                    const e = this.canKeep(); this.armed = null;
+                    if (!e) return;
+                    const old = frame, nf = old.cloneNode(false);
+                    try { const d = old.contentDocument; if (window.LB_pauseMedia) window.LB_pauseMedia(d); else d.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (_) {} }); } catch (_) {}
+                    nf.removeAttribute('src'); nf.removeAttribute('srcdoc');
+                    old.removeAttribute('id'); old.setAttribute('inert', ''); old.setAttribute('aria-hidden', 'true'); old.tabIndex = -1; old.style.display = 'none';
+                    nf.id = 'frame'; old.after(nf); frame = nf; nf.addEventListener('load', lbFrameGuard, true);
+                    this.list.push({ tabId: e.tabId, url: e.url, blob: e.blob, frame: old, at: Date.now() });
+                    this.trim();
+                },
+                take(tabId, blob) { const i = this.list.findIndex(e => e.tabId === tabId && e.blob === blob); return i < 0 ? null : this.list.splice(i, 1)[0]; },
+                swapIn(k) {   // k is already off the list; the page being left is kept for Forward when it may be
+                    this.park();
+                    const spare = frame;
+                    k.frame.removeAttribute('inert'); k.frame.removeAttribute('aria-hidden'); k.frame.removeAttribute('tabindex');
+                    k.frame.id = 'frame'; k.frame.style.display = 'block'; frame = k.frame; spare.remove();
+                },
+            };
+            window.LB_live = lbLive;
+            setInterval(() => lbLive.sweep(), 60000);
             // ── Tab sleeping (1.0 S3, features.tabSleep) ───────────────────────────
             // Only the active tab has a live document; a background tab keeps its rendered blob (and lbBF entries) in memory.
             // After `limitless:tabsleep:v1` minutes (0 off, 10 default, 30, 60) out of view, the blob and the stored entries are
@@ -9922,7 +9984,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 if (d.t === 'popen') { lbPopupOpen(_replyTo, d.pid, d.u); return; }
                 if (d.t === 'popnav' || d.t === 'pmo' || d.t === 'pclose') { lbPopupMsg(_replyTo, d); return; }
                 // A parked opener keeps its page alive but must not steer the active (popup) tab: only fetch and storage traffic passes.
-                if (lbPopups.size && lbIsParked(_replyTo) && !LB_PARK_OK.has(d.t)) return;
+                if ((lbPopups.size && lbIsParked(_replyTo) || lbLive.isKept(_replyTo)) && !LB_PARK_OK.has(d.t)) return;
 
                 if (d.t === 'vpimg' || d.t === 'cls') { if (ev.source === frame.contentWindow) lbPerfVp(d); return; }
                 if (d.t === 'hp') { if (ev.source === frame.contentWindow && typeof d.u === 'string') lbPf.hover(d.u); return; }
@@ -11533,7 +11595,7 @@ _VIEWER_DL_JS +
 })();`;
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
-                if (!_isRetry) lbBF.leave(initiatorTabId, pageUrl);
+                if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
                 // 1.0 S1: features.pipeline=false is the kill switch back to the serial stages, overlay and image wait.
                 const _pipe = !(window.LB_features && window.LB_features.pipeline === false);
                 let _progTok = 0;
@@ -11669,6 +11731,7 @@ _VIEWER_DL_JS +
                 if (!push && !_isRetry && method === "GET" && lbBF.on() && activeTabId === initiatorTabId) {
                     const hit = lbBF.find(initiatorTabId, url);
                     if (hit) {
+                        const _lk = lbLive.list.length ? lbLive.take(initiatorTabId, hit.blob) : null;
                         window.__lbPerf.start(url);
                         const pc = tabAbortControllers.get(initiatorTabId); if (pc) { pc.abort(); tabAbortControllers.delete(initiatorTabId); }
                         abortAllRequests();
@@ -11681,6 +11744,12 @@ _VIEWER_DL_JS +
                         if (hit.title) setTabTitle(hit.title);
                         updateTabUrl(url);
                         hit.seq = ++lbBF.seq;
+                        if (_lk) {   // SP-7: the page is still alive in its kept frame
+                            lbLive.swapIn(_lk);
+                            lbSleep.scroll(bt);
+                            if (bt) applyMuteToFrame(!!bt.muted);
+                            window.__lbPerf.mark('load');
+                        } else {
                         frame.removeAttribute('srcdoc');
                         _blobLoadPending = true;
                         frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
@@ -11692,6 +11761,7 @@ _VIEWER_DL_JS +
                         };
                         frame.style.display = 'block';
                         frame.src = hit.blob;
+                        }
                         window.__lbPerf.mark('firstBytes'); window.__lbPerf.mark('dom'); window.__lbPerf.mark('shown');
                         setStatus("idle", "Ready");
                         updateBookmarkButton();
@@ -11721,6 +11791,7 @@ _VIEWER_DL_JS +
                     // native-escape interceptor treats our own blanking as an escape and
                     // can re-enter go(), which blanks again → infinite load loop.
                     if (!_keepPage) {
+                        lbLive.park();
                         _blobLoadPending = true;
                         frame.src = 'about:blank';
                     }
@@ -11863,6 +11934,7 @@ _VIEWER_DL_JS +
                             _pcShown = pc;
                             const pcBlob = new Blob([pc.html], { type: "text/html;charset=utf-8" });
                             const pcUrl = URL.createObjectURL(pcBlob);
+                            lbLive.park();
                             const prevPc = frame.src;
                             _blobLoadPending = true;
                             frame.removeAttribute('srcdoc');
@@ -12167,6 +12239,7 @@ _VIEWER_DL_JS +
                             const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
                                 + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">' + cosm;
                             // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
+                            lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
                             frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
                             await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); res(); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });
@@ -13133,6 +13206,7 @@ _VIEWER_DL_JS +
                     if (_pcChip) {
                         lbPcChip(newBlobUrl);
                     } else {
+                    lbLive.park();
                     frame.style.opacity = '0';
                     _blobLoadPending = true;
                     frame.src = newBlobUrl;
