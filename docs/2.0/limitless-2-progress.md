@@ -6,9 +6,12 @@ Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
-Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). 1.6.0 live 2026-12-12 8:43 PM Central (`docs/releases/1.6.0.md`): cookieHide ON (slimmed); CL-8 s3, LD-3b `streamDoc`, VD-1 `mediaStream` shipped OFF. Next: real-site/Chromebook runs to turn those on, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
+1.7.0 build block 2026-12-12 night (`docs/2.0/WORK-2026-12-12b.md`): Boss order is speed and bot checks first, then paid plans, then the rest; BX-3/BX-4 and SP-11 held (need the Chromebook). On `release/1.7.0`, NOT gated, NOT deployed, waiting for Boss (more work from other sessions may join first): build defaults ON for curlWorker, checkRetry, mediaStream, streamDoc; new items built with switches OFF: SP-1, SP-2, SP-3, SP-4, SP-5, SP-6, SP-7, SP-9, small fixes; gate side on limitless-gate `release/lb-1.7.0`. Full e2e on the branch: 802/803, the one failure was a real SP-4 double post, fixed. searchPage stays off: html.duckduckgo.com answers the VPS with its own check (2026-12-12).
+
+Earlier: Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). 1.6.0 live 2026-12-12 8:43 PM Central (`docs/releases/1.6.0.md`): cookieHide ON (slimmed); CL-8 s3, LD-3b `streamDoc`, VD-1 `mediaStream` shipped OFF. Next: real-site/Chromebook runs to turn those on, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
+- 2026-12-12 night: SP-1 to SP-7, SP-9, small fixes built (switches off) on `release/1.7.0`; BX-1 in progress.
 - 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
 - 2026-12-10: 1.4.2 live (5:33 PM Central): BX-6 report button (on), BX-5 quiet retry (`checkRetry`, off). Record `docs/releases/1.4.2.md`.
 - 2026-12-07: plan written (16 question rounds with Boss), decisions N1 to N50.
