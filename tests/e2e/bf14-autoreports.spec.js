@@ -66,3 +66,43 @@ test('an empty 403 error card reports error_card:site_refused', async ({ page })
   await expect.poll(() => posts.length).toBe(1);
   expect(posts[0].events).toEqual([{ code: 'error_card:site_refused', domain: 'example.test' }]);
 });
+
+test('an uncaught error that leaves the page blank reports page_crash, a working page does not', async ({ page }) => {
+  const posts = await start(page);
+  const H = { 'content-type': 'text/html' };
+  await page.evaluate(([H]) => {
+    window.LB_swapSession = async () => window.LB_net.curl;
+    const pages = { '/blank': '<html><body><script>throw new Error("boom")</script></body></html>', '/fine': '<html><body><p>hello</p><script>throw new Error("boom")</script></body></html>' };
+    window.LB_net.curl = { active_requests: 0, close() {}, set_connections() {}, async fetch(url) {
+      const b = pages[new URL(url).pathname];
+      if (!b) return { status: 404, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
+      return { status: 200, headers: new Headers(H), arrayBuffer: async () => new TextEncoder().encode(b).buffer };
+    } };
+  }, [H]);
+  await page.evaluate(() => LB_go('https://fine.test/fine'));
+  await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.load != null; }, null, { timeout: 15000 });
+  await page.waitForTimeout(2500);
+  expect(posts.length).toBe(0);
+  await page.evaluate(() => LB_go('https://blank.test/blank'));
+  await expect.poll(() => posts.length, { timeout: 8000 }).toBe(1);
+  expect(posts[0].events).toEqual([{ code: 'page_crash', domain: 'blank.test' }]);
+});
+
+test('a script the rewrite Worker fails on reports rewrite_fail with the site only', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => {
+    window.LB_swapSession = async () => window.LB_net.curl;
+    window.LB_net.curl = { active_requests: 0, close() {}, set_connections() {}, async fetch(url) {
+      return { status: 200, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => new TextEncoder().encode('<html><body><p>hi</p></body></html>').buffer };
+    } };
+  });
+  await page.evaluate(() => LB_go('https://rw.test/p'));
+  await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.load != null; }, null, { timeout: 15000 });
+  await page.evaluate(async () => {   // the Worker answers with an error for this script
+    const W = window.Worker;
+    window.Worker = class extends W { constructor(u) { super(u); this.postMessage = (m) => setTimeout(() => this.onmessage({ data: { id: m.id, err: 'boom' } })); } };
+    await LB_rewrite.async('var a = location.href;' + ' '.repeat(20000));
+  });
+  await expect.poll(() => posts.length, { timeout: 8000 }).toBe(1);
+  expect(posts[0].events).toEqual([{ code: 'rewrite_fail', domain: 'rw.test' }]);
+});

@@ -388,3 +388,9 @@ Both switches default false (`LB_FEATURE_CURLWORKER`, `LB_FEATURE_SWDOC`); with 
 - Build env `LB_FEATURE_SITEHINTS` (default false), `version.json` `features.siteHints`, app fallback false. `scripts/build-site-status.mjs` (called from `build-static.sh`) writes `sites-status.json` `[{site, status, reason}]` (`works` omitted) from a hand-kept seed list plus `docs/1.3/BOTCHECK-SITES.md` when present. With the switch on the app fetches it same-origin once (lazily, never precached) and `LB_siteHints` shows a quiet line `#lbSiteHint` under the address bar and a `#siteHint` line on the error and Human Check cards; the host is never sent anywhere. Tests: `tests/e2e/bc9-hints.spec.js`, `scripts/build-site-status.test.mjs` (`node --test`).
 
 Last verified: 2026-12-12
+
+## Small fixes (branch `item/small-fixes`, no new switch)
+- SP-8: hovering (100 ms) the top result on `limitless://search` prefetches it cross-site through `LB_pf.hover(url, true)` (document, GET, LD-2 limits; needs `hoverPrefetch` and `searchPage`). Test `tests/e2e/bx8-search.spec.js`.
+- BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
+- BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
+- BF-7: `icon-192.png` and `icon-512.png` (rendered from `favicon.svg`) are in the manifest, copied by `build-static.sh`, public in nginx. Test `tests/e2e/sp10-bf7.spec.js`.

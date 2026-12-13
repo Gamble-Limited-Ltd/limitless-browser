@@ -55,6 +55,11 @@ test('BF-7: manifest is valid and linked with credentials', async ({ page, reque
   const j = JSON.parse(await r.text());
   expect(j).toMatchObject({ name: 'Limitless', display: 'standalone', start_url: '/' });
   expect(j.icons.length).toBeGreaterThan(0);
+  for (const sz of [192, 512]) {
+    const ic = j.icons.find(i => i.sizes === sz + 'x' + sz && i.type === 'image/png');
+    expect(ic).toBeTruthy();
+    expect((await request.get(baseURL + ic.src)).ok()).toBe(true);
+  }
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
   expect(html).toMatch(/<link rel="manifest" href="manifest\.webmanifest" crossorigin="use-credentials"/);
 });

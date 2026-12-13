@@ -8,7 +8,7 @@ const O = 'https://bf12.test';
 const PAGE = '<html><head><title>t</title><script src="https://doubleclick.net/ad.js"></script></head><body><p>hello</p>' +
   '<div id="AcceptCookies" style="height:20px">We use cookies</div><div id="keep" style="height:20px">keep</div></body></html>';
 
-async function load(page, ls = {}, cookieHide = true) {
+async function load(page, ls = {}, cookieHide = true, preload = true) {
   await boot(page);
   await page.evaluate(SETUP);
   await page.evaluate(([o, html, ls]) => {
@@ -17,7 +17,7 @@ async function load(page, ls = {}, cookieHide = true) {
     LB_blocklist.setList(['doubleclick.net']);
   }, [O, PAGE, ls]);
   await page.evaluate(() => window.LB_featuresReady);
-  await page.evaluate((on) => { LB_features.cookieHide = on; return window.LB_cookies.load(); }, cookieHide);
+  await page.evaluate(([on, pre]) => { LB_features.cookieHide = on; return pre && window.LB_cookies.load(); }, [cookieHide, preload]);
 }
 const go = async (page) => {
   await page.evaluate((u) => window.LB_go(u), O + '/a');
@@ -125,4 +125,11 @@ test('generic cookie selectors are picked by id/class present, far fewer than th
   expect(r.n).toBeLessThan(500);
   expect(r.hides).toBe(true);
   console.log('apply ms', r.ms, 'selectors', r.n);
+});
+
+test('BF-12: the first page after boot waits briefly for the list and still gets the banner CSS', async ({ page }) => {
+  await load(page, {}, true, false);
+  expect(await page.evaluate(() => window.LB_cookies.loaded())).toBe(false);
+  await go(page);
+  expect(await display(page, 'AcceptCookies')).toBe('none');
 });

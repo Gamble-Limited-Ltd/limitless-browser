@@ -16,7 +16,7 @@ rm -rf "$OUT" "$OUTBR"
 mkdir -p "$OUT" "$OUTBR"
 
 # What the web tier serves. Optional entries are skipped with a notice while other work lands.
-REQUIRED=(index.html patcher.html sw.js legal theme favicon.svg manifest.webmanifest CHANGELOG.md)
+REQUIRED=(index.html patcher.html sw.js legal theme favicon.svg icon-192.png icon-512.png manifest.webmanifest CHANGELOG.md)
 # N1: hosts.txt -> hosts.bin (sorted 64-bit hashes; the file is also committed so the dev/e2e tree works, this keeps it in step)
 [ -f "$SRC/scripts/build-blocklist.mjs" ] && [ -d "$SRC/vendor/blocklist" ] && node "$SRC/scripts/build-blocklist.mjs"
 OPTIONAL=(vendor fonts)
