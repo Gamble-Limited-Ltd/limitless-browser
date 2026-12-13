@@ -24,7 +24,8 @@ const fire = (page) => page.evaluate(() => document.dispatchEvent(new CustomEven
 test('opt-in posts registrable domains only, favourites first', async ({ page }) => {
   const calls = await start(page);
   await page.evaluate(() => LB_ls.setItem('limitless:warmsites:v1', JSON.stringify({ on: 1, at: 0 })));
-  await fire(page);
+  // two triggers before the answer arrives must still post once
+  await page.evaluate(() => { for (let i = 0; i < 2; i++) document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member })); });
   await expect.poll(() => calls.length).toBe(1);
   expect(calls[0].method).toBe('POST');
   expect(Object.keys(calls[0].body)).toEqual(['domains']);

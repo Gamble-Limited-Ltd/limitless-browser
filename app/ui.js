@@ -909,10 +909,11 @@
         if (window.LB_siteReport) window.LB_siteReport().forEach(function (r) { add(r.site); });
         return out;
     }
+    var warmBusy = false; // one POST in flight at a time: `at` is only saved after the answer
     function warmSend(force) {
-        var st = warmState(); if (!warmAvail() || !st.on || (!force && Date.now() - st.at < 20 * 36e5)) return;
+        var st = warmState(); if (warmBusy || !warmAvail() || !st.on || (!force && Date.now() - st.at < 20 * 36e5)) return;
         var body = JSON.stringify({ domains: warmDomains(WARM_CAP[tierOf(member())]) });
-        try { fetch('/_lb/warm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { if (r.status === 200) warmSet({ on: 1, at: Date.now() }); }).catch(function () {}); } catch (_) {}
+        try { fetch('/_lb/warm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { if (r.status === 200) warmSet({ on: 1, at: Date.now() }); }).catch(function () {}).then(function () { warmBusy = false; }); warmBusy = true; } catch (_) {}
     }
     document.addEventListener('lb-member', function () { warmSend(false); });
     function warmCard() {
