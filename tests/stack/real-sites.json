@@ -1,5 +1,6 @@
 [
   {"name": "google", "smoke": true, "cat": "search", "url": "https://www.google.com/", "sel": "textarea[name=q], input[name=q]", "tags": ["google", "botcheck"]},
+  {"name": "google-search", "cat": "search", "url": "https://www.google.com/search?q=test", "sel": "#search, #rso, #main, form[action=\"/search\"]", "tags": ["google", "botcheck"]},
   {"name": "bing", "cat": "search", "url": "https://www.bing.com/", "sel": "#sb_form_q, textarea[name=q]", "tags": ["botcheck"]},
   {"name": "duckduckgo", "cat": "search", "url": "https://duckduckgo.com/", "sel": "input[name=q]", "tags": ["heavyjs"]},
   {"name": "youtube", "smoke": true, "cat": "video", "url": "https://www.youtube.com/", "sel": "ytd-app, input[name=search_query]", "tags": ["video"], "expect": "blocked"},
