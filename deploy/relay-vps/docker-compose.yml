@@ -162,8 +162,11 @@ services:
       PORT: "8080"
       HOST: 0.0.0.0
       RW_DIR: /data
+      # SP-2 prep job: off unless PREP_ON=1 in the VPS .env. Needs the SP-1 folder mounted below (volumes line) and outbound internet on box_front.
+      PREP_ON: ${PREP_ON:-0}
+      PREP_MAX_DOMAINS: ${PREP_MAX_DOMAINS:-200}
     networks: [box_front]
-    volumes: [rwcache:/data]
+    volumes: [rwcache:/data]  # SP-2 later adds: /var/lib/limitless-popular:/popular:ro
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
