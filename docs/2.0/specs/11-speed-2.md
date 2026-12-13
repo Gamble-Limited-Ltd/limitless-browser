@@ -15,7 +15,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 4. The home server never serves members live (home upload is slow); it only prepares data that the VPS then serves.
 
 ## SP-1 Popular sites list (anonymous counts)
-- **Status:** planned. **Likely time:** 4 to 5 h. **Tiers:** counts come from paid traffic only (free never touches our relay).
+- **Status:** built in the gate (branch `item/sp1-popular`, 2026-12-12), `POPULAR_COUNTS` off, not deployed; needs the HALL privacy line first. **Likely time:** 4 to 5 h. **Tiers:** counts come from paid traffic only (free never touches our relay).
 - **Why:** N10. SP-2, SP-3 and SP-5 need to know which sites matter.
 - **Rules:**
   1. `relaygate` on the VPS counts the registrable domain of every CONNECT it opens (`host` reduced with the same suffix rule as
@@ -65,7 +65,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** disable the timer.
 
 ## SP-4 Keep my sites warm (paid)
-- **Status:** planned. **Likely time:** 6 h. **Tiers:** Cardinal 5 sites, Prime 10, Executive 20 (N47, admin settings).
+- **Status:** built (gate `POST/DELETE /_lb/warm`, setting `warm_sites` off; app `features.warmSites` off, `tests/e2e/sp4-warm.spec.js`, 2026-12-12), not deployed; needs the HALL privacy line first. The prep job reading `warmDomains()` is SP-2. **Likely time:** 6 h. **Tiers:** Cardinal 5 sites, Prime 10, Executive 20 (N47, admin settings).
 - **Why:** N11. Members' own favourite sites should open like second visits.
 - **Rules:**
   1. Opt-in in Settings > Speed ("Keep my top sites ready"). The app sends the registrable domains of the member's top N sites (from
