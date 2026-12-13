@@ -8400,7 +8400,7 @@ function proxyIframe(node, rawUrl) {
   const i = ++rid;
   const tm = setTimeout(() => { pending.delete(i); setSrc('about:blank'); }, 20000);
   pending.set(i, { rs: (r) => {
-    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)));
+    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
     else setSrc('about:blank');                                  // not HTML / blocked → blank
   }, rj: () => setSrc('about:blank'), tm });
   parent.postMessage({ t: 'proxyframe', i, url: abs, po: LB_SOLV ? ORIGIN : undefined }, '*');
@@ -9402,7 +9402,7 @@ if (LB_SOLV) { try {
   const _cwD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'), _realParent = window.parent, inWidget = typeof window.__lbPO === 'string';
   const wmap = new WeakMap(); window.__lbFrames = [];   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
   const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
-    const v = t[k]; if (typeof v === 'function') return v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
+    const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
   const lbSolvWrap = (w) => { if (!w) return w; let p = wmap.get(w); if (p) return p; try { p = lbSolvMk(w); } catch (e) { return w; } wmap.set(w, p); return p; };
   if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
   try { const selfP = lbSolvMk(window); Object.defineProperty(window, 'frames', { get: () => selfP, configurable: true }); } catch (e) {}
@@ -9411,12 +9411,15 @@ if (LB_SOLV) { try {
     const o = _moD.get.call(this), w = _msD.get.call(this); if (!w) return o; if (w === window) return o === 'null' ? ORIGIN : o;
     if (inWidget && w === _realParent) return window.__lbPO;
     try { for (const f of window.__lbFrames) if (_cwD.get.call(f) === w) { const u = f.getAttribute('data-lb-frame-src'); if (u) return new URL(u).origin; } } catch (e) {}
+    try { if (o === 'null' && inWidget && w.parent === _realParent) return ORIGIN; } catch (e) {}   /* a sibling widget of the same vendor (reCAPTCHA anchor and bframe) */
     return o; }, configurable: true });
+  if (inWidget) try { Object.defineProperty(Document.prototype, 'requestStorageAccess', { value: () => Promise.resolve(), configurable: true, writable: true }); Object.defineProperty(Document.prototype, 'hasStorageAccess', { value: () => Promise.resolve(true), configurable: true, writable: true }); } catch (e) {}   /* a data: frame is an insecure context, the call would reject (reCAPTCHA's anchor) */
   if (inWidget) try { Object.defineProperty(window, 'parent', { get: () => lbSolvWrap(_realParent), configurable: true }); } catch (e) {}
 } catch (e) {} }
 
 const OrigWorker = window.Worker;
-if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const w = { onmessage: null, onerror: null, postMessage: () => {}, terminate: () => {}, addEventListener: () => {}, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn) => real.addEventListener(t, fn); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
