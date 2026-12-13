@@ -59,6 +59,8 @@ lengths are catalog data, never constants in code (MB-9 rule).
 | N64 | The request asks where to meet for the cash (required): At lunch (which lunch, short text), After school, or Other (short text). The member sees: "James will email you to set up where to meet." No "Boss" wording anywhere members see; the seller is named James. |
 | N65 (lead) | The email James writes to is the member's GLL ID email, shown on the request with "Use a different email" (a school address may filter mail). Lighthouse shows it on the Sales card; James sends from his own mail, nothing is sent automatically. |
 | N63 (lead) | `paidUntil` may run at most 3 years ahead (was 2), so a 27-month plan can be bought on top of time left. |
+| N66 | Executive is invite only: never shown or advertised on the member Plans page (members see Ordinal, Cardinal, Prime). James grants it from the Sales page "Sell without a request" path or by invite code. |
+| N67 | Design picks (2026-12-13 canvas "Limitless plans: design round"): Plans = side-by-side cards (3 columns, 1 year / 2 years + 3 months switch, Prime flagged "Best for most"); Request = one sheet (plan summary, required meet choice, email with "Use a different email", confirmation with Change/Cancel); Lighthouse Sales = one list with a detail panel, gold "Got the cash, grant" button and an Undo toast. Limitless screens use the live theme tokens (Luxury dark default, tier colours, Cormorant Garamond headings, pill buttons); Sales uses Lighthouse tokens (Playfair/DM Sans, gold primary, 3px radius). |
 
 ## 6. Design targets
 - A sale takes Boss under 15 seconds from opening Lighthouse to "granted".
