@@ -6,7 +6,7 @@ Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
-Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). Next: slim cookieHide, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
+Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). 1.6.0 live 2026-12-12 8:43 PM Central (`docs/releases/1.6.0.md`): cookieHide ON (slimmed); CL-8 s3, LD-3b `streamDoc`, VD-1 `mediaStream` shipped OFF. Next: real-site/Chromebook runs to turn those on, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
 - 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
