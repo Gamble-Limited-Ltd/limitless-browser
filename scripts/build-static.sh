@@ -102,7 +102,7 @@ FEAT_ERRCARD="${LB_FEATURE_ERRCARD:-true}"
 FEAT_YTBLOCK="${LB_FEATURE_YTBLOCK:-true}"   # K2: YouTube blocked for every tier; rollback is LB_FEATURE_YTBLOCK=false
 FEAT_SCRIPTDEDUP="${LB_FEATURE_SCRIPTDEDUP:-true}"
 # 1.2 (docs/1.2/SWCURL-DESIGN.md): off by default until measured on a real Chromebook.
-FEAT_CURLWORKER="${LB_FEATURE_CURLWORKER:-false}"
+FEAT_CURLWORKER="${LB_FEATURE_CURLWORKER:-true}"   # CL-8: on since 1.7.0 (Boss 2026-12-12)
 FEAT_SWDOC="${LB_FEATURE_SWDOC:-false}"
 FEAT_AUTOSAVER="${LB_FEATURE_AUTOSAVER:-true}"
 FEAT_DATAMETER="${LB_FEATURE_DATAMETER:-true}"
@@ -110,12 +110,12 @@ FEAT_SITEREPORT="${LB_FEATURE_SITEREPORT:-true}"
 FEAT_SLOWREPORT="${LB_FEATURE_SLOWREPORT:-true}"
 FEAT_DISCARDRESTORE="${LB_FEATURE_DISCARDRESTORE:-true}"   # LD-9: fast restore after ChromeOS discards the tab, rollback LB_FEATURE_DISCARDRESTORE=false
 FEAT_CACHEKEEP="${LB_FEATURE_CACHEKEEP:-true}"   # CL-12: bigger device cache, persist(), shells evicted last, rollback LB_FEATURE_CACHEKEEP=false
-FEAT_CHECKRETRY="${LB_FEATURE_CHECKRETRY:-false}"   # BX-5: one quiet retry before a challenge card; opt-in
+FEAT_CHECKRETRY="${LB_FEATURE_CHECKRETRY:-true}"   # BX-5: one quiet retry before a challenge card; on since 1.7.0 (Boss 2026-12-12)
 FEAT_SEARCHPAGE="${LB_FEATURE_SEARCHPAGE:-false}"   # BX-8: Limitless search page over html.duckduckgo.com; opt-in
 FEAT_COOKIEHIDE="${LB_FEATURE_COOKIEHIDE:-true}"   # BF-12: hide cookie banners by CSS; on since 1.6.0 (only selectors keyed to ids/classes on the page, ~175 instead of ~15k)
 FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-true}"   # SP-10: awake tab count by plan; on since 1.5.0
-FEAT_MEDIASTREAM="${LB_FEATURE_MEDIASTREAM:-false}"   # VD-1: media and Range bodies stream to the page in 64 KB chunks; off until the gate says so
-FEAT_STREAMDOC="${LB_FEATURE_STREAMDOC:-false}"   # LD-3b: stream the page document into the frame while it arrives; off
+FEAT_MEDIASTREAM="${LB_FEATURE_MEDIASTREAM:-true}"   # VD-1: media and Range bodies stream to the page in 64 KB chunks; on since 1.7.0 (Boss 2026-12-12)
+FEAT_STREAMDOC="${LB_FEATURE_STREAMDOC:-true}"   # LD-3b: stream the page document into the frame while it arrives; on since 1.7.0 (Boss 2026-12-12)
 FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-true}"   # BC-9: quiet site status line under the address bar and on the cards; on since 1.5.0
 FEAT_AUTOREPORTS="${LB_FEATURE_AUTOREPORTS:-true}"   # BF-14: automatic problem reports (also needs the member switch limitless:autoreports:v1)
 FEAT_VIDEOSOCK="${LB_FEATURE_VIDEOSOCK:-true}"
