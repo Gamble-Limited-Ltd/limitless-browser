@@ -243,6 +243,18 @@
    "ui",
    "boot"
   ],
+  "sp4-warm.spec.js": [
+   "ui"
+  ],
+  "sp56-games.spec.js": [
+   "ui"
+  ],
+  "sp7-liveback.spec.js": [
+   "core"
+  ],
+  "sp9-instant.spec.js": [
+   "core"
+  ],
   "speedcap.spec.js": [
    "router",
    "admin"
