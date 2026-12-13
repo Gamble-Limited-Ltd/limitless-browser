@@ -490,6 +490,7 @@
         inc.appendChild(dl); root.appendChild(inc);
         if (tier === 'ordinal' || tier === 'cardinal' || tier === 'prime') root.appendChild(plansLine(m));
         if (feat('siteReport')) root.appendChild(siteCard());
+        if (warmAvail()) root.appendChild(warmCard());
     }
     document.addEventListener('lb-member', function () { var g = document.querySelector('.settings-section[data-section="membership"]'); if (g && g.style.display === 'flex') paintMembership(); });
 
@@ -891,6 +892,39 @@
         var clr = el('button', 'lb-btn', 'Clear'); clr.type = 'button'; clr.id = 'lbSiteClear';
         clr.addEventListener('click', function () { siteData = { days: {} }; if (siteTimer) { clearTimeout(siteTimer); siteTimer = 0; } store(SU, JSON.stringify(siteData)); paintMembership(); });
         b.appendChild(clr); c.append(h, b); return c;
+    }
+
+    /* SP-4 (features.warmSites, off; the member's opt-in limitless:warmsites:v1 = {on, at}): paid plans send the registrable domains of
+       their top sites (favourites first, then LB_siteReport of the last 7 days) once a day to POST /_lb/warm. Domains only, nothing else.
+       Opting out sends DELETE so the gate drops the list at once. */
+    var WK = 'limitless:warmsites:v1', WARM_CAP = { cardinal: 5, prime: 10, executive: 20 }, WARM_RE = /^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
+    function warmAvail() { var m = member(); return window.LB_features && window.LB_features.warmSites === true && m && m.membership === 'on' && !!WARM_CAP[tierOf(m)]; }
+    function warmLs() { return window.LB_ls || localStorage; }
+    function warmState() { try { return JSON.parse(warmLs().getItem(WK) || 'null') || { on: 0, at: 0 }; } catch (_) { return { on: 0, at: 0 }; } }
+    function warmSet(v) { try { warmLs().setItem(WK, JSON.stringify(v)); } catch (_) {} }
+    function warmDomains(cap) {
+        var out = [], ls = warmLs();
+        function add(host) { host = siteOf(host); if (WARM_RE.test(host) && out.indexOf(host) < 0 && out.length < cap) out.push(host); }
+        try { (JSON.parse(ls.getItem('limitless:favorites:v1') || '[]') || []).forEach(function (f) { try { add(new URL(f.url).hostname); } catch (_) {} }); } catch (_) {}
+        if (window.LB_siteReport) window.LB_siteReport().forEach(function (r) { add(r.site); });
+        return out;
+    }
+    function warmSend(force) {
+        var st = warmState(); if (!warmAvail() || !st.on || (!force && Date.now() - st.at < 20 * 36e5)) return;
+        var body = JSON.stringify({ domains: warmDomains(WARM_CAP[tierOf(member())]) });
+        try { fetch('/_lb/warm', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { if (r.status === 200) warmSet({ on: 1, at: Date.now() }); }).catch(function () {}); } catch (_) {}
+    }
+    document.addEventListener('lb-member', function () { warmSend(false); });
+    function warmCard() {
+        var c = el('div', 'settings-card'), h = el('div', 'settings-card-head'); h.appendChild(icon('check')); h.appendChild(document.createTextNode(' Keep my top sites ready'));
+        var b = el('div', 'settings-card-body'), lab = el('label', 'lb-dlg-tick'), tick = el('input'); tick.type = 'checkbox'; tick.id = 'lbWarmOpt'; tick.checked = !!warmState().on;
+        lab.append(tick, el('span', null, 'Keep my top sites ready'));
+        tick.addEventListener('change', function () {
+            if (tick.checked) { warmSet({ on: 1, at: 0 }); warmSend(true); }
+            else { warmSet({ on: 0, at: 0 }); try { fetch('/_lb/warm', { method: 'DELETE', credentials: 'same-origin' }).catch(function () {}); } catch (_) {} }
+        });
+        b.append(lab, el('div', 'lb-note', 'Once a day Limitless sends the addresses of your top sites (' + WARM_CAP[tierOf(member())] + ' on your plan, no pages, no history) so they open faster. Turn it off and the list is deleted.'));
+        c.append(h, b); return c;
     }
 
     function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
