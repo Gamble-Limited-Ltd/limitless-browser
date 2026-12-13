@@ -94,7 +94,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
   errors (sites suite). Each starts with a fixture or a saved real bundle that reproduces it and a failing test.
 
 ## CL-12 Device cache that survives (was G8)
-- **Status:** planned. **Likely time:** 3 h.
+- **Status:** built (live since 1.3.2) behind `features.cacheKeep`; tests `tests/e2e/cl12-cachekeep.spec.js` (cap floor/middle/ceiling from a stubbed estimate, switch off unchanged, script outlives newer image). Open: the next-day warm measure. **Likely time:** 3 h.
 - **Rules:** `ProxyCache` cap from storage estimate: `min(400 MB, 10 percent of navigator.storage.estimate().quota)`, at least today's
   200 MB; request `navigator.storage.persist()` once (no prompt in Chrome; result logged); eviction keeps site shells longest: scripts,
   CSS and fonts get a weight of 3 against images 1 in the LRU order.
