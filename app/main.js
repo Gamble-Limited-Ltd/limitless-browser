@@ -404,10 +404,11 @@
                 key(u) { return u.host + '/' + u.pathname.split('/')[1]; },
                 laneUrl(abs, headers) {
                     const f = window.LB_features;
-                    if (!f || f.pubLane !== true || this.stop || Date.now() < this.offUntil || abs.length > 2000) return null;
+                    if (!f || (f.pubLane !== true && f.gameCache !== true) || this.stop || Date.now() < this.offUntil || abs.length > 2000) return null;
                     for (const k in headers) if (/^(authorization|proxy-authorization|cookie|range|if-.*|x-.*(auth|token|key|csrf|session).*)$/i.test(k)) return null;
                     let u; try { u = new URL(abs); } catch (_) { return null; }
                     if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return null;
+                    if (f.pubLane !== true && !(window.LB_game && LB_game.gameHost(u.hostname))) return null;   // SP-5: game hosts use the lane while pubLane is off
                     if (u.port && u.port !== '80' && u.port !== '443') return null;
                     const h = u.hostname;
                     if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
@@ -674,7 +675,7 @@
                         if (j && j.membership === 'on') { window.LB_member = j; try { document.dispatchEvent(new CustomEvent('lb-member', { detail: j })); } catch (_) {} }
                         if (j && j.busy === true && !seen()) show();
                     } catch (_) {}
-                    timer = setTimeout(poll, 120000);
+                    timer = setTimeout(poll, window.LB_game && LB_game.on() ? 600000 : 120000);
                 };
                 window.LB_meRefresh = poll;
                 timer = setTimeout(poll, 1500);
@@ -727,6 +728,7 @@
             // boot gate can await full completion no matter who kicked it off.
             function benchmarkWispPool(onProgress) {
                 if (!LB_fallbackAllowed) return Promise.resolve(); // only our own relay: nothing to rank
+                if (window.LB_game && LB_game.on()) return Promise.resolve(); // SP-6 game mode
                 if (window.LB_access !== 'ok') return Promise.resolve(); // boot access check not passed (yet): touch no third-party relay
                 if (wispBenchmarking) return _wispBenchmarkPromise;
                 wispBenchmarking = true;
@@ -808,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -2232,6 +2234,16 @@ ${rpBtn}
                     if (n) renderTabs();
                     return n;
                 },
+                // SP-6 game mode: every background tab sleeps now (same exclusions as run, no waiting time)
+                now() {
+                    let n = 0;
+                    for (const t of tabs) {
+                        if (t.id === activeTabId || t.sleeping || t._dirty || t._media || t.hasAudio || (!t.blobSrc && !lbBF.map.has(t.id))) continue;
+                        freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++;
+                    }
+                    if (n) renderTabs();
+                    return n;
+                },
                 // called as the member leaves a tab, before the media is paused
                 leaving(t, d) {
                     t._leftAt = Date.now(); t._media = false; t._dirty = false;
@@ -2247,6 +2259,78 @@ ${rpBtn}
                 scroll(t) { if (t && t._wake) { try { frame.contentWindow.scrollTo(0, t._wake); } catch (_) {} t._wake = 0; } },
             };
             window.LB_sleep = lbSleep;
+            // ===== SP-6 game mode + SP-5 game files (features.gameMode, features.gameCache; build LB_FEATURE_GAMEMODE / LB_FEATURE_GAMECACHE, off by default) =====
+            // game-hosts.json lists the game sites. Game mode is on while the active tab is on a listed host or a fullscreen canvas covers over half the
+            // screen; the toolbar button overrides it per host (limitless:gamemode:v1). While on: background tabs sleep at once, one rewrite Worker,
+            // update, pool benchmark, hover prefetch, warm and blocklist loading pause, /_lb/me polls every 10 minutes, the game host's requests go first.
+            // Off puts it all back; the page itself is never touched. SP-5: lastSeen per game host (14 days) is what the cache eviction weighs.
+            const LB_game = (() => {
+                const KEY = 'limitless:gamemode:v1', SEEN = 'limitless:gameseen:v1', DAY = 86400000;
+                let hosts = null, cur = false, chip = null, btn = null;
+                const rd = (k) => { try { return JSON.parse(ls.getItem(k) || '{}') || {}; } catch (_) { return {}; } };
+                const wr = (k, v) => { try { ls.setItem(k, JSON.stringify(v)); } catch (_) {} };
+                const match = (h, list) => { h = String(h || '').toLowerCase(); return list.find(d => h === d || h.endsWith('.' + d)) || ''; };
+                const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch (_) { return ''; } };
+                const tabHost = () => { const t = getActiveTab(); return t ? hostOf(t.url) : ''; };
+                const gameHost = (h) => !!hosts && !!match(h, hosts);
+                function bigCanvas() {
+                    try {
+                        const d = frame.contentDocument;
+                        if (!d || !(document.fullscreenElement || d.fullscreenElement)) return false;
+                        const half = innerWidth * innerHeight / 2;
+                        return [...d.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height > half; });
+                    } catch (_) { return false; }
+                }
+                function set(v) {
+                    if (v === cur) return;
+                    cur = v;
+                    if (chip) chip.hidden = !v;
+                    if (btn) btn.classList.toggle('active', v);
+                    if (v) { lbSleep.now(); lbRwTrim(); }
+                }
+                function refresh() {
+                    const f = window.LB_features || {};
+                    if (btn) btn.style.display = f.gameMode === true ? '' : 'none';
+                    if (f.gameCache === true || f.gameMode === true) load();
+                    if (f.gameMode !== true) return set(false);
+                    const h = tabHost(), m = rd(KEY), k = m[match(h, Object.keys(m))] !== undefined ? m[match(h, Object.keys(m))] : m[h];
+                    set(!h ? false : typeof k === 'boolean' ? k : gameHost(h) || bigCanvas());
+                    if (cur) lbSleep.now();
+                }
+                function load() {
+                    if (hosts || location.protocol === 'file:') return;
+                    hosts = [];
+                    fetch('game-hosts.json', { cache: 'force-cache' }).then(r => r.json()).then(j => { hosts = (j && Array.isArray(j.hosts) ? j.hosts : []).map(x => String(x).toLowerCase()); }).catch(() => {});
+                }
+                function seen() {   // SP-5: remember the active game host once an hour
+                    const h = tabHost(), d = hosts && match(h, hosts);
+                    if (!d) return;
+                    const m = rd(SEEN);
+                    if (!m[d] || Date.now() - m[d] > 3600000) { m[d] = Date.now(); wr(SEEN, m); }
+                }
+                function wire() {
+                    btn = document.getElementById('gameModeBtn');
+                    chip = document.createElement('div');
+                    chip.id = 'lbGameChip'; chip.textContent = 'Game mode'; chip.hidden = true; chip.setAttribute('role', 'status');
+                    chip.style.cssText = 'position:fixed;z-index:2000;right:12px;bottom:12px;padding:4px 10px;border-radius:999px;font-size:12px;background:var(--bg-elevated,var(--bg1));color:var(--tx2,var(--tx));border:1px solid var(--bd,transparent);pointer-events:none';
+                    document.body.appendChild(chip);
+                    if (btn) btn.addEventListener('click', () => {
+                        const h = tabHost(); if (!h) return;
+                        const m = rd(KEY); m[match(h, Object.keys(m)) || h] = !cur; wr(KEY, m); refresh();
+                    });
+                    document.addEventListener('fullscreenchange', () => setTimeout(refresh, 300));
+                    setInterval(() => { refresh(); if ((window.LB_features || {}).gameCache === true) seen(); }, 2000);
+                }
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+                return {
+                    on: () => cur, refresh, load, gameHost, seen, hostOf,
+                    activeHost: (u) => cur && !!u && (h => !!h && h === tabHost())(hostOf(u)),
+                    // SP-5: a game host played within 14 days
+                    recent: (h) => { const m = rd(SEEN), d = match(h, Object.keys(m)); return !!d && Date.now() - m[d] < 14 * DAY; },
+                    _seen: (d, t) => { const m = rd(SEEN); m[d] = t; wr(SEEN, m); },
+                };
+            })();
+            window.LB_game = LB_game;
             setInterval(() => lbSleep.run(), 60000);
             // ── Warm favourite sites (1.0 S3, features.warm) ─────────────────────────
             // Idle 3 s after boot, and again when the network comes back: open relay + TCP + TLS to the hosts of the start-page
@@ -2262,7 +2346,7 @@ ${rpBtn}
                     return o;
                 },
                 run() {
-                    if (!curl || (window.LB_features && window.LB_features.warm === false) || lbDataSaver()) return 0;
+                    if (!curl || (window.LB_features && window.LB_features.warm === false) || lbDataSaver() || (window.LB_game && LB_game.on())) return 0;
                     let n = 0;
                     for (const origin of this.hosts()) {
                         try {
@@ -3446,7 +3530,7 @@ ${rpBtn}
                     const t = setInterval(() => {
                         const q = window.LB_queueState ? window.LB_queueState() : { fetching: 0, queued: 0 };
                         const pageDone = (window.__lbPerf?.runs || []).some(r => r.marks.load != null);
-                        idle = !pageDone || q.fetching || q.queued ? 0 : idle + step;
+                        idle = !pageDone || q.fetching || q.queued || (window.LB_game && LB_game.on()) ? 0 : idle + step;
                         if (idle >= idleMs) { clearInterval(t); load(); }
                     }, step);
                 }
@@ -3933,12 +4017,12 @@ ${rpBtn}
                         const req = tx.objectStore('resources').index('byLastAccessed').openCursor();
                         const target = LB_CACHE_MAX * 0.9 - incoming;
                         let freed = 0;
-                        const keep = !!(window.LB_features && window.LB_features.cacheKeep);
+                        const keep = !!(window.LB_features && window.LB_features.cacheKeep), gameKeep = !!(window.LB_features && window.LB_features.gameCache);
                         const rows = [];
                         req.onsuccess = () => {
                             const c = req.result;
                             if (keep) {   // CL-12: scripts, CSS and fonts weigh 3, so their effective age is a third: shells outlive images. shortcut: scans every row once per eviction (eviction frees 10 % of the cap at a time), keep a weighted index if eviction shows up in profiles
-                                if (c) { const v = c.value; rows.push({ url: v.url, size: v.size || 0, score: (lbNow() - (v.lastAccessed || 0)) / (/css|javascript|ecmascript|font/i.test(v.mime || '') ? 3 : 1) }); c.continue(); return; }
+                                if (c) { const v = c.value; rows.push({ url: v.url, size: v.size || 0, score: (lbNow() - (v.lastAccessed || 0)) / (/css|javascript|ecmascript|font/i.test(v.mime || '') ? 3 : gameKeep && window.LB_game && LB_game.recent(LB_game.hostOf(v.url)) ? 5 : 1) }); c.continue(); return; }
                                 const store = tx.objectStore('resources');
                                 rows.sort((a, b) => b.score - a.score);
                                 for (const r of rows) { if (cacheSize - freed <= target) break; freed += r.size; store.delete(r.url); }
@@ -4536,7 +4620,7 @@ ${rpBtn}
             }
             window.LB_checkForUpdate = lbCheckForUpdate;
             setTimeout(lbCheckForUpdate, 3000);
-            setInterval(lbCheckForUpdate, 15 * 60 * 1000);
+            setInterval(() => { if (!(window.LB_game && LB_game.on())) lbCheckForUpdate(); }, 15 * 60 * 1000);
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && Date.now() - lbUpd.last > 60 * 1000) lbCheckForUpdate();
             });
@@ -6368,6 +6452,7 @@ ${rpBtn}
                 if (window.LB_features.qPrio !== false) {
                     if (opts.__vp && priority === PRIORITY.image) priority = PRIORITY.image - (opts.__vp === 2 ? 0.75 : 0.5);   // 2 = visibleFirst: seen in the viewport, before the guessed top images
                     else if (!opts.__pf && (priority < PRIORITY.image || priority > PRIORITY.image)) lbCritAt = performance.now();
+                    if (window.LB_game && LB_game.activeHost(url)) priority -= 0.5;   // SP-6 game mode: the game host goes first
                 }
                 if (_netStall) { return Promise.reject(new TypeError('Failed to fetch')); }
                 // Guard: if libcurl hasn't initialized yet (or failed), fail cleanly
@@ -6708,7 +6793,7 @@ ${rpBtn}
                     ...(opts.headers || {})
                 };
                 // SV-7 public file lane (features.pubLane): a cookie-less GET for a public file; null = go on with libcurl below
-                if (method === "GET" && opts.body == null && !opts.__nav && !opts.__img && window.LB_features.pubLane === true) {
+                if (method === "GET" && opts.body == null && !opts.__nav && !opts.__img && (window.LB_features.pubLane === true || window.LB_features.gameCache === true)) {
                     const _pl = await LB_pubLane.get(url, opts, headers);
                     if (_pl) return _pl;
                 }
@@ -11166,12 +11251,16 @@ _VIEWER_DL_JS +
                 stats: { worker: 0, sync: 0, memoHits: 0, fallback: 0, persistHits: 0, meriyahFallback: 0, tok: 0, tokFallback: 0, srvHit: 0, srvMiss: 0, srvPut: 0, srvFail: 0, srvMs: 0 }, peak: 0, idleMs: 60000 };
             // CL-7 (features.rwPool): pool size from the device (2 on 4 cores or fewer), one more only while 4+ scripts of 256 KB or more wait; workers above 2 close after 60 s idle. Off = fixed 2.
             const lbRwCap = () => {
+                if (window.LB_game && LB_game.on()) return 1;   // SP-6 game mode
                 if (window.LB_features.rwPool !== true) return 2;
                 // 4 cores or fewer: the fixed 2 (hc-1 workers starved the page thread and libcurl on 4-core Chromebooks, gate 2026-11-26); more cores: hc-2, max 4, one extra under a big-script queue
                 const hc = navigator.hardwareConcurrency || 2;
                 if (hc <= 4) return 2;
                 return Math.min(4, hc - 2) + (lbRw.queue.filter(t => t.src.length >= 256 * 1024).length >= 4 ? 1 : 0);
             };
+            function lbRwTrim() {   // SP-6: idle workers above the cap close when game mode starts
+                for (const x of lbRw.pool.filter(x => !x.busy).slice(0, Math.max(0, lbRw.pool.length - lbRwCap()))) { try { x.w.terminate(); } catch (_) {} lbRw.pool = lbRw.pool.filter(y => y !== x); }
+            }
             function lbRwIdle(slot) {
                 clearTimeout(slot.idle);
                 if (window.LB_features.rwPool !== true) return;
@@ -11512,7 +11601,7 @@ _VIEWER_DL_JS +
                 const QS = /(^|&)(action|act|do|op|cmd|command|delete|remove|logout|signout|unsubscribe|confirm|token|nonce|_wpnonce|csrf|csrf_token|key|sig|code)(=|&|$)/i;
                 const host = (u) => u.hostname.replace(/^www\./, '').toLowerCase();
                 const ok = (url) => {
-                    if (window.LB_features.hoverPrefetch === false || lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0)) return null;
+                    if (window.LB_features.hoverPrefetch === false || (window.LB_game && LB_game.on()) || lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0)) return null;
                     let u, cur;
                     try { u = new URL(url); cur = new URL(pageUrl || ''); } catch (_) { return null; }
                     if (!/^https?:$/.test(u.protocol) || !/^https?:$/.test(cur.protocol) || host(u) !== host(cur)) return null;
