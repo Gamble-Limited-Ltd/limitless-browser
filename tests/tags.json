@@ -271,6 +271,9 @@
    "media",
    "ui"
   ],
+  "vd1-mediastream.spec.js": [
+   "media"
+  ],
   "vd2-videofit.spec.js": [
    "media",
    "ui"

@@ -808,7 +808,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +853,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -3795,7 +3795,7 @@ ${rpBtn}
             function lbCacheableRequest(opts) {
                 if (!lbCacheOn()) return false;
                 if (String(opts.method || 'GET').toUpperCase() !== 'GET') return false;
-                if (opts.__nocache) return false;
+                if (opts.__nocache || opts.__lbStream) return false;
                 for (const k of Object.keys(opts.headers || {})) {
                     const l = k.toLowerCase();
                     if (l === 'range' || l === 'if-none-match' || l === 'if-modified-since' || l === 'if-match' || l === 'authorization') return false;
@@ -6371,7 +6371,7 @@ ${rpBtn}
                     return Promise.reject(new Error('Offline'));
                 }
 
-                if (inFlight.has(url) && opts.method !== "POST") {
+                if (inFlight.has(url) && opts.method !== "POST" && !opts.__lbStream) {
                     const entry = inFlight.get(url);
                     if (entry) {
                         entry.watchers++;
@@ -6463,7 +6463,7 @@ ${rpBtn}
                     if (r && r.status === 200 && r.buf && r.buf.byteLength && !lbScriptMemo.map.has(url) && lbScriptMemo.nav === (window.__lbPerf && window.__lbPerf.cur)
                         && lbScriptMemo.bytes + r.buf.byteLength <= window.LB_memBudget().memCacheBytes / 2) { lbScriptMemo.map.set(url, r); lbScriptMemo.bytes += r.buf.byteLength; }
                 }, () => {});
-                if (opts.method !== "POST") {
+                if (opts.method !== "POST" && !opts.__lbStream) {
                     promise._tabId = activeTabId;
                     inFlight.set(url, {
                         promise,
@@ -6904,6 +6904,34 @@ ${rpBtn}
 
                 const ct = resp.headers?.get?.("content-type") || "";
                 const mime = ct.split(";")[0].trim() || "application/octet-stream";
+                if (opts.__lbStream) {
+                    // VD-1 (features.mediaStream): hand the body over in 64 KB chunks as it arrives. An abort (the player cancelled) stops the
+                    // read here and the libcurl request with it. A server that ignores Range is sliced as it streams and answered as a 206.
+                    const st = opts.__lbStream, rg = headers['Range'] || headers['range'];
+                    let status = resp.status, skip = 0, left = Infinity, pos = 0;
+                    const hd = {}; resp.headers?.forEach?.((v, k) => hd[k.toLowerCase()] = v);
+                    const m = status === 200 && rg && /bytes=(\d+)-(\d*)/.exec(rg), tot = parseInt(hd['content-length'] || '', 10);
+                    if (m && tot > 0 && +m[1] < tot) {
+                        skip = +m[1]; const end = Math.min(tot - 1, m[2] ? +m[2] : tot - 1); left = end - skip + 1; status = 206;
+                        hd['content-range'] = 'bytes ' + skip + '-' + end + '/' + tot; hd['content-length'] = String(left);
+                    }
+                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    st.start(status, hd, mime);
+                    const feed = async (v) => {
+                        const from = Math.max(0, skip - pos), to = Math.min(v.length, skip + left - pos); pos += v.length;
+                        for (let o = from; o < to; o += 65536) { const c = v.slice(o, Math.min(to, o + 65536)); await window.LB_speedCap.pace(c.length, opts.signal); st.chunk(c); }
+                        return pos >= skip + left;
+                    };
+                    const rd = resp.body?.getReader?.();
+                    if (!rd) await feed(new Uint8Array(await resp.arrayBuffer()));
+                    else for (;;) {
+                        const { done, value } = await rd.read();
+                        if (done) break;
+                        if (await feed(value)) { try { await rd.cancel(); } catch (_) {} break; }
+                    }
+                    try { if (window.LB_siteBytes) window.LB_siteBytes(url, pos); } catch (_) {}
+                    return { status, mime, buf: new ArrayBuffer(0), headers: hd, finalUrl: url, streamed: true };
+                }
                 // Handle partial content (206) for range requests - return only the requested slice
                 let buf;
                 const rangeReq = mediaPref('limitless:media:range:v1') && (headers['Range'] || headers['range']);
@@ -7009,7 +7037,7 @@ ${rpBtn}
             }
             async function doFetchWithPoolRetry(url, opts = {}) {
                 let r = await doFetch(url, opts);
-                if (r.status !== 404 || opts.signal?.aborted) return r;
+                if (r.status !== 404 || opts.signal?.aborted || opts.__lbStream) return r;
                 let host;
                 try { host = new URL(url).hostname; } catch { return r; }
                 const poolOn = poolModeOn();
@@ -7183,6 +7211,29 @@ ${rpBtn}
                 }
             }
 
+            // VD-1 (features.mediaStream): a media or Range request from the frame goes through the queue (slot, deadlines, cookies, speed
+            // cap) with its body handed over in 64 KB chunks. 'streamCancel' (the player cancelled) aborts it: the read stops, the libcurl
+            // request is aborted and the slot is freed.
+            const lbMediaAborts = new Map();
+            async function lbMediaStream(id, url, opts, tabSignal) {
+                const ac = new AbortController(); lbMediaAborts.set(id, ac);
+                if (tabSignal) { if (tabSignal.aborted) ac.abort(); else tabSignal.addEventListener('abort', () => ac.abort(), { once: true }); }
+                const post = (m, x) => lbPostTo(frame.contentWindow, { i: id, ...m }, '*', x);
+                let started = false;
+                try {
+                    const h = { ...(opts.headers || {}) };
+                    const ck = getCookieHeader(url); if (ck && !h.Cookie && !h.cookie) h.Cookie = ck;
+                    await queueFetch(url, {
+                        method: 'GET', headers: h, signal: ac.signal,
+                        __lbStream: { start: (status, headers) => { started = true; post({ t: 'streamStart', status, headers }); }, chunk: (u8) => { const b = u8.buffer; post({ t: 'streamData', b }, [b]); } }
+                    }, PRIORITY.other);
+                    post({ t: 'streamEnd' });
+                } catch (e) {
+                    if (ac.signal.aborted && e.name === 'AbortError') return;
+                    post({ t: 'streamError', error: e.message, started });
+                } finally { lbMediaAborts.delete(id); }
+            }
+
             async function handleStreamFetch(id, url, opts, tabSignal) {
                 streamCount++;
                 updateStats();
@@ -7280,6 +7331,7 @@ const LB_LAZY = ${JSON.stringify(lbLazyConfig())};
 const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
 const LB_BLOBSCRIPTS = ${JSON.stringify(window.LB_features.blobScripts !== false)};
+const LB_MEDIASTREAM = ${JSON.stringify(window.LB_features.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
 const LB_RWGAPS = ${JSON.stringify(window.LB_features.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
 const LB_CSSLATE = ${JSON.stringify(window.LB_features.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
@@ -7623,7 +7675,7 @@ window.addEventListener('message', e => {
   if (d.t === 'ext:tabMsg') { const arr = __extMsgListeners[d.extId] || []; arr.slice().forEach(fn => { try { fn(d.msg, { id: d.extId }, function(){}); } catch(e){} }); }
   if (d.t === 'sse') { const h = sseHandlers.get(d.i); if (h) { if (d.error) { h.onerror?.(new Event('error')); sseHandlers.delete(d.i); } else if (d.done) { sseHandlers.delete(d.i); } else if (d.chunk) { h.onchunk?.(d.chunk); } } }
   if (d.t === 'streamStart') { const h = streamHandlers.get(d.i); if (h) h.onstart?.(d.status, d.headers); }
-  if (d.t === 'streamData') { const h = streamHandlers.get(d.i); if (h && d.d) { const arr = Base64.decode(d.d); h.ondata?.(arr); } }
+  if (d.t === 'streamData') { const h = streamHandlers.get(d.i); if (h && d.b) h.ondata?.(new Uint8Array(d.b)); else if (h && d.d) { const arr = Base64.decode(d.d); h.ondata?.(arr); } }
   if (d.t === 'streamEnd') { const h = streamHandlers.get(d.i); if (h) { h.onend?.(); streamHandlers.delete(d.i); } }
   if (d.t === 'streamError') { const h = streamHandlers.get(d.i); if (h) { h.onerror?.(new Error(d.error)); streamHandlers.delete(d.i); } }
   if (d.t === 'ws') {
@@ -7894,6 +7946,25 @@ window.fetch = async function(input, init = {}) {
   if (body instanceof FormData) body = new URLSearchParams(body).toString();
   else if (body instanceof URLSearchParams) body = body.toString();
   else if (body instanceof ReadableStream) { const reader = body.getReader(); const chunks = []; while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); } const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0); const result = new Uint8Array(totalLength); let offset = 0; for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; } body = Base64.encode(result); headers['__body_b64__'] = '1'; }
+  if (LB_MEDIASTREAM && /^GET$/i.test(method) && body == null && (headers.Range || headers.range || /\\.(mp4|webm|m4s|m4v|mp3|m4a|ogg|ogv|ts|mov|mkv)(\\?|$)/i.test(url))) {
+    const msig = init.signal || (isRequest ? input.signal : null);
+    if (msig?.aborted) throw new DOMException('Aborted', 'AbortError');
+    return new Promise((resolve, reject) => {
+      const i = ++rid; let controller, settled = false;
+      const end = () => { streamHandlers.delete(i); };
+      const cancel = () => { if (streamHandlers.delete(i)) parent.postMessage({ t: 'streamCancel', i }, '*'); };
+      const fail = (e) => { end(); if (settled) { try { controller.error(e); } catch (_) {} } else { settled = true; reject(e); } };
+      const stream = new ReadableStream({ start(c) { controller = c; }, cancel });
+      streamHandlers.set(i, {
+        onstart: (s, h) => { settled = true; resolve(new Response([204, 205, 304].includes(s) ? null : stream, { status: s, headers: new Headers(h || {}) })); },
+        ondata: (a) => { try { controller.enqueue(a); } catch (_) {} },
+        onend: () => { try { controller.close(); } catch (_) {} },
+        onerror: fail
+      });
+      if (msig) msig.addEventListener('abort', () => { cancel(); fail(new DOMException('Aborted', 'AbortError')); }, { once: true });
+      parent.postMessage({ t: 'stream', media: 1, i, url, opts: { method, headers } }, '*');
+    });
+  }
   const wantsStream = headers['accept']?.includes('text/event-stream') || headers['Accept']?.includes('text/event-stream');
   if (wantsStream) {
     return new Promise((resolve, reject) => {
@@ -10037,7 +10108,9 @@ parent.postMessage({ t: 'ready' }, '*');
                     handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
                     return;
                 }
+                if (d.t === "streamCancel") { lbMediaAborts.get(d.i)?.abort(); return; }
                 if (d.t === "stream") {
+                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal); return; }
                     handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
                     return;
                 }
