@@ -11,7 +11,8 @@ async function visit(page, url) {
   await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.load != null; }, null, { timeout: 15000 });
   await page.waitForTimeout(300);
 }
-const frameDoc = async (page, js) => (await (await page.locator('#frame').elementHandle()).contentFrame()).evaluate(js);
+// a frame mid-swap throws "Execution context was destroyed"; null lets expect.poll retry
+const frameDoc = async (page, js) => (await (await page.locator('#frame').elementHandle()).contentFrame()).evaluate(js).catch(() => null);
 
 // First visit in this page load, then a fresh app load (empty session memory), so only IndexedDB carries over.
 async function primed(page, body) {

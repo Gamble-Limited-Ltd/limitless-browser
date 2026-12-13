@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.6.0
+
+- New: cookie popups are hidden on most sites, so you see the page instead of a "we use cookies" banner. You can turn this off in Settings ("Hide cookie popups").
+- Behind the scenes: groundwork for pages that show while they are still loading, videos that start before the whole file arrives, and moving connection work off the page so it stutters less. All are switched off until they pass our tests on real devices.
+
 ## 1.5.0
 
 - New: when you type the address of a site that is known not to work well inside Limitless, a quiet line under the address bar tells you why before you go, and the error message shows the same reason.
