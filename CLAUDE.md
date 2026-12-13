@@ -8,6 +8,7 @@ Stamp, not the full Gilded Ledger chrome. Copy neutral: "private browsing proxy"
 Read both before touching names, credits, license text or features.
 **After January 2027: `docs/2.0/PLAN.md`** (2.0 perks bundle, bot checks round two, speed round two, browser features; decisions N1 to N50,
 progress `docs/2.0/limitless-2-progress.md`).
+**Membership and buying before plans open: `docs/2.0/MEMBERSHIP-EARLY.md`** (Boss 2026-12-13, decisions N51 to N63: cash sale granted in Lighthouse with one tap + undo, prices $20/$40/$80, 2 years = 27 months; progress `docs/2.0/membership-early-progress.md`).
 - **State (checked 2026-11-09):** launched 2026-10-19 (0.1.0, `7067718`, deployed by Boss); prod `.last-deploy-hash`
   `c88ce5e` (0.2.3, legal v2, `LEGAL_VERSION=2026-11-08`, deployed by Boss 2026-11-08; the hash was written by hand on 2026-11-09, see Deploy).
 - **0.3.0 deployed by Boss 2026-11-15 09:43 (`072c108`, rotation preflight OK; 24 h hold until 2026-11-16 09:43).** 1.0 build started 2026-11-15. Release record `docs/releases/0.3.0.md` (Minor; speed gate fails on the fx-frames
