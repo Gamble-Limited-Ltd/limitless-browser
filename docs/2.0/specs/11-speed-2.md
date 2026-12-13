@@ -128,7 +128,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 Built inside BX-8 (spec 10): own results page, connection warm on focus, top-result prefetch.
 
 ## SP-9 Instant start (paid)
-- **Status:** planned. **Likely time:** 8 to 10 h. **Tiers:** Prime+ (N17, N29). **Switch:** `features.instantStart`.
+- **Status:** built on `item/sp9-instant`, not merged, not deployed; switch `features.instantStart` OFF (`lbInstant` in `app/main.js`; test `tests/e2e/sp9-instant.spec.js`). **Likely time:** 8 to 10 h. **Tiers:** Prime+ (N17, N29). **Switch:** `features.instantStart`.
 - **Why:** N17. Clicking a favourite should show something at once.
 - **Rules:**
   1. For start page favourites only: after each successful visit, store a static copy of the shown page (the final HTML with scripts
