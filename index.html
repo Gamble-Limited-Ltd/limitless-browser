@@ -9761,7 +9761,7 @@ window._libcurlReady = true;
     })();
     </script>
     <script>
-    // MS-2 bench (limitless://bench). Owner and Executive members only. One Start press runs everything (about 15 minutes):
+    // MS-2 bench (limitless://bench). Owner and Executive members only. One Start press runs everything (about 30 minutes):
     //   1. speed rows: the sites, cold then warm, with features.curlWorker ON for the whole first pass and OFF for the second (two passes, so the
     //      libcurl session is swapped twice, not per site); every load row carries its diagnostics (stage, marks, active tab, relay, curl stats)
     //   2. memory row: 10 tabs open for about 30 s
@@ -9800,7 +9800,7 @@ window._libcurlReady = true;
         startBtn.id = 'lbBenchStart'; stopBtn.id = 'lbBenchStop'; copyBtn.id = 'lbBenchCopy'; stopBtn.disabled = true;
         var acts = el('div', 'lb-adm-acts'); acts.append(startBtn, stopBtn, copyBtn, closeBtn);
         var top = el('div', 'lb-adm-top'), head = el('div'); head.appendChild(el('h1', '', 'Speed test'));
-        head.appendChild(el('p', 'lb-adm-sub', 'Press Start and leave this tab open. It takes about 15 minutes. Near the end you may be asked to click one box. The results send themselves.'));
+        head.appendChild(el('p', 'lb-adm-sub', 'Press Start and leave this tab open. It takes about 30 minutes. Near the end you may be asked to click one box. The results send themselves.'));
         top.append(head, acts);
         var card = el('section', 'lb-adm-card'), table = el('table');
         var tr = el('tr');
@@ -9814,10 +9814,11 @@ window._libcurlReady = true;
         bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2100;padding:10px 14px;font:15px/1.4 system-ui,sans-serif;background:#0e131c;color:#eae6dc;border-bottom:2px solid #BDFFFF;display:flex;gap:12px;align-items:center';
         var barText = el('span'); barText.style.flex = '1';
         var skipBtn = btn('Skip', '', function () { skipFlag = true; }); skipBtn.id = 'lbBenchSkip'; skipBtn.hidden = true;
-        bar.append(barText, skipBtn); document.body.appendChild(bar);
+        var doneBtn = btn('OK', '', function () { barShow(false, false); }); doneBtn.id = 'lbBenchDone'; doneBtn.hidden = true;
+        bar.append(barText, skipBtn, doneBtn); document.body.appendChild(bar);
         function heapMb() { try { return performance.memory ? ' [heap ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB]' : ''; } catch (_) { return ''; } }
         function say(t, big) { progress.textContent = t; barText.textContent = (big || t) + heapMb(); barText.style.fontSize = big ? '20px' : ''; }
-        function barShow(on, skip) { bar.hidden = !on; skipBtn.hidden = !skip; }
+        function barShow(on, skip) { bar.hidden = !on; skipBtn.hidden = !skip; if (on) doneBtn.hidden = true; }
 
         function sites() { return (window.LB_benchSites && window.LB_benchSites.length ? window.LB_benchSites : SITES).slice(); }
         function sec(v) { return v == null ? '-' : typeof v === 'string' ? v : (v / 1000).toFixed(1) + ' s'; }
@@ -10081,9 +10082,12 @@ window._libcurlReady = true;
                 result.flags.restored = { curlWorker: window.LB_features.curlWorker, gameMode: window.LB_features.gameMode, solvableChecks: window.LB_features.solvableChecks, challengeCards: window.LB_features.challengeCards };
                 save(); render(); barShow(false, false);
                 running = false; startBtn.disabled = false; stopBtn.disabled = true;
-                say('Sending the results...');
+                say('Sending the results...'); barShow(true, false);
                 var ok = await upload('final');
-                progress.textContent = ok ? 'Results sent. ' + (stopFlag ? 'The test was stopped early.' : 'Done.') : 'Could not send, press Copy and paste them to us.';
+                // the bench page is behind the tabs it opened: bring it back and say the outcome on the bar too (it said "Sending" forever)
+                try { if (window.LB_go) window.LB_go('limitless://bench'); } catch (_) {}
+                say(ok ? 'Results sent. ' + (stopFlag ? 'The test was stopped early.' : 'Done.') : 'Could not send, press Copy and paste them to us.');
+                doneBtn.hidden = false;
             }
         }
 

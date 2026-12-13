@@ -47,11 +47,14 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   await page.evaluate(() => { Object.assign(window.LB_features, { curlWorker: false, gameMode: false, solvableChecks: false, challengeCards: false }); });
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await expect(page.locator('#lbBench')).toBeVisible();
-  await expect(page.locator('#lbBench')).toContainText('Press Start and leave this tab open. It takes about 15 minutes.');
+  await expect(page.locator('#lbBench')).toContainText('Press Start and leave this tab open. It takes about 30 minutes.');
   await expect(page.locator('#lbBench input[type=number]')).toHaveCount(0);
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench .lb-bench-row')).toHaveCount(1);
   await expect(page.locator('#lbBench')).toContainText('Results sent', { timeout: 30000 });
+  // the bar is what the member sees over the opened tabs: it must not stay on "Sending the results..."
+  await expect(page.locator('#lbBenchBar')).toContainText('Results sent');
+  await expect(page.locator('#lbBenchDone')).toBeVisible();
   await expect(page.locator('#lbBench .lb-bench-row')).toHaveCount(4);
   await expect(page.locator('#lbBench .lb-bench-row').first()).toContainText('123');
   // the switches are back, and the libcurl session was made under on, then off, then the original (off)
@@ -108,6 +111,7 @@ test('a failed upload is retried three times and then says to press Copy', async
   await page.evaluate(() => { window.LB_benchSites = ['https://one.example.test/']; window.LB_go('limitless://bench'); });
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench')).toContainText('Could not send, press Copy', { timeout: 30000 });
+  await expect(page.locator('#lbBenchBar')).toContainText('Could not send');
   expect(n).toBe(12);   // partials after speed, memory and game (3 tries each) + final (3 tries)
 });
 

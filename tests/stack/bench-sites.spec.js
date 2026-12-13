@@ -12,9 +12,11 @@ const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
 const SITES = (process.env.LB_BENCH_SITES || 'https://www.desmos.com/calculator,https://www.khanacademy.org/,https://quizlet.com/').split(',');
 
 test.skip(!process.env.LB_BENCH, 'real-site bench: LB_BENCH=1 only');
+// Full Chromium, not the headless shell: the shell segfaulted (SEGV in V8) after about 11 real-site loads, old and new bench alike (2026-12-13).
+test.use({ channel: 'chromium' });
 
 test('bench finishes real sites without timeout rows', async ({ page }, testInfo) => {
-  test.setTimeout(15 * 60000);
+  test.setTimeout(40 * 60000);
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
   await page.waitForURL(`${MOCK}/oidc/authorize**`);
@@ -36,15 +38,15 @@ test('bench finishes real sites without timeout rows', async ({ page }, testInfo
   const done = /Results sent|Could not send/;
   const t0 = Date.now();
   let last = '';
-  while (Date.now() - t0 < 14 * 60000) {
-    const now = await page.locator('#lbBench').innerText();
+  while (Date.now() - t0 < 35 * 60000) {
+    const now = await page.evaluate(() => [document.getElementById('lbBench'), document.getElementById('lbBenchBar')].map((e) => (e ? e.textContent : '')).join(' '));
     const step = await page.locator('#lbBenchBar').innerText().catch(() => '');
     if (step !== last) { last = step; console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${step}`); }
     if (done.test(now)) break;
     if (await skip2.isVisible().catch(() => false)) await skip2.click().catch(() => {});
     await page.waitForTimeout(1000);
   }
-  await expect(page.locator('#lbBench')).toContainText('Results sent');
+  await expect(page.locator('#lbBenchBar')).toContainText('Results sent');
   const text = await page.evaluate(() => window.LB_benchText());
   console.log(text.split('\n').filter((l) => !l.startsWith('JSON: ')).join('\n'));
   await testInfo.attach('bench.txt', { body: text, contentType: 'text/plain' });
