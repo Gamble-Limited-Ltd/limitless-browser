@@ -5274,7 +5274,16 @@ ${rpBtn}
             window.LB_goPost = (u, b) => go(u, true, 'POST', b);   // test hook
             window.LB_home = () => showNewTab(true);
             // MS-2 bench: open a site in a new tab / close it again. Returns the tab id, or 0 when the plan's tab cap refused.
-            window.LB_benchTab = { open(url) { const n = tabs.length; createTab(url); return tabs.length > n ? tabs[tabs.length - 1].id : 0; }, close: (id) => closeTab(id) };
+            window.LB_benchTab = {
+                open(url) { const n = tabs.length; createTab(url); return tabs.length > n ? tabs[tabs.length - 1].id : 0; }, close: (id) => closeTab(id),
+                // bench only: a new libcurl session after the bench flipped features.curlWorker; what the tab strip and the shown page look like now
+                resession: () => LB_swapSession(WISP),
+                info() {
+                    let title = '', text = '';
+                    try { const d = frame.contentDocument; title = String(d.title || '').slice(0, 120); text = String(d.body ? d.body.innerText : '').replace(/\s+/g, ' ').slice(0, 240); } catch (_) {}
+                    return { active: activeTabId, total: tabs.length, sleeping: tabs.filter((t) => t.sleeping).length, awakeLimit: lbAwakeTabs(), title, text };
+                },
+            };
             // Leave an overlay page the way it was entered: back to the previous page of this tab, or the start page.
             window.LB_back = () => { if (histIdx > 0) $("back").click(); else showNewTab(true); };
 
