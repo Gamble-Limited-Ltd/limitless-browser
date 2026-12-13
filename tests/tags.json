@@ -48,6 +48,10 @@
   "bx5-retry.spec.js": [
    "botcheck"
   ],
+  "bx1-solvable.spec.js": [
+   "botcheck",
+   "rewrite"
+  ],
   "bx6-report.spec.js": [
    "botcheck",
    "ui"

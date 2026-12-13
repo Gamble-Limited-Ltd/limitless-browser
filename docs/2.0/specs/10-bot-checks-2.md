@@ -22,7 +22,7 @@ BC-6 reverse DNS (done), BC-7 weekly table and BC-9 hints (planned, still owned 
 - Google search answers the VPS address with "unusual traffic"; `lite.duckduckgo.com` did too (1.3.1), `html.duckduckgo.com` does not.
 
 ## BX-1 Checks that render and complete
-- **Status:** planned. **Likely time:** 12 to 18 h. **Tiers:** all. **Switch:** `features.solvableChecks` (build `LB_FEATURE_SOLVABLECHECKS`).
+- **Status:** steps 1 and 2 built 2026-12-13 on `item/bx1-solvable` (switch off, not deployed): Turnstile test keys now draw and return a token behind the switch; hCaptcha and reCAPTCHA still open; step 3 (real site) open, needs Boss; `LB_CHALLENGE_PASSABLE` still empty. Results in `docs/1.3/BOTCHECK-RESULTS.md` "BX-1 diagnosis". **Likely time:** 12 to 18 h. **Tiers:** all. **Switch:** `features.solvableChecks` (build `LB_FEATURE_SOLVABLECHECKS`).
 - **Why:** N1. Today the honest card is the only outcome; the most common widget cannot even draw.
 - **Rules:**
   1. Step 1 (diagnose, no product change): with the Turnstile always-pass test sitekey fixture, find why the widget never inserts its
@@ -152,7 +152,7 @@ Akamai, Imperva) get the same fair try and no standing work item.
 - **Rollback:** switch off (old engine URLs).
 
 ## BX-9 Google search tracking
-- **Status:** planned. **Likely time:** 1 h plus weekly runs. Adds `google.com/search?q=test` from home and VPS to the BC-7 table with
+- **Status:** home row built 2026-12-13 (`google-search` in `tests/stack/real-sites.json`, so the BC-7 table has it); VPS row and the chromeMatch column wait for BX-3 and the VPS run. **Likely time:** 1 h plus weekly runs. Adds `google.com/search?q=test` from home and VPS to the BC-7 table with
   and without chromeMatch, so Boss can see when Google search starts working. No Google-specific workaround is built (rule 0.3).
 
 ## Decisions for Boss
