@@ -130,7 +130,7 @@ weekly BC-7 runs gets `cannot-work-here` with the plain reason (N8: try, then be
 Akamai, Imperva) get the same fair try and no standing work item.
 
 ## BX-8 Limitless search page (DuckDuckGo)
-- **Status:** built 2026-12-12 (`item/bx8-search`), switch off, not deployed; the hover prefetch of the top result is not built (the existing rules are same-site only, so they never fire for a result on another site). **Likely time:** 6 to 8 h. **Tiers:** all. **Switch:** `features.searchPage` (build `LB_FEATURE_SEARCHPAGE`). Also covers SP-8 (faster results).
+- **Status:** built 2026-12-12 (`item/bx8-search`), switch off, not deployed; the top-result hover prefetch is built (`item/small-fixes`: `LB_pf.hover(url, true)` skips the same-site rule for the first result link only, other LD-2 limits apply). **Likely time:** 6 to 8 h. **Tiers:** all. **Switch:** `features.searchPage` (build `LB_FEATURE_SEARCHPAGE`). Also covers SP-8 (faster results).
 - **Why:** N5. Google search shows "unusual traffic" on our addresses; DuckDuckGo's html endpoint works through the VPS today.
 - **Rules:**
   1. Address bar and start page searches with the default engine go to `limitless://search?q=` which fetches

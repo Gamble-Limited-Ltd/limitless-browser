@@ -4498,6 +4498,17 @@ ${rpBtn}
             // Navigation timing marks for the speed harness (tests/stack/speed.spec.js). Always on, local only, no network:
             // ms since go() started a top-level load. Marks: firstBytes (document response in), dom (parsed), shown (overlay
             // hidden), load (iframe load event).
+            // BF-14 page_crash: 2 s after 'shown', an uncaught error in the page and a body with nothing visible (no text, only script/style) = a blank page
+            function lbCrashWatch(c) {
+                if (window.LB_features.autoReports !== true) return;
+                setTimeout(() => {
+                    try {
+                        if (window.__lbPerf.cur !== c || !/^https?:/.test(c.url || '')) return;
+                        const w = frame.contentWindow, b = w.document.body;
+                        if (w.__perr && w.__perr.length && b && !b.innerText.trim() && !b.querySelector(':not(script,style,noscript,link,meta)')) window.LB_autoReport('page_crash', new URL(c.url).hostname);
+                    } catch (_) {}
+                }, 2000);
+            }
             // Pages first (features.pagesFirst): while a top-level page load runs (go() start until 'shown', at most LB_PF_MAX ms) the
             // Downloads panel holds new requests and pauses reading, so a download does not slow browsing on the shared relay.
             const LB_PF_MAX = 10000;
@@ -4512,7 +4523,7 @@ ${rpBtn}
             window.__lbPerf = {
                 runs: [], cur: null,
                 start(url) { window.LB_slowLast = null; window.LB_pagesFirst.begin(); const c = { url, t0: performance.now(), marks: {} }; this.cur = c; this.runs.push(c); if (this.runs.length > 60) this.runs.shift(); return c; },
-                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); } } },
+                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); lbCrashWatch(c); } } },
                 // LD-1: frame reports (vpimg: images in the first viewport done; cls: layout shift score of the first 5 s); mark-only
                 vp(c, d) { if (c.marks.shown == null) { c.vp = d; return; } c.vp = null; if (!d.n) c.marks.vpImages = c.marks.shown; else if (d.at) c.marks.vpImages = Math.max(c.marks.shown, Math.round(d.at - performance.timeOrigin - c.t0)); c.vpImagesN = d.n; }
             };
@@ -5239,6 +5250,12 @@ ${rpBtn}
                     for (const k of Object.keys(SKIN_PAGES)) if (k.startsWith(SP) && k !== url) delete SKIN_PAGES[k];
                     SKIN_PAGES[url] = { title: 'Search', open: () => { spEl.classList.add('show'); spRender(url, ++spTok); }, close: () => { spTok++; spEl.classList.remove('show'); } };
                 };
+                let spHov = 0;   // SP-8: 100 ms on the top result link prefetches its document (LD-2 limits)
+                spEl.addEventListener('mouseover', (ev) => {
+                    const a = ev.target.closest && ev.target.closest('a.lb-sr-title');
+                    clearTimeout(spHov);
+                    if (a && a.dataset.lbHref && a === spEl.querySelector('a.lb-sr-title') && spOn()) spHov = setTimeout(() => { try { window.LB_pf.hover(a.dataset.lbHref, true); } catch (_) {} }, 100);
+                });
                 spEl.addEventListener('click', (ev) => {
                     const a = ev.target.closest && ev.target.closest('a');
                     if (!a) return;
@@ -11434,7 +11451,7 @@ _VIEWER_DL_JS +
                     if (e.data.mf) lbRw.stats.meriyahFallback += e.data.mf;
                     if (e.data.tk) lbRw.stats.tok++;
                     if (e.data.tf) lbRw.stats.tokFallback++;
-                    if (e.data.err) { t.fail(new Error(e.data.err)); } else { t.ok(e.data.out); }
+                    if (e.data.err) { try { window.LB_autoReport('rewrite_fail', new URL(pageUrl).hostname); } catch (_) {} t.fail(new Error(e.data.err)); } else { t.ok(e.data.out); }
                     lbRwPump();
                     if (!slot.busy) lbRwIdle(slot);
                 };
@@ -11600,11 +11617,12 @@ _VIEWER_DL_JS +
                 const PATH = /(^|[\/_.-])(log-?out|sign-?out|sign-?off|delete|remove|unsubscribe|checkout|confirm|activate|verify|approve|revoke|cancel|purchase|buy|pay|download)([\/_.-]|$)/i;
                 const QS = /(^|&)(action|act|do|op|cmd|command|delete|remove|logout|signout|unsubscribe|confirm|token|nonce|_wpnonce|csrf|csrf_token|key|sig|code)(=|&|$)/i;
                 const host = (u) => u.hostname.replace(/^www\./, '').toLowerCase();
-                const ok = (url) => {
+                const ok = (url, top) => {   // top: SP-8, the one cross-site exception (top result on limitless://search)
                     if (window.LB_features.hoverPrefetch === false || (window.LB_game && LB_game.on()) || lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0)) return null;
                     let u, cur;
                     try { u = new URL(url); cur = new URL(pageUrl || ''); } catch (_) { return null; }
-                    if (!/^https?:$/.test(u.protocol) || !/^https?:$/.test(cur.protocol) || host(u) !== host(cur)) return null;
+                    if (!/^https?:$/.test(u.protocol)) return null;
+                    if (!top && (!/^https?:$/.test(cur.protocol) || host(u) !== host(cur))) return null;
                     if (u.origin + u.pathname + u.search === cur.origin + cur.pathname + cur.search) return null;
                     if (PATH.test(u.pathname) || QS.test(u.search.slice(1))) return null;
                     u.hash = '';
@@ -11613,8 +11631,8 @@ _VIEWER_DL_JS +
                 return {
                     ok,
                     size: () => m.size,
-                    hover(url) {
-                        const k = ok(url);
+                    hover(url, top) {
+                        const k = ok(url, top);
                         if (!k || m.has(k) || typeof curl === 'undefined' || !curl || !activeTabId) return;
                         const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
                         const p = queueFetch(k, { signal: ctl.signal, __nav: true, __pf: true }, PRIORITY.other + 1);
@@ -11747,6 +11765,8 @@ _VIEWER_DL_JS +
                     hideOverlay(); setStatus("error", "Blocked"); setTabTitle("YouTube"); currentDoc = null;
                     renderErrorPage(url, 'YouTube Blocked', 'yt-blocked', '', []); return;
                 }
+                // BF-12: the first page after boot waits at most 300 ms for the cookie list (kicks the load), then goes on without it
+                if (window.LB_features.cookieHide === true && !LB_cookies.loaded()) await Promise.race([LB_cookies.load(), new Promise(r => setTimeout(r, 300))]);
                 // chrome-extension:// pages live in Limitless's IndexedDB, never on the
                 // network — routing one to WISP fails with "Unsupported protocol"
                 // and triggers a pointless relay-switching storm.

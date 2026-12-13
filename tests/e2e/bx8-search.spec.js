@@ -107,3 +107,22 @@ test('address bar focus warms html.duckduckgo.com once per 5 minutes', async ({ 
   await page.evaluate(() => { const i = document.getElementById('url'); i.blur(); i.focus(); i.blur(); i.focus(); });
   await expect.poll(() => page.evaluate(() => __heads.length)).toBe(1);
 });
+
+test('SP-8: hovering only the top result prefetches it (cross-site), the click reuses it', async ({ page }) => {
+  await setup(page, true);
+  await page.evaluate(() => __respond('https://en.wikipedia.org/wiki/%22Hello,_World!%22_program', { headers: { 'content-type': 'text/html' }, body: '<html><body>wiki</body></html>' }));
+  await search(page, 'hello world');
+  const items = page.locator('#lbSearch .lb-sr-item');
+  await expect(items).toHaveCount(2, { timeout: 8000 });
+  const wiki = () => page.evaluate(() => __count(/^https:\/\/en\.wikipedia\.org\//));
+  await items.nth(1).locator('a.lb-sr-title').hover();
+  await page.waitForTimeout(400);
+  await page.mouse.move(0, 0);
+  expect(await page.evaluate(() => __count(/example/))).toBe(0);
+  await items.first().locator('a.lb-sr-title').hover();
+  await page.waitForTimeout(400);
+  expect(await wiki()).toBe(1);
+  await items.first().locator('a.lb-sr-title').click();
+  await page.waitForTimeout(600);
+  expect(await wiki()).toBe(1);
+});
