@@ -56,6 +56,8 @@ lengths are catalog data, never constants in code (MB-9 rule).
 | N60 | Payment is cash only. The grant keeps a free "how paid" box for anything else. |
 | N61 | Plans page: simple side-by-side cards in plain words with the differences highlighted, full table folded away. |
 | N62 (lead) | No price lock: nobody has bought at the old prices (plans never opened), so MB-10's lock and migration are dropped. |
+| N64 | The request asks where to meet for the cash (required): At lunch (which lunch, short text), After school, or Other (short text). The member sees: "James will email you to set up where to meet." No "Boss" wording anywhere members see; the seller is named James. |
+| N65 (lead) | The email James writes to is the member's GLL ID email, shown on the request with "Use a different email" (a school address may filter mail). Lighthouse shows it on the Sales card; James sends from his own mail, nothing is sent automatically. |
 | N63 (lead) | `paidUntil` may run at most 3 years ahead (was 2), so a 27-month plan can be bought on top of time left. |
 
 ## 6. Design targets
@@ -79,12 +81,16 @@ As spec 13. Redeem places: account page box, the `/redeem?c=` link, the ceremony
 for member" when the member paid for a friend; the code shows on the giver's account page with "Send to a username".
 
 ### 7.3 Requests and the Sales page (S3, S4; N51, N53)
-1. Member (Plans page): picks tier and length, taps "Ask for this plan". The request card then shows: "Bring $40 cash to Boss",
-   a short request number (`R-0123`), status (Sent, Paid and active, Not accepted), and Change or Cancel while open. One open
-   request per member. Open requests expire after 14 days.
-2. Gate: `plan_requests` gains `term_months`, `price_usd`, `credit_usd`; routes for change and cancel.
+1. Member (Plans page): picks tier and length, then a required "Where can we meet to pay?" choice: At lunch (plus "Which
+   lunch?", short text), After school, or Other (short text, 100 characters); and the email to reach them (their GLL ID email
+   filled in, "Use a different email" to change it). "Ask for this plan" sends it. The request card then shows: "$40 cash.
+   James will email you to set up where to meet.", a short request number (`R-0123`), status (Sent, Paid and active, Not
+   accepted), and Change or Cancel while open. One open request per member. Open requests expire after 14 days. Member-facing
+   text never says "Boss" (N64).
+2. Gate: `plan_requests` gains `term_months`, `price_usd`, `credit_usd`, `meet_kind` (`lunch`, `after_school`, `other`),
+   `meet_note_enc`, `contact_email_enc` (field encryption; cleared 30 days after the request closes); routes for change and cancel.
 3. Lighthouse Sales page (plug routes `/lighthouse/v1/sales/*`): Queue (open requests, newest first, each card: member number,
-   name, tier and length, amount to collect), one Grant button per card (note box, how paid defaults to cash, amount editable),
+   name, tier and length, amount to collect, where to meet, the email with a Copy button and a mailto link), one Grant button per card (note box, how paid defaults to cash, amount editable),
    Decline. After Grant the card shows Undo for 10 minutes (undo writes a reversing `purchases` row and restores the old plan
    and paid-until exactly). Also "Grant without a request" (search a member) and "Make a code" (MB-2 form, print view).
 4. Audit: every grant, undo and decline writes the Lighthouse logbook row and the gate's audit row.
@@ -96,7 +102,8 @@ As spec 13. Device limit numbers from the catalog (1 / 2 / 3 / 5). Privacy line 
 Drafts for Boss's OK, published through HALL's content lane before plans open:
 - Paid Plans terms: the 27-month plan; unused paid time is refunded if Limitless shuts down; limits (data caps, speeds) may
   change with notice; codes and gifts (one use, expiry, no cash value); upgrades with credit.
-- Limitless Addendum: the device list line (spec 13 MB-5), site request notes.
+- Limitless Addendum: the device list line (spec 13 MB-5), site request notes, and the plan request line (where you can meet
+  and the email you give are kept until 30 days after the request closes, seen only by James, used only to arrange payment).
 
 ## 8. Release strategy
 - Gate and app parts ship in normal Limitless releases as each slice passes its item gate, switches off; members see nothing
