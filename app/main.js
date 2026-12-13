@@ -808,7 +808,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -853,7 +853,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -1318,7 +1318,7 @@
                 _blobLoadPending = false;
                 try {
                     const landed = frame.contentWindow?.location?.href;
-                    if (!landed || landed === 'about:blank' || landed === 'about:srcdoc' || landed.startsWith('blob:') || (window.LB_swDoc && window.LB_swDoc.isDoc(landed))) return;   // a swDoc lane document is ours too
+                    if (!landed || landed === 'about:blank' || landed === 'about:srcdoc' || landed.startsWith('blob:') || (window.LB_features.streamDoc === true && landed === location.href) || (window.LB_swDoc && window.LB_swDoc.isDoc(landed))) return;   // a swDoc lane document is ours too
                     // iframe landed on a real URL natively — reroute via proxy
                     _pendingNavHint = null;
                     frame.src = 'about:blank';
@@ -6521,7 +6521,7 @@ ${rpBtn}
                     try {
                         let r = await doFetchWithPoolRetry(job.url, jopts);
                         if (job.opts.__revalidate && r.status === 304) r = lbMergeRevalidated(job.opts.__revalidate, r, job.url);
-                        if (job.opts.__lbCache) lbCacheStore(job.url, r);
+                        if (job.opts.__lbCache && !r.stream) lbCacheStore(job.url, r);
 
                         job.res(r);
                     } catch (e) {
@@ -6947,6 +6947,11 @@ ${rpBtn}
                             buf = buf.slice(start, end + 1);
                         }
                     }
+                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader) {
+                    // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
+                    const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
+                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: resp.body.getReader() };
                 } else {
                     buf = await resp.arrayBuffer();
                     // libcurl.js ends the body stream quietly when the site resets mid-body (curl code 18), so the short body arrives
@@ -11438,6 +11443,94 @@ _VIEWER_DL_JS +
                 if (now - (lbCheckRetryAt.get(k) || 0) < win || now - (lbCheckRetryAt.get(host) || 0) < 6e5) return false;
                 lbCheckRetryAt.set(k, now); lbCheckRetryAt.set(host, now); return true;
             }
+            // ── LD-3b streamed documents (features.streamDoc) ─────────────────────────────────────────────
+            // Cuts decoded HTML into complete tokens: text, comments, whole start/end tags (a ">" inside quotes does not end a tag) and the
+            // body of script/style/textarea/title. What is not complete yet is left in the rest (index returned), so a tag split across
+            // chunks is never rewritten or written half done. At the end of the stream (last) the rest goes out as it is.
+            const LB_TNAME = /<(\/?)([a-zA-Z][^\s/>]*)/y, LB_TEND = /(?:"[^"]*"|'[^']*'|[^'">])*>/y;
+            let lbStreamOff = '';   // the url whose next navigation must not stream (set by a fallback, once)
+            function lbStreamTok(s, last) {
+                const out = [], n = s.length; let i = 0;
+                const stop = () => { if (last) { out.push({ k: 'raw', s: s.slice(i) }); i = n; } };
+                while (i < n) {
+                    const lt = s.indexOf('<', i);
+                    if (lt < 0) { out.push({ k: 'text', s: s.slice(i) }); i = n; break; }
+                    if (lt > i) { out.push({ k: 'text', s: s.slice(i, lt) }); i = lt; }
+                    let end = -1;
+                    if (s.startsWith('<!--', i)) { const e = s.indexOf('-->', i + 4); if (e >= 0) end = e + 3; }
+                    else if (s[i + 1] === '!' || s[i + 1] === '?') { const e = s.indexOf('>', i); if (e >= 0) end = e + 1; }
+                    if (end > 0) { out.push({ k: 'raw', s: s.slice(i, end) }); i = end; continue; }
+                    if (s[i + 1] === '!' || s[i + 1] === '?') { stop(); break; }
+                    LB_TNAME.lastIndex = i; const m = LB_TNAME.exec(s);
+                    if (!m) { if (n - i < 3 && !last) break; out.push({ k: 'text', s: '<' }); i++; continue; }
+                    LB_TEND.lastIndex = LB_TNAME.lastIndex;
+                    if (!LB_TEND.test(s)) { stop(); break; }
+                    end = LB_TEND.lastIndex;
+                    const name = m[2].toLowerCase(), tag = { k: 'tag', s: s.slice(i, end), name, close: !!m[1] };
+                    let next = end, body = null;
+                    if (!tag.close && /^(script|style|textarea|title)$/.test(name) && s[end - 2] !== '/') {
+                        const re = new RegExp('</' + name + '[\\s/>]', 'ig'); re.lastIndex = end;
+                        const c = re.exec(s);
+                        if (!c) { stop(); break; }   // the body is not complete: the start tag waits with it
+                        if (c.index > end) body = { k: 'body', name, s: s.slice(end, c.index) };
+                        next = c.index;
+                    }
+                    out.push(tag); if (body) out.push(body); i = next;
+                }
+                return [out, i];
+            }
+            // Link and form click router injected right after the runtime script (also by the streamed lane, LD-3b).
+            const LB_CLICK_ROUTER = `(function(){
+  document.addEventListener('click', function(e) {
+    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
+    if (!a) return;
+    var dest = a.getAttribute('data-lb-href');
+    if (!dest) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    try { parent.postMessage({t:'n',u:dest},'*'); } catch(err) {}
+  }, true);
+  // N7: a link under the pointer for 100 ms tells the app, which may prefetch it (features.hoverPrefetch)
+  var hpT = 0;
+  document.addEventListener('mouseover', function(e) {
+    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
+    clearTimeout(hpT);
+    var dest = a && a.getAttribute('data-lb-href');
+    if (dest) hpT = setTimeout(function() { try { parent.postMessage({t:'hp',u:dest},'*'); } catch(err) {} }, 100);
+  }, true);
+  document.addEventListener('mouseout', function() { clearTimeout(hpT); }, true);
+  // Drag fix: restore real URL so dragging a link into the omnibox
+  // delivers the actual destination, not javascript:void(0)
+  document.addEventListener('dragstart', function(e) {
+    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
+    if (!a) return;
+    var dest = a.getAttribute('data-lb-href');
+    if (!dest) return;
+    try {
+      e.dataTransfer.setData('text/uri-list', dest);
+      e.dataTransfer.setData('text/plain', dest);
+    } catch(err) {}
+  }, true);
+  document.addEventListener('submit', function(e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    if (e.defaultPrevented) return;   // page JS handled this form itself
+    var dest = form.getAttribute('data-lb-action') || form.action;
+    if (!dest || /^(javascript:|blob:|data:)/i.test(dest)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    var method = (form.getAttribute('method') || 'GET').toUpperCase();
+    var fd = new FormData(form);
+    if (method === 'POST') {
+      try { parent.postMessage({t:'n',u:dest,m:'POST',b:new URLSearchParams(fd).toString(),form:1},'*'); } catch(err) {}
+    } else {
+      var qs = new URLSearchParams(fd).toString();
+      try { parent.postMessage({t:'n',u:dest.split('?')[0]+(qs?'?'+qs:''),form:1},'*'); } catch(err) {}
+    }
+  }, false);
+})();`;
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) lbBF.leave(initiatorTabId, pageUrl);
@@ -11749,6 +11842,8 @@ _VIEWER_DL_JS +
                         signal: tabCtrl.signal,
                         __nav: true   // top-level document (request hygiene)
                     };
+                    // LD-3b: stream the document into the frame as it arrives (once per navigation: a fallback sets lbStreamOff)
+                    if (window.LB_features.streamDoc === true && method === "GET" && !_isRetry && lbStreamOff !== url && activeTabId === initiatorTabId && !lbPcOn() && !lbPopups.size) opts.__streamDoc = true;
                     if (method === "POST" && body) {
                         opts.method = "POST";
                         opts.body = body;
@@ -11869,6 +11964,291 @@ _VIEWER_DL_JS +
                     }
                     // ────────────────────────────────────────────────────────
 
+                    // url() in CSS: fonts and images become data: URIs, everything else an absolute URL. S3 4.5: the base64 step is
+                    // the browser's own FileReader (off the main thread) instead of a String.fromCharCode loop plus Base64.encode, and
+                    // the replacements are applied in one pass over the text (the old split/join per url() was quadratic).
+                    // DOMParser cannot run in a Worker, so HTML parsing stays where it is.
+                    // Fonts and images become blob: URLs (no base64 text: Discord's inline-style pass built a 1.28 GB heap), revoked
+                    // with the page blob through lbScriptBlobs. shortcut: blobs of a load that is aborted are not revoked until the tab closes.
+                    const _cssBlobs = [], _cssBlobByUrl = new Map();
+                    let _cssFaces = 0;
+                    async function rewriteCssUrls(cssText, baseUrl, fontsOnly) {
+                        const lateImg = window.LB_features.cssImgLate === true;   // CL-11: Discord's CSS names about 265 images; waiting for all of them before showing took 55 s
+                        const re = /url\(\s*(['"]?)([^'")\s]+)\1\s*\)/gi;
+                        const todo = new Map();   // original url(...) text -> replacement text
+                        const keepFont = new Set();
+                        for (const ff of cssText.matchAll(/@font-face\s*\{[^}]*\}/gi)) {
+                            const ur = /unicode-range\s*:\s*([^;}]+)/i.exec(ff[0]);
+                            const urls = [...ff[0].matchAll(re)].filter(m => !/^(data:|blob:|#)/i.test(m[2]));
+                            const drop = (m) => { if (!todo.has(m[0])) todo.set(m[0], 'url("data:,")'); };   // empty: never fetched, never a direct load
+                            if (ur && !lbFontRangeWanted(ur[1])) { urls.forEach(drop); continue; }
+                            // one face, one file: a browser fetches only the first format it supports; we fetched every format listed (Kahoot: 1016 font requests)
+                            const rank = u => /\.woff2([?#]|$)/i.test(u) ? 0 : /\.woff([?#]|$)/i.test(u) ? 1 : /\.(ttf|otf)([?#]|$)/i.test(u) ? 2 : 3;
+                            const keep = urls.slice().sort((a, b) => rank(a[2]) - rank(b[2]))[0];
+                            if (keep) keepFont.add(keep[0]);
+                            urls.forEach(m => { if (m !== keep) drop(m); });
+                        }
+                        for (const k of keepFont) if (todo.get(k) === 'url("data:,")') todo.delete(k);   // kept by another face
+                        for (const m of cssText.matchAll(re)) {
+                            if (/^(data:|blob:|#)/i.test(m[2]) || todo.has(m[0])) continue;
+                            todo.set(m[0], null);
+                            try {
+                                const absUrl = new URL(m[2], baseUrl).href;
+                                todo.set(m[0], `url("${absUrl}")`);
+                                const ext = absUrl.split('?')[0].split('.').pop().toLowerCase();
+                                const isFont = /woff2?|ttf|otf|eot/.test(ext) || (window.LB_features.rwGaps === true && keepFont.has(m[0]));   // L3: an extensionless face URL (fonts.gstatic /l/font?kit=) is still a font
+                                const isImg = /png|jpg|jpeg|gif|svg|webp|ico/.test(ext) || (window.LB_features.rwGaps === true && !isFont);   // L3: avif, extensionless image URLs: route, never leave direct
+                                if (isImg && !fontsOnly && !isFont && lateImg) todo.set(m[0], `url("about:blank#lbci=${encodeURIComponent(absUrl)}")`);   // CL-11: the frame fetches it after the page is shown
+                                else if (isFont || (isImg && !fontsOnly)) todo.set(m[0], { abs: absUrl, ext, isFont });
+                            } catch { todo.delete(m[0]); }
+                        }
+                        await Promise.all([...todo.entries()].map(async ([key, v]) => {
+                            if (!v || typeof v === 'string') return;
+                            const { abs, ext, isFont } = v;
+                            todo.set(key, `url("${abs}")`);
+                            let p = _cssBlobByUrl.get(abs);   // one fetch and one blob per absolute URL for the whole page
+                            const _faceNo = isFont ? ++_cssFaces : 0;
+                            if (!p) _cssBlobByUrl.set(abs, p = (async () => {
+                                try {
+                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal } : { signal: tabCtrl.signal, __img: true }, PRIORITY.font);
+                                    if (!r.buf || !r.buf.byteLength) return null;
+                                    // LD-13: Data saver or the speed cap: a big face after the first two is not worth the bytes, text uses the fallback family
+                                    if (isFont && _faceNo > 2 && r.buf.byteLength > 150 * 1024 && window.LB_features.fontSwap === true && (lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0))) return 'data:,';
+                                    const fontMime = ext === 'woff2' ? 'font/woff2'
+                                        : ext === 'woff' ? 'font/woff'
+                                            : ext === 'ttf' ? 'font/ttf'
+                                                : ext === 'otf' ? 'font/otf'
+                                                    : r.mime || 'font/woff2';
+                                    const blob = new Blob([r.buf], { type: isFont ? fontMime : (r.mime || 'image/png') });
+                                    if (window.LB_features.cssBlobs === false) return await new Promise((res, rej) => {   // switch off: data: URI as before
+                                        const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob);
+                                    });
+                                    const u = URL.createObjectURL(blob);
+                                    _cssBlobs.push({ u, blob });
+                                    return u;
+                                } catch (_fe) { return null; }   // keep the absolute URL
+                            })());
+                            const u = await p;
+                            if (u) todo.set(key, `url("${u}")`);
+                        }));
+                        const out = cssText.replace(re, (m) => { const v = todo.get(m); return typeof v === 'string' ? v : m; });
+                        return window.LB_features.fontSwap === true ? lbFontSwap(out) : out;
+                    }
+                    if (r.stream) {
+                        // LD-3b (features.streamDoc): the page is written into the frame while it is still arriving (docs/1.3/specs/03-loading-times.md).
+                        // Each complete token is rewritten by the rules of the DOM path below; anything this lane does not handle (modules, iframes, noscript,
+                        // meta refresh, a late <base>, a bot check) or any error before the end throws, and the navigation then runs once more on the complete-document path.
+                        const rd = r.stream, st = { base: url, blobs: [], out: [], raw: [], ty: '', skip: false };
+                        const fb = (why) => { throw new Error('streamDoc: ' + why); };
+                        const gone = () => { if (tabCtrl.signal.aborted || activeTabId !== initiatorTabId) { const e = new Error('streamDoc: tab moved'); e.name = 'AbortError'; throw e; } };
+                        const escA = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+                        const tpl = document.createElement('template');
+                        const el0 = (s) => { tpl.innerHTML = s; return tpl.content.firstElementChild; };
+                        const tagStr = (e) => '<' + e.localName + [...e.attributes].map(a => ' ' + a.name + '="' + escA(a.value) + '"').join('') + '>';
+                        const abs = (v) => new URL(v, st.base).href;
+                        const cssText = async (u) => {
+                            const cr = await queueFetch(u, { signal: tabCtrl.signal }, PRIORITY.css);
+                            let css = new TextDecoder().decode(cr.buf);
+                            for (const im of [...css.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)['"]?\)?/gi)]) {
+                                try {
+                                    const iu = new URL(im[1], u).href, ir = await queueFetch(iu, { signal: tabCtrl.signal }, PRIORITY.css);
+                                    if (ir.buf.byteLength > 0) css = css.replace(im[0], await rewriteCssUrls(new TextDecoder().decode(ir.buf), iu));
+                                } catch { }
+                            }
+                            return (await rewriteCssUrls(css, u)).replace(/<\/style/gi, '<\\/style');
+                        };
+                        const rw = (t) => {
+                            if (t.k === 'body') {
+                                if (t.name === 'style' && /url\(/i.test(t.s)) return rewriteCssUrls(t.s, st.base).then(c => c.replace(/<\/style/gi, '<\\/style'), () => t.s);
+                                if (t.name === 'script' && !st.skip && (!st.ty || /^(text|application)\/javascript$/.test(st.ty)) && lbRwWants(t.s, lbImpOn())) {
+                                    return rewriteJsAsync(t.s).then(js => lbImuAsync(js, url)).catch(() => t.s);
+                                }
+                                return t.s;
+                            }
+                            if (t.k !== 'tag' || t.close) return t.s;
+                            const n = t.name;
+                            if (/^(noscript|iframe|frame|frameset|object|embed|applet)$/.test(n)) fb(n);
+                            if (n === 'base') { const h = el0(t.s).getAttribute('href'); if (h && new URL(h, url).href !== st.base) fb('late base'); return ''; }
+                            if (n === 'meta') {
+                                if (!/http-equiv/i.test(t.s)) return t.s;
+                                const he = (el0(t.s).getAttribute('http-equiv') || '').toLowerCase().trim();
+                                if (he === 'refresh') fb('meta refresh');
+                                return /^(content-security-policy(-report-only)?|x-frame-options|x-content-type-options)$/.test(he) ? '' : t.s;
+                            }
+                            if (n === 'a' || n === 'area') {
+                                const e = el0(t.s);
+                                [...e.attributes].forEach(a => { if (a.name.startsWith('on') || a.name === 'ping') e.removeAttribute(a.name); });
+                                const tg = (e.getAttribute('target') || '').toLowerCase();
+                                if (tg && tg !== '_self') e.setAttribute('target', '_self');
+                                const h = e.getAttribute('href');
+                                if (h && /^javascript:/i.test(h)) e.setAttribute('href', 'javascript:void(0)');
+                                else if (h && !/^(#|mailto:|tel:|data:|blob:)/i.test(h)) { try { e.setAttribute('data-lb-href', abs(h)); e.setAttribute('href', 'javascript:void(0)'); } catch { } }
+                                return tagStr(e);
+                            }
+                            if (n === 'img' || n === 'video' || n === 'audio' || n === 'source') {
+                                const e = el0(t.s);
+                                if (n === 'img') {
+                                    const lz = e.getAttribute('data-src') || e.getAttribute('data-lazy') || e.getAttribute('data-original') || e.getAttribute('data-lazy-src');
+                                    if (lz && !/^(data:|blob:)/i.test(lz)) { e.setAttribute('src', lz); ['data-src', 'data-lazy', 'data-original', 'data-lazy-src'].forEach(k => e.removeAttribute(k)); }
+                                }
+                                for (const at of ['src', 'poster', 'srcset']) {
+                                    const v = e.getAttribute(at);
+                                    if (v && !/^(data:|blob:)/i.test(v)) { e.removeAttribute(at); e.setAttribute('data-lb-' + at, v); }
+                                }
+                                return tagStr(e);
+                            }
+                            if (n === 'form') {
+                                const e = el0(t.s), ac = e.getAttribute('action');
+                                if (ac && !/^(javascript:|#|data:|blob:)/i.test(ac)) { try { e.setAttribute('data-lb-action', abs(ac)); e.setAttribute('action', abs(ac)); } catch { } }
+                                return tagStr(e);
+                            }
+                            if (n === 'link') {
+                                const e = el0(t.s), rel = (e.getAttribute('rel') || '').toLowerCase().split(/\s+/), href = e.getAttribute('href');
+                                if (rel.some(x => /^(preconnect|dns-prefetch|prerender|prefetch|modulepreload)$/.test(x))) return '';
+                                if (rel.includes('preload') ? (e.getAttribute('as') || '').toLowerCase() !== 'style' : (!rel.includes('stylesheet') || rel.includes('alternate'))) return rel.includes('preload') ? '' : t.s;
+                                if (!href || /^(data:|blob:)/i.test(href)) return t.s;
+                                const cu = abs(href);
+                                if (shouldSkip(cu)) return '';
+                                const media = e.getAttribute('media');
+                                return cssText(cu).then(css => '<style' + (media ? ' media="' + escA(media) + '"' : '') + '>' + css + '</style>', (er) => fb('css ' + (er && er.message)));
+                            }
+                            if (n === 'script') {
+                                const e = el0(t.s), ty = (e.getAttribute('type') || '').toLowerCase(), src = e.getAttribute('src');
+                                st.ty = ty; st.skip = !!src;
+                                if (ty === 'module' || ty === 'importmap') fb('module script');
+                                if (!src || /^(data:|blob:)/i.test(src)) return t.s;
+                                const js = abs(src);
+                                if (shouldSkip(js)) return '';
+                                if (window.LB_features.blobScripts === false) fb('blobScripts off');
+                                e.setAttribute('data-original-src', js); e.removeAttribute('integrity');
+                                return (async () => {
+                                    const jsR = await Promise.race([queueFetch(js, { signal: tabCtrl.signal }, PRIORITY.js), new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))]);
+                                    if (!jsR.buf || !jsR.buf.byteLength) { e.removeAttribute('src'); return tagStr(e); }
+                                    const jsText = await lbImuAsync(await rewriteJsAsync(await lbDecodeSliced(jsR.buf), lbRwPub(jsR, js)), js);
+                                    const bytes = lbChunkOn() && jsText.length >= LB_CHUNK_MIN ? await lbEncodeSliced(jsText, true) : new TextEncoder().encode(jsText);
+                                    const blob = new Blob([bytes], { type: 'text/javascript' }), u = await lbSbAcquire(bytes, blob);
+                                    st.blobs.push({ u, blob }); e.setAttribute('src', u);
+                                    return tagStr(e);
+                                })().catch((er) => fb('script ' + (er && er.message)));
+                            }
+                            return t.s;
+                        };
+                        // charset: Content-Type, else the first 1024 bytes (or up to the end of the head) are searched for <meta charset>, then the stream is decoded as it comes
+                        let dec = null, d = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
+                        const q = [];
+                        const put = (s) => { if (s) { d.write(s); st.out.push(s); } };
+                        const drain = async () => {
+                            try {
+                                for (;;) {
+                                    if (fail) return;
+                                    let buf = '';
+                                    while (q.length && (typeof q[0] === 'string')) buf += q.shift();
+                                    if (buf) { put(buf); if (first) { first = false; hideOverlay(); window.__lbPerf.mark('shown'); } }
+                                    if (!q.length) return;
+                                    put(await q.shift());
+                                    if (first) { first = false; hideOverlay(); window.__lbPerf.mark('shown'); }
+                                }
+                            } catch (e) { fail = fail || e; }
+                        };
+                        const kick = () => { drainP = drainP.then(drain); };
+                        const begin = async () => {
+                            started = true;
+                            const bt = pre.find(t => t.k === 'tag' && !t.close && t.name === 'base' && /href/i.test(t.s));
+                            if (bt) { try { st.base = new URL(el0(bt.s).getAttribute('href'), url).href; } catch { } }
+                            const txt = pre.map(t => t.s).join('');
+                            if ((window.LB_botKind && window.LB_botKind(r.status, txt, r.headers)) || (window.LB_botCheck && window.LB_botCheck(r.status, txt, r.headers))) fb('check page');
+                            const scratch = document.implementation.createHTMLDocument();
+                            try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(scratch, url); } catch (e) { console.warn('[lbext] cs inject', e); }
+                            try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(scratch, h); } catch (e) { }
+                            let cosm = '';
+                            if (blockEnabled) { try { cosm = '<style>' + getBlockedSelectors().map(sel => `${sel}{display:none!important}`).join('\n') + '</style>'; } catch (e) { } }
+                            const sc = (code) => '<script data-lb-injected="1">' + code + '</script>';
+                            const pxy = makeProxyScript(url, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); const h = new URL(url).hostname; return al.includes(h); } catch (e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
+                            const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
+                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">' + cosm;
+                            // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
+                            const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
+                            frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
+                            await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); res(); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });
+                            gone();
+                            if (prev) lbRevoke(prev, 2000);
+                            d = frame.contentDocument;
+                            if (!d) fb('no document');
+                            frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
+                            window.__lbPerf.mark('dom');
+                            d.open();
+                            q.push(prefix);
+                        };
+                        const take = async (toks, last) => {
+                            if (!started) {
+                                pre.push(...toks); preLen += toks.reduce((a, t) => a + t.s.length, 0);
+                                if (!(last || preLen > 16384 || pre.some(t => t.k === 'tag' && ((t.close && t.name === 'head') || (!t.close && t.name === 'body'))))) return;
+                                toks = pre; pre = [];
+                                await begin();
+                            }
+                            for (const t of toks) { const x = rw(t); if (x && x.catch) x.catch(() => { }); q.push(x); }
+                            kick();
+                        };
+                        const feed = async (bytes, last) => {
+                            text += bytes ? dec.decode(bytes, { stream: !last }) : (last ? dec.decode() : '');
+                            const [toks, at] = lbStreamTok(text, last);
+                            st.raw.push(text.slice(0, at)); text = text.slice(at);
+                            await take(toks, last);
+                        };
+                        try {
+                            let label = (/charset\s*=\s*["']?([\w.:-]+)/i.exec(r.headers['content-type'] || '') || [])[1] || '', held = [], heldLen = 0, done = false, sn = '';
+                            const mk = (l) => { try { return new TextDecoder(l || 'utf-8'); } catch { return new TextDecoder(); } }, lat = new TextDecoder('latin1');
+                            while (!dec) {
+                                const { done: dn, value } = await rd.read();
+                                if (value) { held.push(value); heldLen += value.length; total += value.length; sn += lat.decode(value, { stream: true }); }
+                                done = dn;
+                                gone();
+                                if (label || done || heldLen >= 1024 || /<\/head\s*>|<body/i.test(sn)) {
+                                    if (!label) { const m = /<meta[^>]+charset\s*=\s*["']?\s*([\w.:-]+)/i.exec(sn); label = m ? m[1] : ''; }
+                                    dec = mk(label);
+                                }
+                            }
+                            for (const h of held) await feed(h, false);
+                            while (!done && !fail) {
+                                const { done: dn, value } = await rd.read();
+                                gone();
+                                if (value) { total += value.length; await feed(value, false); }
+                                done = dn;
+                            }
+                            const cl = parseInt(r.headers['content-length'] || '', 10);
+                            if (cl > 0 && !r.headers['content-encoding'] && total < cl) fb('short body');
+                            await feed(null, true);
+                            await drainP;
+                            if (fail) throw fail;
+                            gone();
+                        } catch (e) {
+                            try { rd.cancel().catch(() => { }); } catch { }
+                            if (d) { try { d.close(); } catch { } }
+                            if (e && e.name === 'AbortError') return;
+                            log('Stream fallback: ' + ((e && e.message) || e), 'warn');
+                            lbStreamOff = url;
+                            try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; }
+                            return;
+                        }
+                        d.close();
+                        const finalHtml = st.out.join(''), _sBlob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' }), _sUrl = URL.createObjectURL(_sBlob), _sTitle = (d.title || '').trim();
+                        if (st.blobs.length || _cssBlobs.length) lbScriptBlobs.set(_sUrl, [...st.blobs, ..._cssBlobs].map(b => b.u));
+                        if (_sTitle) setTabTitle(_sTitle);
+                        window.LB_liteSeen(url, st.raw.join(''), r.status, method);
+                        const loadedTab = tabs.find(t => t.id === initiatorTabId);
+                        if (loadedTab) { applyMuteToFrame(!!loadedTab.muted); loadedTab.blobSrc = _sUrl; loadedTab.memBytes = _sBlob.size; lbSleep.scroll(loadedTab); enforceBlobCap(); loadedTab.hasError = false; }
+                        if (!/no-store/i.test((r.headers && r.headers['cache-control']) || '')) lbBF.save(initiatorTabId, url, _sUrl, _sBlob.size, _sTitle);
+                        if (_progTok) lbProg.finish(_progTok);
+                        if (document.activeElement === urlInput) urlInput.blur();
+                        if (!_isRetry) log(`<i class="fas fa-circle-check" style="color:var(--ok)"></i>Loaded: ` + url + ` <span style="color:var(--tx3);font-size:11px;font-family:var(--mono)">streamed</span>`, "ok");
+                        addRecentSite(url);
+                        updateBookmarkButton();
+                        tabAbortControllers.delete(initiatorTabId);
+                        setStatus("idle", "Ready");
+                        renderTabs();
+                        if (elementsEl && !elementsEl.classList.contains("hidden")) inspectCurrentPage();
+                        return;
+                    }
                     const html = new TextDecoder().decode(r.buf);
                     window.LB_liteSeen(url, html, r.status, method);
                     // BC-4 (features.challengeCards, off = the old card below): a kind per check; all cannot-run-here until LB_CHALLENGE_PASSABLE says an interstitial can finish
@@ -12137,57 +12517,7 @@ _VIEWER_DL_JS +
                     // works even if the proxy script has an error.
                     const clickRouterScript = doc.createElement("script");
                     clickRouterScript.setAttribute('data-lb-injected', '1');
-                    clickRouterScript.textContent = `(function(){
-  document.addEventListener('click', function(e) {
-    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
-    if (!a) return;
-    var dest = a.getAttribute('data-lb-href');
-    if (!dest) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    try { parent.postMessage({t:'n',u:dest},'*'); } catch(err) {}
-  }, true);
-  // N7: a link under the pointer for 100 ms tells the app, which may prefetch it (features.hoverPrefetch)
-  var hpT = 0;
-  document.addEventListener('mouseover', function(e) {
-    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
-    clearTimeout(hpT);
-    var dest = a && a.getAttribute('data-lb-href');
-    if (dest) hpT = setTimeout(function() { try { parent.postMessage({t:'hp',u:dest},'*'); } catch(err) {} }, 100);
-  }, true);
-  document.addEventListener('mouseout', function() { clearTimeout(hpT); }, true);
-  // Drag fix: restore real URL so dragging a link into the omnibox
-  // delivers the actual destination, not javascript:void(0)
-  document.addEventListener('dragstart', function(e) {
-    var a = e.target && e.target.closest ? e.target.closest('a,area') : null;
-    if (!a) return;
-    var dest = a.getAttribute('data-lb-href');
-    if (!dest) return;
-    try {
-      e.dataTransfer.setData('text/uri-list', dest);
-      e.dataTransfer.setData('text/plain', dest);
-    } catch(err) {}
-  }, true);
-  document.addEventListener('submit', function(e) {
-    var form = e.target;
-    if (!form || form.tagName !== 'FORM') return;
-    if (e.defaultPrevented) return;   // page JS handled this form itself
-    var dest = form.getAttribute('data-lb-action') || form.action;
-    if (!dest || /^(javascript:|blob:|data:)/i.test(dest)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    var method = (form.getAttribute('method') || 'GET').toUpperCase();
-    var fd = new FormData(form);
-    if (method === 'POST') {
-      try { parent.postMessage({t:'n',u:dest,m:'POST',b:new URLSearchParams(fd).toString(),form:1},'*'); } catch(err) {}
-    } else {
-      var qs = new URLSearchParams(fd).toString();
-      try { parent.postMessage({t:'n',u:dest.split('?')[0]+(qs?'?'+qs:''),form:1},'*'); } catch(err) {}
-    }
-  }, false);
-})();`;
+                    clickRouterScript.textContent = LB_CLICK_ROUTER;
                     // Insert right after the proxy script so it runs immediately
                     proxyScript.insertAdjacentElement('afterend', clickRouterScript);
                     clickRouterScript.insertAdjacentElement('afterend', base);
@@ -12253,76 +12583,6 @@ _VIEWER_DL_JS +
                             .slice(0, _pre).forEach((im, i) => kick(im.getAttribute('src'), PRIORITY.image, true, _topOnly || i < LB_PREWARM_TOP));
                     }
 
-                    // url() in CSS: fonts and images become data: URIs, everything else an absolute URL. S3 4.5: the base64 step is
-                    // the browser's own FileReader (off the main thread) instead of a String.fromCharCode loop plus Base64.encode, and
-                    // the replacements are applied in one pass over the text (the old split/join per url() was quadratic).
-                    // DOMParser cannot run in a Worker, so HTML parsing stays where it is.
-                    // Fonts and images become blob: URLs (no base64 text: Discord's inline-style pass built a 1.28 GB heap), revoked
-                    // with the page blob through lbScriptBlobs. shortcut: blobs of a load that is aborted are not revoked until the tab closes.
-                    const _cssBlobs = [], _cssBlobByUrl = new Map();
-                    let _cssFaces = 0;
-                    async function rewriteCssUrls(cssText, baseUrl, fontsOnly) {
-                        const lateImg = window.LB_features.cssImgLate === true;   // CL-11: Discord's CSS names about 265 images; waiting for all of them before showing took 55 s
-                        const re = /url\(\s*(['"]?)([^'")\s]+)\1\s*\)/gi;
-                        const todo = new Map();   // original url(...) text -> replacement text
-                        const keepFont = new Set();
-                        for (const ff of cssText.matchAll(/@font-face\s*\{[^}]*\}/gi)) {
-                            const ur = /unicode-range\s*:\s*([^;}]+)/i.exec(ff[0]);
-                            const urls = [...ff[0].matchAll(re)].filter(m => !/^(data:|blob:|#)/i.test(m[2]));
-                            const drop = (m) => { if (!todo.has(m[0])) todo.set(m[0], 'url("data:,")'); };   // empty: never fetched, never a direct load
-                            if (ur && !lbFontRangeWanted(ur[1])) { urls.forEach(drop); continue; }
-                            // one face, one file: a browser fetches only the first format it supports; we fetched every format listed (Kahoot: 1016 font requests)
-                            const rank = u => /\.woff2([?#]|$)/i.test(u) ? 0 : /\.woff([?#]|$)/i.test(u) ? 1 : /\.(ttf|otf)([?#]|$)/i.test(u) ? 2 : 3;
-                            const keep = urls.slice().sort((a, b) => rank(a[2]) - rank(b[2]))[0];
-                            if (keep) keepFont.add(keep[0]);
-                            urls.forEach(m => { if (m !== keep) drop(m); });
-                        }
-                        for (const k of keepFont) if (todo.get(k) === 'url("data:,")') todo.delete(k);   // kept by another face
-                        for (const m of cssText.matchAll(re)) {
-                            if (/^(data:|blob:|#)/i.test(m[2]) || todo.has(m[0])) continue;
-                            todo.set(m[0], null);
-                            try {
-                                const absUrl = new URL(m[2], baseUrl).href;
-                                todo.set(m[0], `url("${absUrl}")`);
-                                const ext = absUrl.split('?')[0].split('.').pop().toLowerCase();
-                                const isFont = /woff2?|ttf|otf|eot/.test(ext) || (window.LB_features.rwGaps === true && keepFont.has(m[0]));   // L3: an extensionless face URL (fonts.gstatic /l/font?kit=) is still a font
-                                const isImg = /png|jpg|jpeg|gif|svg|webp|ico/.test(ext) || (window.LB_features.rwGaps === true && !isFont);   // L3: avif, extensionless image URLs: route, never leave direct
-                                if (isImg && !fontsOnly && !isFont && lateImg) todo.set(m[0], `url("about:blank#lbci=${encodeURIComponent(absUrl)}")`);   // CL-11: the frame fetches it after the page is shown
-                                else if (isFont || (isImg && !fontsOnly)) todo.set(m[0], { abs: absUrl, ext, isFont });
-                            } catch { todo.delete(m[0]); }
-                        }
-                        await Promise.all([...todo.entries()].map(async ([key, v]) => {
-                            if (!v || typeof v === 'string') return;
-                            const { abs, ext, isFont } = v;
-                            todo.set(key, `url("${abs}")`);
-                            let p = _cssBlobByUrl.get(abs);   // one fetch and one blob per absolute URL for the whole page
-                            const _faceNo = isFont ? ++_cssFaces : 0;
-                            if (!p) _cssBlobByUrl.set(abs, p = (async () => {
-                                try {
-                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal } : { signal: tabCtrl.signal, __img: true }, PRIORITY.font);
-                                    if (!r.buf || !r.buf.byteLength) return null;
-                                    // LD-13: Data saver or the speed cap: a big face after the first two is not worth the bytes, text uses the fallback family
-                                    if (isFont && _faceNo > 2 && r.buf.byteLength > 150 * 1024 && window.LB_features.fontSwap === true && (lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0))) return 'data:,';
-                                    const fontMime = ext === 'woff2' ? 'font/woff2'
-                                        : ext === 'woff' ? 'font/woff'
-                                            : ext === 'ttf' ? 'font/ttf'
-                                                : ext === 'otf' ? 'font/otf'
-                                                    : r.mime || 'font/woff2';
-                                    const blob = new Blob([r.buf], { type: isFont ? fontMime : (r.mime || 'image/png') });
-                                    if (window.LB_features.cssBlobs === false) return await new Promise((res, rej) => {   // switch off: data: URI as before
-                                        const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob);
-                                    });
-                                    const u = URL.createObjectURL(blob);
-                                    _cssBlobs.push({ u, blob });
-                                    return u;
-                                } catch (_fe) { return null; }   // keep the absolute URL
-                            })());
-                            const u = await p;
-                            if (u) todo.set(key, `url("${u}")`);
-                        }));
-                        const out = cssText.replace(re, (m) => { const v = todo.get(m); return typeof v === 'string' ? v : m; });
-                        return window.LB_features.fontSwap === true ? lbFontSwap(out) : out;
-                    }
 
                     // Stage: external CSS (with @import chains and font/image url()s), then inline <style> url()s. With the pipeline
                     // on it runs alongside the script and iframe stages (all their fetches were started by the kick-off above).

@@ -33,7 +33,7 @@ section 2.
 - **Keep when:** hit rate over 25 percent in a week of member samples, else turn off (data cost without gain).
 
 ## LD-3 Streamed documents (was 4.3, H2): the page shows while it is still arriving
-- **Status:** experiment first. **Likely time:** LD-3a 4 h, LD-3b 10 to 14 h. **Tiers:** all. **Biggest single step toward native
+- **Status:** LD-3a done (option 2 picked). LD-3b built behind `features.streamDoc` (off, branch `item/ld3b-streamdoc`, e2e `tests/e2e/streamdoc.spec.js`); not gated or deployed: the `fx-news`/`fx-slow` 30 percent exit and the Chromebook rerun are open. **Likely time:** LD-3a 4 h, LD-3b 10 to 14 h. **Tiers:** all. **Biggest single step toward native
   "shown" times** (NATIVE-SPEED-PLAN 4.3).
 - **LD-3a experiment (no product change, branch `proto/streamdoc`):** on `fx-news`, `fx-app` and a saved Steam front page, compare:
   1. today (complete `blob:`);
@@ -59,6 +59,28 @@ section 2.
   loss (no-break rule).
 - **Rollback:** `LB_FEATURE_STREAMDOC=false`.
 
+
+### LD-3a results (2026-12-12)
+Script: `scripts/proto/streamdoc-bench.mjs` (`node scripts/proto/streamdoc-bench.mjs 5`, ports 8594 and 8595, Chromium headless, CPU throttle 4x, no network throttle). Each fixture body is cut into 5 byte chunks sent 200 ms apart (body ends at about 800 ms). Medians of 5 runs, ms from the start call. `fcp` = first contentful paint of the inner frame (CDP lifecycle event), `shown` = frame `load`, `early` = subresource requests started before the last chunk reached the page (of `total`). No saved Steam page exists in the repo: the largest text fixture (`/article`, 64 KB, no subresources) stands in, so it shows paint only.
+
+| page | variant | fcp | DCL | shown | early / total |
+|---|---|---|---|---|---|
+| fx-news (17 KB, 76 subresources) | 1 blob | 2077 | 2357 | 2360 | 0 / 76 |
+| fx-news | 2 document.write | 267 | 1462 | 1483 | 76 / 76 |
+| fx-news | 3 SW stream | 619 | 1546 | 1548 | 53 / 76 |
+| fx-app (245 B, 24 modules) | 1 blob | 974 | 1068 | 1070 | 0 / 24 |
+| fx-app | 2 document.write | 693 | 1072 | 879 | 1 / 24 |
+| fx-app | 3 SW stream | 676 | 1039 | 1045 | 0 / 24 |
+| fx-article (64 KB, text only) | 1 blob | 1146 | 939 | 951 | 0 / 0 |
+| fx-article | 2 document.write | 187 | 907 | 908 | 0 / 0 |
+| fx-article | 3 SW stream | 233 | 897 | 901 | 0 / 0 |
+
+- **Pick: option 2 (`document.open/write/close`).** Both streaming variants start subresource fetches before the body ends (blob never does), but option 2 paints first on every page (news 267 vs 619 ms, versus 2077 for today), starts every fetch early (76 of 76 vs 53), needs no service worker (works in the first visit, before the SW is active, and with `swDoc` off), and no extra message hop per chunk. `shown` is bounded by the last chunk plus subresources either way (news about 1.5 s vs 2.4 s today). Option 3 stays the fallback if option 2 breaks a site class.
+- fx-app is a 245 byte page, so chunking gives nothing there; its module tree gains only from the shorter wait for the body.
+- **Mid-tag:** `document.write` chunks cut inside a tag name, an attribute value (including a `>` inside quotes), `<script>` and `</script>` produce the same DOM as one write. A multibyte character split across chunks is fine only when decoding with `TextDecoder` `{stream: true}`. So the splitting rule in LD-3b item 1 is about our rewriting, not the parser: never rewrite a tag until it is complete.
+- **Option 3 in an iframe works** with a worker that answers a navigation to its own path with a `ReadableStream` (prototype SW in the script, scope `/sw/`, chunks sent by `postMessage`). Our `sw.js` serves only `/~lb/doc/` from the Cache API, so the lane would need a second branch (stream registry keyed by doc id); the SW must be active before the navigation, and a message can arrive before `respondWith` runs (the prototype queues it).
+- **Gotchas (option 2):** the document keeps the opener's URL (`about:blank` or the app URL), not a `blob:` or doc path, so `<base>` must be the first thing written (the script injects it) and `location`-based code needs the existing runtime script first in `<head>`; `document.open()` resets the window's script state, so open it once on a fresh frame; iframes needing `srcdoc`-style sandbox or CSP meta are written as part of the stream like any tag; `load` fires only after `close()`, so call `close()` even on error (then fall back to the complete-document path); the frame keeps the app origin like `blob:` does today.
+- **Licences for the LD-3b tokenizer:** htmlparser2 is MIT, lol-html is BSD-3-Clause; both fit AGPL. htmlparser2 (JS, runs in the rewrite Worker, no WASM load) is the simpler pick. Numbers are from a fast VM and a localhost server, so the real gain is in the chunk gaps, not the CPU; rerun on the Chromebook before LD-3b exits.
 ## LD-4 Warm connections (was H1)
 - **Status:** planned. **Likely time:** 2 h. **Tiers:** all (skipped with Data saver and under the Ordinal cap).
 - **Rules:** per site the app remembers the 3 hosts that served the most bytes on the last visit (`limitless:sitehosts:v1`, host names only,
