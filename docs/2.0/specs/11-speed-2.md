@@ -78,7 +78,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** setting off; table emptied.
 
 ## SP-5 Game file cache
-- **Status:** planned. **Likely time:** 6 to 8 h. **Tiers:** server side paid; device side all.
+- **Status:** app side built, off (`features.gameCache`, build `LB_FEATURE_GAMECACHE`, test `tests/e2e/sp56-games.spec.js`); the server `game` keep class (30 days) and per-host lane list live in limitless-gate and are not built yet; no speed rows yet. **Likely time:** 6 to 8 h. **Tiers:** server side paid; device side all.
 - **Why:** N9, N11. Web games ship big public files (`.wasm`, Unity `.data`, sprite sheets) that rarely change.
 - **Rules:**
   1. Game hosts: a list `game-hosts.json` (official game sites: Coolmath Games, Gimkit, Kahoot, plus SP-1 domains Boss or the lead
@@ -93,7 +93,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** `pubLaneHosts` empty; weight back to 1.
 
 ## SP-6 Game mode
-- **Status:** planned. **Likely time:** 8 to 10 h. **Tiers:** all. **Switch:** `features.gameMode`.
+- **Status:** built, off (`features.gameMode`, build `LB_FEATURE_GAMEMODE`, test `tests/e2e/sp56-games.spec.js`); Chromebook frame-time measurement open. **Likely time:** 8 to 10 h. **Tiers:** all. **Switch:** `features.gameMode`.
 - **Why:** N9, N16. Smooth play on a 4-core Chromebook needs Limitless's own work out of the way.
 - **Rules:**
   1. On when the tab's host is in `game-hosts.json` or the page enters fullscreen with a canvas over half the screen; toolbar button
