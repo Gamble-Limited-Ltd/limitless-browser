@@ -11,6 +11,10 @@ Token: the relay token (EdDSA, typ and audience `lb-relay`, issuer `lb-main`), s
 
 Env vars: `RELAY_TOKEN_PUBLIC_KEY` (base64url JWK, required), `RW_DIR` (/data), `RW_MAX_BYTES` (3 GiB), `RW_MIN_FREE_BYTES` (5e9, refuse fills below it), `RW_MAX_QUEUE` (16), `RW_BUCKET_BURST` (10), `RW_BUCKET_PER_MIN` (20), `RW_JOB_TIMEOUT_MS` (30000), `RW_LOG_EVERY_MS` (600000), `PORT` (8080), `HOST`, `RW_LOADER` (path of a module exporting `loadRewriter`, tests only).
 
+- `PUT /rw/pack?sha=<source sha>&ver=<rwVer>&imp=1` (SP-3): gzip of the already rewritten text, header `Authorization: Bearer <RW_OWNER_TOKEN>` (constant-time compare; 401 otherwise, route off when the env var is empty). 204 stored, 409 other rwVer, 415/413/400 body problems. `GET` same URL = presence (204/404). Used only by `deploy/packs/`.
+
+SP-2 prep job (`prep.mjs`, off): `PREP_ON=1` starts it inside this service. `PREP_MAX_DOMAINS` (200), `PREP_POPULAR_DIR` (/popular, newest `<date>.json` of `[{domain,count}]`), `PREP_WARM_FILE` (/popular/warm.json, SP-4 domain list), `PREP_CPU_MAX` (0.5, 5-minute load per core), `PREP_PUB_BASE` + `PREP_PUB_TOKEN_FILE` (optional `/p/` warm). Needs the popular folder mounted read-only (`/var/lib/limitless-popular:/popular:ro`). State in `RW_DIR/prep-state.json`.
+
 Logs: one JSON counters line every 10 minutes, no URLs, hosts, tokens or member ids.
 
 Start (compose profile `rwcache`, never started by a normal `up`):

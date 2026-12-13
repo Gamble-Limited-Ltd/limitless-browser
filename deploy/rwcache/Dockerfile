@@ -4,7 +4,7 @@ FROM node:22-alpine
 WORKDIR /app
 COPY deploy/rwcache/package.json deploy/rwcache/package-lock.json deploy/rwcache/
 RUN cd deploy/rwcache && npm ci --omit=dev --ignore-scripts && mkdir /data && chown node /data
-COPY deploy/rwcache/server.mjs deploy/rwcache/worker.mjs deploy/rwcache/
+COPY deploy/rwcache/server.mjs deploy/rwcache/worker.mjs deploy/rwcache/prep.mjs deploy/rwcache/
 COPY scripts/rw-node.mjs scripts/rw-ver.mjs scripts/
 COPY app/rewriter.js app/tokrw.js app/
 COPY vendor/acorn/8.14.0 vendor/acorn/8.14.0

@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { jwtVerify, importJWK } from 'jose';
+import { startPrep, prepConfigFromEnv } from './prep.mjs';
 
 const gunzip = promisify(zlib.gunzip), brCompress = promisify(zlib.brotliCompress), brDecompress = promisify(zlib.brotliDecompress);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,7 @@ export function configFromEnv(env = process.env) {
     loader: env.RW_LOADER || path.resolve(HERE, '../../scripts/rw-node.mjs'),
     root: env.RW_ROOT || path.resolve(HERE, '../..'),
     maxQueue: +(env.RW_MAX_QUEUE || 16), burst: +(env.RW_BUCKET_BURST || 10), perMin: +(env.RW_BUCKET_PER_MIN || 20),
-    jobTimeoutMs: +(env.RW_JOB_TIMEOUT_MS || 30000), logEveryMs: +(env.RW_LOG_EVERY_MS || 600000),
+    jobTimeoutMs: +(env.RW_JOB_TIMEOUT_MS || 30000), ownerToken: env.RW_OWNER_TOKEN || '', prep: prepConfigFromEnv(env), logEveryMs: +(env.RW_LOG_EVERY_MS || 600000),
   };
 }
 
@@ -52,7 +53,7 @@ const loadPublic = (s) => { const { d: _d, ...pub } = JSON.parse(Buffer.from(s, 
 export async function startRwcache(cfg) {
   const key = await loadPublic(cfg.publicKey);
   fs.mkdirSync(cfg.dir, { recursive: true });
-  const C = { req: 0, hit: 0, miss: 0, put: 0, put_refused: 0, bytes_in: 0, bytes_out: 0, cpu_ms: 0, busy_503: 0, rl_429: 0, err: 0, verify_fail: 0, evict: 0 };
+  const C = { req: 0, hit: 0, miss: 0, put: 0, put_refused: 0, bytes_in: 0, bytes_out: 0, cpu_ms: 0, busy_503: 0, rl_429: 0, err: 0, verify_fail: 0, evict: 0, pack: 0 };
   const log = cfg.log || ((l) => console.log(l));
 
   // ---- store: index key -> {size, atime}; file = 32 byte output sha256 + brotli(output)
@@ -175,13 +176,34 @@ export async function startRwcache(cfg) {
     let job = pending.get(k);
     if (!job) {
       if (!allow(who.sub)) { C.rl_429++; return send(res, 429, { 'Retry-After': '10' }); }
-      let free = Infinity; try { const s = fs.statfsSync(cfg.dir); free = s.bavail * s.bsize; } catch {}
-      if (free < cfg.minFree) { C.put_refused++; return send(res, 503); }
+      if (diskLow()) { C.put_refused++; return send(res, 503); }
       if (lanes.size >= cfg.maxQueue) { C.busy_503++; return send(res, 503, { 'Retry-After': '5' }); }
-      job = new Promise((resolve, reject) => lanes.push(who.plan, { key: k, src: src.toString('utf8'), imp, resolve, reject }));
-      pending.set(k, job); job.then(() => pending.delete(k), () => pending.delete(k)); pump();
+      job = enqueue(k, src.toString('utf8'), imp, who.plan);
     }
     try { await job; C.put++; send(res, 204); } catch (e) { send(res, e.status || 503); }
+  }
+  function diskLow() { let free = Infinity; try { const s = fs.statfsSync(cfg.dir); free = s.bavail * s.bsize; } catch {} return free < cfg.minFree; }
+  function enqueue(k, src, imp, plan) {
+    const job = new Promise((resolve, reject) => lanes.push(plan, { key: k, src, imp, resolve, reject }));
+    pending.set(k, job); job.then(() => pending.delete(k), () => pending.delete(k)); pump();
+    return job;
+  }
+
+  // SP-3: the home server already rewrote the file; the owner token stores the finished text (no worker, no rate bucket).
+  const tokenOk = (h) => { const m = /^Bearer (.+)$/.exec(h || ''); return !!(cfg.ownerToken && m && crypto.timingSafeEqual(sha256(m[1]), sha256(cfg.ownerToken))); };
+  async function pack(req, res, query) {
+    if (!tokenOk(req.headers.authorization)) { req.resume(); return send(res, 401); }
+    const q = new URLSearchParams(query), sha = q.get('sha') || '', k = `${sha}.${q.get('ver')}${q.get('imp') === '1' ? '.i' : ''}`;
+    if (!/^[0-9a-f]{64}$/.test(sha)) { req.resume(); return send(res, 400); }
+    if (q.get('ver') !== rwVer) { req.resume(); return send(res, 409); }
+    if (req.method === 'GET') return send(res, index.has(k) ? 204 : 404);
+    if (!/^gzip$/i.test(req.headers['content-encoding'] || '')) { req.resume(); return send(res, 415); }
+    if (index.has(k)) { req.resume(); return send(res, 204); }
+    if (diskLow()) { req.resume(); return send(res, 503); }
+    const gz = await readBody(req, res); if (!gz) return;
+    let out; try { out = await gunzip(gz, { maxOutputLength: 2 * MAX_SRC }); } catch { return send(res, 400); }
+    if (out.length < MIN_SRC) return send(res, 413);
+    try { await store(k, out.toString('utf8')); C.pack++; send(res, 204); } catch { C.err++; send(res, 503); }
   }
 
   const server = http.createServer(async (req, res) => {
@@ -190,6 +212,7 @@ export async function startRwcache(cfg) {
       const u = req.url.split('?')[0];
       if (req.method === 'OPTIONS') return send(res, 204, { 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Content-Encoding', 'Access-Control-Max-Age': '86400' });
       if (u === '/rw/ver' && req.method === 'GET') return send(res, 200, { 'Content-Type': 'application/json' }, JSON.stringify({ rwVer }));
+      if (u === '/rw/pack' && (req.method === 'PUT' || req.method === 'GET')) return await pack(req, res, req.url.split('?')[1] || '');
       const m = PATH_RE.exec(u);
       if (!m || (req.method !== 'GET' && req.method !== 'PUT')) { req.resume(); return send(res, 404); }
       const who = await auth(m[1]);
@@ -207,9 +230,10 @@ export async function startRwcache(cfg) {
     for (const k of Object.keys(C)) C[k] = 0; log(line); return line;
   };
   const timer = setInterval(logLine, cfg.logEveryMs); timer.unref();
+  const prep = cfg.prep?.on ? startPrep({ cfg: cfg.prep, dir: cfg.dir, rwVer: () => rwVer, has: (k) => index.has(k), rewrite: (k, src, imp) => (pending.get(k) || (lanes.size >= cfg.maxQueue ? Promise.reject(new Error('busy')) : enqueue(k, src, imp, 'cardinal'))) }) : null;
   return {
     port: server.address().port, logLine, rwVer: () => rwVer, index,
-    close: async () => { stopping = true; clearInterval(timer); clearInterval(sweep); await new Promise((r) => { server.close(r); server.closeAllConnections(); }); await worker.terminate(); },
+    close: async () => { stopping = true; clearInterval(timer); clearInterval(sweep); await new Promise((r) => { server.close(r); server.closeAllConnections(); }); prep?.stop(); await worker.terminate(); },
   };
 }
 

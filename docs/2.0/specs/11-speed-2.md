@@ -32,7 +32,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** setting off; delete the folder.
 
 ## SP-2 Server prepares popular pages
-- **Status:** planned. **Likely time:** 10 to 14 h. **Tiers:** Cardinal+ benefit (Cardinal reads; the prep itself is ours).
+- **Status:** built, off (`PREP_ON=0`; /p/ warm waits for a token source, see rwcache README). **Likely time:** 10 to 14 h. **Tiers:** Cardinal+ benefit (Cardinal reads; the prep itself is ours).
 - **Why:** N10. A heavy first visit costs script rewriting and many fetches on the Chromebook; for popular sites that work can be done once.
 - **Rules:**
   1. A prep job (VPS, `rwcache` container, low CPU share) walks the SP-1 top list and, for each domain's home page, fetches the
@@ -51,7 +51,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** `PREP_ON=0`.
 
 ## SP-3 Nightly site packs (home server)
-- **Status:** planned. **Likely time:** 8 to 10 h. **Tiers:** paid (through the rwcache reads).
+- **Status:** built, not installed (unit files in `deploy/packs/`; route `PUT /rw/pack` needs `RW_OWNER_TOKEN`). **Likely time:** 8 to 10 h. **Tiers:** paid (through the rwcache reads).
 - **Why:** N11. The home VM has more CPU than the VPS; rewriting big bundles there at night keeps the VPS light.
 - **Rules:**
   1. 02:00 Chicago, a user systemd timer on the home VM (`limitless-packs.timer`) pulls the latest SP-1 file from the VPS (ssh alias

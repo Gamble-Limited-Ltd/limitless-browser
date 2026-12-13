@@ -1,0 +1,14 @@
+# NOT installed by the repo. Copy to ~/.config/systemd/user/ then: systemctl --user daemon-reload && systemctl --user enable --now limitless-packs.timer
+[Unit]
+Description=Limitless nightly site packs (SP-3)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Browser
+ExecStart=/usr/bin/env node deploy/packs/packs.mjs
+# at most 2 cores, low priority; the script also stops by itself while ~/.gll-prebuild.pause exists or a gate run holds /tmp/limitless-rehearsal.lock
+StateDirectory=limitless-packs
+CPUQuota=200%
+Nice=15
+StandardOutput=append:%h/.local/state/limitless-packs/packs.log
+StandardError=append:%h/.local/state/limitless-packs/packs.log

@@ -1,0 +1,9 @@
+[Unit]
+Description=Limitless nightly site packs, 02:00 Chicago
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 America/Chicago
+Persistent=false
+
+[Install]
+WantedBy=timers.target
