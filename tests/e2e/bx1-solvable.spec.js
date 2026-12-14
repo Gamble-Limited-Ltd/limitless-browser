@@ -26,14 +26,16 @@ const WIDGET = '<html><head><title>w</title></head><body><script>' +
   'window.addEventListener("message",function(e){if(e.data==="ping")parent.postMessage("pong:"+e.origin+":"+e.data,"' + O + '")});' +
   '</script></body></html>';
 
-async function run(page, on) {
+async function run(page, on, pageJs = PAGEJS, widget = WIDGET, extra = {}) {
   await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on } });
   await page.evaluate(SETUP);
   await page.evaluate(([o, w, p, wi, pj]) => {
     __respond(o + '/', { headers: { 'content-type': 'text/html' }, body: p });
     __respond(o + '/p.js', { headers: { 'content-type': 'application/javascript' }, body: pj });
     __respond(w + '/w.html', { headers: { 'content-type': 'text/html' }, body: wi });
-  }, [O, W, PAGE, WIDGET, PAGEJS]);
+    __respond(w + '/w.html#frame=x&id=7', { headers: { 'content-type': 'text/html' }, body: wi });
+    __respond(w + '/wk.js', { headers: { 'content-type': 'application/javascript' }, body: 'onmessage=function(e){postMessage("echo:"+e.data)}' });
+  }, [O, W, PAGE, widget, pageJs]);
   await page.evaluate(() => window.LB_featuresReady);
   await page.evaluate((u) => window.LB_go(u), O + '/');
   await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.shown != null; }, null, { timeout: 15000 });
@@ -51,4 +53,18 @@ test('solvableChecks on: page and widget frame exchange messages with real origi
 
 test('solvableChecks off: the widget cannot reach its page (null origin)', async ({ page }) => {
   expect(await run(page, false)).toBe('waiting');
+});
+
+// What reCAPTCHA and hCaptcha need on top of the message hooks: a widget reads its id from location.hash (a data: URL keeps the fragment), its page reads
+// HTMLIFrameElement off a clean frame (a bound constructor loses .prototype), the widget awaits requestStorageAccess (a data: frame is insecure and rejects)
+// and talks to a Worker it listens to and posts to before the worker exists.
+const PAGEJS2 = 'var out={},b=document.createElement("iframe");document.body.appendChild(b);out.ctor=typeof b.contentWindow.HTMLIFrameElement.prototype;' +
+  'window.addEventListener("message",function(e){if(typeof e.data==="string"&&e.data.indexOf("w:")===0){out.w=JSON.parse(e.data.slice(2));document.getElementById("res").textContent=JSON.stringify(out)}});' +
+  'var f=document.createElement("iframe");f.src="' + W + '/w.html#frame=x&id=7";document.body.appendChild(f);';
+const WIDGET2 = '<html><head><title>w</title></head><body><script>var r={hash:location.hash};function up(){parent.postMessage("w:"+JSON.stringify(r),"*")}up();' +
+  'try{var wk=new Worker("' + W + '/wk.js");wk.addEventListener("message",function(e){r.wk=e.data;up();Promise.resolve(document.requestStorageAccess()).then(function(){r.rsa="ok"},function(x){r.rsa="rejected"}).then(up)});wk.postMessage("hi")}catch(x){r.err=String(x);up()}</script></body></html>';
+
+test('solvableChecks on: widget keeps its hash, worker queue, storage access and constructor statics', async ({ page }) => {
+  const res = JSON.parse(await run(page, true, PAGEJS2, WIDGET2));
+  expect(res).toEqual({ ctor: 'object', w: { hash: '#frame=x&id=7', wk: 'echo:hi', rsa: 'ok' } });
 });
