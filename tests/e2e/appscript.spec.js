@@ -9,7 +9,7 @@ const main = fs.readFileSync(path.join(ROOT, 'app', 'main.js'), 'utf8');
 
 test('index.html references app/main.js and no longer carries the application script', async () => {
   expect(html).toContain('<script src="app/main.js"></script>');
-  expect(html.length).toBeLessThan(700 * 1024);
+  expect(html.length).toBeLessThan(800 * 1024);   // catches the 1 MB script coming back; real boot weight is the gate bootsize step (1.7.0 inline glue + bench = 708 KB)
   expect(main.length).toBeGreaterThan(1000 * 1024);
   expect(main).toContain('@LB_BUILD_SHA@');   // build-static.sh stamps the sha here
   expect(html).not.toContain('@LB_BUILD_SHA@');
