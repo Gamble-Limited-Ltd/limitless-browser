@@ -11700,6 +11700,7 @@ _VIEWER_DL_JS +
             // chunks is never rewritten or written half done. At the end of the stream (last) the rest goes out as it is.
             const LB_TNAME = /<(\/?)([a-zA-Z][^\s/>]*)/y, LB_TEND = /(?:"[^"]*"|'[^']*'|[^'">])*>/y;
             let lbStreamOff = '';   // the url whose next navigation must not stream (set by a fallback, once)
+            const lbStreamSeen = new Set();   // urls already loaded this session: their files are local, so the complete-document path is faster than streaming
             function lbStreamTok(s, last) {
                 const out = [], n = s.length; let i = 0;
                 const stop = () => { if (last) { out.push({ k: 'raw', s: s.slice(i) }); i = n; } };
@@ -12105,7 +12106,8 @@ _VIEWER_DL_JS +
                         __nav: true   // top-level document (request hygiene)
                     };
                     // LD-3b: stream the document into the frame as it arrives (once per navigation: a fallback sets lbStreamOff)
-                    if (window.LB_features.streamDoc === true && method === "GET" && !_isRetry && lbStreamOff !== url && activeTabId === initiatorTabId && !lbPcOn() && !lbPopups.size) opts.__streamDoc = true;
+                    if (window.LB_features.streamDoc === true && method === "GET" && !_isRetry && lbStreamOff !== url && !lbStreamSeen.has(url) && activeTabId === initiatorTabId && !lbPcOn() && !lbPopups.size) opts.__streamDoc = true;
+                    if (method === "GET") { lbStreamSeen.delete(url); lbStreamSeen.add(url); if (lbStreamSeen.size > 200) lbStreamSeen.delete(lbStreamSeen.values().next().value); }
                     if (method === "POST" && body) {
                         opts.method = "POST";
                         opts.body = body;

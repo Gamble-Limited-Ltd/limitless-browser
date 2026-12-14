@@ -153,3 +153,18 @@ test('with the switch off the old path runs: one request, a blob document', asyn
   expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('a page already loaded this session is not streamed again (its files are local, the complete-document path is faster)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 150, chunks: ['<!doctype html><html><head><title>w</title></head>', '<body><p id="p">p</p></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').getAttribute('src'))).toBe('about:blank');
+  await go(page);
+  await page.waitForFunction(() => /^blob:/.test(document.getElementById('frame').src || ''), null, { timeout: 15000 });
+  await waitText(page, '#p');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(2);
+  expect(errors).toEqual([]);
+});
