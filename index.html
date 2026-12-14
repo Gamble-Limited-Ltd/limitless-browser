@@ -1443,6 +1443,9 @@
             box-shadow: var(--shadow-sm);
         }
 
+        /* the speed-test banner sets display inline, which beats [hidden] */
+        #lbBenchBar[hidden] { display: none !important; }
+
         .progress-wrap {
             position: absolute;
             top: 0;

@@ -48,6 +48,7 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await expect(page.locator('#lbBench')).toBeVisible();
   await expect(page.locator('#lbBench')).toContainText('Press Start and leave this tab open. It takes about 30 minutes.');
+  await expect(page.locator('#lbBenchBar')).toBeHidden();
   await expect(page.locator('#lbBench input[type=number]')).toHaveCount(0);
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench .lb-bench-row')).toHaveCount(1);

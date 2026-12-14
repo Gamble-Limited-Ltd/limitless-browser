@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.7.1
+
+- Fixed: a thin blue bar no longer sits over your tabs.
+
 ## 1.7.0
 
 - Faster: videos start playing before the whole file arrives.
