@@ -100,6 +100,8 @@ test('Stop mid-run still uploads and restores curlWorker (originally on), gameMo
   const f = await page.evaluate(() => ({ ...window.LB_features, s: window.__sessions }));
   expect([f.curlWorker, f.gameMode, f.solvableChecks]).toEqual([true, true, false]);
   expect(f.s[f.s.length - 1]).toBe(true);
+  // curlWorker was already on: the on pass keeps the boot session, the first swap is the one to off (Boss's Chromebook stalled after a needless swap, 2026-12-14)
+  expect(f.s[0]).toBe(false);
   expect(posts[posts.length - 1].stopped).toBe(true);
   expect(posts[posts.length - 1].kind).toBe('final');
 });

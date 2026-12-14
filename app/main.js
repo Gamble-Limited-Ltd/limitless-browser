@@ -6137,6 +6137,8 @@ ${rpBtn}
             }
             window.LB_log = log;   // test hooks
             window.LB_logState = () => ({ ring: logRing.length });
+            // MS-2 bench: the log lines of one stalled load (tags stripped, last 20)
+            window.LB_logSince = (t) => logRing.filter((e) => e.t >= t).slice(-20).map((e) => ({ t: e.t - t, type: e.type, msg: String(e.msg).replace(/<[^>]*>/g, '').slice(0, 200), n: e.count }));
 
             $("clear").onclick = () => {
                 logbox.querySelectorAll('.log-entry').forEach(el => el.remove());

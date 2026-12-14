@@ -9884,7 +9884,9 @@ window._libcurlReady = true;
                     stage: m.load != null ? 'load' : m.shown != null ? 'shown' : m.dom != null ? 'dom' : m.firstBytes != null ? 'firstBytes' : cur ? 'started' : 'none',
                     marks: fresh.map(function (r) { return { url: r.url, marks: r.marks, long: r.long == null ? null : Math.round(r.long) }; }),
                     wasActive: wasActive, visibility: vis, relay: relay(), curlFeature: window.LB_features.curlWorker === true,
-                    curlFetches: c0 && c1 ? c1.fetches - c0.fetches : null, curlCreated: c1 ? c1.created : null, elapsedMs: Date.now() - t0, error: err
+                    curlFetches: c0 && c1 ? c1.fetches - c0.fetches : null, curlCreated: c1 ? c1.created : null, elapsedMs: Date.now() - t0, error: err,
+                    // a load that never got first bytes: what the app logged meanwhile and how many libcurl worker requests are still open
+                    log: m.firstBytes == null && window.LB_logSince ? window.LB_logSince(t0) : undefined, curlOpen: m.firstBytes == null && window.LB_CurlWorker && window.LB_CurlWorker.open ? window.LB_CurlWorker.open() : undefined
                 }
             };
             if (m.vpImages != null) out.vp = m.vpImages;
@@ -9912,7 +9914,8 @@ window._libcurlReady = true;
             var passes = window.LB_benchPasses || ['on', 'off'];   // test hook: 'keep' leaves curlWorker and the session alone
             for (var pass = 0; pass < passes.length && !stopFlag; pass++) {
                 var on = passes[pass] === 'keep' ? was : passes[pass] === 'on';
-                if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; await newSession(); }
+                // a new session only when the flag really changes: a swap the run does not need is one more thing that can stall a device run
+                if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
                 for (var i = 0; i < list.length && !stopFlag; i++) {
                     var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null }; result.rows.push(row);
                     try {
