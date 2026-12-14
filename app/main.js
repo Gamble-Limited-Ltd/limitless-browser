@@ -12308,7 +12308,7 @@ _VIEWER_DL_JS +
                         // LD-3b (features.streamDoc): the page is written into the frame while it is still arriving (docs/1.3/specs/03-loading-times.md).
                         // Each complete token is rewritten by the rules of the DOM path below; anything this lane does not handle (modules, iframes, noscript,
                         // meta refresh, a late <base>, a bot check) or any error before the end throws, and the navigation then runs once more on the complete-document path.
-                        const rd = r.stream, st = { base: url, blobs: [], out: [], raw: [], ty: '', skip: false };
+                        const rd = r.stream, st = { base: url, blobs: [], out: [], raw: [], bytes: [], ty: '', skip: false };
                         const fb = (why) => { throw new Error('streamDoc: ' + why); };
                         const gone = () => { if (tabCtrl.signal.aborted || activeTabId !== initiatorTabId) { const e = new Error('streamDoc: tab moved'); e.name = 'AbortError'; throw e; } };
                         const escA = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -12461,6 +12461,7 @@ _VIEWER_DL_JS +
                             kick();
                         };
                         const feed = async (bytes, last) => {
+                            if (bytes) st.bytes.push(bytes);
                             text += bytes ? dec.decode(bytes, { stream: !last }) : (last ? dec.decode() : '');
                             const [toks, at] = lbStreamTok(text, last);
                             st.raw.push(text.slice(0, at)); text = text.slice(at);
@@ -12507,6 +12508,8 @@ _VIEWER_DL_JS +
                         if (st.blobs.length || _cssBlobs.length) lbScriptBlobs.set(_sUrl, [...st.blobs, ..._cssBlobs].map(b => b.u));
                         if (_sTitle) setTabTitle(_sTitle);
                         window.LB_liteSeen(url, st.raw.join(''), r.status, method);
+                        // the device cache never saw this document (the reader skips queueFetch's store): without it a fresh page is fetched again on the repeat visit; original bytes, so the charset still matches the headers
+                        if (lbCacheableRequest(opts)) lbCacheStore(url, { status: 200, mime: r.mime, buf: await new Blob(st.bytes).arrayBuffer(), headers: r.headers, finalUrl: url });
                         const loadedTab = tabs.find(t => t.id === initiatorTabId);
                         if (loadedTab) { applyMuteToFrame(!!loadedTab.muted); loadedTab.blobSrc = _sUrl; loadedTab.memBytes = _sBlob.size; lbSleep.scroll(loadedTab); enforceBlobCap(); loadedTab.hasError = false; }
                         if (!/no-store/i.test((r.headers && r.headers['cache-control']) || '')) lbBF.save(initiatorTabId, url, _sUrl, _sBlob.size, _sTitle);
