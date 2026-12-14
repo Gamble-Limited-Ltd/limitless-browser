@@ -33,7 +33,7 @@ section 2.
 - **Keep when:** hit rate over 25 percent in a week of member samples, else turn off (data cost without gain).
 
 ## LD-3 Streamed documents (was 4.3, H2): the page shows while it is still arriving
-- **Status:** LD-3a done (option 2 picked). LD-3b built behind `features.streamDoc` (off, branch `item/ld3b-streamdoc`, e2e `tests/e2e/streamdoc.spec.js`); not gated or deployed: the `fx-news`/`fx-slow` 30 percent exit and the Chromebook rerun are open. **Likely time:** LD-3a 4 h, LD-3b 10 to 14 h. **Tiers:** all. **Biggest single step toward native
+- **Status:** LD-3a done (option 2 picked). LD-3b built behind `features.streamDoc` (off, branch `item/ld3b-streamdoc`, e2e `tests/e2e/streamdoc.spec.js`); warm-visit regression cause found and fixed 2026-12-14 (streamed documents were not stored in the device cache, so fresh pages were refetched; A/B rerun open); not gated or deployed: the `fx-news`/`fx-slow` 30 percent exit and the Chromebook rerun are open. **Likely time:** LD-3a 4 h, LD-3b 10 to 14 h. **Tiers:** all. **Biggest single step toward native
   "shown" times** (NATIVE-SPEED-PLAN 4.3).
 - **LD-3a experiment (no product change, branch `proto/streamdoc`):** on `fx-news`, `fx-app` and a saved Steam front page, compare:
   1. today (complete `blob:`);
