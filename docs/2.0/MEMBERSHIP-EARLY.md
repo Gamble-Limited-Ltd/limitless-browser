@@ -111,7 +111,7 @@ Drafts for Boss's OK, published through HALL's content lane before plans open:
 - Gate and app parts ship in normal Limitless releases as each slice passes its item gate, switches off; members see nothing
   until Boss opens plans. Every gate change ships home and VPS together (repo rule).
 - Lighthouse Sales ships in a Lighthouse Minor once S3 passes; it works while plans are closed (Boss can grant by hand today).
-- Plans open (January, Boss's go): one small release flips `plans_open`, the switches and the new prices.
+- Plans open (January, Boss's go): one small release flips `plans_open`, the switches and the new prices. HALL's plans page flips its price flag in the same release (Boss, 2026-12-14: HALL advertises the plans, keep it in step). Before that release Boss runs a full Opus review of everything.
 - Recommendation: bundle S1+S2 into the next Limitless Minor after 1.7.0; S4+S5 together (same screens); S6, S7 one each.
 
 ## 9. Slices
@@ -125,6 +125,7 @@ Drafts for Boss's OK, published through HALL's content lane before plans open:
 | S6 | device limit (gate + picker page) | stack: third sign-in on Cardinal shows picker | gate, app | S5 |
 | S7 | site requests + Labs | spec 13 MB-7/8 tests | gate, app, Lighthouse | S6 |
 | S8 | legal drafts, Boss OK, publish | live on HALL before the switches | HALL content | any |
+| S9 | HALL plans page and home band match the new catalog (Executive never shown); real prices and the 2-year option behind one flag, flipped in the plans-open release | HALL e2e: closed shows no `$`, open shows $20 / $40 and the 2-year line | HALL | any |
 
 ## 10. Progress file
 `docs/2.0/membership-early-progress.md`: Status, Current position, Done (one line each), Carried over, Decisions logged,
