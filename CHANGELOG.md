@@ -2,6 +2,16 @@
 
 What changed, in plain language. Newest first.
 
+## 1.7.0
+
+- Faster: pages start showing while they are still loading, instead of waiting for the whole page first.
+- Faster: videos start playing before the whole file arrives.
+- Smoother: connection work moved off the page, so scrolling and typing stutter less while things load.
+- Fewer "verify you are human" stops: Limitless quietly tries a blocked page once more before showing the check.
+- Fixed: cookie popups are now hidden on the very first page after you open Limitless too.
+- Fixed: installing Limitless as an app now shows a proper icon.
+- Behind the scenes: groundwork for instant start pages, a faster back button, game mode and human checks that complete inside Limitless. All are switched off until they pass our tests.
+
 ## 1.6.0
 
 - New: cookie popups are hidden on most sites, so you see the page instead of a "we use cookies" banner. You can turn this off in Settings ("Hide cookie popups").
