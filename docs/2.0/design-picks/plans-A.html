@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plans: side-by-side cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070a10}
+a{color:#d9f0ee}a:hover{color:#BDFFFF}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid #BDFFFF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1200px; height: 800px; box-sizing: border-box; padding: 44px 56px; background: #070a10; color: #eae6dc; font-family: Jost, system-ui, sans-serif; display: flex; flex-direction: column; gap: 30px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font: 500 11px ui-monospace, Menlo, monospace; letter-spacing: 0.3em; text-transform: uppercase; color: #c5c5c4">Membership</span>
+      <h1 style="margin: 0; font: 500 52px/1.04 'Cormorant Garamond', Georgia, serif">Pick your plan</h1>
+      <p style="margin: 0; font-size: 15px; color: #c5c5c4">Paid in cash to James. Your plan turns on the moment he gets it.</p>
+    </div>
+    <div role="group" aria-label="Plan length" style="display: flex; gap: 8px">
+      <button onClick="{{ pick1 }}" style="{{ t1Style }}">1 year</button>
+      <button onClick="{{ pick2 }}" style="{{ t2Style }}">2 years + 3 months free</button>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; flex-grow: 1; padding-top: 10px">
+    <sc-for list="{{ tiers }}" as="t" hint-placeholder-count="3">
+      <div style="{{ t.cardStyle }}">
+        <sc-if value="{{ t.flag }}" hint-placeholder-val="{{ false }}">
+          <span style="{{ t.flagStyle }}">{{ t.flag }}</span>
+        </sc-if>
+        <h3 style="{{ t.nameStyle }}">{{ t.name }}</h3>
+        <div style="display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #232a38; padding-bottom: 14px">
+          <div style="display: flex; align-items: baseline; gap: 8px"><span style="font: 600 40px/1 'Cormorant Garamond', Georgia, serif">{{ t.price }}</span><span style="font-size: 13px; color: #c5c5c4">{{ t.per }}</span></div>
+          <span style="font-size: 13px; color: #8d93a0">{{ t.month }}</span>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; flex-grow: 1">
+          <sc-for list="{{ t.perks }}" as="p" hint-placeholder-count="4">
+            <li style="display: flex; gap: 8px; align-items: flex-start">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ t.tc }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 4px"><path d="M5 12l5 5L20 7"></path></svg>
+              <span>{{ p }}</span>
+            </li>
+          </sc-for>
+        </ul>
+        <button onClick="{{ t.pick }}" style="{{ t.btnStyle }}">{{ t.btn }}</button>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center; background: #0e131c; border: 1px solid #232a38; border-radius: 14px; padding: 14px 20px">
+    <span style="font-size: 15px; color: #c5c5c4">{{ summary }}</span>
+    <a href="RequestA.dc.html" style="font-size: 15px; font-weight: 500; color: #07101a; background: #BDFFFF; border: 1px solid #BDFFFF; padding: 10px 24px; border-radius: 999px; text-decoration: none">Ask for this plan</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { term: 1, picked: 'prime' }; }
+  renderVals() {
+    const two = this.state.term === 2;
+    const pill = (on) => `cursor: pointer; font-size: 14px; padding: 9px 18px; min-height: 40px; border-radius: 999px; border: 1px solid #BDFFFF; ${on ? 'background: #BDFFFF; color: #07101a' : 'background: #0e131c; color: #eae6dc'}`;
+    const raw = [
+      { id: 'ordinal', name: 'Ordinal', y1: 0, tc: '#BDFFFF', on: '#07101a', perks: ['3 Mbps', 'Basic data', '1 device', 'Homework and light browsing'] },
+      { id: 'cardinal', name: 'Cardinal', y1: 20, tc: '#dfe3e9', on: '#0a0c10', perks: ['20 Mbps', '10 GB a week', '2 devices', 'Homework, music, some video'] },
+      { id: 'prime', name: 'Prime', y1: 40, tc: '#e2526a', on: '#0d0709', feat: true, perks: ['40 Mbps', '20 GB a week', '3 devices', 'Videos most days and games'] }
+    ];
+    const tiers = raw.map((t) => {
+      const on = this.state.picked === t.id;
+      const price = t.y1 * (two ? 2 : 1);
+      const border = on ? t.tc : t.feat ? `color-mix(in srgb, ${t.tc} 55%, #232a38)` : '#232a38';
+      const bg = t.feat ? `linear-gradient(180deg, color-mix(in srgb, ${t.tc} 7%, #0e131c), #0e131c)` : '#0e131c';
+      const solid = on || t.feat;
+      return { ...t,
+        price: '$' + price,
+        per: t.y1 ? (two ? '/ 27 months' : '/ year') : 'free',
+        month: t.y1 ? 'About $' + (price / (two ? 27 : 12)).toFixed(2) + ' a month' : 'What everyone starts on',
+        flag: t.feat ? 'Best for most' : '',
+        flagStyle: `position: absolute; top: -10px; left: 24px; font: 500 10px ui-monospace, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; background: ${t.tc}; color: ${t.on}; padding: 3px 8px; border-radius: 4px`,
+        nameStyle: `margin: 0; font: 500 30px/1 'Cormorant Garamond', Georgia, serif; color: ${t.tc}`,
+        cardStyle: `position: relative; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 14px; background: ${bg}; border: 1px solid ${border}; ${t.feat ? 'transform: translateY(-8px); box-shadow: 0 18px 40px rgba(0,0,0,0.28);' : ''}`,
+        btn: t.y1 ? (on ? 'Picked' : 'Pick ' + t.name) : 'Your plan now',
+        btnStyle: t.y1
+          ? `cursor: pointer; min-height: 44px; border-radius: 999px; font-size: 14px; border: 1px solid ${solid ? t.tc : '#BDFFFF'}; ${solid ? `background: ${t.tc}; color: ${t.on}` : 'background: #0e131c; color: #eae6dc'}`
+          : 'min-height: 44px; border-radius: 999px; font-size: 14px; border: 1px solid #232a38; background: transparent; color: #8d93a0',
+        pick: () => t.y1 && this.setState({ picked: t.id })
+      };
+    });
+    const p = tiers.find((t) => t.id === this.state.picked);
+    return {
+      tiers,
+      t1Style: pill(!two), t2Style: pill(two),
+      pick1: () => this.setState({ term: 1 }), pick2: () => this.setState({ term: 2 }),
+      summary: `${p.name}, ${two ? '2 years + 3 months' : '1 year'}: ${p.price} cash`
+    };
+  }
+}
+</script>
+</body>
+</html>
