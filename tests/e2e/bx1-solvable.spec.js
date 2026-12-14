@@ -68,3 +68,32 @@ test('solvableChecks on: widget keeps its hash, worker queue, storage access and
   const res = JSON.parse(await run(page, true, PAGEJS2, WIDGET2));
   expect(res).toEqual({ ctor: 'object', w: { hash: '#frame=x&id=7', wk: 'echo:hi', rsa: 'ok' } });
 });
+
+// reCAPTCHA cause 4: its reload call answered 403 because every request a widget makes was sent with the page's Origin, Referer and Sec-Fetch-Site
+// (Google compares them with the widget's own). With the switch on a request from a widget carries the widget's origin and URL.
+const WIDGET4 = '<html><body><script>fetch("' + W + '/api",{method:"POST",body:"x"}).catch(function(){});</script></body></html>';
+const PAGEJS4 = 'var f=document.createElement("iframe");f.src="' + W + '/w4.html#h";document.body.appendChild(f);';
+
+async function widgetReq(page, on) {
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on } });
+  await page.evaluate(SETUP);
+  await page.evaluate(([o, w, p, pj, wi]) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html' }, body: p });
+    __respond(o + '/p.js', { headers: { 'content-type': 'application/javascript' }, body: pj });
+    __respond(w + '/w4.html', { headers: { 'content-type': 'text/html' }, body: wi });
+    __respond(w + '/w4.html#h', { headers: { 'content-type': 'text/html' }, body: wi });
+    __respond(w + '/api', { headers: { 'content-type': 'text/plain' }, body: 'ok' });
+  }, [O, W, PAGE, PAGEJS4, WIDGET4]);
+  await page.evaluate(() => window.LB_featuresReady);
+  await page.evaluate((u) => window.LB_go(u), O + '/');
+  await page.waitForFunction((w) => window.__net.log.some((x) => x.url === w + '/api'), W, { timeout: 15000 });
+  return page.evaluate((w) => { const h = window.__net.log.find((x) => x.url === w + '/api').headers; return { origin: h.origin, referer: h.referer, site: h['sec-fetch-site'] }; }, W);
+}
+
+test('solvableChecks on: a request from a widget carries the widget origin, referer and same-origin', async ({ page }) => {
+  expect(await widgetReq(page, true)).toEqual({ origin: W, referer: W + '/w4.html', site: 'same-origin' });
+});
+
+test('solvableChecks off: a request from a widget still carries the page origin', async ({ page }) => {
+  expect((await widgetReq(page, false)).origin).toBe(O);
+});
