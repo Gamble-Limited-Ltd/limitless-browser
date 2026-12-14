@@ -14,6 +14,7 @@ const SETUP = `
       window.__net.log.push(url);
       const n = (window.__net.calls[url] = (window.__net.calls[url] || 0) + 1);
       const r = window.__net.script[url] || { status: 404, headers: {}, body: 'nope' };
+      if (r.delay) await new Promise((res) => setTimeout(res, r.delay));
       const enc = new TextEncoder();
       const parts = (r.chunks || [r.body]).map((c) => (typeof c === 'string' ? enc.encode(c) : new Uint8Array(c)));
       const whole = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; for (const p of parts) { whole.set(p, at); at += p.length; }
@@ -166,5 +167,22 @@ test('a page already loaded this session is not streamed again (its files are lo
   await page.waitForFunction(() => /^blob:/.test(document.getElementById('frame').src || ''), null, { timeout: 15000 });
   await waitText(page, '#p');
   expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('a streamed page stays on screen while the next load of the tab runs (no blank frame, no overlay)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 150, chunks: ['<!doctype html><html><head><title>w</title></head>', '<body><p id="p">p</p></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, delay: 1500, chunks: ['<!doctype html><html><head><title>w</title></head>', '<body><p id="q">q</p>', '</body></html>'] });
+  }, O);
+  await go(page);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => { const d = window.__fdoc(); return !!(d && d.querySelector('#p')); })).toBe(true);
+  await waitText(page, '#q');
   expect(errors).toEqual([]);
 });

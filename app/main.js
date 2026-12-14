@@ -11974,7 +11974,7 @@ _VIEWER_DL_JS +
 
                 // a page is already showing in this tab: keep it visible and usable behind the progress bar (it is replaced
                 // when the new one is ready); empty tabs and the serial path blank the frame and show the overlay as before
-                const _keepPage = _pipe && activeTabId === initiatorTabId && !newtab.classList.contains('active') && /^blob:/.test(frame.src || '');
+                const _keepPage = _pipe && activeTabId === initiatorTabId && !newtab.classList.contains('active') && (/^blob:/.test(frame.src || '') || (frame.dataset.lbStreamed === '1' && frame.src === 'about:blank'));   // a streamed page lives in an about:blank window
                 if (activeTabId === initiatorTabId && !isInvalidInternal(url)) {
                     frame.onload = null;
                     // Mark this as a Limitless-initiated load. The iframe is sandboxed, so
@@ -11983,6 +11983,7 @@ _VIEWER_DL_JS +
                     // native-escape interceptor treats our own blanking as an escape and
                     // can re-enter go(), which blanks again → infinite load loop.
                     if (!_keepPage) {
+                        delete frame.dataset.lbStreamed;
                         lbLive.park();
                         _blobLoadPending = true;
                         frame.src = 'about:blank';
@@ -12498,6 +12499,7 @@ _VIEWER_DL_JS +
                             return;
                         }
                         d.close();
+                        frame.dataset.lbStreamed = '1';
                         const finalHtml = st.out.join(''), _sBlob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' }), _sUrl = URL.createObjectURL(_sBlob), _sTitle = (d.title || '').trim();
                         if (st.blobs.length || _cssBlobs.length) lbScriptBlobs.set(_sUrl, [...st.blobs, ..._cssBlobs].map(b => b.u));
                         if (_sTitle) setTabTitle(_sTitle);
