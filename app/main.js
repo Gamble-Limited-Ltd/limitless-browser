@@ -6837,13 +6837,14 @@ ${rpBtn}
                 }
                 const _hyg = lbHygieneOn(), _nav = !!(_hyg && opts.__nav);
                 let _autoOrigin = false;
-                if (pageUrl && !headers.Origin && !headers.origin) { headers.Origin = new URL(pageUrl).origin; _autoOrigin = true; }
-                if (pageUrl && !headers.Referer && !headers.referer && !_nav) {
-                    const pageOrigin = new URL(pageUrl).origin;
+                const _fromUrl = opts.__from || pageUrl;
+                if (_fromUrl && !headers.Origin && !headers.origin) { headers.Origin = new URL(_fromUrl).origin; _autoOrigin = true; }
+                if (_fromUrl && !headers.Referer && !headers.referer && !_nav) {
+                    const pageOrigin = new URL(_fromUrl).origin;
                     let ref = pageOrigin;
                     try {
                         const reqOrigin = new URL(url).origin;
-                        if (reqOrigin === pageOrigin) ref = pageUrl;
+                        if (reqOrigin === pageOrigin) ref = _fromUrl;
                     } catch {}
                     headers.Referer = ref;
                 }
@@ -6868,7 +6869,7 @@ ${rpBtn}
                 // Sec-Fetch-* — only when the spoofing preference is enabled
                 if (!headers['Sec-Fetch-Mode'] && !headers['sec-fetch-mode'] && mediaPref('limitless:media:headers:v1')) {
                     const reqOrigin  = (() => { try { return new URL(url).origin; } catch { return ''; } })();
-                    const pageOrigin = (() => { try { return pageUrl ? new URL(pageUrl).origin : ''; } catch { return ''; } })();
+                    const pageOrigin = (() => { try { return _fromUrl ? new URL(_fromUrl).origin : ''; } catch { return ''; } })();
                     const isSameOrigin = reqOrigin && pageOrigin && reqOrigin === pageOrigin;
                     const isSameSite   = (() => {
                         try {
@@ -8006,7 +8007,7 @@ function req(url, opts = {}) {
     // the pending map to accumulate zombie entries that never resolve or reject.
     const tm = setTimeout(() => { pending.delete(i); rj(new Error('Timeout')); }, 45000);
     pending.set(i, { rs, rj, tm });
-    parent.postMessage({ t: 'q', i, url, opts }, '*');
+    parent.postMessage({ t: 'q', i, url, opts, fu: LB_SOLV && typeof window.__lbPO === 'string' ? BASE : undefined }, '*');   /* BX-1: a widget's requests carry the widget's own origin and URL, not the page's */
   });
 }
 
@@ -10212,7 +10213,8 @@ parent.postMessage({ t: 'ready' }, '*');
                             headers: opts?.headers,
                             body: opts?.body,
                             signal: msgSignal,
-                            ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {})
+                            ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {}),
+                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {})   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-Site follow its URL
                         }, priority);
                         if (r.skipped) {
                             lbPostTo(_replyTo, {
