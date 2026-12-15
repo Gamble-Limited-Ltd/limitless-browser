@@ -48,6 +48,7 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await expect(page.locator('#lbBench')).toBeVisible();
   await expect(page.locator('#lbBench')).toContainText('Press Start and leave this tab open. It takes about 30 minutes.');
+  await expect(page.locator('#lbBenchBar')).toBeHidden();
   await expect(page.locator('#lbBench input[type=number]')).toHaveCount(0);
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench .lb-bench-row')).toHaveCount(1);
@@ -99,6 +100,8 @@ test('Stop mid-run still uploads and restores curlWorker (originally on), gameMo
   const f = await page.evaluate(() => ({ ...window.LB_features, s: window.__sessions }));
   expect([f.curlWorker, f.gameMode, f.solvableChecks]).toEqual([true, true, false]);
   expect(f.s[f.s.length - 1]).toBe(true);
+  // curlWorker was already on: the on pass keeps the boot session, the first swap is the one to off (Boss's Chromebook stalled after a needless swap, 2026-12-14)
+  expect(f.s[0]).toBe(false);
   expect(posts[posts.length - 1].stopped).toBe(true);
   expect(posts[posts.length - 1].kind).toBe('final');
 });

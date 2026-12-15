@@ -6137,6 +6137,8 @@ ${rpBtn}
             }
             window.LB_log = log;   // test hooks
             window.LB_logState = () => ({ ring: logRing.length });
+            // MS-2 bench: the log lines of one stalled load (tags stripped, last 20)
+            window.LB_logSince = (t) => logRing.filter((e) => e.t >= t).slice(-20).map((e) => ({ t: e.t - t, type: e.type, msg: String(e.msg).replace(/<[^>]*>/g, '').slice(0, 200), n: e.count }));
 
             $("clear").onclick = () => {
                 logbox.querySelectorAll('.log-entry').forEach(el => el.remove());
@@ -6837,13 +6839,14 @@ ${rpBtn}
                 }
                 const _hyg = lbHygieneOn(), _nav = !!(_hyg && opts.__nav);
                 let _autoOrigin = false;
-                if (pageUrl && !headers.Origin && !headers.origin) { headers.Origin = new URL(pageUrl).origin; _autoOrigin = true; }
-                if (pageUrl && !headers.Referer && !headers.referer && !_nav) {
-                    const pageOrigin = new URL(pageUrl).origin;
+                const _fromUrl = opts.__from || pageUrl;
+                if (_fromUrl && !headers.Origin && !headers.origin) { headers.Origin = new URL(_fromUrl).origin; _autoOrigin = true; }
+                if (_fromUrl && !headers.Referer && !headers.referer && !_nav) {
+                    const pageOrigin = new URL(_fromUrl).origin;
                     let ref = pageOrigin;
                     try {
                         const reqOrigin = new URL(url).origin;
-                        if (reqOrigin === pageOrigin) ref = pageUrl;
+                        if (reqOrigin === pageOrigin) ref = _fromUrl;
                     } catch {}
                     headers.Referer = ref;
                 }
@@ -6868,7 +6871,7 @@ ${rpBtn}
                 // Sec-Fetch-* — only when the spoofing preference is enabled
                 if (!headers['Sec-Fetch-Mode'] && !headers['sec-fetch-mode'] && mediaPref('limitless:media:headers:v1')) {
                     const reqOrigin  = (() => { try { return new URL(url).origin; } catch { return ''; } })();
-                    const pageOrigin = (() => { try { return pageUrl ? new URL(pageUrl).origin : ''; } catch { return ''; } })();
+                    const pageOrigin = (() => { try { return _fromUrl ? new URL(_fromUrl).origin : ''; } catch { return ''; } })();
                     const isSameOrigin = reqOrigin && pageOrigin && reqOrigin === pageOrigin;
                     const isSameSite   = (() => {
                         try {
@@ -8006,7 +8009,7 @@ function req(url, opts = {}) {
     // the pending map to accumulate zombie entries that never resolve or reject.
     const tm = setTimeout(() => { pending.delete(i); rj(new Error('Timeout')); }, 45000);
     pending.set(i, { rs, rj, tm });
-    parent.postMessage({ t: 'q', i, url, opts }, '*');
+    parent.postMessage({ t: 'q', i, url, opts, fu: LB_SOLV && typeof window.__lbPO === 'string' ? BASE : undefined }, '*');   /* BX-1: a widget's requests carry the widget's own origin and URL, not the page's */
   });
 }
 
@@ -10212,7 +10215,8 @@ parent.postMessage({ t: 'ready' }, '*');
                             headers: opts?.headers,
                             body: opts?.body,
                             signal: msgSignal,
-                            ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {})
+                            ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {}),
+                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {})   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-Site follow its URL
                         }, priority);
                         if (r.skipped) {
                             lbPostTo(_replyTo, {
@@ -12308,7 +12312,7 @@ _VIEWER_DL_JS +
                         // LD-3b (features.streamDoc): the page is written into the frame while it is still arriving (docs/1.3/specs/03-loading-times.md).
                         // Each complete token is rewritten by the rules of the DOM path below; anything this lane does not handle (modules, iframes, noscript,
                         // meta refresh, a late <base>, a bot check) or any error before the end throws, and the navigation then runs once more on the complete-document path.
-                        const rd = r.stream, st = { base: url, blobs: [], out: [], raw: [], ty: '', skip: false };
+                        const rd = r.stream, st = { base: url, blobs: [], out: [], raw: [], bytes: [], ty: '', skip: false };
                         const fb = (why) => { throw new Error('streamDoc: ' + why); };
                         const gone = () => { if (tabCtrl.signal.aborted || activeTabId !== initiatorTabId) { const e = new Error('streamDoc: tab moved'); e.name = 'AbortError'; throw e; } };
                         const escA = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -12461,6 +12465,7 @@ _VIEWER_DL_JS +
                             kick();
                         };
                         const feed = async (bytes, last) => {
+                            if (bytes) st.bytes.push(bytes);
                             text += bytes ? dec.decode(bytes, { stream: !last }) : (last ? dec.decode() : '');
                             const [toks, at] = lbStreamTok(text, last);
                             st.raw.push(text.slice(0, at)); text = text.slice(at);
@@ -12507,6 +12512,8 @@ _VIEWER_DL_JS +
                         if (st.blobs.length || _cssBlobs.length) lbScriptBlobs.set(_sUrl, [...st.blobs, ..._cssBlobs].map(b => b.u));
                         if (_sTitle) setTabTitle(_sTitle);
                         window.LB_liteSeen(url, st.raw.join(''), r.status, method);
+                        // the device cache never saw this document (the reader skips queueFetch's store): without it a fresh page is fetched again on the repeat visit; original bytes, so the charset still matches the headers
+                        if (lbCacheableRequest(opts)) lbCacheStore(url, { status: 200, mime: r.mime, buf: await new Blob(st.bytes).arrayBuffer(), headers: r.headers, finalUrl: url });
                         const loadedTab = tabs.find(t => t.id === initiatorTabId);
                         if (loadedTab) { applyMuteToFrame(!!loadedTab.muted); loadedTab.blobSrc = _sUrl; loadedTab.memBytes = _sBlob.size; lbSleep.scroll(loadedTab); enforceBlobCap(); loadedTab.hasError = false; }
                         if (!/no-store/i.test((r.headers && r.headers['cache-control']) || '')) lbBF.save(initiatorTabId, url, _sUrl, _sBlob.size, _sTitle);

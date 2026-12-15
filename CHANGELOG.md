@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.7.1
+
+- Fixed: a thin blue bar no longer sits over your tabs.
+- Fixed: the speed test (for Executive members) no longer reconnects before it starts, which could stall every site it tried; if a site still stalls, the result now says why.
+- Behind the scenes: groundwork for pages that show while they are still loading and for Google's "I'm not a robot" box inside Limitless. Both stay switched off until they pass our tests.
+
 ## 1.7.0
 
 - Faster: videos start playing before the whole file arrives.

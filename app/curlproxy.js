@@ -117,6 +117,7 @@
   api.dl = function (op, hp, kind) { if (worker && routerSent) worker.postMessage({ t: 'rdl', op, hp, kind }); };
   api.routerStats = () => new Promise((ok) => { if (!worker) return ok(null); rstat = ok; worker.postMessage({ t: 'rstat' }); });
   api._kill = () => { if (worker) worker.dispatchEvent(new ErrorEvent('error', { message: 'killed' })); };   // test hook: same path as a dying Worker
+  api.open = () => jobs.size;   // MS-2 bench diagnostics: requests still waiting on the Worker
   api.available = () => !workerFail && typeof Worker !== 'undefined';
   window.LB_CurlWorker = api;
 })();

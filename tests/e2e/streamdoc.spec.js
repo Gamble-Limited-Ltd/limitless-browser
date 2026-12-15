@@ -186,3 +186,21 @@ test('a streamed page stays on screen while the next load of the tab runs (no bl
   await waitText(page, '#q');
   expect(errors).toEqual([]);
 });
+
+// Cause of the fx-news-fresh warm regression: the streamed cold load never stored the document in the device cache, so the repeat
+// visit (fresh for 300 s) went to the network instead of the cache like it does with the switch off.
+for (const on of [false, true]) {
+  test(`a fresh (max-age) document is cached after the first load, streamDoc ${on ? 'on' : 'off'}: the repeat visit makes no request`, async ({ page, context }) => {
+    const { errors } = await setup(page, context, on);
+    await page.evaluate((o) => {
+      __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'max-age=300' }, gap: 100, chunks: ['<!doctype html><html><head><title>w</title></head>', '<body><p id="p">p</p></body></html>'] });
+    }, O);
+    await go(page);
+    await waitText(page, '#p');
+    await go(page);
+    await page.waitForFunction(() => /^blob:/.test(document.getElementById('frame').src || ''), null, { timeout: 15000 });
+    await waitText(page, '#p');
+    expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+    expect(errors).toEqual([]);
+  });
+}
