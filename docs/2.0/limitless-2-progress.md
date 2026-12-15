@@ -13,6 +13,7 @@ Earlier: 1.7.0 build block 2026-12-12 night (`docs/2.0/WORK-2026-12-12b.md`): Bo
 Earlier: Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.0/WORK-2026-12-12.md`), new switches OFF. 1.5.0 live 2026-12-12 5:01 PM Central (`docs/releases/1.5.0.md`): BC-9 hints, BC-7 table, siteHints, awakeTabs and autoReports ON; cookieHide OFF (every warm load slower: ~15k generic selectors per page, slim the rule set first); searchPage OFF (needs BX-1/BX-3). 1.6.0 live 2026-12-12 8:43 PM Central (`docs/releases/1.6.0.md`): cookieHide ON (slimmed); CL-8 s3, LD-3b `streamDoc`, VD-1 `mediaStream` shipped OFF. Next: real-site/Chromebook runs to turn those on, then wave B. BX-5 stays off until the paid path and the real pool pin are tested.
 
 ## Done
+- 2026-12-14: 1.7.1 live (8:01 PM Central): bench stall mitigation + diagnostics, tab-bar fix; streamDoc and reCAPTCHA stay off.
 - 2026-12-14: 1.7.0 live (1:37 PM Central).
 - 2026-12-12 night: SP-1 to SP-7, SP-9, small fixes built (switches off) on `release/1.7.0`; BX-1 steps 1-2 merged (Turnstile completes with test keys; hCaptcha and reCAPTCHA open).
 - 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
