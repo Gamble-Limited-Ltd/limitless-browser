@@ -112,7 +112,7 @@ Files: `deploy/docker-compose.yml` (+ `docker-compose.dev.yml`, `dev-up.sh`, `de
 - **Caching:** index.html, patcher.html, version.json, themes.css: `no-cache` + ETag. `vendor/`: 1 year immutable (versioned paths).
   1.0 S2 additions (all behind `auth_request`, none public): `/sw.js` `no-cache` (+ `Service-Worker-Allowed: /`), `/app/<sha>/*` 1 year immutable, and an exact `= /theme/skins.css` location (`no-cache`) that keeps the gate while
   the rest of `/theme/` stays public. The libcurl WASM and acorn live under `vendor/` so they are immutable, gated and precompressed (the build compresses html, js, mjs, css, wasm, svg, json in both trees; the WASM is 1.4 MB raw,
-  about 0.5 MB brotli). The service worker never caches or serves anything on a gate 401/403/5xx (see CLAUDE.md "Startup").
+  about 0.5 MB brotli). The service worker never caches or serves anything on a gate 401/403/5xx (see docs/FEATURES.md "Startup").
   `fonts/`, `theme/fonts/`: 1 year (names not versioned, so not immutable).
 - **Relay:** epoxy-server 2.0.0, MercuryWorkshop/epoxy-tls commit `0c11678d72a636c3a4bc723db87e03e7b888eaf9` (2026-03-21), built unmodified
   with a dated nightly (`nightly-2026-03-20`), `speed-limit` feature, distroless `cc-debian12:nonroot`, read-only rootfs, cap_drop ALL, image 47 MB.
@@ -155,7 +155,7 @@ the gate's 60 s access cache.
 - Not covered: Cloudflare Tunnel and Access, TLS and `__Host-` cookies (the rehearsal is plain http), the real GATE.
 
 ## 6. Browsing speed (0.2.0, slice "Faster browsing")
-Built on branch `slice/browsing`; details for the code are in `CLAUDE.md` ("Faster browsing").
+Built on branch `slice/browsing`; details for the code are in `docs/FEATURES.md` ("Faster browsing").
 - **Sockets:** the app opens up to 4 WebSockets to `/wisp/`, using `/wisp/1/` to `/wisp/4/` (least open streams first). nginx's `location ^~ /wisp/` and the gate already
   accept any path under `/wisp/`; no server change. Per-user bandwidth is shared across the sockets by the gate (0.1.1), so more sockets do not raise the cap, they remove
   head-of-line blocking on one socket. Stream cap stays per user: 24 requests x 4 sockets stays under the 64-stream cap because libcurl keeps at most 6 connections per host.

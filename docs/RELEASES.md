@@ -1,0 +1,182 @@
+# Releases: Limitless Browser
+Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
+Older detailed records: `docs/releases/`, indexed at the bottom.
+
+## 1.7.1 (Patch)
+- **Live:** 2026-12-14 8:01 PM Central, `3cc2b6f` (no gate change, VPS gate stays `e75ab03`)
+- **Changed:** bench swaps the libcurl session only when `curlWorker` changes and reports log lines plus open worker requests on a stall; tab-bar banner fix; LD-3b warm cache fix (`streamDoc`, off) and BX-1 reCAPTCHA cause 4 built off (`solvableChecks` off). Record `docs/releases/1.7.1.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh c016e5d`
+- **Follow-ups:** Chromebook bench stall not reproduced on the VM; waits on Boss's rerun.
+
+## 1.7.0 (Minor)
+- **Live:** 2026-12-14 1:37 PM Central, `c016e5d` (gate `e75ab03`, home and VPS; gate branch `release/lb-1.7.0`)
+- **Changed:** `curlWorker`, `mediaStream`, `checkRetry` ON; `streamDoc` and the SP/BX-1 items OFF. Record `docs/releases/1.7.0.md`.
+- **Result:** The rc gate tier waits for Boss (2026-12-14).
+- **Rollback:** `./deploy.sh 4e8a8b8` with the gate at `489a5cd`, VPS `deploy-vps.sh ae1056d`
+- **Follow-ups:** VPS `deploy-vps.sh` refuses a dirty `~/Browser`: run it from a clean worktree at the same sha.
+
+## 1.6.0 (Minor)
+- **Live:** 2026-12-12 8:43 PM Central, `4e8a8b8`
+- **Changed:** BF-12 cookie popup hiding ON (`cookieHide`, slimmed: selectors keyed to ids/classes on the page); CL-8 slice 3 (`curlWorker`, off), LD-3b (`streamDoc`, off, document.write lane with its own tokenizer), VD-1 (`mediaStream`, off) pending real-site and Chromebook runs. Record `docs/releases/1.6.0.md`.
+- **Rollback:** `./deploy.sh 2bf98ab`
+- **Follow-ups:** Builder test ports must avoid 8590-8592 (rehearsal web/mock/VPS stand-in); a stale `~/.gll-prebuild.pause` over 6 h old makes `gate.sh` refuse.
+
+## 1.5.0 (Minor)
+- **Live:** 2026-12-12 5:01 PM Central, `2bf98ab`
+- **Changed:** `siteHints`, `awakeTabs`, `autoReports` ON by build default; `cookieHide` OFF (gate: every warm row +200 ms shown / +500 ms load, 15k generic selectors injected per page once the list loads about 1 s after boot; cold rows untouched); `searchPage` OFF. Record `docs/releases/1.5.0.md`.
+- **Rollback:** `./deploy.sh ad1437f`
+- **Follow-ups:** TS-13 item run took 94 min vs 121. `deploy.sh` now ends with `relay-drift.sh` (VPS gate vs `~/limitless-gate` HEAD). Stray `python http.server` on 8599 from another session: use `LB_E2E_PORT=8597`.
+
+## 1.4.3 (Patch)
+- **Live:** 2026-12-12 12:10 PM Central, `ad1437f` (2.0 wave A small items, 4 Sonnet builders; gate `999fcdc`)
+- **Changed:** BF-7 install (on), BF-12 shield per-site switch and savings counter (on), `cookieHide` (off), BX-8 `searchPage` (off), SP-10 `awakeTabs` (off), BF-14 `autoReports` (off, needs HALL privacy line). Record `docs/releases/1.4.3.md`.
+- **Rollback:** `./deploy.sh 3d3143f`
+- **Follow-ups:** `gll ship limitless --build` fails (no `deploy.sh build-only`): deploy with `LB_ALLOW_DIRTY=1 ./deploy.sh <sha>` then `rotate.sh check`. Builders sharing `app/main.js` conflict on the `LB_features` defaults line, the admin override list (about line 810/855) and the `build-static.sh` printf: resolve by unioning keys. `gate.sh` needs `--base <live sha>` or the A/B compares main to itself.
+
+## 1.4.2 (Patch)
+- **Live:** 2026-12-10 5:33 PM Central, `3d3143f`
+- **Changed:** BX-6 "Report this site" button on the error cards (`siteReport`, on), BX-5 quiet retry (`checkRetry`, off), TL-2 last families (`rwGaps`, off). Record `docs/releases/1.4.2.md`.
+- **Rollback:** `./deploy.sh e1e542c`
+- **Follow-ups:** Britannica now challenges this VM on every build (gate sites "regressed" is the site, not us). TL-5 rerun with lockdown + `rwGaps`; BX-5 paid path test.
+
+## 1.4.1 (Patch)
+- **Live:** 2026-12-07 11:44 AM Central, `e1e542c`
+- **Changed:** CL-10 general (injected scripts rewritten in the Worker, sliced decode/encode/base64, `chunkTasks`), TL-6 leak zoo on main, TL-2 meta refresh (`rwGaps`, off). Record `docs/releases/1.4.1.md`.
+- **Rollback:** `./deploy.sh b30bf82`
+- **Follow-ups:** Gate flake `googlesignin.spec.js` fixed with `expect.poll`.
+
+## 1.4.0 (Minor)
+- **Live:** 2026-12-06 9:44 PM Central, `b30bf82` (gate checkout `~/limitless-gate` `5ff8d98`; deployed by another session)
+- **Changed:** `lbgate` joins the `gll_lighthouse` network (alias `limitless-plug`, port 3316) with `LIGHTHOUSE_PLUG=on`; ban screen. Record `docs/releases/1.4.0.md`.
+- **Rollback:** `./deploy.sh 6c3ebea`
+
+## 1.3.5 (Minor)
+- **Live:** 2026-12-06 2:42 PM Central, `6c3ebea`
+- **Changed:** VD-2 `videoFit` on, CL-10 IMU/import slicing, MS-2 bench fix (later run hid the finished load; stage text on misses), CL-8 slice 2 + Worker 4429 signal (`curlWorker` still off). Record `docs/releases/1.3.5.md`.
+- **Result:** Gate sites failed on Amazon only; like-for-like 1/3 vs 1/3 = the VM address person check, not a regression (Amazon person check flakes on this VM on both builds).
+- **Rollback:** `./deploy.sh 5e70749` (1.3.4)
+- **Follow-ups:** pubLane 5-rep VPS rerun + relay CPU (2026-12-06 11:16 PM): no clear win (mixed page times, relay CPU under 2% both, more bytes on); `pubLane` stays OFF, HALL line unpublished.
+
+## 1.3.4
+- **Live:** 2026-12-06 2:08 AM Central, `5e70749` (VPS gate `d35db4e` imglane with `PUB_LANE=on`; home lbgate `0d55cfe`)
+- **Changed:** BC-4 `challengeCards` ON; SV-7 `pubLane` still off. Record `docs/releases/1.3.4.md`.
+- **Rollback:** `./deploy.sh d20d881` (1.3.3)
+- **Follow-ups:** Real-VPS runs: `scripts/vps-lane.sh cardinal` (22:00-06:00 only), results in `~/.local/state/limitless-tests/results`. A stale `python3 -m http.server 8599` from an old worktree blocks `npm test`: kill it.
+
+## 1.3.3
+- **Live:** 2026-12-06 12:07 AM Central, `d20d881`
+- **Changed:** no member change; VPS imglane `PUB_LANE=on`, `/p/` route.
+
+## 1.3.2
+- **Live:** 2026-12-05 7:48 PM Central, `9ecc357` (home and VPS gate `d43f881`, VPS relay `0cffeb2`, rwcache still `b33c536`)
+- **Changed:** SV-3 image resize on, LD-9 discard restore, CL-12 device cache, MS-2 `limitless://bench`, AD-4 admin Speed card. GitHub release v1.3.2 made 2026-12-06. Record `docs/releases/1.3.2.md`.
+- **Result:** Lockdown (TL-1 B) stays off: official sites still lose needed requests (`docs/1.3/DIRECT-LOADS.md`; Desmos, Classroom, Kahoot, Quizlet lose needed requests).
+- **Rollback:** `./deploy.sh 53c9f82` and `deploy/relay-vps/deploy-vps.sh b33c536`
+- **Follow-ups:** The version shown in `version.json` comes from `package.json`: bump it together with `LB_VERSION`. The quick speed A/B is noisier than its threshold on this VM: judge by rows that regress in every run (1.3.0 vs itself flagged 10 rows), and rerun suspects like-for-like (`LB_SPEED_ONLY`) before blaming the code. Master plan on `main`: `docs/1.3/NATIVE-SPEED-PLAN.md` (target: paid plans open in January 2027).
+
+## 1.3.1
+- **Live:** 2026-12-05 4:25 PM Central, Browser `53c9f82`, gate `1d1977e`
+- **Changed:** 
+- **Follow-ups:** `~/Browser` must sit on main: rotation uses its working-tree compose.
+
+## 1.3.0
+- **Live:** 2026-12-01 4:06 PM Central, `b33c536` (home and VPS gate `0fc8a05`)
+- **Changed:** SV-4 shared rewrite cache: `features.srvRewrite` on, VPS service `rwcache` started with `--profile rwcache` (by hand after `deploy-vps.sh RWCACHE=1`); LD-1 marks only (`visibleFirst` off, best -12%); LD-5 closed.
+- **Rollback:** `./deploy.sh 6cad2e5` plus `docker compose -p limitless-relay-vps stop rwcache` on the VPS (the app falls back by itself)
+- **Follow-ups:** Deploy from `~/Browser` with `LB_ALLOW_DIRTY=1 ./deploy.sh <sha>` when that checkout holds uncommitted docs (`gll ship limitless` fails: no prebuilt, no `build-only`).
+
+## 1.2.14
+- **Live:** 2026-11-30 6:38 AM Central, `6cad2e5` (home + VPS gate `0fc8a05`)
+- **Changed:** SV-8 lane cookie (`/i/session` + `/i/c/`), WISP keepalive, SV-12 rest. The 1.2.13 rerun cleared the fx-app hold (noise).
+- **Follow-ups:** Real-pair lbtest check of `/i/c/` pending (VPS spec 22:00-06:00 only). Imglane needs a separate `--profile imglane up -d imglane` after `deploy-vps.sh`.
+
+## 1.2.13
+- **Live:** 2026-11-29 11:37 AM Central, `79b9c91` (gate `0f273f5`)
+- **Changed:** shipped on Boss override of a speed hold (chromium fx-app cold load +14% vs 1.2.11); rerun vs 1.2.12 on 2026-11-30 1:13 AM. SV-12 VPS live 2026-11-28.
+- **Result:** Override: speed hold - Boss: ship
+
+## 1.2.12 (Patch)
+- **Live:** 2026-11-28 11:52 AM Central, `9a36a90` (gate `b5ab930`, tag v1.2.12)
+- **Changed:** TL-7 SW guard, CL-7 `rwPool` on, CL-10 `chunkTasks` on, TL-2 `rwGaps` built off, image lane build switch on (member opt-in).
+- **Result:** The rc gate failed only on daytime noise (15 inconclusive, 0 slower; one e2e race that passed 5/5 alone); shipped on the item-gate + release e2e bar.
+- **Follow-ups:** The gate's `gh` defaults to upstream nautilus-os/GUST: always pass `-R Gamble-Limited-Ltd/limitless-browser`. Worktrees need `ln -s ~/Browser/node_modules` for e2e.
+
+## 1.2.11
+- **Live:** 2026-11-27 1:06 AM Central, `773a35f` (gate `b5ab930`)
+- **Changed:** CL-11 Discord fix `cssImgLate` ON (CSS images after shown, Discord 55 s to about 21 s) + `/_lb/me` live usage. CL-7 pool fixed but held (no gain on 4-core).
+- **Follow-ups:** Limitless deploys run `./deploy.sh <sha>` from `~/Browser`: `gll ship limitless` cannot build until branch `ship/limitless` lands.
+
+## 1.2.9
+- **Live:** 2026-11-25 8:35 AM Central, `ddf9890`
+- **Changed:** CL-15 token rewriter (`tokRewrite`) ON.
+- **Result:** Override: speed gate - Boss: "Ship now" (last speed A/B left 5 Chromium rows inconclusive, counted as a fail by the gate rule; Chromebook 28/28 pass).
+- **Rollback:** `LB_FEATURE_TOKREWRITE=false` or `./deploy.sh 443359b`
+- **Follow-ups:** rwbench base file, MS-2 Chromebook measurement, Chromium boot/warm rows in a quiet-window (1-5 AM) A/B. Lesson: speed A/B outside 1-5 AM is noisy; a boot preload of `tokrw.js` made Chromebook slower.
+
+## 1.2.0 (Minor)
+- **Live:** not deployed in the old notes (speed land, popup bridge; SW lane, `curlWorker` and image lane built OFF; branch `release/1.2.0`, gate `release/1.2.0` in `~/limitless-gate`; earliest deploy was set to 2026-11-18 07:12 Chicago after the 1.1.0 hold). Record `docs/releases/1.2.0.md`.
+- **Changed:** 
+
+## 1.1.0 (Minor)
+- **Live:** 2026-11-17 07:12 Chicago, `9bbe004` (deployed by Boss, rotation preflight OK; 24 h hold until 2026-11-18 07:12)
+- **Changed:** design pass, plan numbers, Ordinal speed cap, bot checks, re-onboarding. Record `docs/releases/1.1.0.md`, plan `docs/1.1/PLAN.md`.
+
+## 1.0.2 (Hotfix)
+- **Live:** 2026-11-16, `cb0f8e0`
+- **Changed:** the relay list probes our VPS relay with a token. Record `docs/releases/1.0.2.md`.
+
+## 1.0.1 (Patch)
+- **Live:** 2026-11-16, `2f4c181` (deployed by Boss)
+- **Changed:** owner ceremony, number reset, theme CSS network first, admin Usage card.
+
+## 1.0.0 (Major)
+- **Live:** 2026-11-16, `7457927` (deployed by Boss, rotation preflight OK)
+- **Changed:** `release/1.0.0` holds S4 to S9b, the speed and savings slices (PLAN 0.2d) and the version bump. Record `docs/releases/1.0.0.md`. VPS relay ran `5aef5b9` (gate `07aeed1`, `TOTAL_UPLINK_MBPS=300`). Plan and decisions: `docs/1.0/PLAN.md` 0.2b to 0.2d; build cards in section 8.
+- **Follow-ups:** Open at the time: real-site run, VPS drills on the real pair after deploy, HALL 0.6.0 deploy, Boss's final plan numbers and prices. `main` was fast-forwarded only in Boss's deploy block.
+
+## 0.3.0 (Minor)
+- **Live:** 2026-11-15 09:43 (deployed by Boss, `072c108`, rotation preflight OK; 24 h hold until 2026-11-16 09:43)
+- **Changed:** S1, S2a, S2b, S3 and fetch core were built 2026-11-10 to 11-12 and reused (Boss, 2026-11-14); relay off, blocklist, fault fixes, libcurl 0.7.5 and font preload added 2026-11-14/15. Record `docs/releases/0.3.0.md`.
+- **Result:** Speed gate fails on the fx-frames fixture only (rows that already failed before 0.3): shipped on Boss's override. HALL legal text had to change first (notes section 6).
+
+## 0.2.3
+- **Live:** 2026-11-08, `c88ce5e` (deployed by Boss; legal v2, `LEGAL_VERSION=2026-11-08`)
+- **Changed:** the hash in `.last-deploy-hash` was written by hand on 2026-11-09 (see `docs/FEATURES.md` "Deploy details").
+
+## 0.1.0
+- **Live:** 2026-10-19, `7067718` (deployed by Boss)
+- **Changed:** launch.
+
+## Older records
+- `docs/releases/1.7.1.md`
+- `docs/releases/1.7.0.md`
+- `docs/releases/1.6.0.md`
+- `docs/releases/1.5.0.md`
+- `docs/releases/1.4.3.md`
+- `docs/releases/1.4.2.md`
+- `docs/releases/1.4.1.md`
+- `docs/releases/1.4.0.md`
+- `docs/releases/1.3.5.md`
+- `docs/releases/1.3.4.md`
+- `docs/releases/1.3.3.md`
+- `docs/releases/1.3.2.md`
+- `docs/releases/1.3.1.md`
+- `docs/releases/1.3.0.md`
+- `docs/releases/1.2.14.md`
+- `docs/releases/1.2.13.md`
+- `docs/releases/1.2.12.md`
+- `docs/releases/1.2.11.md`
+- `docs/releases/1.2.10.md`
+- `docs/releases/1.2.9.md`
+- `docs/releases/1.2.8.md`
+- `docs/releases/1.2.7.md`
+- `docs/releases/1.2.6.md`
+- `docs/releases/1.2.5.md`
+- `docs/releases/1.2.2.md`
+- `docs/releases/1.2.1.md`
+- `docs/releases/1.2.0.md`
+- `docs/releases/1.1.0.md`
+- `docs/releases/1.0.2.md`
+- `docs/releases/1.0.1.md`
+- `docs/releases/1.0.0.md`
+- `docs/releases/0.3.0.md`

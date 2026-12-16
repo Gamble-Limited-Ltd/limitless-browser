@@ -102,7 +102,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
 - **Measure:** next-day warm visits (MS-2: run the bench, close the browser, run it the next day).
 
 ## CL-13 Lighter app shell (was H7)
-- **Status:** planned, low rank. **Likely time:** 6 to 10 h (needs an API refactor of closure state, see CLAUDE.md "Not done").
+- **Status:** planned, low rank. **Likely time:** 6 to 10 h (needs an API refactor of closure state, see docs/FEATURES.md "Not done").
 - **What:** inspector, extensions, log panel and PDF viewer move to `app/<sha>/*.js` loaded on first use. Measure the boot first: if
   `app/main.js` parse and compile on the device is under 150 ms warm (code cache), close the item.
 

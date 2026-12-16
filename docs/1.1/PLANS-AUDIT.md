@@ -82,7 +82,7 @@ All are in `src/membership.ts`, and the number changes wait for Boss (A is a men
 ### 4a. Done 2026-11-16 (Boss: recommended sets, Executive files 2 GB in 1.1, Ordinal 3 Mbit/s, prices unchanged)
 - Items 1 to 4: gate `slice/1.1-gate-plans` sets Ordinal 3, Cardinal 15 Mbit/s / 12 GB a week / 100 MB, Prime 30 Mbit/s / 1024 MB, Executive 200 GB and slow stage 3 Mbit/s; file cap stays 2048 MB. A guarded one-time migration moves stored rows still on the old defaults (admin edits stay).
 - Item 5: `/_lb/me` `plan.catalog` now has `dailyMinutes`, `downloadsPerDay`, `videoMaxP`, `loadNowPerDay`, `speedMbps`. The plans page cards and Membership lines show them (rules 36, 47).
-- Rule 10 (Ordinal throttle) built, see CLAUDE.md "Ordinal speed throttle". Rules 22 to 24 now carry the decided numbers; the Executive 4 GB file cap is deferred (streaming downloads to disk).
+- Rule 10 (Ordinal throttle) built, see docs/FEATURES.md "Ordinal speed throttle". Rules 22 to 24 now carry the decided numbers; the Executive 4 GB file cap is deferred (streaming downloads to disk).
 
 ## 5. Conflicts between sources (Boss to decide)
 
