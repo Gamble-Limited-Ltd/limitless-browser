@@ -407,3 +407,83 @@ test('perf sample: membership off, Data saver on, or features.perf false: nothin
   const p3 = await (await browser.newContext()).newPage();
   expect(await perfRun(p3, { features: { ...require('./helpers').LEGACY_FEATURES, perf: false } })).toHaveLength(0);
 });
+
+// N69/N70: launch price and bring a friend. The gate decides; the app shows the numbers it is given.
+const LAUNCH = Date.UTC(2027, 0, 20, 18);   // Jan 20, 2027 noon Central
+const catL = { ...catT, cardinal: { ...catT.cardinal, launchUsdYear: 15 }, prime: { ...catT.prime, launchUsdYear: 30 }, executive: { ...catT.executive, launchUsdYear: 0 } };
+const launchMe = (extra = {}) => baseMe({ catalog: catL, contactEmail: 'kid@example.test', launchUntil: LAUNCH, ...extra });
+
+test('launch window on: list price crossed out, launch price, end date; 2 years is launch plus list; Executive never shown', async ({ page }) => {
+  await mock(page, () => launchMe());
+  const errors = await boot(page);
+  await openPlans(page);
+  const c = page.locator('.lb-pl-card[data-tier="cardinal"]');
+  await expect(c.locator('.lb-pl-pr s')).toHaveText('$20');
+  await expect(c.locator('.lb-pl-pr s')).toHaveAttribute('aria-label', 'was $20');
+  await expect(c.locator('.lb-pl-pr')).toContainText('$15 per year');
+  await expect(c).toContainText('Launch price, first year. Ends Jan 20');
+  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr s')).toHaveText('$40');
+  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr')).toContainText('$30 per year');
+  await expect(page.locator('.lb-pl-card[data-tier="executive"]')).toHaveCount(0);
+  await page.locator('#lbPlansTerm button[data-months="27"]').click();
+  await expect(c.locator('.lb-pl-pr s')).toHaveText('$40');
+  await expect(c.locator('.lb-pl-pr')).toContainText('$35, 2 years + 3 months free');
+  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr')).toContainText('$70');
+  expect(errors).toEqual([]);
+});
+
+test('launch window off: prices as before, no launch line', async ({ page }) => {
+  await mock(page, () => launchMe({ launchUntil: null }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('.lb-pl-pr s')).toHaveCount(0);
+  await expect(page.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$20 per year');
+  await expect(page.locator('#lbPlans')).not.toContainText('Launch price');
+});
+
+test('friend field is optional, sent as friend, and the gate errors show next to it', async ({ page }) => {
+  const posts = await mock(page, () => launchMe());
+  await boot(page);
+  await openPlans(page);
+  let fail = null;
+  await page.route(/\/_lb\/plan-request$/, async (route) => {
+    posts.push({ path: '/_lb/plan-request', body: route.request().postDataJSON() });
+    if (fail) await route.fulfill({ status: fail.status, contentType: 'application/json', body: JSON.stringify({ error: fail.error }) });
+    else await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+  });
+  await expect(page.locator('#lbPlansRequest')).toContainText('Who told you about Limitless? (username)');
+  await expect(page.locator('#lbPlansRequest')).toContainText("If they're on a paid plan, you both get a free month when your plan starts.");
+  await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
+  await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansFriend').fill(' pal99 ');
+  fail = { status: 404, error: 'no_such_user' };
+  await submit(page);
+  await expect(page.locator('#lbPlansFriendErr')).toContainText('No GLL ID account with that username');
+  expect(posts[0].body.friend).toBe('pal99');
+  fail = { status: 400, error: 'friend_self' };
+  await submit(page);
+  await expect(page.locator('#lbPlansFriendErr')).toContainText("You can't name yourself");
+  fail = null;
+  await page.locator('#lbPlansFriend').fill('');
+  await submit(page);
+  await expect.poll(() => posts.length).toBe(3);
+  expect('friend' in posts[2].body).toBe(false);
+});
+
+test('request card shows Bring a friend and Launch price when the gate says so', async ({ page }) => {
+  const request = { ref: 'R-0200', tier: 'cardinal', months: 12, priceUsd: 15, creditUsd: 0, amountUsd: 15, meet: { kind: 'after_school', text: null }, email: 'kid@example.test', status: 'open', decidedAt: null, discount: 'launch', friend: 'Pal Ninety-Nine' };
+  await mock(page, () => launchMe({ request }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansReqCard')).toContainText('Bring a friend: Pal Ninety-Nine');
+  await expect(page.locator('#lbPlansReqCard')).toContainText('Launch price');
+});
+
+test('request card without discount or friend shows neither line', async ({ page }) => {
+  const request = { ref: 'R-0201', tier: 'cardinal', months: 12, priceUsd: 20, creditUsd: 0, amountUsd: 20, meet: { kind: 'after_school', text: null }, email: null, status: 'open', decidedAt: null, discount: null, friend: null };
+  await mock(page, () => open1({ request }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansReqCard')).not.toContainText('Bring a friend');
+  await expect(page.locator('#lbPlansReqCard')).not.toContainText('Launch price');
+});
