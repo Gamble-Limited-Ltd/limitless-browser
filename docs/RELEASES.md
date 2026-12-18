@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.8.0 (Minor)
+- **Live:** PENDING
+- **Changed:** paid-plan groundwork shipped dark (membership early S1 to S6): new catalog prices and terms, codes, plan requests and Lighthouse sales routes, device limit (`devices` off), account page (`accountPage` off), Prime red. Record `docs/releases/1.8.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 3cc2b6f` with the gate at `e75ab03` (home and VPS)
+
 ## 1.7.1 (Patch)
 - **Live:** 2026-12-14 8:01 PM Central, `3cc2b6f` (no gate change, VPS gate stays `e75ab03`)
 - **Changed:** bench swaps the libcurl session only when `curlWorker` changes and reports log lines plus open worker requests on a stall; tab-bar banner fix; LD-3b warm cache fix (`streamDoc`, off) and BX-1 reCAPTCHA cause 4 built off (`solvableChecks` off). Record `docs/releases/1.7.1.md`.

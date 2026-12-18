@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.8.0
+
+- Plans page: the plan prices now match the new price list. Plans are still not open to buy.
+- Prime's red is a little less pink.
+- Behind the scenes: groundwork for buying a plan, plan and gift codes, a new account page, and a limit on how many devices can be signed in at once. All of it stays switched off until plans open.
+
 ## 1.7.1
 
 - Fixed: a thin blue bar no longer sits over your tabs.
