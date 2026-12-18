@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage']) if (k in f) window.LB_features[k] = f[k] === true;
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -5136,6 +5136,177 @@ ${rpBtn}
                     const link = $('lbAboutPlans');
                     if (link) link.addEventListener('click', (e) => { e.preventDefault(); go(PLANS_URL, true); });
                 }
+            }
+            // ===== S5 account page (docs/2.0/MEMBERSHIP-EARLY.md 7.4, MB-6, N68; features.accountPage, off): limitless://account, Overview layout.
+            // Display only: every decision (redeem, sign out a device) is the gate's. Prices and limits come from /_lb/me, never constants here.
+            {
+                const ACCOUNT_URL = 'limitless://account';
+                const on = () => window.LB_features.accountPage === true;
+                const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+                const NAMES = { ordinal: 'Ordinal', cardinal: 'Cardinal', prime: 'Prime', executive: 'Executive' };
+                const date = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+                const post = async (path, body) => {
+                    try {
+                        const r = await fetch(path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+                        let j = {}; try { j = await r.json(); } catch (_) {}
+                        return { status: r.status, json: j };
+                    } catch (_) { return { status: 0, json: {} }; }
+                };
+                const css = document.createElement('style');
+                css.textContent = [
+                    '.lb-wn-in.lb-ac-in{max-width:960px}',
+                    '.lb-ac-card{max-width:420px;margin:18px 0 8px}',
+                    '.lb-ac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:20px}',
+                    '.lb-ac-tile{border:1px solid var(--bd);border-radius:14px;background:var(--bg1,var(--bg0));padding:20px;display:grid;gap:12px;align-content:start;min-width:0}',
+                    'html[data-lb-mode="dark"] .lb-ac-tile{border-color:color-mix(in srgb,var(--tc,var(--bd)) 30%,var(--bd))}',
+                    '.lb-ac-tile.locked{border-style:dashed;background:transparent}',
+                    '.lb-wn-in .lb-ac-tile h2{font:500 1.5rem "Cormorant Garamond",var(--lb-fd,serif);border-top:0;padding-top:0;margin:0}',
+                    '.lb-ac-tile p{margin:0;font-size:14px}.lb-ac-note{color:var(--tx2);font-size:13px}',
+                    '.lb-ac-kv{margin:0;display:grid;gap:6px;font-size:14px}.lb-ac-kv>div{display:flex;justify-content:space-between;gap:10px}.lb-ac-kv dt{color:var(--tx2)}.lb-ac-kv dd{margin:0}',
+                    '.lb-ac-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
+                    '.lb-ac-in{font:inherit;color:var(--tx);background:var(--bg0);border:1px solid var(--bd);border-radius:8px;padding:8px;min-width:0;flex:1 1 160px}',
+                    '.lb-ac-btn{font:inherit;color:var(--tx);background:var(--bg1,var(--bg0));border:1px solid var(--ac);border-radius:999px;padding:7px 16px;cursor:pointer}.lb-ac-btn:disabled{opacity:.55;cursor:default}',
+                    '.lb-ac-btn:focus-visible,.lb-ac-in:focus-visible{outline:2px solid var(--ac);outline-offset:2px}',
+                    '.lb-ac-msg{min-height:1.4em;font-size:13px;color:var(--tx2)}.lb-ac-msg.err{color:var(--err)}',
+                    '.lb-ac-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lb-ac-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--bd);padding-top:8px;font-size:14px}.lb-ac-list li:first-child{border-top:0;padding-top:0}',
+                    '.lb-ac-line{width:100%;height:56px;display:block}.lb-ac-line .tr{stroke:var(--bd);stroke-width:2}.lb-ac-line .fl{stroke:var(--tc,var(--ac));stroke-width:3;stroke-linecap:round}.lb-ac-line .pt{fill:var(--tc,var(--ac))}'
+                ].join('');
+                document.head.appendChild(css);
+                const tile = (id, title) => { const t = el('section', 'lb-ac-tile'); t.id = id; t.setAttribute('aria-labelledby', id + 'H'); const h = el('h2', '', title); h.id = id + 'H'; t.appendChild(h); return t; };
+                const lock = (id, title, line) => { const t = tile(id, title); t.classList.add('locked'); t.appendChild(el('p', 'lb-ac-note', line)); return t; };
+                const kv = (rows) => { const dl = el('dl', 'lb-ac-kv'); for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.appendChild(d); } return dl; };
+                const btn = (label, id) => { const b = el('button', 'lb-ac-btn', label); b.type = 'button'; if (id) b.id = id; return b; };
+                const gb = (n) => String(+(+n).toFixed(1)) + ' GB';
+                const planTile = (me) => {
+                    const p = me.plan || {}, t = tile('lbAcPlan', 'Plan'), rows = [['Plan', NAMES[p.tier] || 'Ordinal']];
+                    if (p.paidUntil && p.tier !== 'ordinal') rows.push(['Paid until', date(p.paidUntil)]);
+                    t.appendChild(kv(rows));
+                    const q = p.queued || p.queue;
+                    if (Array.isArray(q) && q.length) {
+                        const l = el('ul', 'lb-ac-list'); l.id = 'lbAcQueue';
+                        q.forEach((x) => l.appendChild(el('li', '', 'Next: ' + (NAMES[x.tier] || x.tier) + (x.days ? ' for ' + x.days + ' days' : '') + ', starts when this plan ends')));
+                        t.appendChild(l);
+                    }
+                    return t;
+                };
+                const codesTile = (me, rerender) => {
+                    const t = tile('lbAcCodes', 'Codes and gifts');
+                    const form = el('form', 'lb-ac-row'); form.id = 'lbAcRedeem';
+                    const inp = el('input', 'lb-ac-in'); inp.id = 'lbAcCode'; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Code');
+                    const go = btn('Check code', 'lbAcCheck'); go.type = 'submit';
+                    form.append(inp, go);
+                    const msg = el('p', 'lb-ac-msg'); msg.id = 'lbAcMsg'; msg.setAttribute('role', 'status');
+                    const confirm = el('div', 'lb-ac-row'); confirm.hidden = true;
+                    const ok = btn('Redeem', 'lbAcRedeemGo'), no = btn('Cancel', 'lbAcRedeemNo'); confirm.append(ok, no);
+                    const fail = (j) => { msg.className = 'lb-ac-msg err'; msg.textContent = j && typeof j.message === 'string' && j.message ? j.message : 'That code did not work'; };
+                    let code = '';
+                    const reset = () => { confirm.hidden = true; go.disabled = false; inp.disabled = false; };
+                    form.onsubmit = async (e) => {
+                        e.preventDefault(); code = inp.value.trim(); if (!code) return;
+                        go.disabled = true; msg.className = 'lb-ac-msg'; msg.textContent = '';
+                        const r = await post('/_lb/codes/preview', { code });
+                        if (r.status !== 200 || r.json.ok === false) { fail(r.json); go.disabled = false; return; }
+                        const j = r.json, line = ((j.kind === 'data' ? 'Extra data: ' + j.gb + ' GB' : (NAMES[j.tier] || 'Your code') + (j.days ? ' for ' + j.days + ' days' : '')) + (j.mode === 'queue' && j.startsAt ? '. It starts on ' + date(j.startsAt) : '') + (j.paidUntil ? '. Your plan will run until ' + date(j.paidUntil) + '.' : ''));
+                        msg.textContent = String(line); inp.disabled = true; confirm.hidden = false; ok.focus();
+                    };
+                    no.onclick = () => { msg.textContent = ''; reset(); inp.focus(); };
+                    ok.onclick = async () => {
+                        ok.disabled = true;
+                        const r = await post('/_lb/codes/redeem', { code });
+                        if (r.status === 200 && r.json.ok !== false) { msg.className = 'lb-ac-msg'; msg.textContent = 'Done. Your code was redeemed.'; inp.value = ''; reset(); ok.disabled = false; if (window.LB_meRefresh) { try { await window.LB_meRefresh(); } catch (_) {} } rerender(msg.textContent); }
+                        else { fail(r.json); ok.disabled = false; reset(); }
+                    };
+                    t.append(form, msg, confirm);
+                    const gh = el('h3', 'lb-ac-note', 'Gifts to give'); t.appendChild(gh);
+                    const gl = el('ul', 'lb-ac-list'); gl.id = 'lbAcGifts'; gl.setAttribute('aria-label', 'Gifts to give'); t.appendChild(gl);
+                    gl.appendChild(el('li', 'lb-ac-note', 'Loading'));
+                    fetch('/_lb/codes/gifts', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => {
+                        const list = Array.isArray(j) ? j : j.gifts || []; gl.replaceChildren();
+                        if (!list.length) { gl.appendChild(el('li', 'lb-ac-note', 'You have no gifts to give.')); return; }
+                        list.forEach((g) => {
+                            const li = el('li'), name = (NAMES[g.tier] || 'Plan') + (g.days ? ' for ' + g.days + ' days' : ''), used = Array.isArray(g.usedBy) ? g.usedBy[0] : null;
+                            li.appendChild(el('span', '', used ? name + ' (used' + (used.at ? ' on ' + date(used.at) : '') + ')' : name + ': ' + g.code));
+                            if (!used && g.code) { const c = btn('Copy code'); c.setAttribute('aria-label', 'Copy code for ' + name); c.onclick = () => { try { navigator.clipboard.writeText(String(g.code)); c.textContent = 'Copied'; } catch (_) {} }; li.appendChild(c); }
+                            gl.appendChild(li);
+                        });
+                    }).catch(() => { gl.replaceChildren(el('li', 'lb-ac-note', 'Gifts could not be loaded.')); });
+                    return t;
+                };
+                const devicesTile = (me, rerender) => {
+                    const d = me.devices, t = tile('lbAcDevices', 'Devices'), list = Array.isArray(d.list) ? d.list : [];
+                    t.appendChild(el('p', '', list.length + (d.cap >= 0 ? ' of ' + d.cap : '') + (list.length === 1 && d.cap < 0 ? ' device' : ' devices')));
+                    const ul = el('ul', 'lb-ac-list'); ul.id = 'lbAcDeviceList';
+                    const msg = el('p', 'lb-ac-msg'); msg.setAttribute('role', 'status');
+                    list.forEach((x) => {
+                        const li = el('li'), info = el('span', '', (x.label || 'Device') + (x.lastSeen ? ', last used ' + date(x.lastSeen) : ''));
+                        li.appendChild(info);
+                        if (x.current) li.appendChild(el('b', '', 'This device'));
+                        else {
+                            const b = btn('Sign out'); b.setAttribute('aria-label', 'Sign out ' + (x.label || 'device'));
+                            b.onclick = async () => { b.disabled = true; const r = await post('/_lb/devices/signout', { id: x.id }); if (r.status === 204 || r.status === 200) { if (window.LB_meRefresh) { try { await window.LB_meRefresh(); } catch (_) {} } rerender(); } else { b.disabled = false; msg.className = 'lb-ac-msg err'; msg.textContent = r.json && r.json.error === 'current_device' ? 'You cannot sign out the device you are using.' : 'That device could not be signed out right now.'; } };
+                            li.appendChild(b);
+                        }
+                        ul.appendChild(li);
+                    });
+                    t.append(ul, msg);
+                    return t;
+                };
+                const usageTile = (me) => {
+                    const p = me.plan || {}, l = p.limits || {}, c = p.cap, t = tile('lbAcUsage', 'Usage'), rows = [];
+                    if (c && c.capGb > 0) {
+                        const per = l.monthlyGb && !l.weeklyGb ? 'month' : 'week', frac = Math.max(0, Math.min(1, (c.usedGb || 0) / c.capGb));
+                        rows.push(['This ' + per, gb(c.usedGb || 0) + ' of ' + gb(c.capGb)]);
+                        const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 100 20'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'lb-ac-line'); svg.setAttribute('role', 'img'); svg.id = 'lbAcLine';
+                        svg.setAttribute('aria-label', Math.round(frac * 100) + ' percent of this ' + per + "'s data used");
+                        const ln = (cls, x2) => { const e = document.createElementNS(ns, 'line'); e.setAttribute('class', cls); e.setAttribute('x1', '3'); e.setAttribute('x2', String(x2)); e.setAttribute('y1', '10'); e.setAttribute('y2', '10'); e.setAttribute('vector-effect', 'non-scaling-stroke'); return e; };
+                        svg.append(ln('tr', 97), ln('fl', 3 + 94 * frac)); t.appendChild(svg);
+                    } else rows.push(['Data', 'No weekly or monthly limit on this plan']);
+                    if (p.topupGbLeft > 0 || l.topupGb > 0) rows.push(['Extra data', gb(p.topupGbLeft || 0) + ' left']);
+                    if (p.paidUntil && p.tier !== 'ordinal') { const d = Math.ceil((p.paidUntil - Date.now()) / 864e5); if (d > 0) rows.push(['Days left on plan', String(d)]); }
+                    t.insertBefore(kv(rows), t.children[1] || null);
+                    if (!(p.topupGbLeft > 0 || l.topupGb > 0)) {
+                        const cat = p.catalog || {}, first = ['cardinal', 'prime', 'executive'].find((k) => cat[k] && cat[k].topupGb > 0) || 'cardinal';
+                        t.appendChild(el('p', 'lb-ac-note', 'Extra data starts at ' + NAMES[first]));
+                    }
+                    return t;
+                };
+                function accountRender(root, me, rerender) {
+                    const inner = el('div', 'lb-wn-in lb-ac-in'); inner.appendChild(el('h1', '', 'Account'));
+                    const tier = (me.plan && me.plan.tier) || me.tier || 'ordinal', top = el('div', 'lb-ac-card'); top.id = 'lbAcCard';
+                    top.dataset.tier = tier;   // the plan theme hooks (--tc/--tc2/--tcon) hang off [data-tier]
+                    if (window.LBUI && window.LBUI.memberCard) top.appendChild(window.LBUI.memberCard(me, 'card'));
+                    const meta = el('p', 'lb-ac-note', (me.plan && me.plan.paidUntil && tier !== 'ordinal' ? 'Paid until ' + date(me.plan.paidUntil) : 'No end date'));
+                    inner.append(top, meta);
+                    const grid = el('div', 'lb-ac-grid'); inner.appendChild(grid);
+                    grid.appendChild(planTile(me));
+                    if (me.codes) grid.appendChild(codesTile(me, rerender));
+                    if (me.devices) grid.appendChild(devicesTile(me, rerender));
+                    grid.appendChild(usageTile(me));
+                    root.replaceChildren(inner);
+                }
+                let token = 0;
+                async function accountOpen(root) {
+                    const my = ++token;
+                    const state = (t, retry) => { const d = el('div', 'lb-wn-in'); d.appendChild(el('h1', '', 'Account')); d.appendChild(el('p', 'lb-wn-state', t)); if (retry) { const b = btn('Try again'); b.onclick = () => accountOpen(root); d.appendChild(b); } root.replaceChildren(d); };
+                    if (navigator.onLine === false) { state('You look to be offline. Your account needs a connection.', true); return; }
+                    state('Loading');
+                    try {
+                        const r = await fetch('/_lb/me', { cache: 'no-store', credentials: 'same-origin' });
+                        if (!r.ok) throw new Error('http ' + r.status);
+                        const me = await r.json();
+                        if (my !== token) return;
+                        if (me.membership !== 'on') { state('Your account page is not available yet.'); return; }
+                        window.LB_member = me;
+                        accountRender(root, me, (note) => { accountOpen(root).then(() => { if (note) { const m = root.querySelector('#lbAcMsg'); if (m) m.textContent = note; } }); });
+                    } catch (_) { if (my === token) state('Your account could not be loaded.', true); }
+                }
+                window.LB_featuresReady.then(() => { if (!on()) return;   // the switch arrives with version.json
+                    const acEl = el('div', 'lb-wn'); acEl.id = 'lbAccount';
+                    newtab.parentElement.appendChild(acEl);
+                    SKIN_PAGES[ACCOUNT_URL] = { title: 'Account', open: () => { acEl.classList.add('show'); accountOpen(acEl); }, close: () => { token++; acEl.classList.remove('show'); } };
+                    window.LB_accountUrl = ACCOUNT_URL;   // the Membership panel entry points (app/ui.js, settings nav) open this when set
+                    document.querySelectorAll('.settings-nav-item[data-section="membership"]').forEach((b) => b.addEventListener('click', (e) => { e.stopImmediatePropagation(); go(ACCOUNT_URL, true); }, true));
+                });
             }
             // Hooks for self-contained internal pages that live in their own script (the owner admin panel).
             // ===== LD-8 Lite view (features.liteView, build LB_FEATURE_LITEVIEW): Mozilla Readability (vendor/readability/0.6.0, Apache-2.0,

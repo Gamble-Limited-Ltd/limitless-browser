@@ -332,6 +332,9 @@ Both switches default false (`LB_FEATURE_CURLWORKER`, `LB_FEATURE_SWDOC`); with 
 
 Last verified: 2026-12-14
 
+## Account page (MB-6 / S5, `features.accountPage`, build `LB_FEATURE_ACCOUNTPAGE`, default FALSE; branch `item/membership-s5`)
+`limitless://account` is a SKIN_PAGES overlay in `app/main.js` (block `S5 account page`), registered after `LB_featuresReady` only when the switch is on. Overview layout (N68): member card, then tiles Plan, Codes and gifts (only if `/_lb/me` has `codes`; uses `/_lb/codes/preview`, `redeem`, `gifts`), Devices (only if `me.devices` `{cap, list}`; `/_lb/devices/signout`), Usage (cap line, extra data, days left). Extra data below Cardinal shows a greyed line. With the switch on the Membership menu entry and settings nav open this page; off keeps the old panel. Not built: speed receipt, site requests, Labs. Test `tests/e2e/account-page.spec.js`.
+
 ## Small fixes (branch `item/small-fixes`, no new switch)
 - SP-8: hovering (100 ms) the top result on `limitless://search` prefetches it cross-site through `LB_pf.hover(url, true)` (document, GET, LD-2 limits; needs `hoverPrefetch` and `searchPage`). Test `tests/e2e/bx8-search.spec.js`.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
