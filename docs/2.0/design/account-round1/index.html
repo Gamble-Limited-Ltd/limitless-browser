@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="luxury">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limitless account page: design round 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=Jost:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Limitless theme tokens, copied from docs/DESIGN.md section 1 (dark values) */
+html[data-theme=luxury]{--bg:#070a10;--surf:#0e131c;--fg:#eae6dc;--mut:#8d93a0;--line:#232a38;--acc:#BDFFFF;--acc2:#4DA6FF;--on:#07101a;--acc3:#4DA6FF}
+html[data-theme=ink]{--bg:#060a14;--surf:#0c1323;--fg:#e6ecf7;--mut:#8793ab;--line:#1c2740;--acc:#8cc0ff;--acc2:#3f7fd6;--on:#060a14;--acc3:#16213b}
+html[data-theme=garnet]{--bg:#070405;--surf:#120a0d;--fg:#f0e6e6;--mut:#a48f93;--line:#2d151b;--acc:#e0464f;--acc2:#9e1b32;--on:#070405;--acc3:#2a1119}
+html[data-theme=gilt]{--bg:#0c0905;--surf:#17120a;--fg:#f4ecd8;--mut:#a89a7a;--line:#33291a;--acc:#D4A531;--acc2:#8A6A1C;--on:#0c0905;--acc3:#f6d77a}
+:root{--fd:"Bodoni Moda","Didot",Georgia,serif;--fb:"Jost","Futura","Avenir Next",system-ui,sans-serif;--fm:"DM Mono",ui-monospace,monospace;--r:0px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--fb);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.lbl{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--mut)}
+.mono{font-family:var(--fm)}
+.page{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;padding:24px 28px 60px;max-width:1500px;margin:0 auto}
+@media (max-width:1100px){.page{grid-template-columns:1fr}}
+header.top{grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:16px}
+header.top h1{font:500 30px/1.15 var(--fd);margin:6px 0 6px;letter-spacing:.01em}
+header.top p{margin:0;color:var(--mut);max-width:780px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;margin:0 0 14px;align-items:flex-end}
+.seg{display:flex;flex-direction:column;gap:6px}
+.seg .opts{display:flex;border:1px solid var(--line)}
+.seg button{background:none;border:0;padding:6px 12px;cursor:pointer;color:var(--mut);font-size:13px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.seg button:focus-visible,.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+/* browser frame */
+.frame{border:1px solid var(--line);background:var(--bg);min-height:640px;overflow:hidden}
+.chrome{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surf)}
+.chrome .tabpill{border-top:2px solid var(--acc);padding:4px 12px;font-size:12px;background:var(--bg)}
+.chrome .addr{flex:1;border-bottom:1px solid var(--line);padding:3px 4px;font:12px var(--fm);color:var(--mut)}
+.screen{padding:26px 30px 40px}
+/* shared bits */
+.btn{background:none;border:1px solid var(--line);padding:6px 12px;cursor:pointer;font-size:13px}
+.btn.pri{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.btn.ghost{border-color:transparent;color:var(--acc)}
+.rule{height:1px;background:var(--line);border:0;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .sub{color:var(--mut);font-size:13px}
+.tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.ok{color:var(--acc);border-color:var(--acc)}
+.tag.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.sec h2{font:500 21px/1.2 var(--fd);margin:0 0 4px}
+.sec .lead{color:var(--mut);font-size:13px;margin:0 0 12px}
+.locked{border:1px dashed var(--line);padding:14px;color:var(--mut);font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.input{display:flex;gap:8px;margin:6px 0 14px}
+.input input{flex:1;background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font-family:var(--fm);letter-spacing:.08em}
+.input input::placeholder{color:var(--mut);opacity:.6}
+.skel{background:linear-gradient(90deg,var(--surf),var(--line),var(--surf));background-size:200% 100%;animation:sh 1.4s infinite linear;height:14px;margin:10px 0}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.err{border:1px solid var(--acc2);padding:18px}
+/* plan card styles */
+.pc-card{position:relative;border:1px solid var(--acc);padding:22px 24px;background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),var(--surf);overflow:hidden}
+.pc-card .tier{font:500 34px/1 var(--fd);letter-spacing:.04em}
+.pc-card .num{position:absolute;right:24px;top:22px;font:500 13px var(--fm);letter-spacing:.2em;color:var(--acc)}
+.pc-card .meta{display:flex;gap:28px;margin-top:18px;flex-wrap:wrap}
+.pc-card .meta b{display:block;font-weight:400;font-size:15px}
+.pc-plain .line{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pc-plain .tier{font:500 24px var(--fd)}
+.pc-cert{border-top:2px solid var(--acc);border-bottom:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center}
+.pc-cert .seal{width:58px;height:58px;border:1px solid var(--acc);border-radius:50%;display:grid;place-items:center;font:600 20px var(--fd);color:var(--acc)}
+.pc-cert .tier{font:500 26px var(--fd);letter-spacing:.06em;text-transform:uppercase}
+.queued{margin-top:12px;font-size:13px;color:var(--mut)}
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:6px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;background:var(--acc2)}
+.bars i.today{background:var(--acc)}
+.bars span{font-size:11px;color:var(--mut)}
+.meter{height:10px;border:1px solid var(--line);margin:10px 0 6px;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--acc)}
+.meter i.x{background:var(--acc2);opacity:.6}
+svg.line{width:100%;height:120px;display:block}
+.big{font:500 28px var(--fd)}
+/* layout A: ledger */
+.la{display:grid;grid-template-columns:180px 1fr;gap:36px}
+.la nav{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.la nav a{padding:6px 12px;color:var(--mut);text-decoration:none;font-size:13px;border-left:2px solid transparent;margin-left:-1px}
+.la nav a.cur{color:var(--fg);border-left-color:var(--acc)}
+.la .sec{padding:0 0 28px;margin:0 0 28px;border-bottom:1px solid var(--line);max-width:640px}
+.la .sec:last-child{border-bottom:0}
+/* layout B: overview */
+.lb .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.lb .tile{border:1px solid var(--line);background:var(--surf);padding:16px 18px}
+.lb .s2{grid-column:span 2}
+.lb .s3{grid-column:span 3}
+@media (max-width:760px){.lb .grid{grid-template-columns:1fr}.lb .s2,.lb .s3{grid-column:auto}.la{grid-template-columns:1fr}.la nav{display:none}}
+/* layout C: tabs */
+.lc .head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.lc .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:20px 0 22px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;color:var(--mut);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--acc)}
+.lc .panel{max-width:680px}
+/* questions */
+aside.q{position:sticky;top:16px;align-self:start;border:1px solid var(--line);background:var(--surf);padding:18px 18px 8px;max-height:calc(100vh - 32px);overflow:auto}
+@media (max-width:1100px){aside.q{position:static;max-height:none}}
+aside.q h2{font:500 20px var(--fd);margin:0 0 4px}
+.qq{padding:14px 0;border-top:1px solid var(--line)}
+.qq:first-of-type{border-top:0}
+.qq p{margin:0 0 8px;font-size:14px}
+.qq .hint{color:var(--mut);font-size:12px;margin:-4px 0 8px}
+.choice{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:14px}
+.choice input{accent-color:var(--acc);margin-top:4px}
+.choice small{display:block;color:var(--mut);font-size:12px}
+textarea{width:100%;min-height:70px;background:var(--bg);border:1px solid var(--line);padding:8px;resize:vertical}
+.save{font-size:12px;color:var(--mut);padding:10px 0 12px}
+.save.ok{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="lbl">Limitless 2.0 · Account page · Round 1</div>
+    <h1>Pick how the account page should look</h1>
+    <p>Three layouts of the same page, in the current Limitless themes (this is a refresh, not a new look). Try the switches above the mockup, then answer on the right. Answers save to this page by themselves. Numbers on the mockups are sample data.</p>
+  </header>
+
+  <main>
+    <div class="ctl" id="ctl"></div>
+    <div class="frame">
+      <div class="chrome"><span class="tabpill">Your account</span><span class="addr">limitless://account</span></div>
+      <div class="screen" id="screen"></div>
+    </div>
+  </main>
+
+  <aside class="q" id="q" aria-label="Questions">
+    <h2>Your picks</h2>
+    <div class="lbl" style="letter-spacing:.14em">Saved to this page as you go</div>
+    <form id="qf"></form>
+    <div class="save" id="save" role="status">Not saved yet</div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* ---------- sample data (spec 13 MB-5, MB-6, MB-9; prices $20/$40/$80) ---------- */
+const TIERS = {
+  ordinal:   {name:'Ordinal',   devices:1, req:0,  labs:false},
+  cardinal:  {name:'Cardinal',  devices:2, req:1,  labs:false},
+  prime:     {name:'Prime',     devices:3, req:3,  labs:true},
+  executive: {name:'Executive', devices:5, req:-1, labs:true}
+};
+const S = {layout:'A', theme:'luxury', tier:'cardinal', state:'filled', card:'card', chart:'bars', locked:'grey', tabC:'plan'};
+
+const DEVICES = [
+  ['Chromebook', 'Now', true], ['Windows Chrome', '2 days ago'], ['Chromebook', '9 days ago'], ['Mac Chrome', '3 weeks ago'], ['Windows Chrome', '4 weeks ago']
+];
+const DAYS = [['Mon', .6], ['Tue', 1.1], ['Wed', .4], ['Thu', 1.6], ['Fri', .9], ['Sat', 2.2], ['Sun', 1.3]];
+
+/* ---------- tiny helpers (all text is our own sample data) ---------- */
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const T = () => TIERS[S.tier];
+const empty = () => S.state === 'empty';
+const paid = () => S.tier !== 'ordinal';
+
+/* ---------- sections ---------- */
+function planBlock() {
+  const t = T(), n = empty() ? '0112' : '0047', until = paid() ? '12 March 2027' : 'No end date', lock = paid() && !empty() ? 'You keep $15 a year when you renew' : '';
+  const queued = paid() && !empty() && S.tier !== 'cardinal' ? '<div class="queued">Queued after this plan: Cardinal for 1 year (from a code)</div>' : '';
+  if (S.card === 'card') return `<div class="pc-card"><div class="lbl">Limitless member</div><div class="num">No. ${n}</div>
+    <div class="tier">${t.name}</div>
+    <div class="meta"><div><span class="lbl">${paid() ? 'Paid until' : 'Plan'}</span><b>${paid() ? until : 'Free, no end date'}</b></div>${paid() ? `<div><span class="lbl">Days left</span><b>88</b></div>` : ''}${lock ? `<div><span class="lbl">Your price</span><b>$15 a year</b></div>` : ''}</div>
+    ${queued}<div style="margin-top:16px;display:flex;gap:8px"><button class="btn pri">${paid() ? 'Renew or change plan' : 'See plans'}</button>${paid() ? '<button class="btn">Certificate</button>' : ''}</div></div>`;
+  if (S.card === 'plain') return `<div class="pc-plain"><div class="line"><span class="tier">${t.name}</span><span class="tag ok">No. ${n}</span></div>
+    <div class="row"><span>Paid until</span><span>${until}</span></div>${paid() ? '<div class="row"><span>Days left</span><span>88</span></div>' : ''}${lock ? `<div class="row"><span>Price lock</span><span class="sub">${lock}</span></div>` : ''}
+    ${queued}<div style="margin-top:10px"><button class="btn pri">${paid() ? 'Renew or change plan' : 'See plans'}</button></div></div>`;
+  return `<div class="pc-cert"><div class="seal">${t.name[0]}</div><div><div class="lbl">Certificate of membership · No. ${n}</div><div class="tier">${t.name}</div>
+    <div class="sub" style="color:var(--mut);font-size:13px">Paid until ${until}${lock ? ' · ' + lock : ''}</div>${queued}</div><button class="btn pri">${paid() ? 'Renew' : 'See plans'}</button></div>`;
+}
+function codesBlock() {
+  const gifts = empty() ? '<div class="sub" style="color:var(--mut);font-size:13px;padding:8px 0">No gifts yet. Buy one from Boss and it shows up here, ready to send.</div>'
+    : `<div class="row"><div>Cardinal, 1 year<div class="sub mono">LMTS-····-····-7QK4</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn">Copy code</button><button class="btn">Copy link</button><button class="btn">Send to a username</button></div></div>
+       <div class="row"><div>Prime, 1 year<div class="sub">Used by No. 0112 on 2 December 2026</div></div><span class="tag">Given</span></div>`;
+  const hist = empty() ? '' : `<div class="lbl" style="margin-top:16px">Redeemed</div>
+    <div class="row"><span>Cardinal, 1 year</span><span class="sub">12 November 2026 · ····H2M9</span></div>
+    <div class="row"><span>2 GB extra data</span><span class="sub">20 November 2026 · ····P8XD</span></div>
+    <div class="row"><span>Discount waiting</span><span class="tag ok">$5 off your next plan</span></div>`;
+  return `<div class="lbl">Redeem a code</div><div class="input"><input aria-label="Code" placeholder="LMTS-XXXX-XXXX-XXXX"><button class="btn pri">Check code</button></div>
+    <div class="lbl">Gifts to give</div>${gifts}${hist}`;
+}
+function devicesBlock() {
+  const t = T(), list = empty() ? DEVICES.slice(0, 1) : DEVICES.slice(0, t.devices);
+  return `<div class="sub" style="color:var(--mut);font-size:13px;margin-bottom:6px">${list.length} of ${t.devices} signed in</div>` +
+    list.map(([n, w, me]) => `<div class="row"><div>${n}${me ? ' <span class="tag on">This device</span>' : ''}<div class="sub">Last used ${w.toLowerCase()}</div></div>${me ? '' : '<button class="btn">Sign out</button>'}</div>`).join('');
+}
+function usageBlock() {
+  if (!paid()) return lockedOr('Usage', 'Free plans run on public relays, so there is no data allowance to track.', true);
+  const used = empty() ? 0 : 8.1, cap = 40;
+  let chart = '';
+  if (empty()) chart = '<div class="sub" style="color:var(--mut);font-size:13px;padding:20px 0">Nothing used yet this week.</div>';
+  else if (S.chart === 'bars') chart = '<div class="bars">' + DAYS.map(([d, v], i) => `<div><i class="${i === 6 ? 'today' : ''}" style="height:${v / 2.2 * 100}%"></i><span>${d}</span></div>`).join('') + '</div>';
+  else if (S.chart === 'meter') chart = `<div class="meter"><i style="width:${used / cap * 100}%"></i></div><div class="sub" style="color:var(--mut);font-size:13px">${used} GB of ${cap} GB this month</div>`;
+  else { const pts = DAYS.map(([, v], i) => `${i * 100 / 6},${100 - v / 2.4 * 100}`).join(' ');
+    chart = `<svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Data used each day"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><polyline points="0,100 ${pts} 100,100" fill="var(--acc2)" opacity=".15" stroke="none"/></svg>
+      <div style="display:flex;justify-content:space-between" class="sub">${DAYS.map(([d]) => `<span style="font-size:11px;color:var(--mut)">${d}</span>`).join('')}</div>`; }
+  return `<div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:8px"><div><div class="lbl">This week</div><div class="big">${empty() ? '0' : '8.1'} GB</div></div>
+    <div><div class="lbl">Extra data</div><div class="big">${empty() ? '0' : '2'} GB</div></div><div><div class="lbl">Days left</div><div class="big">88</div></div></div>${chart}`;
+}
+function receiptBlock() {
+  if (empty()) return '<div class="sub" style="color:var(--mut);font-size:13px">Not enough pages yet. Your receipt fills in after a few days of browsing.</div>';
+  return `<div class="big" style="font-size:22px">This week: 312 pages, typical open 2.1 s</div>
+    <div class="sub" style="color:var(--mut);font-size:13px;margin-top:6px">Measured on this device only. It never leaves your computer.</div>`;
+}
+function requestsBlock() {
+  const t = T();
+  if (t.req === 0) return lockedOr('Site requests', 'Ask us to fix a site that will not work. Starts at Cardinal (1 a month).');
+  const left = t.req < 0 ? 'Unlimited, and yours go first in line' : `${empty() ? t.req : t.req - 1} of ${t.req} left this month`;
+  const list = empty() ? '<div class="sub" style="color:var(--mut);font-size:13px;padding:6px 0">No requests yet.</div>'
+    : `<div class="row"><div>coolmathgames.com<div class="sub">Bot check · asked 3 December</div></div><span class="tag ok">Fixed</span></div>
+       ${S.tier !== 'cardinal' ? '<div class="row"><div>docs.google.com<div class="sub">Sign-in fails · asked 11 December</div></div><span class="tag">Working on it</span></div>' : ''}`;
+  return `<div class="sub" style="color:var(--mut);font-size:13px;margin-bottom:6px">${left}</div>${list}
+    <div style="margin-top:12px"><button class="btn">Ask for a fix</button></div>`;
+}
+function labsBlock() {
+  if (!T().labs) return lockedOr('Labs', 'Try new features before everyone else. Starts at Prime.');
+  return `<div class="row"><div>Labs<div class="sub">${S.tier === 'executive' ? '3 features to try, 1 only for Executive this week' : '2 features to try'}</div></div><button class="btn">Open Labs</button></div>`;
+}
+function lockedOr(name, text, quiet) {
+  if (S.locked === 'hide') return null;
+  if (S.locked === 'one') return null;
+  return `<div class="locked"><span>${text}</span>${quiet ? '' : '<button class="btn">See plans</button>'}</div>`;
+}
+function upgradeCard() {
+  if (S.locked !== 'one' || S.tier === 'executive') return '';
+  const next = {ordinal: 'Cardinal', cardinal: 'Prime', prime: 'Executive'}[S.tier];
+  const what = {ordinal: 'our own relay, 2 devices, site requests and more', cardinal: 'Labs, 3 site requests a month and 3 devices', prime: 'first in line for site requests, 5 devices'}[S.tier];
+  return `<div class="locked" style="border-style:solid"><span><b style="color:var(--fg);font-weight:500">${next}</b> adds ${what}.</span><button class="btn pri">See plans</button></div>`;
+}
+const SECS = [
+  ['plan', 'Plan', 'Your plan and what it costs you', planBlock],
+  ['codes', 'Codes and gifts', 'Redeem a code, or send a gift you bought', codesBlock],
+  ['devices', 'Devices', 'Where you are signed in', devicesBlock],
+  ['usage', 'Usage', 'Data through our relay', usageBlock],
+  ['receipt', 'Speed receipt', 'How fast pages opened for you', receiptBlock],
+  ['requests', 'Site requests', 'Sites you asked us to fix', requestsBlock],
+  ['labs', 'Labs', 'Early features', labsBlock]
+];
+const live = () => SECS.map(([id, name, lead, fn]) => [id, name, lead, fn()]).filter((x) => x[3] != null);
+
+/* ---------- states ---------- */
+function stateScreen() {
+  if (S.state === 'loading') return '<div class="lbl">Your account</div>' + Array.from({length: 9}, (_, i) => `<div class="skel" style="width:${[60, 90, 75, 40, 85, 70, 55, 92, 66][i]}%"></div>`).join('');
+  if (S.state === 'error') return `<div class="err"><div class="lbl">Your account</div><h2 style="font:500 22px var(--fd);margin:6px 0">We could not load your account</h2>
+    <p style="color:var(--mut);margin:0 0 12px">Browsing still works. Your plan is safe; this page just could not reach us.</p><button class="btn pri">Try again</button> <a class="btn ghost" href="#">Status page</a></div>`;
+  return null;
+}
+
+/* ---------- layouts ---------- */
+function layoutA() {
+  const secs = live();
+  return `<div class="la"><nav aria-label="Account sections">${secs.map(([id, n], i) => `<a href="#a-${id}" class="${i ? '' : 'cur'}">${n}</a>`).join('')}</nav>
+    <div><div class="lbl" style="margin-bottom:18px">Your account</div>${secs.map(([id, n, lead, body]) => `<section class="sec" id="a-${id}"><h2>${n}</h2><p class="lead">${lead}</p>${body}</section>`).join('')}${upgradeCard()}</div></div>`;
+}
+function layoutB() {
+  const secs = Object.fromEntries(live().map((x) => [x[0], x]));
+  const span = {codes: 's2', usage: 's2', devices: '', receipt: '', requests: '', labs: ''};
+  const order = ['usage', 'devices', 'codes', 'receipt', 'requests', 'labs'].filter((k) => secs[k]);
+  return `<div class="lb">${planBlock()}<div class="grid">${order.map((k) => `<div class="tile ${span[k]}"><div class="lbl" style="margin-bottom:10px">${secs[k][1]}</div>${secs[k][3]}</div>`).join('')}
+    ${upgradeCard() ? `<div class="s3">${upgradeCard()}</div>` : ''}</div></div>`;
+}
+function layoutC() {
+  const secs = live().filter(([id]) => id !== 'plan');
+  const tabs = [['plan', 'Plan'], ...secs.map(([id, n]) => [id, n])];
+  if (!tabs.some(([id]) => id === S.tabC)) S.tabC = 'plan';
+  const t = T();
+  const cur = S.tabC === 'plan' ? planBlock() + (upgradeCard() ? '<div style="margin-top:16px">' + upgradeCard() + '</div>' : '') : secs.find(([id]) => id === S.tabC)[3];
+  return `<div class="lc"><div class="head"><div><div class="lbl">Your account</div><div style="font:500 28px var(--fd);margin-top:4px">${t.name} <span class="tag ok" style="vertical-align:middle">No. ${empty() ? '0112' : '0047'}</span></div>
+      <div style="color:var(--mut);font-size:13px">${paid() ? 'Paid until 12 March 2027 · 88 days left' : 'Free plan'}</div></div>
+      <button class="btn pri" data-go="codes">Redeem a code</button></div>
+    <div class="tabs" role="tablist">${tabs.map(([id, n]) => `<button class="tab" role="tab" aria-selected="${id === S.tabC}" data-tab="${id}">${n}</button>`).join('')}</div>
+    <div class="panel" role="tabpanel">${cur}</div></div>`;
+}
+
+/* ---------- render ---------- */
+const scr = document.getElementById('screen');
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  scr.innerHTML = stateScreen() || {A: layoutA, B: layoutB, C: layoutC}[S.layout]();
+  renderCtl();
+}
+scr.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab],[data-go]'); if (b) { S.tabC = b.dataset.tab || b.dataset.go; render(); return; }
+  const a = e.target.closest('.la nav a');
+  if (a) { e.preventDefault(); scr.querySelectorAll('.la nav a').forEach((x) => x.classList.toggle('cur', x === a)); const s = scr.querySelector(a.getAttribute('href')); if (s) s.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+});
+const CTL = [
+  ['layout', 'Layout', [['A', 'A · Ledger'], ['B', 'B · Overview'], ['C', 'C · Tabs']]],
+  ['tier', 'Plan', Object.entries(TIERS).map(([k, v]) => [k, v.name])],
+  ['theme', 'Theme', [['luxury', 'Luxury'], ['ink', 'Ink blue'], ['garnet', 'Garnet'], ['gilt', 'Gilt']]],
+  ['state', 'State', [['filled', 'Filled'], ['empty', 'New member'], ['loading', 'Loading'], ['error', 'Error']]],
+  ['card', 'Plan card', [['card', 'Member card'], ['plain', 'Plain'], ['cert', 'Certificate strip']]],
+  ['chart', 'Usage chart', [['bars', 'Bars'], ['meter', 'Meter'], ['line', 'Line']]],
+  ['locked', 'Locked parts', [['grey', 'Greyed'], ['hide', 'Hidden'], ['one', 'One card']]]
+];
+function renderCtl() {
+  const c = document.getElementById('ctl'); c.innerHTML = '';
+  for (const [k, label, opts] of CTL) {
+    const seg = h('div', 'seg'); seg.appendChild(h('span', 'lbl', label));
+    const o = h('div', 'opts'); o.setAttribute('role', 'group'); o.setAttribute('aria-label', label);
+    for (const [v, n] of opts) { const b = h('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', S[k] === v); b.onclick = () => { S[k] = v; render(); }; o.appendChild(b); }
+    seg.appendChild(o); c.appendChild(seg);
+  }
+}
+
+/* ---------- questions ---------- */
+const Q = [
+  ['layout', 'Which layout should the account page use?', 'Switch "Layout" above the mockup to compare.', [['A', 'A · Ledger', 'One long page with a side index, like Settings'], ['B', 'B · Overview', 'Plan card on top, everything else as tiles at a glance'], ['C', 'C · Tabs', 'Short header, one section at a time'], ['mix', 'A mix', 'Say which parts in the notes']]],
+  ['card', 'How should your plan show at the top?', 'Switch "Plan card".', [['card', 'Member card', 'A card with your number, like a membership card'], ['plain', 'Plain', 'Simple lines, no card'], ['cert', 'Certificate strip', 'A ruled band with a seal, like the certificate']]],
+  ['chart', 'How should data usage show?', 'Switch "Usage chart" (paid plans only).', [['bars', 'Bars by day', 'This week, one bar per day'], ['meter', 'One meter', 'Used out of your allowance'], ['line', 'Line', 'A smooth line over the week']]],
+  ['locked', 'What should free or lower plans see for parts they do not have?', 'Switch "Plan" to Ordinal, then "Locked parts".', [['grey', 'Greyed, with a short line', 'e.g. "Site requests start at Cardinal"'], ['hide', 'Hidden', 'Only show what you have'], ['one', 'One upgrade card', 'Hide them, add one card at the bottom']]],
+  ['where', 'Where should the account page open?', null, [['tab', 'Its own tab', 'limitless://account, like the Plans page'], ['settings', 'Inside Settings', 'Replaces the Membership group there'], ['panel', 'A side panel', 'Slides in from the Limitless menu']]],
+  ['theme', 'Do the mockups look right in the paid themes too?', 'Switch "Theme". Paid tiers get their own themes.', [['yes', 'Yes, all fine', null], ['fix', 'Some need work', 'Say which in the notes']]]
+];
+const A = {};
+const qf = document.getElementById('qf'), saveEl = document.getElementById('save');
+function renderQ() {
+  qf.innerHTML = '';
+  for (const [k, text, hint, opts] of Q) {
+    const box = h('fieldset', 'qq'); box.style.border = '0'; box.style.margin = '0'; box.style.padding = '14px 0';
+    const lg = h('legend', '', ''); lg.style.padding = '0'; lg.appendChild(h('p', '', text)); box.appendChild(lg);
+    if (hint) box.appendChild(h('div', 'hint', hint));
+    for (const [v, n, sub] of opts) {
+      const lab = h('label', 'choice'); const inp = h('input'); inp.type = 'radio'; inp.name = k; inp.value = v; inp.checked = A[k] === v;
+      inp.onchange = () => { A[k] = v; if (['layout', 'card', 'chart', 'locked'].includes(k) && v !== 'mix') { S[k] = v; render(); } save(); };
+      const t = h('span', '', n); if (sub) t.appendChild(h('small', '', sub)); lab.append(inp, t); box.appendChild(lab);
+    }
+    qf.appendChild(box);
+  }
+  const nb = h('div', 'qq'); nb.appendChild(h('p', '', 'Anything else? (wording, what to move, what you miss)'));
+  const ta = h('textarea'); ta.setAttribute('aria-label', 'Notes'); ta.value = A.notes || '';
+  let tm; ta.oninput = () => { A.notes = ta.value; clearTimeout(tm); tm = setTimeout(save, 700); };
+  nb.appendChild(ta); qf.appendChild(nb);
+}
+
+/* ---------- saving (db: picks/boss) ---------- */
+let db = null, saving = false, again = false;
+async function save() {
+  if (!db) { saveEl.textContent = 'Saving is not available here. Tell Claude your picks in chat.'; saveEl.className = 'save'; return; }
+  if (saving) { again = true; return; }
+  saving = true; saveEl.textContent = 'Saving…'; saveEl.className = 'save';
+  try { await db.doc('picks/boss').set({...A, at: new Date().toISOString()}); saveEl.textContent = 'Saved'; saveEl.className = 'save ok'; }
+  catch (e) { saveEl.textContent = 'Could not save. Try again, or tell Claude in chat.'; saveEl.className = 'save'; }
+  saving = false; if (again) { again = false; save(); }
+}
+render(); renderQ();
+(async () => {
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use('db') : null;
+    if (!db) { saveEl.textContent = 'Saving is not available here. Tell Claude your picks in chat.'; return; }
+    const snap = await db.doc('picks/boss').get();
+    if (snap.exists) {
+      Object.assign(A, snap.data());
+      for (const k of ['layout', 'card', 'chart', 'locked']) if (A[k] && A[k] !== 'mix') S[k] = A[k];
+      render(); renderQ(); saveEl.textContent = 'Saved earlier, picks loaded'; saveEl.className = 'save ok';
+    }
+  } catch (e) { saveEl.textContent = 'Could not load saved picks. New answers still try to save.'; }
+})();
+</script>
+</body>
+</html>

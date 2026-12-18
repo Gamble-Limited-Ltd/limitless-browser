@@ -21,7 +21,7 @@ const baseMe = (plan = {}, extra = {}) => ({
 async function mock(page, meFn) {
   const posts = [];
   await page.route('**/_lb/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meFn()) }));
-  await page.route(/\/_lb\/(trial|plan-request)$/, async (route) => {
+  await page.route(/\/_lb\/(trial|plan-request(\/change|\/cancel)?)$/, async (route) => {
     const req = route.request();
     posts.push({ path: new URL(req.url()).pathname, body: req.postDataJSON() });
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
@@ -61,24 +61,129 @@ test('plans page cards show the 1.1 catalog fields: Ordinal 4 hours, 3 Mbit/s, 1
   await expect(page.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Downloads up to 1 GB per file');
 });
 
-test('request form: needs a reason and the tick box, then posts and shows the waiting line', async ({ page }) => {
-  let me = baseMe();
+const T = (m12, m27) => ({ terms: [{ months: 12, priceUsd: m12 }, { months: 27, priceUsd: m27, label: '2 years + 3 months free' }] });
+const catT = { ...catalog, cardinal: { ...catalog.cardinal, ...T(20, 40) }, prime: { ...catalog.prime, ...T(40, 80) }, executive: { ...catalog.prime, ...T(0, 0) } };
+const open1 = (extra = {}) => baseMe({ catalog: catT, contactEmail: 'kid@example.test', ...extra });
+const submit = (page) => page.locator('#lbPlansRequest button[type=submit]').click();
+
+test('closed with terms: prices and the note show, no form, no Executive', async ({ page }) => {
+  await mock(page, () => open1({ plansOpen: false }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansNotice')).toHaveText(NOTE);
+  await expect(page.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$20 per year');
+  await expect(page.locator('#lbPlansNote, #lbPlansSummary, #lbPlansMeetText')).toHaveCount(0);
+  await expect(page.locator('#lbPlans')).not.toContainText('Executive');
+});
+
+test('open: pick Cardinal, meet at lunch, ask; the card shows amount, number and James line; 2 years switch changes prices', async ({ page }) => {
+  let me = open1();
   const posts = await mock(page, () => me);
   await boot(page);
   await openPlans(page);
-  await page.locator('#lbPlansRequest button[type=submit]').click();
-  await expect(page.locator('#lbPlansMsg')).toContainText('say why');
-  await page.locator('#lbPlansNote').fill('I use it for school');
-  await page.locator('#lbPlansRequest button[type=submit]').click();
-  await expect(page.locator('#lbPlansMsg')).toContainText('tick the box');
-  expect(posts).toHaveLength(0);
+  await expect(page.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Best for most');
+  await expect(page.locator('.lb-pl-card')).toHaveCount(3);
+  await page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go').click();
+  await page.locator('#lbPlansTerm button[data-months="27"]').click();
+  await expect(page.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$40, 2 years + 3 months free');
+  await expect(page.locator('.lb-pl-card[data-tier="prime"]')).toContainText('$80');
+  await expect(page.locator('#lbPlansSummary')).toContainText('Cardinal, 2 years + 3 months free');
+  await page.locator('#lbPlansTerm button[data-months="12"]').click();
+  await expect(page.locator('#lbPlansSummary')).toContainText('$20');
   await page.locator('#lbPlansAllowed').check();
-  await page.locator('#lbPlansTier').selectOption('prime');
-  me = baseMe({ request: { status: 'open', tier: 'prime', retryAfter: null } });
-  await page.locator('#lbPlansRequest button[type=submit]').click();
-  await expect(page.locator('#lbPlansAccount')).toContainText('waiting for an answer');
-  expect(posts).toEqual([{ path: '/_lb/plan-request', body: { tier: 'prime', note: 'I use it for school', allowed: true } }]);
+  await submit(page);
+  await expect(page.locator('#lbPlansMsg')).toContainText('where we can meet');
+  await page.locator('label.lb-pl-tile', { hasText: 'At lunch' }).click();
+  await submit(page);
+  await expect(page.locator('#lbPlansMsg')).toContainText('Which lunch?');
+  await page.locator('#lbPlansMeetText').fill('B lunch');
+  expect(posts).toHaveLength(0);
+  me = open1({ request: { ref: 'R-0123', tier: 'cardinal', months: 12, priceUsd: 20, creditUsd: 0, amountUsd: 20, meet: { kind: 'lunch', text: 'B lunch' }, email: 'kid@example.test', status: 'open', decidedAt: null } });
+  await submit(page);
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0]).toEqual({ path: '/_lb/plan-request', body: { tier: 'cardinal', months: 12, meet: { kind: 'lunch', text: 'B lunch' }, email: null, allowed: true } });
+  const card = page.locator('#lbPlansReqCard');
+  await expect(card).toContainText('$20 cash. James will email you to set up where to meet.');
+  await expect(page.locator('#lbPlansReqRef')).toHaveText('R-0123');
+  await expect(page.locator('#lbPlansReqStatus')).toHaveText('Sent');
+  await expect(page.locator('#lbPlansRequest')).toContainText('request open');
+  await expect(page.locator('#lbPlans')).not.toContainText('Boss');
 });
+
+test('a different email is sent as typed; Other needs text', async ({ page }) => {
+  const posts = await mock(page, () => open1());
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansEmail')).toBeHidden();
+  await page.locator('#lbPlansEmailEdit').click();
+  await page.locator('#lbPlansEmail').fill('mom@example.test');
+  await page.locator('label.lb-pl-tile', { hasText: 'Other' }).click();
+  await page.locator('#lbPlansAllowed').check();
+  await submit(page);
+  await expect(page.locator('#lbPlansMsg')).toContainText('Where, and when?');
+  await page.locator('#lbPlansMeetText').fill('the library');
+  await submit(page);
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].body).toEqual({ tier: 'prime', months: 12, meet: { kind: 'other', text: 'the library' }, email: 'mom@example.test', allowed: true });
+});
+
+test('validation error from the gate is shown in plain words', async ({ page }) => {
+  await mock(page, () => open1());
+  await page.route(/\/_lb\/plan-request$/, (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"meet_text"}' }));
+  await boot(page);
+  await openPlans(page);
+  await page.locator('label.lb-pl-tile', { hasText: 'At lunch' }).click();
+  await page.locator('#lbPlansMeetText').fill('x');
+  await page.locator('#lbPlansAllowed').check();
+  await submit(page);
+  await expect(page.locator('#lbPlansMsg')).toContainText('Say where to meet');
+});
+
+test('change and cancel an open request, credit line, one open request at a time', async ({ page }) => {
+  const rq = { ref: 'R-0123', tier: 'prime', months: 27, priceUsd: 80, creditUsd: 10, amountUsd: 70, meet: { kind: 'other', text: 'gym door' }, email: 'kid@example.test', status: 'open', decidedAt: null };
+  let me = open1({ tier: 'cardinal', request: rq });
+  const posts = await mock(page, () => me);
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansReqCard')).toContainText('$70 cash. James will email you');
+  await expect(page.locator('#lbPlansReqCard')).toContainText('Includes $10 off for the time left on Cardinal');
+  await expect(page.locator('#lbPlansMeetText')).toHaveCount(0);
+  await page.locator('#lbPlansChange').click();
+  await expect(page.getByLabel('Other')).toBeChecked();
+  await expect(page.locator('#lbPlansMeetText')).toHaveValue('gym door');
+  await expect(page.locator('#lbPlansSummary')).toContainText('Prime, 2 years + 3 months free');
+  await page.locator('#lbPlansMeetText').fill('front office');
+  await page.locator('#lbPlansAllowed').check();
+  await submit(page);
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0]).toEqual({ path: '/_lb/plan-request/change', body: { tier: 'prime', months: 27, meet: { kind: 'other', text: 'front office' }, email: null, allowed: true } });
+  await expect(page.locator('#lbPlansCancel')).toBeVisible();
+  me = open1({ tier: 'cardinal', request: { ...rq, status: 'cancelled' } });
+  await page.locator('#lbPlansCancel').click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect(posts[1].path).toBe('/_lb/plan-request/cancel');
+  await expect(page.locator('#lbPlansReqStatus')).toHaveText('Cancelled');
+  await expect(page.locator('#lbPlansCancel')).toHaveCount(0);
+  await expect(page.locator('#lbPlansMeetText')).toHaveCount(1);
+});
+
+test('waiting for cash: cancel only, no change (the gate allows change only while open)', async ({ page }) => {
+  await mock(page, () => open1({ request: { ref: 'R-0201', tier: 'cardinal', months: 12, priceUsd: 20, creditUsd: 0, amountUsd: 20, meet: { kind: 'after_school' }, email: 'kid@example.test', status: 'waiting_cash', decidedAt: Date.now(), retryAfter: null } }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansCancel')).toBeVisible();
+  await expect(page.locator('#lbPlansChange')).toHaveCount(0);
+});
+
+for (const [status, label] of [['approved', 'Paid and active'], ['declined', 'Not accepted'], ['expired', 'Expired']]) {
+  test(`request status label: ${status}`, async ({ page }) => {
+    await mock(page, () => open1({ request: { ref: 'R-0200', tier: 'cardinal', months: 12, priceUsd: 20, creditUsd: 0, amountUsd: 20, meet: { kind: 'after_school' }, email: 'kid@example.test', status, decidedAt: Date.now(), retryAfter: null } }));
+    await boot(page);
+    await openPlans(page);
+    await expect(page.locator('#lbPlansReqStatus')).toHaveText(label);
+    await expect(page.locator('#lbPlansChange')).toHaveCount(0);
+  });
+}
 
 test('plans not open: the page still informs, but there is no form and no trial button', async ({ page }) => {
   await mock(page, () => baseMe({ plansOpen: false, trialAvailable: true }));
@@ -134,7 +239,7 @@ test('plans open: no closed-state note, no extra price row, prices on the cards 
   await expect(page.locator('#lbPlansNotice')).toHaveCount(0);
   await expect(page.locator('#lbPlansTable th[scope=row]', { hasText: /^Price$/ })).toHaveCount(0);
   await expect(page.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$15 per year');
-  await expect(page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go')).toHaveText('Ask for Cardinal');
+  await expect(page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go')).toHaveText('Pick Cardinal');
 });
 
 test('account panel: tier, paid-until, usage, top-up, fallback line, receipts, decline wait', async ({ page }) => {

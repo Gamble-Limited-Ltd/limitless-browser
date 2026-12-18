@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Request A: one sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070a10}
+a{color:#d9f0ee}a:hover{color:#BDFFFF}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #BDFFFF;outline-offset:2px}
+button,input{font-family:inherit}
+input::placeholder{color:#8d93a0}
+</style>
+</helmet>
+<div style="width: 560px; height: 800px; box-sizing: border-box; padding: 32px; background: #070a10; color: #eae6dc; font-family: Jost, system-ui, sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <sc-if value="{{ form }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h1 style="margin: 0; font: 500 34px/1.05 'Cormorant Garamond', Georgia, serif">Ask for <span style="color: #e2526a">Prime</span></h1>
+        <a href="Main.dc.html" style="font-size: 14px; color: #c5c5c4">Back to plans</a>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; background: #0e131c; border: 1px solid #232a38; border-radius: 14px; padding: 16px 18px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">Prime, 1 year</span><span style="font-size: 14px; color: #c5c5c4">40 Mbps, 20 GB a week, 3 devices</span></div>
+        <span style="font-size: 26px; font-weight: 700">$40</span>
+      </div>
+      <div role="radiogroup" aria-label="Where can we meet to pay?" style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 17px; font-weight: 600">Where can we meet to pay? <span style="font: 500 10px ui-monospace, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: #f8dc75; margin-left: 6px">Required</span></span>
+        <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="3">
+          <button role="radio" aria-checked="{{ k.on }}" onClick="{{ k.pick }}" style="{{ k.style }}">
+            <span style="{{ k.dot }}"></span>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">{{ k.label }}</span><span style="font-size: 13px; color: #c5c5c4">{{ k.hint }}</span></span>
+          </button>
+        </sc-for>
+        <sc-if value="{{ needsNote }}" hint-placeholder-val="{{ true }}">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #c5c5c4">{{ noteLabel }}
+            <input value="{{ note }}" onChange="{{ setNote }}" maxlength="100" placeholder="{{ notePh }}" style="background: #070a10; border: 1px solid #232a38; border-radius: 8px; padding: 12px 14px; color: #eae6dc; font-size: 15px; min-height: 44px; box-sizing: border-box">
+          </label>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 17px; font-weight: 600">Your email</span>
+        <sc-if value="{{ editEmail }}" hint-placeholder-val="{{ false }}">
+          <input aria-label="Email" value="{{ email }}" onChange="{{ setEmail }}" style="background: #070a10; border: 1px solid #232a38; border-radius: 8px; padding: 12px 14px; color: #eae6dc; font-size: 15px; min-height: 44px; box-sizing: border-box">
+        </sc-if>
+        <sc-if value="{{ showEmail }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px"><span>{{ email }}</span><button onClick="{{ startEdit }}" style="background: none; border: 0; color: #d9f0ee; text-decoration: underline; font-size: 14px; cursor: pointer; min-height: 44px">Use a different email</button></div>
+        </sc-if>
+        <span style="font-size: 13px; color: #c5c5c4">James will email you here to set up where to meet.</span>
+      </div>
+      <button onClick="{{ send }}" disabled="{{ blocked }}" style="{{ sendStyle }}">Send request</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 20px; padding-top: 40px">
+      <div style="width: 56px; height: 56px; border-radius: 999px; background: rgba(189,255,255,0.12); display: flex; align-items: center; justify-content: center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#BDFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+      </div>
+      <h1 style="margin: 0; font: 500 38px/1.05 'Cormorant Garamond', Georgia, serif">Request sent</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.5">$40 cash. James will email you to set up where to meet.</p>
+      <div style="background: #0e131c; border: 1px solid #232a38; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+        <div style="display: flex; justify-content: space-between"><span style="color: #c5c5c4">Request</span><span>#1042</span></div>
+        <div style="display: flex; justify-content: space-between"><span style="color: #c5c5c4">Plan</span><span>Prime, 1 year</span></div>
+        <div style="display: flex; justify-content: space-between"><span style="color: #c5c5c4">Meet</span><span>{{ meetText }}</span></div>
+        <div style="display: flex; justify-content: space-between"><span style="color: #c5c5c4">Email</span><span>{{ email }}</span></div>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #c5c5c4">Your plan turns on as soon as James has the cash. You will see it right here.</p>
+      <div style="display: flex; gap: 10px">
+        <button onClick="{{ change }}" style="flex-grow: 1; min-height: 44px; border-radius: 999px; border: 1px solid #BDFFFF; background: #0e131c; color: #eae6dc; font-size: 15px; font-weight: 500; cursor: pointer">Change</button>
+        <button onClick="{{ change }}" style="flex-grow: 1; min-height: 44px; border-radius: 999px; border: 1px solid #232a38; background: transparent; color: #ff9595; font-size: 15px; font-weight: 500; cursor: pointer">Cancel request</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { kind: null, note: '', email: 'sam.member@example.com', editEmail: false, sent: false }; }
+  renderVals() {
+    const s = this.state;
+    const opts = [
+      { id: 'lunch', label: 'At lunch', hint: 'Tell us which lunch' },
+      { id: 'after', label: 'After school', hint: 'Right after the last bell' },
+      { id: 'other', label: 'Other', hint: 'Say what works for you' }
+    ];
+    const kinds = opts.map((o) => {
+      const on = s.kind === o.id;
+      return { ...o, on: String(on),
+        style: `display: flex; align-items: center; gap: 14px; text-align: left; padding: 12px 16px; min-height: 56px; border-radius: 12px; cursor: pointer; color: #eae6dc; background: ${on ? 'color-mix(in srgb, #e2526a 8%, #070a10)' : '#0e131c'}; border: 1px solid ${on ? '#e2526a' : '#232a38'}`,
+        dot: `width: 18px; height: 18px; border-radius: 999px; flex-shrink: 0; box-sizing: border-box; border: ${on ? '6px solid #e2526a' : '2px solid #4a5263'}`,
+        pick: () => this.setState({ kind: o.id, note: '' }) };
+    });
+    const needsNote = s.kind === 'lunch' || s.kind === 'other';
+    const blocked = !s.kind || (needsNote && !s.note.trim());
+    const label = (opts.find((o) => o.id === s.kind) || {}).label;
+    return {
+      form: !s.sent, sent: s.sent, kinds, needsNote, blocked,
+      noteLabel: s.kind === 'lunch' ? 'Which lunch?' : 'Where or when works?',
+      notePh: s.kind === 'lunch' ? 'For example: 4th period, B lunch' : 'For example: before school by the gym',
+      note: s.note, setNote: (e) => this.setState({ note: e.target.value }),
+      email: s.email, setEmail: (e) => this.setState({ email: e.target.value }),
+      editEmail: s.editEmail, showEmail: !s.editEmail, startEdit: () => this.setState({ editEmail: true }),
+      sendStyle: `min-height: 52px; border-radius: 999px; font-size: 16px; font-weight: 500; cursor: ${blocked ? 'not-allowed' : 'pointer'}; border: 1px solid ${blocked ? '#232a38' : '#BDFFFF'}; background: ${blocked ? '#0e131c' : '#BDFFFF'}; color: ${blocked ? '#8d93a0' : '#07101a'}`,
+      send: () => !blocked && this.setState({ sent: true }),
+      change: () => this.setState({ sent: false }),
+      meetText: s.note ? `${label}: ${s.note}` : label || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

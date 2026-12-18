@@ -4,7 +4,7 @@ Fork of GUST (Nautilus Labs, AGPLv3) rebranded for Gamble Limited Ltd. as **Limi
 "GLL Lens"): a browser-style web proxy in static files, invite-only behind GLL ID (GATE). Own Limitless look plus the GLL
 Portfolio Stamp. Copy neutral: "private browsing proxy". Budget: 12 KB. History, feature notes and decisions never go here:
 see the Read-when table. Master plan `docs/PLAN.md`, rebrand `docs/REBRAND-PLAN.md`: read both before touching names, credits,
-license text or features. After January 2027: `docs/2.0/PLAN.md` (decisions N1 to N50, progress `docs/2.0/limitless-2-progress.md`).
+license text or features. After January 2027: `docs/2.0/PLAN.md` (decisions N1 to N50, progress `docs/2.0/limitless-2-progress.md`). Paid plans before January: `docs/2.0/MEMBERSHIP-EARLY.md` (progress `docs/2.0/membership-early-progress.md`).
 Remotes: `origin` = Gamble-Limited-Ltd/limitless-browser (renamed from `Browser` 2026-10-18), `upstream` = nautilus-os/GUST.
 What is live: `.last-deploy-hash` + `git tag`; history in `docs/RELEASES.md`.
 

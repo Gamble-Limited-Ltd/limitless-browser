@@ -52,6 +52,7 @@
     var menu, menuBtn;
     function proxy(id) { return function () { var b = $(id); if (b) b.click(); }; }
     function openSettings(section) {
+        if (section === 'membership' && window.LB_accountUrl && window.LB_go) { window.LB_go(window.LB_accountUrl); return; }
         var b = $('settingsBtn'); if (b) b.click();
         setTimeout(function () { var n = document.querySelector('.settings-nav-item[data-section="' + section + '"]'); if (n) n.click(); }, 0);
     }

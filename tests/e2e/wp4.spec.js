@@ -11,7 +11,7 @@ const catalog = {
 };
 const baseMe = (plan = {}) => ({
   membership: 'on', number: '0047', name: 'Alex Morgan', tier: 'ordinal', standing: 'good', busy: false, receipts: [],
-  plan: { tier: 'ordinal', paidUntil: null, plansOpen: true, trialAvailable: false, trial: null, catalog, cap: { over: false, usedGb: 0, capGb: 0, period: null, topupGbLeft: 0 }, fallback: null, loadNowLeft: 0, request: null, topupGbLeft: 0, ...plan },
+  plan: { tier: 'ordinal', paidUntil: null, plansOpen: true, trialAvailable: false, trial: null, catalog, cap: { over: false, usedGb: 0, capGb: 0, period: null, topupGbLeft: 0 }, fallback: null, loadNowLeft: 0, request: null, topupGbLeft: 0, contactEmail: 'alex@example.test', ...plan },
 });
 async function plans(page, me) {
   const posts = [];
@@ -24,12 +24,13 @@ async function plans(page, me) {
 }
 
 test.describe('plans page', () => {
-  test('three columns with marks, Cardinal raised and flagged, ticks, and the comparison table', async ({ page }) => {
+  test('three columns with marks, Prime raised and flagged, ticks, and the folded comparison table', async ({ page }) => {
     const { errors } = await plans(page, baseMe());
     const cards = page.locator('#lbPlans .lb-pl-card');
-    await expect(cards.nth(1)).toHaveAttribute('data-tier', 'cardinal');
-    await expect(cards.nth(1)).toHaveClass(/feat/);
-    await expect(cards.nth(1)).toContainText('First step up');
+    await expect(cards.nth(2)).toHaveAttribute('data-tier', 'prime');
+    await expect(cards.nth(2)).toHaveClass(/feat/);
+    await expect(cards.nth(2)).toContainText('Best for most');
+    await expect(page.locator('#lbPlansCompare')).not.toHaveAttribute('open', '');
     for (let i = 0; i < 3; i++) await expect(cards.nth(i).locator('svg.lb-tier-mark')).toHaveCount(1);
     await expect(cards.nth(2).locator('li svg.lb-i')).not.toHaveCount(0);
     const t = page.locator('#lbPlansTable');
@@ -50,7 +51,7 @@ test.describe('plans page', () => {
   test('prices show when plans are open', async ({ page }) => {
     await plans(page, baseMe());
     await expect(page.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$15 per year');
-    await expect(page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go')).toHaveText('Ask for Cardinal');
+    await expect(page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go')).toHaveText('Pick Cardinal');
   });
 
   test('what each step adds lists only the new things', async ({ page }) => {
@@ -65,25 +66,17 @@ test.describe('plans page', () => {
     await expect(add.nth(2)).toContainText('25 open tabs');
   });
 
-  test('four steps above the form and tier tiles that drive the same select and body', async ({ page }) => {
+  test('four steps above the one-sheet form; a card button picks that plan for the request', async ({ page }) => {
     const { posts } = await plans(page, baseMe());
     await expect(page.locator('#lbPlansSteps > div')).toHaveCount(4);
-    await expect(page.locator('#lbPlansRequest')).toContainText('Alex Morgan');
-    await expect(page.locator('#lbPlansRequest')).toContainText('No. 0047');
-    await expect(page.locator('#lbPlansTier')).toHaveValue('cardinal');
-    await page.locator('#lbPlansRequest .lb-pl-tile[data-tier="prime"]').click();
-    await expect(page.locator('#lbPlansTier')).toHaveValue('prime');
-    await page.locator('#lbPlansNote').fill('school');
+    await expect(page.locator('#lbPlansSummary')).toContainText('Prime, 1 year');
+    await page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go').click();
+    await expect(page.locator('#lbPlansSummary')).toContainText('Cardinal, 1 year');
+    await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
     await page.locator('#lbPlansAllowed').check();
     await page.locator('#lbPlansRequest button[type=submit]').click();
     await expect.poll(() => posts.length).toBe(1);
-    expect(posts[0]).toEqual({ tier: 'prime', note: 'school', allowed: true });
-  });
-
-  test('a card button picks that plan in the form', async ({ page }) => {
-    await plans(page, baseMe());
-    await page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-go').click();
-    await expect(page.locator('#lbPlansTier')).toHaveValue('prime');
+    expect(posts[0]).toEqual({ tier: 'cardinal', months: 12, meet: { kind: 'after_school' }, email: null, allowed: true });
   });
 
   for (const [status, now, done, label] of [

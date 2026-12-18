@@ -99,7 +99,7 @@ receipts (AD-1), trials (built, off until plans open), `plans_open` setting, cat
 - **Privacy line:** "We keep a list of your signed-in devices (type of device and when it was last used) so you can manage them."
 
 ## MB-6 Account page
-- **Status:** planned. **Likely time:** 12 to 16 h. Design from BF-13. Replaces the Membership panel's flat list with sections (N44):
+- **Status:** planned, design picked (N68, 2026-12-14: Overview layout, member card, usage line, greyed locked parts, Prime red `#e0464f`). **Likely time:** 12 to 16 h. Design from BF-13. Replaces the Membership panel's flat list with sections (N44):
   1. **Plan:** card, tier, paid-until, queued plans, price lock line ("You keep $15 a year when you renew").
   2. **Codes and gifts:** redeem box, "Gifts to give", redeemed history, pending discount.
   3. **Devices:** list with Sign out (MB-5), this device marked.
