@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales B: one list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0912}
+.mono{font-family:'DM Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+a{color:#e2c87a}a:hover{color:#f0e8d0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #e2c87a;outline-offset:1px}
+button,input{font-family:inherit}
+input::placeholder{color:#aaa18a}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; padding: 32px 40px; background: #0b0912; color: #f0e8d0; font-family: 'DM Sans', system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px; position: relative">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <h1 style="margin: 0; font: 700 28px 'Playfair Display', Georgia, serif">Sales</h1>
+    <span style="font-size: 14px; color: #aaa18a">{{ countText }}</span>
+  </div>
+  <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; flex-grow: 1; min-height: 0">
+    <div style="background: #131020; border: 1px solid #3b3322; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 90px minmax(0, 1.6fr) minmax(0, 1.4fr) 70px; gap: 12px; padding: 12px 18px; font-size: 12px; color: #aaa18a; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid #3b3322; background: #171324">
+        <span>Request</span><span>Plan</span><span>Meet</span><span style="text-align: right">Cash</span>
+      </div>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+        <button onClick="{{ r.pick }}" style="{{ r.style }}">
+          <span class="mono" style="color: #aaa18a">{{ r.num }}</span>
+          <span style="font-weight: 500">{{ r.plan }}</span>
+          <span style="color: #d9cfb4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.meetShort }}</span>
+          <span class="mono" style="text-align: right; color: #e2c87a">{{ r.amount }}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="background: #131020; border: 1px solid #3b3322; border-radius: 3px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 600">{{ sel.who }}</span><span style="font-size: 13px; color: #aaa18a">{{ sel.num }} · {{ sel.age }}</span></div>
+        <span class="mono" style="font-size: 30px; font-weight: 500; color: #e2c87a">{{ sel.amount }}</span>
+      </div>
+      <span style="font-size: 16px; font-weight: 500">{{ sel.plan }}</span>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #aaa18a; text-transform: uppercase; letter-spacing: 0.6px">Meet</span><span style="font-size: 16px">{{ sel.meet }}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #aaa18a; text-transform: uppercase; letter-spacing: 0.6px">Email</span>
+        <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; flex-grow: 1">{{ sel.email }}</span>
+          <button style="font-size: 13px; padding: 0 12px; min-height: 36px; border-radius: 3px; border: 1px solid #3b3322; background: transparent; color: #f0e8d0; cursor: pointer">Copy</button>
+          <a href="#" style="font-size: 13px; padding: 9px 12px; border-radius: 3px; border: 1px solid #3b3322; color: #f0e8d0; text-decoration: none">Email</a>
+        </div>
+      </div>
+      <input aria-label="Note" placeholder="Note (optional)" style="background: #0b0912; border: 1px solid #3b3322; border-radius: 3px; padding: 10px 12px; color: #f0e8d0; font-size: 14px; min-height: 44px; box-sizing: border-box">
+      <div style="flex-grow: 1"></div>
+      <button onClick="{{ grant }}" style="min-height: 52px; border: 0; border-radius: 3px; background: #c9a84c; color: #0b0912; font-size: 16px; font-weight: 600; cursor: pointer">Got the cash, grant {{ sel.amount }}</button>
+      <button style="min-height: 44px; border-radius: 3px; border: 1px solid #3b3322; background: transparent; color: #f4a395; font-size: 14px; cursor: pointer">Decline request</button>
+    </div>
+  </div>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; background: #171324; color: #f0e8d0; border: 1px solid #3b3322; border-radius: 3px; padding: 12px 14px 12px 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.5)">
+      <span style="font-size: 15px; font-weight: 500">{{ toast }}</span>
+      <button onClick="{{ undo }}" style="min-height: 40px; padding: 0 16px; border-radius: 3px; background: transparent; border: 1px solid #8f701b; color: #e2c87a; font-size: 14px; font-weight: 500; cursor: pointer">Undo</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 1, done: [], last: null }; }
+  renderVals() {
+    const s = this.state;
+    const all = [
+      { id: 1, who: 'Member 0187', num: '#1042', age: '12 min ago', amount: '$40', plan: 'Prime, 1 year', meet: 'At lunch: 4th period, B lunch', meetShort: 'Lunch, 4th B', email: 'sam.member@example.com' },
+      { id: 2, who: 'Member 0203', num: '#1043', age: '1 hr ago', amount: '$40', plan: 'Cardinal, 2 yr + 3 mo', meet: 'After school', meetShort: 'After school', email: 'alex.r@example.com' },
+      { id: 3, who: 'Member 0112', num: '#1044', age: 'Yesterday', amount: '$80', plan: 'Executive invite, 1 year', meet: 'Other: before school by the gym', meetShort: 'Before school, gym', email: 'jordan.k@example.com' },
+      { id: 4, who: 'Member 0221', num: '#1045', age: 'Yesterday', amount: '$20', plan: 'Cardinal, 1 year', meet: 'At lunch: 5th period, A lunch', meetShort: 'Lunch, 5th A', email: 'riley.p@example.com' },
+      { id: 5, who: 'Member 0098', num: '#1046', age: '2 days ago', amount: '$80', plan: 'Executive, 1 year', meet: 'After school', meetShort: 'After school', email: 'casey.m@example.com' }
+    ];
+    const left = all.filter((r) => !s.done.includes(r.id));
+    const sel = left.find((r) => r.id === s.sel) || left[0] || { who: 'All done', num: '', age: '', amount: '', plan: 'No requests waiting', meet: '', email: '' };
+    const rows = left.map((r) => ({ ...r, pick: () => this.setState({ sel: r.id }),
+      style: `display: grid; grid-template-columns: 90px minmax(0, 1.6fr) minmax(0, 1.4fr) 70px; gap: 12px; align-items: center; padding: 0 18px; min-height: 56px; border: 0; border-bottom: 1px solid #3b3322; text-align: left; font-size: 14px; color: #f0e8d0; cursor: pointer; background: ${r.id === sel.id ? '#1b1729' : 'transparent'}; box-shadow: ${r.id === sel.id ? 'inset 3px 0 0 #c9a84c' : 'none'}` }));
+    return {
+      rows, sel,
+      countText: `${left.length} waiting`,
+      grant: () => sel.id && this.setState({ done: [...s.done, sel.id], last: sel }),
+      toast: s.last ? `${s.last.plan} granted to ${s.last.who}` : '',
+      undo: () => s.last && this.setState({ done: s.done.filter((d) => d !== s.last.id), sel: s.last.id, last: null })
+    };
+  }
+}
+</script>
+</body>
+</html>
