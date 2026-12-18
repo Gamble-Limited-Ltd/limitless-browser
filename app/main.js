@@ -5034,7 +5034,7 @@ ${rpBtn}
                     emBtn.onclick = () => { showField(); emIn.focus(); };
                     emIn.hidden = true; if (!own) showField(); else if (editing && r.email && r.email !== own) { emIn.value = r.email; showField(); }
                     em.append(emShow, emBtn, emIn);
-                    const frIn = el('input', 'lb-pl-in'); frIn.id = 'lbPlansFriend'; frIn.type = 'text'; frIn.maxLength = 64; frIn.autocomplete = 'off'; frIn.value = editing && r.friend ? r.friend : '';
+                    const frIn = el('input', 'lb-pl-in'); frIn.id = 'lbPlansFriend'; frIn.type = 'text'; frIn.maxLength = 64; frIn.autocomplete = 'off'; frIn.value = ''; if (editing && r.friend) frIn.placeholder = 'Leave empty to keep ' + r.friend;
                     const frErr = el('p', 'lb-pl-msg'); frErr.id = 'lbPlansFriendErr'; frErr.setAttribute('role', 'status');
                     const frLab = el('label', 'lb-pl-lab'); frLab.append(el('span', '', 'Who told you about Limitless? (username)'), frIn);
                     const frHelp = el('span', 'lb-pl-lab', "If they're on a paid plan, you both get a free month when your plan starts.");
