@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.8.0 (Minor)
-- **Live:** PENDING
+- **Live:** 2026-12-18 12:16 PM Central, `5c94a84` (gate `1324de7`, home and VPS)
 - **Changed:** paid-plan groundwork shipped dark (membership early S1 to S6): new catalog prices and terms, codes, plan requests and Lighthouse sales routes, device limit (`devices` off), account page (`accountPage` off), Prime red. Record `docs/releases/1.8.0.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 3cc2b6f` with the gate at `e75ab03` (home and VPS)
 
