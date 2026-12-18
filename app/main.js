@@ -4800,8 +4800,11 @@ ${rpBtn}
                 const termMoney = (x) => (x.priceUsd === 0 ? 'Free' : '$' + x.priceUsd + (x.months === 12 ? ' per year' : ', ' + termName(x)));
                 // Closed: a paid tier shows its catalog price only when the catalog has one (no price, nothing shown). Open: unchanged.
                 const plPrice = (me, t, months) => { const p = me.plan || {}, x = termOf((p.catalog || {})[t], months || 12); return t !== 'ordinal' && !p.plansOpen ? (x && x.priceUsd > 0 ? termMoney(x) : '') : x ? termMoney(x) : 'by invitation'; };
+                // N69: while p.launchUntil is set, the first year costs launchUsdYear; a longer term pays that plus the list price for the rest. Executive is never discounted (N66).
+                const plLaunch = (me, t, months) => { const p = me.plan || {}, c = (p.catalog || {})[t], x = termOf(c, months || 12), y1 = termOf(c, 12); return p.launchUntil && p.plansOpen && t !== 'executive' && c && c.launchUsdYear > 0 && x && y1 && y1.priceUsd > c.launchUsdYear ? { list: x.priceUsd, now: x.priceUsd - (y1.priceUsd - c.launchUsdYear), x } : null; };
+                const plEnds = (ms) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' });
                 const REQ_OPEN = { open: 1, waiting_cash: 1 };
-                const PL_ERR = { meet_text: 'Say where to meet (up to 100 characters).', email_required: 'Add an email so James can reach you.', bad_term: 'Pick 1 year or 2 years + 3 months.', not_found: 'That request can no longer be changed.' };   // gate codes in plain words
+                const PL_ERR = { meet_text: 'Say where to meet (up to 100 characters).', email_required: 'Add an email so James can reach you.', bad_term: 'Pick 1 year or 2 years + 3 months.', not_found: 'That request can no longer be changed.', no_such_user: 'No GLL ID account with that username.', friend_self: "You can't name yourself." };   // gate codes in plain words
                 const STATUS_NAME = { open: 'Sent', waiting_cash: 'Sent', approved: 'Paid and active', declined: 'Not accepted', cancelled: 'Cancelled', expired: 'Expired' };
                 let plEditing = false;
 
@@ -4840,7 +4843,12 @@ ${rpBtn}
                             else if (rank[t] < rank[p.tier || 'ordinal']) { go.textContent = 'Included'; go.disabled = true; }
                             else if (!p.plansOpen) { go.textContent = 'Not open yet'; go.disabled = true; }
                             else { const on = S.tier === t; go.textContent = on ? 'Picked' : 'Pick ' + TIER_NAME[t]; go.setAttribute('aria-pressed', String(on)); go.onclick = () => { set({ tier: t }); const f = document.getElementById('lbPlansRequest'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
-                            card.append(hd, el('div', 'lb-pl-pr', plPrice(me, t, S.months)), ul, go);
+                            const pr = el('div', 'lb-pl-pr'), ln = plLaunch(me, t, S.months);
+                            if (ln) {
+                                const old = el('s', '', '$' + ln.list); old.setAttribute('aria-label', 'was $' + ln.list);
+                                pr.append(old, ' ', termMoney({ ...ln.x, priceUsd: ln.now }), el('div', 'lb-pl-lab', 'Launch price, first year. Ends ' + plEnds(p.launchUntil)));
+                            } else pr.textContent = plPrice(me, t, S.months);
+                            card.append(hd, pr, ul, go);
                             grid.appendChild(card);
                         }
                         wrap.appendChild(grid);
@@ -4947,6 +4955,8 @@ ${rpBtn}
                     if (r.email) rows.push(['Email', r.email]);
                     const dl = el('dl', 'lb-pl-kv'); for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); if (k === 'Status') d.lastChild.id = 'lbPlansReqStatus'; if (k === 'Request') d.lastChild.id = 'lbPlansReqRef'; dl.appendChild(d); }
                     card.appendChild(dl);
+                    if (r.discount === 'launch') card.appendChild(el('p', 'lb-pl-lab', 'Launch price'));
+                    if (r.friend) card.appendChild(el('p', 'lb-pl-lab', 'Bring a friend: ' + r.friend));
                     if (r.creditUsd > 0) card.appendChild(el('p', 'lb-pl-lab', 'Includes $' + r.creditUsd + ' off for the time left on ' + TIER_NAME[(me.plan || {}).tier] + '.'));
                     if (REQ_OPEN[r.status]) {
                         const row = el('div', 'lb-pl-row'), msg = el('span', 'lb-pl-msg'); msg.setAttribute('role', 'status');
@@ -5003,7 +5013,7 @@ ${rpBtn}
                     if (open && !plEditing) { form.appendChild(el('p', 'lb-wn-state', 'You have a request open. Change or cancel it in the card above to send a new one.')); return form; }
                     const editing = open && plEditing;
                     const sum = el('div', 'lb-pl-ro'); sum.id = 'lbPlansSummary'; sum.setAttribute('aria-live', 'polite');
-                    const paintSum = () => { const t = higher.includes(S.tier) ? S.tier : higher[higher.length - 1], x = termOf((p.catalog || {})[t], S.months); sum.replaceChildren(el('span', '', TIER_NAME[t] + ', ' + (x ? termName(x) : '')), el('b', '', x ? '$' + x.priceUsd : '')); };
+                    const paintSum = () => { const t = higher.includes(S.tier) ? S.tier : higher[higher.length - 1], x = termOf((p.catalog || {})[t], S.months); sum.replaceChildren(el('span', '', TIER_NAME[t] + ', ' + (x ? termName(x) : '')), el('b', '', x ? '$' + (plLaunch(me, t, S.months) || { now: x.priceUsd }).now : '')); };
                     subs.push(paintSum); paintSum();
                     const meet = el('fieldset', 'lb-pl-tiles lb-pl-meet'); meet.appendChild(el('legend', 'lb-pl-lab', 'Where can we meet to pay? (required)'));
                     const text = el('input', 'lb-pl-in'); text.id = 'lbPlansMeetText'; text.maxLength = 100; text.type = 'text';
@@ -5024,15 +5034,19 @@ ${rpBtn}
                     emBtn.onclick = () => { showField(); emIn.focus(); };
                     emIn.hidden = true; if (!own) showField(); else if (editing && r.email && r.email !== own) { emIn.value = r.email; showField(); }
                     em.append(emShow, emBtn, emIn);
+                    const frIn = el('input', 'lb-pl-in'); frIn.id = 'lbPlansFriend'; frIn.type = 'text'; frIn.maxLength = 64; frIn.autocomplete = 'off'; frIn.value = ''; if (editing && r.friend) frIn.placeholder = 'Leave empty to keep ' + r.friend;
+                    const frErr = el('p', 'lb-pl-msg'); frErr.id = 'lbPlansFriendErr'; frErr.setAttribute('role', 'status');
+                    const frLab = el('label', 'lb-pl-lab'); frLab.append(el('span', '', 'Who told you about Limitless? (username)'), frIn);
+                    const frHelp = el('span', 'lb-pl-lab', "If they're on a paid plan, you both get a free month when your plan starts.");
                     const lab = el('label', 'lb-pl-row'); const box = el('input'); box.type = 'checkbox'; box.id = 'lbPlansAllowed'; lab.append(box, el('span', '', 'I am allowed to do this'));
                     const send = el('button', 'lb-pl-btn solid', editing ? 'Save changes' : 'Ask for this plan'); send.type = 'submit';
                     const msg = el('p', 'lb-pl-msg'); msg.id = 'lbPlansMsg'; msg.setAttribute('role', 'status');
-                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, lab, send);
+                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, send);
                     if (editing) { const back = el('button', 'lb-pl-link', 'Keep my request as it is'); back.type = 'button'; back.onclick = () => { plEditing = false; rerender(true); }; form.appendChild(back); }
                     form.appendChild(msg);
                     const err = (t) => { msg.className = 'lb-pl-msg err'; msg.textContent = t; };
                     form.onsubmit = async (e) => {
-                        e.preventDefault(); msg.className = 'lb-pl-msg';
+                        e.preventDefault(); msg.className = 'lb-pl-msg'; frErr.className = 'lb-pl-msg'; frErr.textContent = '';
                         const t = higher.includes(S.tier) ? S.tier : higher[higher.length - 1], k = kinds.find((x) => x[0] === kind), mt = text.value.trim(), typed = emIn.hidden ? '' : emIn.value.trim();
                         if (!k) return err('Please choose where we can meet.');
                         if (k[2] && !mt) return err('Please fill in: ' + k[2]);
@@ -5041,9 +5055,10 @@ ${rpBtn}
                         if (!box.checked) return err('Please tick the box to continue.');
                         send.disabled = true; msg.textContent = 'Sending';
                         const x = termOf((p.catalog || {})[t], S.months);
-                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true });
+                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
                         send.disabled = false;
                         if (res.status === 200) { plEditing = false; rerender(); return; }
+                        if (res.json && (res.json.error === 'no_such_user' || res.json.error === 'friend_self')) { frErr.className = 'lb-pl-msg err'; frErr.textContent = PL_ERR[res.json.error]; return; }
                         err(res.status === 0 ? 'You look to be offline. Try again when you are back.' : res.status === 429 ? 'You asked recently. Please try again a little later.' : res.status === 409 ? 'You already have a request waiting, or already hold this plan.' : (res.json && PL_ERR[res.json.error]) || 'The request could not be sent. Try again in a moment.');
                     };
                     return form;
