@@ -66,6 +66,11 @@ lengths are catalog data, never constants in code (MB-9 rule).
 | N70 | Bring a friend (Boss, 2026-12-18): a member who brings a friend and the friend both get one free month when the friend's first paid plan is granted. Built on the request and grant (lead): the request asks "Who told you about Limitless?" (username, optional); the grant adds 30 days to both. |
 | N71 | Legal drafts for S8 are auto-approved (Boss, 2026-12-18): Claude writes and publishes them with the switches. |
 | N72 | Chromebook (Boss, 2026-12-18): every site still times out in the bench; parked, and a rethink of how the bench works comes later. It must run before plans open so we have real comparison numbers. |
+| N73 | Refund after a limit cut (Boss, 2026-12-18): members have 30 days from the day the change starts to ask. |
+| N74 | Site requests (Boss, 2026-12-18): deleted 90 days after the request closes. S7 must build that delete. |
+| N75 | Launch window (Boss, 2026-12-18): 30 days from the day plans open (set launch_until then). |
+| N76 | Executive price (Boss, 2026-12-18): $80 a year is the general price; James may offer an invited member less, case by case. |
+| N77 | Code rules (Boss, 2026-12-18): the plan terms get short lines for discount and data codes (one use, not for sale, misuse cancels). |
 
 ## 6. Design targets
 - A sale takes Boss under 15 seconds from opening Lighthouse to "granted".
