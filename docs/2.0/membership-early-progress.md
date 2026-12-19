@@ -2,6 +2,7 @@
 
 Status: S1 to S6 and S9 built; S1 to S6 ship dark in Limitless 1.8.0 (gate switches `codes`, `devices`, app switch `accountPage`, all off). S7, S8 open. Lighthouse Sales and HALL plans page still on their branches.
 Current position: gate `release/lb-1.8.0` (S1, S2, S3, S6), app `release/1.8.0` (S4, S5); Lighthouse `item/limitless-sales`, HALL `item/limitless-plans-2` (all pushed 2026-12-18). Next: S7 site requests and Labs, S8 legal drafts for Boss.
+HALL plans page (2026-12-18): `item/limitless-plans-2` merged up to HALL main, checks and e2e pass; held for the plans-open release because its table lists sync and split view, which are not built yet (fix those rows or build them before it ships).
 
 ## Done
 - 2026-12-13: plan written (5 question rounds), decisions N51 to N63.
