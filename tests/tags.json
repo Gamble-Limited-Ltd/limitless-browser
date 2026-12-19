@@ -25,6 +25,12 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf10-fixpacks.spec.js": [
+   "botcheck"
+  ],
+  "bf12-lists.spec.js": [
+   "router"
+  ],
   "bf12-adblock.spec.js": [
    "router",
    "ui"
@@ -45,7 +51,13 @@
   "busy.spec.js": [
    "lane"
   ],
+  "bx4-fallback.spec.js": [
+   "botcheck"
+  ],
   "bx5-retry.spec.js": [
+   "botcheck"
+  ],
+  "en5-upfixes.spec.js": [
    "botcheck"
   ],
   "bx1-solvable.spec.js": [
@@ -77,7 +89,13 @@
   "cl12-cachekeep.spec.js": [
    "lane"
   ],
+  "en9-memory.spec.js": [
+   "rewrite"
+  ],
   "cl6a-blobreuse.spec.js": [
+   "rewrite"
+  ],
+  "cl6b-codecache.spec.js": [
    "rewrite"
   ],
   "compat.spec.js": [
@@ -336,6 +354,24 @@
   ],
   "vd1-mediastream.spec.js": [
    "media"
+  ],
+  "account-page.spec.js": [
+   "admin",
+   "ui"
+  ],
+  "account-s7.spec.js": [
+   "admin",
+   "ui"
+  ],
+  "bx1-recaptcha-live.spec.js": [
+   "botcheck"
+  ],
+  "ms2-bench-real.spec.js": [
+   "ui"
+  ],
+  "newtab-once.spec.js": [
+   "router",
+   "ui"
   ]
  },
  "sources": {

@@ -239,4 +239,9 @@ const md = [`# Gate ${args.ref} (${sha}) vs ${args.base} (${baseSha}), tier ${ar
   '| step | minutes | verdict | note |', '|---|---|---|---|', ...rows.map((r) => `| ${r.step} | ${r.min.toFixed(1)} | ${r.verdict} | ${r.note} |`), ''].join('\n');
 fs.writeFileSync(path.join(OUT, 'SUMMARY.md'), md);
 console.log(md);
+// TS-8: an rc run on a release-tagged sha keeps its summary and speed JSON as the baseline for that version.
+if (args.tier === 'rc' && !failed) {
+  const tag = git('describe', '--exact-match', '--tags', sha).stdout.trim().replace(/^v/, '');
+  if (tag) spawnSync(path.join(TOOLS, 'scripts/save-baseline.sh'), [tag, '--from', OUT], { stdio: 'inherit' });
+}
 process.exit(failed ? 1 : 0);

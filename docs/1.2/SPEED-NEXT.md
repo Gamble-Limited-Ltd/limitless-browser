@@ -18,12 +18,12 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | CL-3 | N3 | skip scripts with no `location`/`import(` | closed (exists since 1.0) | 02 |
 | CL-4 | N1 | compact blocklist | shipped 1.2.0 | 02 |
 | CL-5 | H4 | ad and tracker blocking on | shipped 1.0 | 02 |
-| CL-6 | 2.1 | stable script URLs (blob reuse, then code cache via the lane) | step A (blob reuse) SHIPPED ON in 1.2.10 (2026-11-26); step B planned | 02 |
+| CL-6 | 2.1 | stable script URLs (blob reuse, then code cache via the lane) | step A (blob reuse) SHIPPED ON in 1.2.10 (2026-11-26); step B built 2026-12-19 OFF (`codeCache`, needs `swDoc`), not deployed, device compile-time measure open | 02 |
 | CL-7 | 2.3 | rewrite Worker pool from the device | built 2026-11-25 (`item/cl7-pool`); item gate FAIL twice 2026-11-26: sites 32/45 then 29/45 vs base 35/45, Discord and Kahoot time out, Twitch slow; hold; 2026-11-26 fix: pool stays at 2 workers on 4 cores or fewer (hc-1 starved the page thread), hc-2 max 4 above (`ccb49fd`, merged with 1.2.10); item gate 2026-11-26 21:30: sites 35/45 = base, speed 0 fail, e2e 1 throttle-timing flake (5/5 on rerun); held: equal to the old pool on 4 cores or fewer, so no gain shown; needs a >4-core measurement; 2026-11-27 19:30 item gate on 8 cores (cb-high, forced): speed 26 pass, 0 fail, 2 inconclusive, cold loads equal or a little faster; IN 1.2.12 (on) | 02 |
 | CL-8 | C1, H5, Phase 3 | libcurl in a Worker, slices 2 to 5, then on | slice 1 shipped 1.2.0 OFF; slice 2 (our relay token in the Worker) built OFF; rest planned | 02 |
 | CL-9 | N9, 3.6 | HTML parse in a Worker | measure first | 02 |
 | CL-10 | H6, 2.6 (Coolmath) | chunk remaining long tasks | built 2026-11-27 (`item/cl10-longtasks` `4ccd741`, switch `chunkTasks`): our worst Kahoot task 1.4 s to 0.7 s; still over 200 ms: `transformModuleSource` 192 ms, `lbImu` 152 ms, cache put 134 ms, Coolmath `_lazyCheck` 554 ms (site code mostly); item gate 2026-11-27 21:48 FAIL on noise only (2 known load flakes passed alone, Spotify miss passed alone), speed 0 fail; IN 1.2.12 (on); follow-up built 2026-12-06 (`item/cl10-tasks2`, same switch): `transformModuleSource` + `lbImu` now run in yielding slices (3.3 MB module at 4x CPU: longest task 463 ms to 142 ms, text byte-identical, test in `cl10-chunktasks.spec.js`); cache put 134 ms left as is (IndexedDB structured-clones the string inside the browser, cannot be sliced without changing the stored format); not yet released | 02 |
-| CL-11 | 2.6 | named-site fixes (Steam app, Discord, Kahoot, Khan, Tumblr) | Discord built 2026-11-26 (`item/cl11-discord` `22b574c`, switch `cssImgLate`, default off): cause was the page waiting for all ~265 images named in its linked CSS (55 s); with it on shown 21 to 22 s, 3 of 3; item gate with it on 2026-11-26 23:10 PASS (sites 37/45 vs 35/45, speed 0 fail); SHIPPED ON in 1.2.11 (`773a35f`, deployed 2026-11-27 1:06 AM Central, rollback `LB_FEATURE_CSSIMGLATE=false` or `./deploy.sh 409dcd7`); the rest of Discord's 21 s is 58 fonts and ~18 scripts. Kahoot, Khan, Steam, Tumblr still planned; 2026-11-27 Khan: Fastly bot check from the data-centre address, outside our control (no code fix); Steam: shown 9.5 s vs 16.6 s, the 22 to 26 s freeze is gone, the rest is queue wait (148 queued, 9.7 s average wait), image lane work helps | 02 |
+| CL-11 | 2.6 | named-site fixes (Steam app, Discord, Kahoot, Khan, Tumblr) | Discord built 2026-11-26 (`item/cl11-discord` `22b574c`, switch `cssImgLate`, default off): cause was the page waiting for all ~265 images named in its linked CSS (55 s); with it on shown 21 to 22 s, 3 of 3; item gate with it on 2026-11-26 23:10 PASS (sites 37/45 vs 35/45, speed 0 fail); SHIPPED ON in 1.2.11 (`773a35f`, deployed 2026-11-27 1:06 AM Central, rollback `LB_FEATURE_CSSIMGLATE=false` or `./deploy.sh 409dcd7`); the rest of Discord's 21 s is 58 fonts and ~18 scripts. Kahoot, Khan, Steam, Tumblr still planned (2026-12-19 static pass: Tumblr script errors are its own proof-of-work check, no rewrite fault; Steam scripts and font CSS clean, blank text needs one browser run; Kahoot waits on CL-6 / SV-4); 2026-11-27 Khan: Fastly bot check from the data-centre address, outside our control (no code fix); Steam: shown 9.5 s vs 16.6 s, the 22 to 26 s freeze is gone, the rest is queue wait (148 queued, 9.7 s average wait), image lane work helps | 02 |
 | CL-12 | G8 | device cache that survives | planned | 02 |
 | CL-13 | H7 | lighter app shell | measure first | 02 |
 | CL-14 | N10, H3 | transport bench (epoxy-tls vs libcurl.js) | planned (research) | 02 |
@@ -41,7 +41,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | SV-6 | G7 | home second-layer cache | later (parked) | 04 |
 | TL-1 | L1, L3 | lockdown CSP and 3 rewriter gaps | release A shipped in 1.2.5 (`cec4d6f`, 2026-11-19 14:28, switches OFF); release B (on) planned | 05 |
 | TL-2 | L3 rest | remaining rewriter gaps | built 2026-11-27 (`item/tl2-gaps` `1fe9035`, inside `rwGaps`; insertRule keeps rule order and index); item gate with it on 2026-11-27 19:55 PASS (sites 29/45 vs 28/45, speed 0 fail); in 1.2.12 with the switch off until lockdown; open: `_sanitizeMediaHTML` `\b` in a template literal | 05 |
-| TL-3 | L2, N5, 4.1, 4.2 | SW lane gaps, then lane on | lane shipped 1.2.0 OFF; gaps planned | 05 |
+| TL-3 | L2, N5, 4.1, 4.2 | SW lane gaps, then lane on | lane shipped 1.2.0 OFF; 5 gaps built 2026-12-19 on `item/tl3-gaps` (uncommitted, switch still off; turn-on gates not run) | 05 |
 | TL-4 | L4 | out of scope, documented | documented (`docs/1.3/OUT-OF-SCOPE.md`), wording for Boss | 05 |
 | TL-5 | (new) | direct-load table | planned | 05 |
 | BC-1 | 1.1 Part A | human-check detector | shipped 1.1.0 | 06 |
@@ -50,7 +50,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | BC-3b | K2 | YouTube blocked card | ready in 1.2.2 | 06 |
 | BC-4 | J1, B1, 7.1 | challenge experiment, then cards per kind | built, off; fixture run pending | 06 |
 | BC-5 | J2 | keep the member's own pass | planned (check first) | 06 |
-| BC-6 | J3 | relay reputation (rDNS, abuse page, counter) | rDNS done 2026-11-19 (forward-confirmed); no abuse page (Boss); request counter planned | 06 |
+| BC-6 | J3 | relay reputation (rDNS, abuse page, counter) | rDNS done 2026-11-19 (forward-confirmed); no abuse page (Boss); request counter built (gate `src/reqrate.ts`, alert only, 600/min for 5 min, tested; off-switch none, no block) | 06 |
 | BC-7 | B2, T3 | challenges per site and vantage | planned | 06 |
 | BC-8 | B3, 7.3 | private search page | later (CPU budget) | 06 |
 | (none) | B4, 7.4 | home egress | dropped (Boss, 2026-11-19) | 06 |
@@ -65,7 +65,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | sampler live on the VPS since 2026-11-20 (branch `tools/1.3-measure`, merged to main 2026-12-07); hourly Kuma push "Limitless: VPS transfer" from the Gamble VM cron since 2026-12-07 | 01 |
 | MS-6 | Phase 0 exit | "x native" table per Minor | planned | 01 |
 | MS-7 | S9b samples | field numbers per release | exists | 01 |
-| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7, TS-8 planned | 08 |
+| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7 planned; TS-8 built 2026-12-19 (`scripts/save-baseline.sh`, rc gate on a tagged sha calls it; first file at the next release) | 08 |
 | AD-0 to AD-3 | K3 gate line | catalog prices, receipt, number suggest, Grant plan tab | ready in 1.2.6 (gate `2b346b0`) | 09 |
 
 New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
@@ -95,7 +95,7 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | MS-9 | "this page was slow" report | planned | 01 |
 | TS-9 | real-site recordings as fixtures | planned | 08 |
 | TS-10 | rewriter micro-bench per commit | built, merged to main 2026-12-06 (loads `app/rewriter.js` via `scripts/rw-node.mjs`) | 08 |
-| TS-11 | automatic bisect | planned | 08 |
+| TS-11 | automatic bisect | built 2026-12-19: `scripts/bisect.sh <good> <bad> --row <row> [--dry-run]`, unit tested commit picking; no real gate run yet | 08 |
 | TS-12 | non-timing suites side by side | planned | 08 |
 | AD-4 | admin speed card | planned (after MS-8) | 09 |
 

@@ -31,7 +31,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
 ---
 
 ## CL-6 Stable script URLs: reuse per session, then code cache across visits (was 2.1, new from research)
-- **Status:** step A built 2026-11-25, item gate pass; step B planned. **Likely time:** step A 2 h, step B 4 to 6 h (needs the SW lane, spec 05 TL-3). **Tiers:** all.
+- **Status:** step A built 2026-11-25, item gate pass (live ON since 1.2.10); step B built 2026-12-19 on `item/cl6b`, OFF, as `features.codeCache` (build `LB_FEATURE_CODECACHE`, default false, only with `swDoc`; lane URL `/~lb/js/<sha256>.<8 hex of sha256(rwVer)>.js`, Cache `lb-js`, 150 MB LRU + 30 day sweep; the 30 percent compile-time measure is still to do on the device). **Likely time:** step A 2 h, step B 4 to 6 h (needs the SW lane, spec 05 TL-3). **Tiers:** all.
 - **Why:** the 1.2.0 gate flagged +100 to 130 ms on `fx-app` warm from ES module `blob:` URLs, and big scripts are compiled on every visit.
 - **Step A (`features.blobReuse`):** one `blob:` URL per content hash per app session (`Map sha -> url`), revoked only when no tab
   document uses it (reference count) or at 64 MB of live script blobs (LRU). Modules and classic scripts both.
@@ -88,10 +88,17 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
   official sites.
 
 ## CL-11 Named-site fixes (was 2.6)
-- **Status:** planned. **Likely time:** 3 to 5 h each, one release each.
+- **Status:** Discord built and live (`cssImgLate`). 2026-12-19 pass for the rest, no code: Tumblr and Steam checked statically (see below), Kahoot waits on CL-6 / SV-4; Khan is a Fastly bot check from the data-centre address, not ours. **Likely time:** 3 to 5 h each, one release each.
 - **List:** Steam app page renders with blank text (font or CSS path); Discord shown at about 55 s (profile first: rewrite, module graph or
   WebSocket wait); Kahoot about 24 s (controller bundle 5.5 MB: CL-6 and spec 04 SV-4 help most); Khan Academy and Tumblr page script
   errors (sites suite). Each starts with a fixture or a saved real bundle that reproduces it and a failing test.
+- **2026-12-19 findings (static, no browser run; the rehearsal stack was off limits):** Tumblr: all 91 page scripts saved from this VM, rewritten
+  by both the AST path and `tokrw`, all parse; the front page answers 200 here but the suite sees the self-hosted proof-of-work 403 ("Checking your
+  browser", `X-Hashcash`, SITES-MEDIA 3.9), so the suite's script error is the site's own check from the relay address, not our rewrite (honest line:
+  no solving). Steam app 730: all 17 classic scripts and the module parse after rewriting; the font CSS (`motiva_sans.css`, four TTF faces, one URL each)
+  goes through `rewriteCssUrls` unchanged in kind from sites that work, and the HTML has no script-gated hiding, so no rewrite fault found; the
+  "text 0 chars" at shown (1.2.0 table) is still unexplained and needs one browser run with the page text and `document.fonts` logged. Kahoot: no
+  small fix; the 5.5 MB bundle is CL-6 / SV-4 work.
 
 ## CL-12 Device cache that survives (was G8)
 - **Status:** built (live since 1.3.2) behind `features.cacheKeep`; tests `tests/e2e/cl12-cachekeep.spec.js` (cap floor/middle/ceiling from a stubbed estimate, switch off unchanged, script outlives newer image). Open: the next-day warm measure. **Likely time:** 3 h.

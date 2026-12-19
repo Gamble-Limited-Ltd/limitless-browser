@@ -54,7 +54,7 @@ Rollback is the build flag.
 - **Measured by:** TL-5 per-site blocked counts before and after.
 
 ## TL-3 SW document lane gaps, then on (was L2, N5, Phase 4.1, 4.2)
-- **Status:** lane built, off. **Likely time:** 8 to 12 h for the gaps, 2 h to turn on. **Tiers:** all.
+- **Status (2026-12-19, branch `item/tl3-gaps`, switch still default off, turn-on gates not run):** gap 1 done now (nested iframes, build-time and script-made, are lane documents; the frame CSP allows `<origin>/~lb/doc/`); gap 2 done now (`lbw` message, worker script kept in `lb-docs` with `x-lb-w`, served to a worker request only; `SharedWorker` shim still uses a blob worker, not done); gap 3 done now (`loadViewerPage` and `pcUrl` use `LB_swDoc.put`; viewer has a test, `pcUrl` has none); gaps 4 and 5 done now (`LB_swDoc.stats.blobFallback`, an object property not a function, counts every `put` that returns null; the rc counter on first page after a new worker is untested on a real release). Edge tests added: killed worker rebuilds the owner map, `features.sw=false` deletes `lb-docs`. **Likely time:** 8 to 12 h for the gaps, 2 h to turn on. **Tiers:** all.
 - **Why:** with the lane on, a URL the rewriter missed is fetched through the proxy by the service worker instead of being blocked (with
   TL-1) or leaking (without). It also lets the document carry a real CSP header instead of a meta tag (a meta CSP cannot report or use
   `frame-ancestors`), and it is the base for streamed documents (spec 03 LD-3).

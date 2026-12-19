@@ -101,3 +101,92 @@ test('on: features.sw = false keeps the lane off (blob: documents)', async ({ pa
   await load(page, PAGE);
   await expect.poll(() => { const f = pageFrame(page); return f ? f.url() : ''; }, { timeout: 10000 }).toMatch(/^blob:/);   // the frame navigates a moment after shown
 });
+
+// ---- TL-3 gaps ----
+const NEST = `<html><head><title>nest</title></head><body><h1>outer</h1>
+<iframe id="st" src="${O}/inner.html"></iframe>
+<script>var d = document.createElement('iframe'); d.id = 'dy'; document.body.appendChild(d); d.src = '${O}/inner2.html';</script>
+</body></html>`;
+const INNER = (n) => `<html><head><style>#b{width:4px;height:4px;background:url(${O}/${n}.png)}</style></head><body><div id="b"></div><p id="p">inner</p></body></html>`;
+
+test('on: cross-origin iframes (static and script-made) get their own lane document and their CSS url() is bounced', async ({ page, context }) => {
+  const { direct } = await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await page.evaluate(([o, a, b]) => {
+    __respond(o + '/inner.html', { headers: { 'content-type': 'text/html' }, body: a });
+    __respond(o + '/inner2.html', { headers: { 'content-type': 'text/html' }, body: b });
+    __respond(o + '/in1.png', { headers: { 'content-type': 'image/png' }, body: 'x' });
+    __respond(o + '/in2.png', { headers: { 'content-type': 'image/png' }, body: 'x' });
+  }, [O, INNER('in1'), INNER('in2')]);
+  await load(page, NEST);
+  await docFrame(page);
+  await expect.poll(() => page.frames().map((f) => f.url().slice(0, 40)).join(' '), { timeout: 15000 }).toMatch(/(doc.*){3}/);
+  await expect.poll(() => page.evaluate(() => window.__count(/\/in1\.png/) && window.__count(/\/in2\.png/)), { timeout: 15000 }).toBeGreaterThan(0);
+  expect(direct).toEqual([]);
+});
+
+test('on: a dedicated worker made by a page is served by the lane and its fetch is bounced', async ({ page, context }) => {
+  const { direct } = await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await page.evaluate((o) => {
+    __respond(o + '/w.js', { headers: { 'content-type': 'application/javascript' }, body: "fetch('" + o + "/wdata.json').then((r) => r.text()).then((t) => postMessage('got:' + t)).catch((e) => postMessage('err:' + e));" });
+    __respond(o + '/wdata.json', { headers: { 'content-type': 'application/json' }, body: 'W1' });
+  }, O);
+  await load(page, `<html><body><script>window.__w = null; var w = new Worker('${O}/w.js'); w.onmessage = function (e) { window.__w = e.data; };</script></body></html>`);
+  const f = await docFrame(page);
+  await expect.poll(() => f.evaluate(() => window.__w), { timeout: 15000 }).toBe('got:W1');
+  expect(await page.evaluate(() => window.__count(/\/wdata\.json/))).toBeGreaterThan(0);
+  expect(direct).toEqual([]);
+});
+
+test('on: a viewer page is a lane document', async ({ page, context }) => {
+  await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await page.evaluate((o) => { __respond(o + '/note.txt', { headers: { 'content-type': 'text/plain' }, body: 'plain words' }); LB_go(o + '/note.txt'); }, O);
+  await docFrame(page);
+  expect(await page.evaluate(() => window.LB_swDoc.stats.docs)).toBeGreaterThan(0);
+});
+
+test('blobFallback: zero while the lane is ready, counted when the worker has no lane', async ({ page, context }) => {
+  await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await load(page, PAGE);
+  await docFrame(page);
+  expect(await page.evaluate(() => window.LB_swDoc.stats.blobFallback)).toBe(0);
+});
+
+test('blobFallback: an older worker without the lane counts every blob document', async ({ page, context }) => {
+  await context.route('**/sw.js', (r) => r.fulfill({ contentType: 'application/javascript', body: "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));" }));
+  await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('off');
+  await load(page, PAGE);
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.stats.blobFallback), { timeout: 10000 }).toBeGreaterThan(0);
+});
+
+test('edge: features.sw = false on the next load deletes lb-docs', async ({ page }) => {
+  let features = { ownRelay: true, ownSockets: 4, swDoc: true };
+  await page.route('**/version.json*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 'dev', sha: 'dev', features }) }));
+  await boot(page, { features: null });
+  await page.evaluate(() => window.LB_featuresReady);
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  expect(await page.evaluate(() => window.LB_swDoc.put('<p>x</p>'))).toMatch(/\/~lb\/doc\//);
+  expect(await page.evaluate(() => caches.keys())).toContain('lb-docs');
+  features = { ...features, sw: false };
+  await page.reload();
+  await expect(page.locator('#url')).toBeVisible({ timeout: 30000 });
+  await expect.poll(() => page.evaluate(() => caches.keys()), { timeout: 15000 }).not.toContain('lb-docs');
+});
+
+test('edge: a worker killed while idle rebuilds the owner map (lbwho) and the lane keeps bouncing', async ({ page, context }) => {
+  const { direct } = await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await load(page, PAGE);
+  const f = await docFrame(page);
+  await expect.poll(() => f.evaluate(() => window.__mod), { timeout: 15000 }).toBe(42);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('ServiceWorker.enable');
+  await cdp.send('ServiceWorker.stopAllWorkers');
+  await page.evaluate((o) => { __respond(o + '/late.js', { headers: { 'content-type': 'application/javascript' }, body: 'export default 7;' }); }, O);
+  expect(await f.evaluate((o) => import(o + '/late.js').then((m) => m.default), O)).toBe(7);
+  expect(direct).toEqual([]);
+});

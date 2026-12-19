@@ -6,7 +6,7 @@
   'use strict';
   const rnd = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, (b) => (b % 36).toString(36)).join(''); };
   const KEY = rnd();
-  const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0 } };
+  const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0, blobFallback: 0, codePuts: 0 } };
   let starting = null;
   const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
 
@@ -29,7 +29,18 @@
   }
   api.start = () => starting || (starting = start());
 
+  const JS_MAX = 150 * 1024 * 1024, JS_AGE = 30 * 864e5;
+  async function sweepJs() {   // CL-6 B: oldest-used first until under the cap; nothing older than 30 days
+    try {
+      const c = await caches.open('lb-js'), all = [];
+      for (const r of await c.keys()) { const h = await c.match(r); all.push({ r, t: Number(h.headers.get('x-lb-t') || 0), n: Number(h.headers.get('x-lb-n') || 0) }); }
+      all.sort((a, b) => b.t - a.t);
+      let sum = 0;
+      for (const e of all) { sum += e.n; if (sum > JS_MAX || Date.now() - e.t > JS_AGE) await c.delete(e.r); }
+    } catch (_) {}
+  }
   async function sweep() {   // documents older than a day belong to tabs that are long gone
+    if ((window.LB_features || {}).codeCache === true) sweepJs();
     try {
       const c = await caches.open('lb-docs');
       for (const r of await c.keys()) { const hit = await c.match(r); if (Date.now() - Number(hit.headers.get('x-lb-t') || 0) > 864e5) await c.delete(r); }
@@ -37,13 +48,32 @@
   }
 
   // The frame document for `html`: an absolute /~lb/doc/ URL, or null (not ready: the caller uses a blob: URL as before).
-  api.put = async function (html) {
+  async function store(body, type, worker) {
     if (api.state === 'idle' || starting) { await Promise.race([api.start(), new Promise((r) => setTimeout(r, 800))]); }
-    if (api.state !== 'ready') return null;
+    if (api.state !== 'ready') { api.stats.blobFallback++; return null; }
     try {
       const path = '/~lb/doc/' + KEY + '.' + rnd();
-      await (await caches.open('lb-docs')).put(path, new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8', 'x-lb-t': String(Date.now()) } }));
+      const headers = { 'content-type': type, 'x-lb-t': String(Date.now()) };
+      if (worker) headers['x-lb-w'] = '1';   // sw.js serves a worker script to a worker request only, an HTML document to an iframe only
+      await (await caches.open('lb-docs')).put(path, new Response(body, { headers }));
       api.stats.docs++;
+      return location.origin + path;
+    } catch (_) { api.stats.blobFallback++; return null; }
+  }
+  api.put = (html) => store(html, 'text/html;charset=utf-8', false);
+  api.putWorker = (buf) => store(buf, 'application/javascript', true);
+  // CL-6 step B (features.codeCache, only with swDoc, which is what makes the lane ready): the rewritten script `bytes` under a stable
+  // /~lb/js/<sha256 of bytes>.<8 hex of sha256(rwVer)>.js URL, so a changed script or rewriter gets a new URL. Returns the absolute URL, or null (blob as before).
+  const hex = async (b) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), (x) => x.toString(16).padStart(2, '0')).join('');
+  api.putJs = async function (bytes, ver) {
+    if ((window.LB_features || {}).codeCache !== true || api.state !== 'ready' || !window.caches) return null;
+    try {
+      const path = '/~lb/js/' + (await hex(bytes)) + '.' + (await hex(new TextEncoder().encode(String(ver)))).slice(0, 8) + '.js';
+      const c = await caches.open('lb-js'), hit = await c.match(path);
+      if (!hit || Date.now() - Number(hit.headers.get('x-lb-t') || 0) > 864e5) {   // a hit older than a day is re-stamped so the sweep keeps it
+        await c.put(path, new Response(bytes, { headers: { 'content-type': 'text/javascript', 'x-lb-t': String(Date.now()), 'x-lb-n': String(bytes.byteLength) } }));
+        if (!hit) api.stats.codePuts++;
+      }
       return location.origin + path;
     } catch (_) { return null; }
   };

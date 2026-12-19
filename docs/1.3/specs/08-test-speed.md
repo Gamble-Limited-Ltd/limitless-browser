@@ -139,7 +139,7 @@ Each item has: **id** (old ids), **status**, **why**, **rules** (numbered, testa
 - **Measured by:** the table; spec 06 BC-7 uses it.
 
 ## TS-8 Baseline per release (was SPEED-NEXT F "keep baselines")
-- **Status:** planned. **Likely time:** 1 h.
+- **Status:** built 2026-12-19 (`scripts/save-baseline.sh <version> [--from <dir>]` copies `SUMMARY.md` and `speed-*.json` into `docs/1.3/baseline/<version>/`; `gate.sh --tier rc` calls it when the sha carries a release tag; first file comes with the next release; a folder, not one `<version>.md`). **Likely time:** 1 h.
 - **Rules:** after each release, `gate.sh <release sha> --tier rc` writes `docs/1.3/baseline/<version>.md` (one table, medians, date,
   harness hash). It is the reference for the "x native" table and for ads (SPEED-AUDIT 4b). TS-4 makes it unnecessary for item gates.
 
@@ -167,7 +167,7 @@ Each item has: **id** (old ids), **status**, **why**, **rules** (numbered, testa
   starts (seconds). Skipped with a note when the bundles are absent.
 
 ## TS-11 Automatic bisect (new, brainstorm H3)
-- **Status:** planned. **Likely time:** 3 h.
+- **Status:** built 2026-12-19 as `scripts/bisect.sh <good> <bad> --row <speed row> [--dry-run]` (binary search over first-parent commits, each probe `gate.sh <c> --base <good> --steps speed --speed` with `LB_SPEED_ONLY`; commit picking unit tested in `tests/unit/bisect.test.mjs`; never run for real yet; no `--bisect` flag on gate.sh, no SUMMARY.md line). **Likely time:** 3 h.
 - **Rules:** `gate.sh <combined ref> --bisect <item refs in merge order>` reruns only the failing speed rows (`LB_SPEED_ONLY`) with A/B
   (TS-4) on each item's tip against the base, stops at the first item that reproduces the failure, and writes the culprit into
   `SUMMARY.md`.

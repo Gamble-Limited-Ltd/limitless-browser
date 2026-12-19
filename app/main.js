@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false, labs: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage', 'labs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -907,7 +907,7 @@
                             const u = (r.active || r.waiting || r.installing || {}).scriptURL || '';
                             if (u.endsWith('/sw.js')) await r.unregister();
                         }
-                        if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-') || k === 'lb-docs') await caches.delete(k);
+                        if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-') || k === 'lb-docs' || k === 'lb-js') await caches.delete(k);
                         return;
                     }
                     if (!window.LB_BUILD_SHA || window.LB_BUILD_SHA === 'dev') return;
@@ -1883,7 +1883,7 @@
                 const on = () => window.LB_features.siteHints === true;
                 function load() {
                     if (!on()) return Promise.resolve(false);
-                    if (!pending) pending = fetch('sites-status.json', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    if (!pending) pending = ((window.LB_fixes && window.LB_features.fixPacks === true) ? window.LB_fixes.load().then(p => p && Array.isArray(p.sites) ? p.sites : null) : Promise.resolve(null)).then(v => v || fetch('sites-status.json', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))   // BF-10: the pack carries the hint statuses
                         .then(j => { data = new Map((Array.isArray(j) ? j : []).filter(x => x && x.site && x.status && x.status !== 'works' && x.reason).map(x => [String(x.site).toLowerCase(), String(x.reason)])); return true; }).catch(() => { pending = null; return false; });
                     return pending;
                 }
@@ -2302,7 +2302,8 @@ ${rpBtn}
                 function load() {
                     if (hosts || location.protocol === 'file:') return;
                     hosts = [];
-                    fetch('game-hosts.json', { cache: 'force-cache' }).then(r => r.json()).then(j => { hosts = (j && Array.isArray(j.hosts) ? j.hosts : []).map(x => String(x).toLowerCase()); }).catch(() => {});
+                    const fx = window.LB_fixes, viaPack = f => (fx && (window.LB_features || {}).fixPacks === true) ? fx.load().then(p => p && Array.isArray(p.gameHosts) ? { hosts: p.gameHosts } : f()) : f();   // BF-10: the pack carries game-hosts, the file is the fallback
+                    viaPack(() => fetch('game-hosts.json', { cache: 'force-cache' }).then(r => r.json())).then(j => { hosts = (j && Array.isArray(j.hosts) ? j.hosts : []).map(x => String(x).toLowerCase()); }).catch(() => {});
                 }
                 function seen() {   // SP-5: remember the active game host once an hour
                     const h = tabHost(), d = hosts && match(h, hosts);
@@ -2387,6 +2388,8 @@ ${rpBtn}
             const lbSb = { map: new Map(), byUrl: new Map(), bytes: 0, MAX: 64 * 1024 * 1024 };
             window.LB_sb = lbSb;
             async function lbSbAcquire(bytes, blob) {
+                // CL-6 step B: features.codeCache (needs swDoc) serves the script from a stable /~lb/js/ lane URL; null means use the blob path below
+                if (window.LB_features.codeCache === true && window.LB_features.swDoc === true && window.LB_swDoc) { const lu = await window.LB_swDoc.putJs(bytes, lbRwVer()); if (lu) return lu; }
                 if (window.LB_features.blobReuse !== true) return URL.createObjectURL(blob);
                 const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
                 let e = lbSb.map.get(sha);
@@ -3474,6 +3477,26 @@ ${rpBtn}
             }
 
             // SPEED 4.7: host-suffix blocklist (Set, one lookup per label). Until vendor/blocklist loads, SKIP_DOMAINS (substring) is the fallback.
+            // BF-12 rule 2: daily lists published by the home server (deploy/lists). Only with features.dailyLists; any failure returns null
+            // and the caller keeps the vendored file. Used if lists.json is newer than the vendored date and the sha256 matches.
+            const LB_dailyLists = (() => {
+                let man = null;
+                const hex = async (buf) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), b => b.toString(16).padStart(2, '0')).join('');
+                async function get(name, vendoredDate, valid) {
+                    try {
+                        if (window.LB_features.dailyLists !== true) return null;
+                        man = man || fetch('lists/lists.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+                        const m = await man, want = m && m.sha256 && m.sha256[name];
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date) || m.date <= vendoredDate || !/^[0-9a-f]{64}$/.test(want)) return null;
+                        const r = await fetch('lists/' + name + '?v=' + want.slice(0, 12), { cache: 'force-cache' });
+                        if (!r.ok) return null;
+                        const buf = await r.arrayBuffer();
+                        return (await hex(buf)) === want && valid(buf) ? buf : null;
+                    } catch (_) { return null; }
+                }
+                return { get, reset: () => { man = null; } };
+            })();
+            window.LB_dailyLists = LB_dailyLists;
             const LB_blocklist = (() => {
                 const FILE = 'vendor/blocklist/2026-11-15/hosts.txt', BIN = 'vendor/blocklist/2026-11-15/hosts.bin';
                 let set = null, pending = null, hi = null, lo = null, extra = null;   // compact path: hi/lo sorted 64-bit hashes, extra = domain-like legacy entries
@@ -3522,7 +3545,7 @@ ${rpBtn}
                     if (set || hi) return Promise.resolve(true);
                     if (!pending) {
                         const text = () => loadText();
-                        pending = (compactOn() ? fetch(BIN, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+                        pending = (compactOn() ? LB_dailyLists.get('hosts.bin', '2026-11-15', b => b.byteLength > 0 && b.byteLength % 8 === 0).then(b => b || fetch(BIN, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }))
                             .then(buf => { const n = buf.byteLength / 8; if (!Number.isInteger(n) || !n) throw new Error('bin'); hi = new Uint32Array(buf, 0, n); lo = new Uint32Array(buf, n * 4, n); extra = new Set(legacy()); return true; })
                             .catch(() => { hi = lo = null; return text(); }) : text()).catch(() => { pending = null; return false; });
                     }
@@ -3555,7 +3578,7 @@ ${rpBtn}
                 let data = null, pending = null, idx = null;
                 const on = () => { try { return window.LB_features.cookieHide === true && ls.getItem('limitless:adblock:cookies:v1') !== 'false'; } catch (_) { return false; } };
                 function load() {
-                    if (!pending) pending = fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    if (!pending) pending = LB_dailyLists.get('cookies.json', '2026-12-12', b => { const j = JSON.parse(new TextDecoder().decode(b)); return Array.isArray(j.g) && j.h && typeof j.h === 'object'; }).then(b => b ? JSON.parse(new TextDecoder().decode(b)) : fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
                         .then(j => { data = j; idx = index(j.g); return true; }).catch(() => { pending = null; return false; });
                     return pending;
                 }
@@ -7372,7 +7395,7 @@ ${rpBtn}
                 const _stage = opts.__lbStage || (() => {});
                 try {
                     _stage('connect');
-                    const fetchPromise = curl.fetch(url, {
+                    const fetchPromise = (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, {   // BX-4: the matched path (null until BX-3 lands = old path)
                         method,
                         headers,
                         body,
@@ -7893,6 +7916,8 @@ ${rpBtn}
             window.LB_makeProxyScript = (...a) => makeProxyScript(...a);
             function makeProxyScript(baseUrl, blockEnabled = true, webrtcBlock = false, pageUA = null, spellcheck = false) {
                 const proxySkipList = getCustomFilters().network;
+                let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
+                try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -7920,13 +7945,17 @@ const SPOOF_UA = ${JSON.stringify(pageUA || 'Mozilla/5.0 (Windows NT 10.0; Win64
 const SPELLCHECK = ${JSON.stringify(!!spellcheck)};
 const LB_LAZY = ${JSON.stringify(lbLazyConfig())};
 const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
+${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: css + reviewed scriptlets for this host (empty unless features.fixPacks)
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
-const LB_BLOBSCRIPTS = ${JSON.stringify(window.LB_features.blobScripts !== false)};
-const LB_MEDIASTREAM = ${JSON.stringify(window.LB_features.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
+const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
+const LB_MEDIASTREAM = ${JSON.stringify(LBF.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
-const LB_RWGAPS = ${JSON.stringify(window.LB_features.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
-const LB_SOLV = ${JSON.stringify(window.LB_features.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
-const LB_CSSLATE = ${JSON.stringify(window.LB_features.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
+const LB_MEMTRIM = ${JSON.stringify(window.LB_features.memTrim === true)};   // EN-9: a runtime stylesheet blob is revoked once its link loaded
+const LB_SWDOC = ${JSON.stringify(window.LB_features.swDoc === true)};   // TL-3: page-made workers ask for a lane URL only with the lane on (a nested frame's parent never answers)
+const LB_RWGAPS = ${JSON.stringify(LBF.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
+const LB_UPFIX = ${JSON.stringify(LBF.upFixes === true)};   // EN-5: small GUST ports (off by default)
+const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
+const LB_CSSLATE = ${JSON.stringify(LBF.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
   const MK = 'about:blank#lbci=';
   document.querySelectorAll('style').forEach(st => {
@@ -8701,7 +8730,7 @@ elMap.forEach(({ p, a }) => { a.forEach(attr => {
 // inherited accessor is found, then defineProperty still targets the original prototype
 // so it correctly shadows per subclass.
 const desc = findPropertyDescriptor(p, attr); if (!desc) return; Object.defineProperty(p, attr, { get() { return this.getAttribute('data-real-' + attr) || this.getAttribute(attr) || ''; }, set(val) {
-if (!val || /^(data:|blob:|javascript:|about:)/i.test(val)) { if (desc.set) desc.set.call(this, val); return; }
+if (!val || (/^(data:|blob:|javascript:|about:)/i.test(val) || lbOwnDoc(val))) { if (desc.set) desc.set.call(this, val); return; }
 const absUrl = resolve(val);
 if (shouldSkip(absUrl)) return;
 const el = this;
@@ -8811,7 +8840,7 @@ function _sanitizeMediaHTML(html) {
     // during parsing. processEl re-proxies it through WISP from the stashed URL.
     tpl.content.querySelectorAll('iframe').forEach(f => {
       const v = f.getAttribute('src');
-      if (v && !/^(data:|blob:|about:|javascript:)/i.test(v)) { f.removeAttribute('src'); f.setAttribute('data-lb-frame-pending', v); }
+      if (v && !(/^(data:|blob:|about:|javascript:)/i.test(v) || lbOwnDoc(v))) { f.removeAttribute('src'); f.setAttribute('data-lb-frame-pending', v); }
     });
     return tpl.innerHTML;
   } catch { return html; }
@@ -8976,17 +9005,27 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 // connect"). We fetch+proxy the frame via the parent and load the proxied HTML as
 // a data: URL. Not proxyable / fetch fails → about:blank, never a direct load.
 const _iframeSrcDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+function lbOwnDoc(u) { return typeof u === 'string' && u.indexOf('/~lb/doc/') > 0; }   // swDoc: a lane document is already ours
 function proxyIframe(node, rawUrl) {
   let abs;
   try { abs = resolve(rawUrl); } catch (e) { return false; }
   if (!/^https?:/i.test(abs) || shouldSkip(abs)) return false;   // caller blanks it
   const setSrc = (u) => { try { _iframeSrcDesc.set.call(node, u); } catch (e) {} };
+  if (LB_UPFIX && LB_SOLV && !node.__lbHold) {   // EN-5: messages posted before the proxied document loads wait in __lbQ (flushed by the first load after the real src is set)
+    node.__lbHold = true; node.__lbQ = [];
+    node.addEventListener('load', () => {
+      if (!/^(data|blob):/i.test(_iframeSrcDesc.get.call(node))) return;
+      node.__lbHold = false; const q = node.__lbQ; node.__lbQ = [];
+      try { const w = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow').get.call(node); if (w) for (const a of q) w.postMessage(a[0], '*', a[2]); } catch (e) {}
+    });
+  }
   node.setAttribute('data-lb-frame-src', abs);                 // .src reads back the real URL
   if (LB_SOLV && window.__lbFrames && window.__lbFrames.indexOf(node) < 0) window.__lbFrames.push(node);
   const i = ++rid;
   const tm = setTimeout(() => { pending.delete(i); setSrc('about:blank'); }, 20000);
   pending.set(i, { rs: (r) => {
-    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
+    if (r && r.u) setSrc(r.u + (abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));
+    else if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
     else setSrc('about:blank');                                  // not HTML / blocked → blank
   }, rj: () => setSrc('about:blank'), tm });
   parent.postMessage({ t: 'proxyframe', i, url: abs, po: LB_SOLV ? ORIGIN : undefined }, '*');
@@ -8996,7 +9035,7 @@ if (_iframeSrcDesc && _iframeSrcDesc.set) {
   Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
     get() { return this.getAttribute('data-lb-frame-src') || _iframeSrcDesc.get.call(this); },
     set(v) {
-      if (!v || /^(data:|blob:|about:|javascript:)/i.test(v)) { _iframeSrcDesc.set.call(this, v); return; }
+      if (!v || (/^(data:|blob:|about:|javascript:)/i.test(v) || lbOwnDoc(v))) { _iframeSrcDesc.set.call(this, v); return; }
       if (!proxyIframe(this, v)) { try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} }   // unproxyable → blank, never direct
     },
     configurable: true
@@ -9020,6 +9059,8 @@ function _proxyStylesheetLink(el, absUrl) {
     const blobUrl = URL.createObjectURL(new Blob([css], { type: 'text/css;charset=utf-8' }));
     try { el.removeAttribute('integrity'); } catch (e) {}   // SRI won't match rewritten CSS on a blob: URL
     if (_linkHrefDesc && _linkHrefDesc.set) _linkHrefDesc.set.call(el, blobUrl); else el.setAttribute('href', blobUrl);
+    // shortcut: a cloneNode of the loaded link after 5 s would refetch a revoked URL; upgrade by keeping the CSS text and re-minting
+    if (LB_MEMTRIM) { const rv = () => setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 5000); el.addEventListener('load', rv, { once: true }); el.addEventListener('error', rv, { once: true }); }
   }).catch(() => { if (LB_NODIRECT) { try { el.dispatchEvent(new Event('error')); } catch (e) {} return; }   // never the real URL
     try { if (_linkHrefDesc && _linkHrefDesc.set) _linkHrefDesc.set.call(el, absUrl); else el.setAttribute('href', absUrl); } catch (e) {} });
 }
@@ -9302,7 +9343,7 @@ function processEl(el) {
       return;
     }
     const src = el.getAttribute('src');
-    if (src && !/^(data:|blob:|about:|javascript:)/i.test(src) && !el.getAttribute('data-lb-frame-src')) {
+    if (src && !(/^(data:|blob:|about:|javascript:)/i.test(src) || lbOwnDoc(src)) && !el.getAttribute('data-lb-frame-src')) {
       if (!proxyIframe(el, src)) { try { el.setAttribute('src', 'about:blank'); } catch (e) {} }
     }
     return;
@@ -9986,11 +10027,11 @@ var __lbPmN; try { const _pm = window.postMessage; __lbPmN = _pm; window.postMes
 if (LB_SOLV) { try {
   const _pmN = __lbPmN, _msD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source'), _moD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin');
   const _cwD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'), _realParent = window.parent, inWidget = typeof window.__lbPO === 'string';
-  const wmap = new WeakMap(); window.__lbFrames = [];   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
-  const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
+  const wmap = new WeakMap(), held = new WeakMap(); window.__lbFrames = [];   // held: child window -> its iframe while that iframe has not loaded (EN-5)   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
+  const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const hf = LB_UPFIX && held.get(t); if (hf && hf.__lbHold) { if (hf.__lbQ.length < 64) hf.__lbQ.push([m, o, x]); return; }   /* EN-5: ported from GUST 8aeba8d (AGPLv3): keep an early message until the frame loads */ const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
     const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
   const lbSolvWrap = (w) => { if (!w) return w; let p = wmap.get(w); if (p) return p; try { p = lbSolvMk(w); } catch (e) { return w; } wmap.set(w, p); return p; };
-  if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
+  if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); if (LB_UPFIX && w && this.__lbHold) held.set(w, this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
   try { const selfP = lbSolvMk(window); Object.defineProperty(window, 'frames', { get: () => selfP, configurable: true }); } catch (e) {}
   if (_msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'source', { get() { const w = _msD.get.call(this); return (w === window.top || w === window) ? w : lbSolvWrap(w); }, configurable: true });
   if (_moD && _moD.get && _msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'origin', { get() {
@@ -10003,9 +10044,13 @@ if (LB_SOLV) { try {
   if (inWidget) try { Object.defineProperty(window, 'parent', { get: () => lbSolvWrap(_realParent), configurable: true }); } catch (e) {}
 } catch (e) {} }
 
+// features.swDoc: a page asks the app (it answers null unless the lane is on) to keep a worker script in the lane so the worker's own fetches are bounced too; null = use a blob: worker as before.
+function lbLaneWorker(arr) {
+  return new Promise((rs) => { const i = ++rid; const tm = setTimeout(() => { pending.delete(i); rs(null); }, 3000); pending.set(i, { rs: (r) => rs(r && r.u || null), rj: () => rs(null), tm }); const b = arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength); parent.postMessage({ t: 'lbw', i, b }, '*', [b]); });
+}
 const OrigWorker = window.Worker;
 if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
-  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = new OrigWorker(lu || URL.createObjectURL(new Blob([arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -10082,6 +10127,21 @@ try {
   navigator.sendBeacon = function(url, data) {
     const absUrl = resolve(url);
     if (shouldSkip(absUrl)) return true;
+    if (LB_UPFIX) {   // EN-5: ported from GUST 8aeba8d (AGPLv3): the body keeps its bytes and Content-Type (shortcut: FormData stays urlencoded, not multipart)
+      (async () => {
+        const headers = {}; let body = '';
+        if (typeof data === 'string') { body = data; headers['Content-Type'] = 'text/plain;charset=UTF-8'; }
+        else if (data instanceof URLSearchParams) { body = data.toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8'; }
+        else if (data instanceof FormData) body = new URLSearchParams(data).toString();
+        else if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+          if (data instanceof Blob && data.type) headers['Content-Type'] = data.type;
+          const u8 = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          body = Base64.encode(u8); headers['__body_b64__'] = '1';
+        }
+        await req(absUrl, { method: 'POST', headers, body });
+      })().catch(() => {});
+      return true;
+    }
     req(absUrl, { method: 'POST', body: data instanceof FormData ? new URLSearchParams(data).toString() : (typeof data === 'string' ? data : '') }).catch(() => {});
     return true;
   };
@@ -10713,13 +10773,19 @@ parent.postMessage({ t: 'ready' }, '*');
                     }
                     return;
                 }
+                if (d.t === 'lbw') {   // a worker script from a lane frame (swDoc): stored in the lane, never sent back as data
+                    let u = null; try { if (window.LB_features.swDoc === true && window.LB_swDoc && d.b && d.b.byteLength > 0) u = await window.LB_swDoc.putWorker(d.b); } catch (_) {}
+                    lbPostTo(_replyTo, { t: 'r', i: d.i, u }, '*');
+                    return;
+                }
                 if (d.t === "proxyframe") {
                     // Runtime-created iframe wants to load a real URL — fetch+proxy it
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
                         const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
-                        lbPostTo(_replyTo, { t: 'r', i, d: html || '' }, '*');
+                        const lu = html && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
+                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
                         lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*');
@@ -11445,9 +11511,9 @@ _VIEWER_DL_JS +
 
 
             // ── Load a viewer page into the iframe ────────────────────────
-            function loadViewerPage(html, title, url, initiatorTabId) {
+            async function loadViewerPage(html, title, url, initiatorTabId) {
                 const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-                const blobUrl = URL.createObjectURL(blob);
+                const blobUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(html)) || URL.createObjectURL(blob);
                 // Navigated away while this loaded → attribute the result to ITS tab,
                 // never hijack whatever tab is now in front. Stashed so it's instant
                 // when the user switches back.
@@ -11471,7 +11537,7 @@ _VIEWER_DL_JS +
                     clearTimeout(_vpOpacitySafe);
                     setTimeout(() => { frame.style.transition = ''; }, 220);
                 }, 50);
-                if (prevBlobUrl && prevBlobUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(prevBlobUrl), 2000);
+                if (prevBlobUrl && (prevBlobUrl.startsWith('blob:') || (window.LB_swDoc && window.LB_swDoc.isDoc(prevBlobUrl)))) lbRevoke(prevBlobUrl, 2000);
                 hideOverlay();
                 if (document.activeElement === urlInput) urlInput.blur();
                 setTabTitle(title);
@@ -11767,10 +11833,11 @@ _VIEWER_DL_JS +
             // internet. Our own origin plus blob:/data: (what the rewriter makes) are the only sources; the frame never opens a socket itself
             // (WebSocket is relayed to this window), so connect-src needs no relay host. Violations are counted per host in lbRw.stats.cspBlocked.
             function lbFrameCsp() {
-                if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src blob: data: about:;';
+                const fs = 'blob: data: about:' + (window.LB_features && window.LB_features.swDoc === true && /^https?:$/.test(location.protocol) ? ' ' + location.origin + '/~lb/doc/' : '');   // swDoc: nested frames are lane documents
+                if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src ' + fs + ';';
                 if (!window.LB_lockdown) window.LB_lockdown = { recent: [] };
                 const o = /^https?:$/.test(location.protocol) ? location.origin + ' ' : '';
-                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src blob: data: about:;";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
+                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src " + fs + ";";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
             }
             function lbLockdownNote(u) {
                 let h = String(u || '?');
@@ -12199,6 +12266,61 @@ _VIEWER_DL_JS +
     }
   }, false);
 })();`;
+            // BX-3/BX-4 (features.chromeMatch, off): the profile for the member's Chrome and the per-site fallback list. The matched libcurl
+            // session itself arrives with BX-3 (session stays null = the old path everywhere). Entries: limitless:chromematch:fallback:v1 {host:{at,sha}}.
+            window.LB_chromeMatch = (() => {
+                const FB = 'limitless:chromematch:fallback:v1', PF = 'limitless:chromematch:prof:v1', DAY7 = 7 * 864e5, MIN10 = 6e5;
+                const sha = () => String(window.LB_BUILD_SHA || 'dev');
+                const rd = (k) => { try { const o = JSON.parse(ls.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+                const wr = (k, o) => { try { ls.setItem(k, JSON.stringify(o)); } catch (_) {} };
+                const CLEAR = /^(cf_clearance|__cf_bm|datadome|_px.*|ak_bmsc)$/;
+                const fails = new Map();
+                const cm = {
+                    session: null, majors: [],
+                    on: () => window.LB_features.chromeMatch === true,
+                    load() { return fetch('vendor/chromematch/profiles.json').then(r => r.json()).then(j => { if (Array.isArray(j.majors)) cm.majors = j.majors.map(Number).filter(n => n > 0); }).catch(() => {}); },
+                    // rule 2: Chromium major from userAgentData or the UA string, nearest older supported major, else null
+                    profileFor(ua) {
+                        ua = ua || navigator.userAgent;
+                        if (!lbIsChromium(ua)) return null;
+                        const u = navigator.userAgentData, b = ua === navigator.userAgent && u && u.brands && u.brands.find(x => x.brand === 'Chromium');
+                        const v = b ? parseInt(b.version, 10) : parseInt((/Chrome\/(\d+)/.exec(ua) || [])[1], 10);
+                        const older = cm.majors.filter(x => x <= v);
+                        return older.length ? { major: Math.max(...older) } : null;
+                    },
+                    fallback() {   // live entries only; expired or other-build entries are dropped
+                        const o = rd(FB), t = Date.now(); let ch = false;
+                        for (const h of Object.keys(o)) if (!o[h] || o[h].sha !== sha() || t - o[h].at > DAY7) { delete o[h]; ch = true; }
+                        if (ch) wr(FB, o);
+                        return o;
+                    },
+                    useFor(host) { return cm.on() && !!cm.session && !!cm.profileFor() && !cm.fallback()[host]; },
+                    // BX-2 rule: a changed profile for a host drops that host's clearance cookies (they belong to the old fingerprint)
+                    note(host) {
+                        const cur = cm.useFor(host) ? cm.profileFor().major : 0, p = rd(PF);
+                        if (p[host] !== undefined && p[host] !== cur) cm.dropClearance(host);
+                        if (p[host] !== cur) { p[host] = cur; wr(PF, p); }
+                    },
+                    dropClearance(host) {
+                        cookieList = cookieList.filter(c => !(CLEAR.test(c.n) && (host === c.d || host.endsWith('.' + String(c.d).replace(/^\./, '')))));
+                        saveCookieJar();
+                    },
+                    failed(host, e) {   // matched-path load failed: tls, cert or a handshake reset counts
+                        const cat = (e && (e.lbCat || lbClassify(e).cat)) || '';
+                        if (!/^(tls|cert|reset)$/.test(cat)) return false;
+                        const t = Date.now(), a = (fails.get(host) || []).filter(x => t - x < MIN10); a.push(t); fails.set(host, a);
+                        return true;
+                    },
+                    retried(host) {   // the old path worked: second failure inside 10 minutes puts the host on the list
+                        if ((fails.get(host) || []).length < 2) return;
+                        const o = cm.fallback(); o[host] = { at: Date.now(), sha: sha() }; wr(FB, o); fails.delete(host);
+                        cm.dropClearance(host); const p = rd(PF); p[host] = 0; wr(PF, p);
+                        try { window.LB_autoReport('chromematch_fallback', host); } catch (_) {}
+                    },
+                };
+                return cm;
+            })();
+            window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
@@ -12540,11 +12662,12 @@ _VIEWER_DL_JS +
                     // The lookup runs beside the document fetch (opening the store must never delay a cold navigation); it shows the
                     // stored page only if it answers before the document does.
                     if (!_isRetry && method === "GET" && activeTabId === initiatorTabId && lbPcOn()) {
-                        lbPageKV.get(lbPcKey(url)).then((pc) => {
+                        lbPageKV.get(lbPcKey(url)).then(async (pc) => {
                             if (_docIn || !pc || pc.sig !== lbPcSig() || lbNow() >= pc.exp || activeTabId !== initiatorTabId || tabCtrl.signal.aborted) return;
-                            _pcShown = pc;
                             const pcBlob = new Blob([pc.html], { type: "text/html;charset=utf-8" });
-                            const pcUrl = URL.createObjectURL(pcBlob);
+                            const pcUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(pc.html)) || URL.createObjectURL(pcBlob);
+                            if (_docIn || tabCtrl.signal.aborted || activeTabId !== initiatorTabId) { lbRevoke(pcUrl, 0); return; }   // the document answered while the lane stored this copy
+                            _pcShown = pc;
                             lbLive.park();
                             const prevPc = frame.src;
                             _blobLoadPending = true;
@@ -12572,7 +12695,11 @@ _VIEWER_DL_JS +
                         _docIn = true; hideOverlay(); setStatus("error", "Error"); setTabTitle("Google sign-in"); currentDoc = null;
                         renderErrorPage(url, 'Google Sign-in', 'google-signin', '', ['Works signed out: Google Search, Google Maps, and viewing shared Docs links.', 'To sign in, open Google in your normal browser.']); tabAbortControllers.delete(initiatorTabId); return;
                     }
-                    const r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, opts, PRIORITY.html);
+                    const _cmH = (() => { try { return new URL(url).hostname.toLowerCase(); } catch (_) { return ''; } })(), _cm = window.LB_chromeMatch, _cmUse = _cm.useFor(_cmH);
+                    if (_cm.on()) _cm.note(_cmH);
+                    let r;
+                    try { r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
+                    catch (e) { if (!_cmUse || !_cm.failed(_cmH, e)) throw e; r = await queueFetch(url, opts, PRIORITY.html); _cm.retried(_cmH); }   // BX-4: one automatic retry on the old path
                     _docIn = true;
                     window.__lbPerf.mark('firstBytes');
                     if (_progTok && _progTok === lbProg.tok) lbProg.done++;
@@ -13708,7 +13835,8 @@ _VIEWER_DL_JS +
                                 const srcset = el.getAttribute('srcset');
                                 if (srcset && !/^(data:|blob:)/i.test(srcset)) { el.removeAttribute('srcset'); el.setAttribute('data-lb-srcset', srcset); }
                             });
-                            const iBlob = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + idoc.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }));
+                            const iHtml = "<!DOCTYPE html>\n" + idoc.documentElement.outerHTML;
+                            const iBlob = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(iHtml)) || URL.createObjectURL(new Blob([iHtml], { type: 'text/html;charset=utf-8' }));
                             ifr.setAttribute('src', iBlob);
                         } catch (e) {
                             try { ifr.removeAttribute('src'); } catch(_) {}   // fetch failed/timeout → blank, never a direct load

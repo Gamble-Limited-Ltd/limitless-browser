@@ -119,7 +119,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 - **Tests:** stack tests with a local OAuth mock (redirect and popup variants); real-site rows by hand.
 
 ## BF-10 Site fix packs
-- **Status:** planned. **Likely time:** 10 to 12 h. **Tiers:** all (N33). **Switch:** `features.fixPacks`.
+- **Status:** built 2026-12-19 on `item/bf10-fixpacks` (`app/fixes.js`, `scripts/build-fixes.mjs`, `fixes/`, switch `features.fixPacks` off; tests `tests/unit/fixes.test.mjs`, `tests/e2e/bf10-fixpacks.spec.js`); pack is empty, no real entry yet; not deployed. **Likely time:** 10 to 12 h. **Tiers:** all (N33). **Switch:** `features.fixPacks`.
 - **Rules:**
   1. A JSON pack `fixes.json`, fetched daily from our origin (gated, `no-cache`, ETag), never from a third party. Each entry: `host`
      (registrable domain), `css` (string), `flags` (known switches that may be set per host: `rwGaps`, `lazyFrames`, `fontSwap`,
@@ -137,7 +137,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 ## BF-11 (moved) Site requests are MB-7 in spec 13.
 
 ## BF-12 Ad blocker upgrade
-- **Status:** client parts built 2026-12-12 on `item/bf12-adblock` (rules 1 without the BF-10 reject scriptlets, 3, 4, 5; test `tests/e2e/bf12-adblock.spec.js`); rule 2 (daily lists from the home server, `limitless-lists.timer`) still planned; not deployed. **Likely time:** 10 to 12 h. **Tiers:** all (N20). Today: `LB_blocklist` with HaGeZi Multi NORMAL (compact
+- **Status:** client parts built 2026-12-12 on `item/bf12-adblock` (rules 1 without the BF-10 reject scriptlets, 3, 4, 5; test `tests/e2e/bf12-adblock.spec.js`); rule 2 (daily lists from the home server, `limitless-lists.timer`) built 2026-12-19 on `item/bf12-lists` behind `features.dailyLists` (default off; units and nginx location added, timer not installed; test `tests/e2e/bf12-lists.spec.js`); not deployed. **Likely time:** 10 to 12 h. **Tiers:** all (N20). Today: `LB_blocklist` with HaGeZi Multi NORMAL (compact
   `.bin`), custom filters, an allowlist (`limitless:adblock:allowlist:v1`) and the ad block modal.
 - **Rules:**
   1. **Cookie popups:** add a cookie-banner list (candidates: EasyList Cookie List, "I still don't care about cookies"; pick by license
