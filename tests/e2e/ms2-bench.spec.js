@@ -14,6 +14,7 @@ async function stub(page, limits) {
     window.LB_benchChecks = ['https://check.example.test/'];
     window.LB_benchLimits = limits;
     window.__sessions = [];
+    window.LB_benchNative = async () => ({ firstBytes: 77 });
     window.__opened = 0;
     window.LB_benchTab = {
       open(url) {
@@ -47,7 +48,7 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   await page.evaluate(() => { Object.assign(window.LB_features, { curlWorker: false, gameMode: false, solvableChecks: false, challengeCards: false }); });
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await expect(page.locator('#lbBench')).toBeVisible();
-  await expect(page.locator('#lbBench')).toContainText('Press Start and leave this tab open. It takes about 30 minutes.');
+  await expect(page.locator('#lbBench')).toContainText('Press Quick test (about 5 minutes) or Full test (about 30 minutes) and leave this tab open.');
   await expect(page.locator('#lbBenchBar')).toBeHidden();
   await expect(page.locator('#lbBench input[type=number]')).toHaveCount(0);
   await page.locator('#lbBenchStart').click();
@@ -63,8 +64,8 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   expect([after.f.curlWorker, after.f.gameMode, after.f.solvableChecks, after.f.challengeCards]).toEqual([false, false, false, false]);
   expect(after.s).toEqual([true, false]);
   // partial after the speed rows, then the whole
-  expect(posts.map((p) => p.kind)).toEqual(['partial', 'partial', 'partial', 'final']);   // after speed, memory, game, then the whole
-  const fin = posts[3];
+  expect(posts.map((p) => p.kind)).toEqual(['partial', 'partial', 'partial', 'partial', 'partial', 'partial', 'final']);   // after each of the 4 site rows, memory, game, then the whole
+  const fin = posts[6];
   expect(fin.header.build).toBeTruthy();
   expect(fin.header).toHaveProperty('ua');
   expect(fin.rows.map((r) => r.curlWorker)).toEqual(['on', 'on', 'off', 'off']);
@@ -76,7 +77,9 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   expect(fin.humanCheck.seen).toBe(false);
   expect(fin.flags.restored).toEqual({ curlWorker: false, gameMode: false, solvableChecks: false, challengeCards: false });
   expect(posts[0].memory).toBeNull();
-  expect(posts[1].memory).toMatchObject({ tabsOpened: 10 });
+  expect(posts[0].rows.length).toBeGreaterThanOrEqual(1);
+  expect(posts[3].rows).toHaveLength(4);
+  expect(posts[4].memory).toMatchObject({ tabsOpened: 10 });
   const text = await page.evaluate(() => window.LB_benchText());
   const lines = text.split('\n');
   expect(lines[0]).toMatch(/^Limitless bench /);
@@ -115,7 +118,7 @@ test('a failed upload is retried three times and then says to press Copy', async
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench')).toContainText('Could not send, press Copy', { timeout: 30000 });
   await expect(page.locator('#lbBenchBar')).toContainText('Could not send');
-  expect(n).toBe(12);   // partials after speed, memory and game (3 tries each) + final (3 tries)
+  expect(n).toBe(15);   // partials after the 2 site rows, memory and game (3 tries each) + final (3 tries)
 });
 
 test('a Cardinal member is refused', async ({ page }) => {
@@ -135,6 +138,7 @@ test('a later run that never loads does not turn a finished load into a timeout'
   await boot(page);
   await page.evaluate(() => {
     window.LB_benchSites = ['https://one.example.test/'];
+    window.LB_benchNative = async () => ({ firstBytes: 77 });
     window.LB_benchLimits = { ...{ memGap: 0, memWait: 100, gameMs: 300, gameSettle: 50, checkSeen: 200, checkMs: 300, reloadMs: 300, retryMs: [10, 10] }, timeout: 3000, grace: 1000 };
     window.LB_benchTab = {
       open(url) {
@@ -148,7 +152,7 @@ test('a later run that never loads does not turn a finished load into a timeout'
   await page.evaluate(() => window.LB_go('limitless://bench'));
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench')).toContainText(/Results sent|Could not send/, { timeout: 40000 });
-  expect(await page.evaluate(() => window.LB_benchText())).not.toContain('timeout');
+  expect(await page.evaluate(() => window.LB_benchText())).not.toContain('timed out');
 });
 
 // A page that never shows says where it stopped, with the limit.
@@ -157,6 +161,7 @@ test('a load that never shows says which stage it reached', async ({ page }) => 
   await boot(page);
   await page.evaluate(() => {
     window.LB_benchSites = ['https://one.example.test/'];
+    window.LB_benchNative = async () => ({ firstBytes: 77 });
     window.LB_benchLimits = { ...{ memGap: 0, memWait: 100, gameMs: 300, gameSettle: 50, checkSeen: 200, checkMs: 300, reloadMs: 300, retryMs: [10, 10] }, timeout: 1000, grace: 500 };
     window.LB_benchTab = { open(url) { window.__lbPerf.start(url); window.__lbPerf.mark('firstBytes'); return 1; }, close() {} };
   });
@@ -164,5 +169,5 @@ test('a load that never shows says which stage it reached', async ({ page }) => 
   await page.locator('#lbBenchStart').click();
   await expect(page.locator('#lbBench')).toContainText(/Results sent|Could not send/, { timeout: 40000 });
   const line = (await page.evaluate(() => window.LB_benchText())).split('\n').find((l) => l.startsWith('https://'));
-  expect(line).toContain('cold shown timeout: no document parsed after 1 s');
+  expect(line).toContain('cold shown timed out at document parsed after 1 s');
 });
