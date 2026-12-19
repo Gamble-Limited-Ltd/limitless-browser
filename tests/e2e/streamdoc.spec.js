@@ -204,3 +204,15 @@ for (const on of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('a small document (content-length under 32 KB) is not streamed: nothing to overlap, the about:blank hop would only add time', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    const c = ['<!doctype html><html><head><title>n</title></head>', '<body><p id="p">p</p></body></html>'];
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': String(c.join('').length) }, gap: 150, chunks: c });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').src)).toMatch(/^blob:/);
+  expect(errors).toEqual([]);
+});
