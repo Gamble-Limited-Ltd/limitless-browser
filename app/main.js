@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -7393,7 +7393,7 @@ ${rpBtn}
                 const _stage = opts.__lbStage || (() => {});
                 try {
                     _stage('connect');
-                    const fetchPromise = curl.fetch(url, {
+                    const fetchPromise = (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, {   // BX-4: the matched path (null until BX-3 lands = old path)
                         method,
                         headers,
                         body,
@@ -12237,6 +12237,61 @@ _VIEWER_DL_JS +
     }
   }, false);
 })();`;
+            // BX-3/BX-4 (features.chromeMatch, off): the profile for the member's Chrome and the per-site fallback list. The matched libcurl
+            // session itself arrives with BX-3 (session stays null = the old path everywhere). Entries: limitless:chromematch:fallback:v1 {host:{at,sha}}.
+            window.LB_chromeMatch = (() => {
+                const FB = 'limitless:chromematch:fallback:v1', PF = 'limitless:chromematch:prof:v1', DAY7 = 7 * 864e5, MIN10 = 6e5;
+                const sha = () => String(window.LB_BUILD_SHA || 'dev');
+                const rd = (k) => { try { const o = JSON.parse(ls.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
+                const wr = (k, o) => { try { ls.setItem(k, JSON.stringify(o)); } catch (_) {} };
+                const CLEAR = /^(cf_clearance|__cf_bm|datadome|_px.*|ak_bmsc)$/;
+                const fails = new Map();
+                const cm = {
+                    session: null, majors: [],
+                    on: () => window.LB_features.chromeMatch === true,
+                    load() { return fetch('vendor/chromematch/profiles.json').then(r => r.json()).then(j => { if (Array.isArray(j.majors)) cm.majors = j.majors.map(Number).filter(n => n > 0); }).catch(() => {}); },
+                    // rule 2: Chromium major from userAgentData or the UA string, nearest older supported major, else null
+                    profileFor(ua) {
+                        ua = ua || navigator.userAgent;
+                        if (!lbIsChromium(ua)) return null;
+                        const u = navigator.userAgentData, b = ua === navigator.userAgent && u && u.brands && u.brands.find(x => x.brand === 'Chromium');
+                        const v = b ? parseInt(b.version, 10) : parseInt((/Chrome\/(\d+)/.exec(ua) || [])[1], 10);
+                        const older = cm.majors.filter(x => x <= v);
+                        return older.length ? { major: Math.max(...older) } : null;
+                    },
+                    fallback() {   // live entries only; expired or other-build entries are dropped
+                        const o = rd(FB), t = Date.now(); let ch = false;
+                        for (const h of Object.keys(o)) if (!o[h] || o[h].sha !== sha() || t - o[h].at > DAY7) { delete o[h]; ch = true; }
+                        if (ch) wr(FB, o);
+                        return o;
+                    },
+                    useFor(host) { return cm.on() && !!cm.session && !!cm.profileFor() && !cm.fallback()[host]; },
+                    // BX-2 rule: a changed profile for a host drops that host's clearance cookies (they belong to the old fingerprint)
+                    note(host) {
+                        const cur = cm.useFor(host) ? cm.profileFor().major : 0, p = rd(PF);
+                        if (p[host] !== undefined && p[host] !== cur) cm.dropClearance(host);
+                        if (p[host] !== cur) { p[host] = cur; wr(PF, p); }
+                    },
+                    dropClearance(host) {
+                        cookieList = cookieList.filter(c => !(CLEAR.test(c.n) && (host === c.d || host.endsWith('.' + String(c.d).replace(/^\./, '')))));
+                        saveCookieJar();
+                    },
+                    failed(host, e) {   // matched-path load failed: tls, cert or a handshake reset counts
+                        const cat = (e && (e.lbCat || lbClassify(e).cat)) || '';
+                        if (!/^(tls|cert|reset)$/.test(cat)) return false;
+                        const t = Date.now(), a = (fails.get(host) || []).filter(x => t - x < MIN10); a.push(t); fails.set(host, a);
+                        return true;
+                    },
+                    retried(host) {   // the old path worked: second failure inside 10 minutes puts the host on the list
+                        if ((fails.get(host) || []).length < 2) return;
+                        const o = cm.fallback(); o[host] = { at: Date.now(), sha: sha() }; wr(FB, o); fails.delete(host);
+                        cm.dropClearance(host); const p = rd(PF); p[host] = 0; wr(PF, p);
+                        try { window.LB_autoReport('chromematch_fallback', host); } catch (_) {}
+                    },
+                };
+                return cm;
+            })();
+            window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
@@ -12611,7 +12666,11 @@ _VIEWER_DL_JS +
                         _docIn = true; hideOverlay(); setStatus("error", "Error"); setTabTitle("Google sign-in"); currentDoc = null;
                         renderErrorPage(url, 'Google Sign-in', 'google-signin', '', ['Works signed out: Google Search, Google Maps, and viewing shared Docs links.', 'To sign in, open Google in your normal browser.']); tabAbortControllers.delete(initiatorTabId); return;
                     }
-                    const r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, opts, PRIORITY.html);
+                    const _cmH = (() => { try { return new URL(url).hostname.toLowerCase(); } catch (_) { return ''; } })(), _cm = window.LB_chromeMatch, _cmUse = _cm.useFor(_cmH);
+                    if (_cm.on()) _cm.note(_cmH);
+                    let r;
+                    try { r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
+                    catch (e) { if (!_cmUse || !_cm.failed(_cmH, e)) throw e; r = await queueFetch(url, opts, PRIORITY.html); _cm.retried(_cmH); }   // BX-4: one automatic retry on the old path
                     _docIn = true;
                     window.__lbPerf.mark('firstBytes');
                     if (_progTok && _progTok === lbProg.tok) lbProg.done++;

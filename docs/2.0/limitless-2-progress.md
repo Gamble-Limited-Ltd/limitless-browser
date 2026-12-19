@@ -3,6 +3,7 @@
 Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 
 ## Status
+- 2026-12-19: BX-4 built (branch `item/bx4`, not gated, not deployed), `features.chromeMatch` OFF: profile choice, fallback list `limitless:chromematch:fallback:v1`, clearance-cookie drop, `chromematch_fallback` report; matched session stub waits on BX-3. e2e `bx4-fallback.spec.js`.
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
 ## Current position
