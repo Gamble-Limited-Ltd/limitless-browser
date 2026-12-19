@@ -71,6 +71,9 @@ lengths are catalog data, never constants in code (MB-9 rule).
 | N75 | Launch window (Boss, 2026-12-18): 30 days from the day plans open (set launch_until then). |
 | N76 | Executive price (Boss, 2026-12-18): $80 a year is the general price; James may offer an invited member less, case by case. |
 | N77 | Code rules (Boss, 2026-12-18): the plan terms get short lines for discount and data codes (one use, not for sale, misuse cancels). |
+| N78 | Q-M1 (Boss, 2026-12-18, lead default): no `discount` code kind; codes stay plan, trial and data. Price cuts come from the launch price and James's per-grant amount. |
+| N79 | Q-M2 (Boss, 2026-12-18, lead default): Undo on a grant stays 10 minutes (`sales_undo_minutes`). |
+| N80 | Q-M3 (Boss, 2026-12-18, lead default): data from a code joins the top-up balance and outlives the plan, like a bought pack. |
 
 ## 6. Design targets
 - A sale takes Boss under 15 seconds from opening Lighthouse to "granted".
@@ -145,5 +148,4 @@ Questions open, Notes for Boss (plain English).
 Tests green, plan + progress updated, commit and push, vault handoff, kickoff for the next session.
 
 ## 12. Questions open
-- Q-M1: Discount codes (MB-1 kind `discount`): keep, or only plan, trial and data codes?
-- Q-M2: How long Undo stays (10 minutes picked by the lead).
+- Q-M1, Q-M2, Q-M3: answered 2026-12-18 (N78 to N80).

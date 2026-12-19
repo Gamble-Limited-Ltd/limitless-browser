@@ -23,8 +23,7 @@ Current position: gate `release/lb-1.8.0` (S1, S2, S3, S6), app `release/1.8.0` 
 N51 to N63 in `docs/2.0/MEMBERSHIP-EARLY.md` section 5.
 
 ## Questions open
-Q-M1, Q-M2 (plan section 12).
-- Q-M3: data codes add to the existing top-up balance, which outlives plan expiry (like bought packs); spec MB-1 said "kept until the plan's expiry". Keep it like packs, or expire with the plan?
+None (Q-M1 to Q-M3 answered 2026-12-18, N78 to N80).
 
 ## Notes for Boss
 Buying gets a one-tap Sales page in Lighthouse; members ask for a plan in Limitless and see how much cash to bring. Prices
