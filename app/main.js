@@ -810,8 +810,16 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
+            // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
+            // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
+            // cached shell, whenever the check answers sign-in, invite or welcome.
+            const LB_OFFHOME_KEY = 'limitless:offhome:v1';
+            async function LB_offlineHomeForget() {
+                try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
+                try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
+            }
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
                 try {
@@ -827,11 +835,13 @@
                     let rp = ''; try { if (r.redirected) rp = new URL(r.url).pathname; } catch (_) {}
                     if ((r.status === 403 && r.headers.get('X-LB-Reason') === 'welcome') || rp.indexOf('/auth/welcome') === 0) {
                         window.LB_access = 'welcome';
+                        await LB_offlineHomeForget();
                         try { localStorage.removeItem('limitless:me:v1'); } catch (_) {}
                         location.replace('/auth/welcome');
                         return new Promise(() => {});
                     }
                     if (r.status === 401 || r.status === 403) {
+                        await LB_offlineHomeForget();
                         window.LB_access = r.status === 401 ? 'signin' : 'invite';
                         location.replace(r.status === 401 ? '/auth/signin' : '/auth/invite');
                         return new Promise(() => {});
@@ -844,6 +854,7 @@
                     // SV-4 G4-1: the build stamps the rewriter version (scripts/rw-ver.mjs); it keys the rewrite cache and the page cache
                     if (j && typeof j.rwVer === 'string' && /^[0-9a-f]{64}$/.test(j.rwVer)) { window.LB_rwVerStamp = j.rwVer; try { _lbRwVer = ''; } catch (_) {} }
                     const f = j && j.features;
+                    try { localStorage.setItem(LB_OFFHOME_KEY, JSON.stringify({ on: !!(f && f.offlineHome === true) })); } catch (_) {}
                     if (f && typeof f === 'object') {
                         if ('ownSockets' in f) { const n = Math.floor(Number(f.ownSockets)); window.LB_features.ownSockets = Number.isFinite(n) ? Math.max(1, Math.min(6, n)) : 1; }
                         if ('ownRelay' in f) window.LB_features.ownRelay = f.ownRelay === true || f.ownRelay === 1;
@@ -855,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -3851,6 +3862,10 @@ ${rpBtn}
             const LB_DAY = 24 * 60 * 60 * 1000;
             const LB_cache = { now: () => Date.now() };  // tests move the clock here
             function lbNow() { return LB_cache.now(); }
+            // EN-10 rule 1: features.httpCache2 (RFC 9111 gaps: stale-while-revalidate, Vary keys, invalidation on writes, batched IndexedDB writes), opt-in.
+            // Ported by hand from GUST f56fc10 (AGPLv3): createCacheMetadata / cacheVaryMatches / cacheEntryWithinSWR and the _idbWriteQueue flush on pagehide.
+            function lbHC2() { try { return !!(window.LB_features && window.LB_features.httpCache2 === true); } catch (_) { return false; } }
+            function lbReqHdr(h, name) { for (const k in (h || {})) if (k.toLowerCase() === name) return String(h[k]); return ''; }
             function lbCacheOn() {
                 try { if (window.LB_features && window.LB_features.respCache === false) return false; } catch (_) {}
                 return mediaPref('limitless:cache:resp:v1');
@@ -3936,7 +3951,11 @@ ${rpBtn}
                 const cc = lbParseCC(h['cache-control']);
                 if (cc['no-store'] || cc.private) return no('no-store/private');
                 const vary = String(h.vary || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
-                if (vary.some(v => v !== 'accept-encoding')) return no('vary');
+                let varyNames = [];
+                if (ctx.hc2) {   // Vary on Cookie, Authorization or * is never stored; other names key the entry by the request's value
+                    if (vary.some(v => v === '*' || v === 'cookie' || v === 'authorization')) return no('vary');
+                    varyNames = vary.filter(v => v !== 'accept-encoding');
+                } else if (vary.some(v => v !== 'accept-encoding')) return no('vary');
                 const kind = lbCacheKind(r.mime);
                 if (kind === 'html' && ctx.hasCookie) return no('html with cookies');
                 const etag = h.etag || null;
@@ -3961,10 +3980,13 @@ ${rpBtn}
                 }
                 freshMs = Math.min(freshMs, 365 * LB_DAY);
                 if (freshMs <= 0 && !etag && !lastModified) return no('stale and no validator');
-                return { store: true, freshMs, etag, lastModified };
+                const swr = typeof cc['stale-while-revalidate'] === 'string' && /^\d+$/.test(cc['stale-while-revalidate']);
+                const swrMs = ctx.hc2 && swr && freshMs > 0 && !cc['no-cache'] && !cc['must-revalidate'] ? parseInt(cc['stale-while-revalidate'], 10) * 1000 : 0;
+                return { store: true, freshMs, etag, lastModified, varyNames, swrMs };
             }
             function lbCacheState(e, now) {
                 if (now < e.freshUntil) return 'fresh';
+                if (e.swrUntil && now < e.swrUntil) return 'swr';   // httpCache2: serve stale, refresh in the background
                 return (e.etag || e.lastModified) ? 'stale' : 'dead';
             }
             // Whether this request may read or write the cache at all.
@@ -3984,6 +4006,7 @@ ${rpBtn}
             function lbCacheSerial(fn) { const p = _cacheChain.then(fn, fn); _cacheChain = p.catch(() => {}); return p; }
 
             function getCached(url, touch = true) {
+                if (_hcQ.has(url)) return Promise.resolve(_hcQ.get(url));
                 if (!cacheDB) return Promise.resolve(null);
                 return new Promise((resolve) => {
                     try {
@@ -3999,20 +4022,44 @@ ${rpBtn}
                     } catch { resolve(null); }
                 });
             }
+            // httpCache2: entries wait here up to 350 ms and go to IndexedDB in one transaction; pagehide / hidden flushes at once.
+            const _hcQ = new Map(); let _hcT = 0;
+            function lbHcFlush(sync) {
+                if (_hcT) { clearTimeout(_hcT); _hcT = 0; }
+                if (!_hcQ.size) return Promise.resolve();
+                const batch = [..._hcQ.values()], bytes = batch.reduce((a, r) => a + (r.size || 0), 0);
+                _hcQ.clear();
+                const go = () => new Promise((resolve) => {
+                    if (!cacheDB) return resolve();
+                    try {
+                        const tx = cacheDB.transaction('resources', 'readwrite'), st = tx.objectStore('resources');
+                        let old = 0;
+                        for (const row of batch) { const g = st.get(row.url); g.onsuccess = () => { old += (g.result && g.result.size) || 0; st.put(row); }; }
+                        tx.oncomplete = () => { cacheSize += bytes - old; resolve(); };
+                        tx.onerror = tx.onabort = () => resolve();
+                    } catch { resolve(); }
+                });
+                return sync ? go() : lbCacheSerial(() => (cacheSize + bytes > LB_CACHE_MAX ? evictOldest(bytes) : Promise.resolve()).then(go, go));   // pagehide cannot wait for an eviction: shortcut, the next normal write evicts
+            }
+            window.addEventListener('pagehide', () => { if (_hcQ.size) lbHcFlush(true); });
+            document.addEventListener('visibilitychange', () => { if (document.hidden && _hcQ.size) lbHcFlush(true); });
             function setCache(url, e) {
                 return lbCacheSerial(() => new Promise((resolve) => {
                     if (!cacheDB) return resolve();
                     const size = e.size || (e.buf && e.buf.byteLength) || 0;
                     if (size > LB_CACHE_MAX * 0.25) return resolve(deleteCache(url));
+                    const row = {
+                        url, data: e.buf, mime: e.mime, headers: e.headers, status: 200, finalUrl: e.finalUrl || url,
+                        etag: e.etag || null, lastModified: e.lastModified || null, freshUntil: e.freshUntil,
+                        time: lbNow(), lastAccessed: lbNow(), size,
+                    };
+                    if (e.vary) row.vary = e.vary;
+                    if (e.swrUntil) row.swrUntil = e.swrUntil;
+                    if (lbHC2()) { _hcQ.set(url, row); if (!_hcT) _hcT = setTimeout(() => lbHcFlush(false), 350); return resolve(); }
                     const go = () => {
                         try {
                             const tx = cacheDB.transaction('resources', 'readwrite');
                             const store = tx.objectStore('resources');
-                            const row = {
-                                url, data: e.buf, mime: e.mime, headers: e.headers, status: 200, finalUrl: e.finalUrl || url,
-                                etag: e.etag || null, lastModified: e.lastModified || null, freshUntil: e.freshUntil,
-                                time: lbNow(), lastAccessed: lbNow(), size,
-                            };
                             let oldSize = 0;
                             const g = store.get(url);
                             g.onsuccess = () => { oldSize = (g.result && g.result.size) || 0; store.put(row); };
@@ -4024,6 +4071,7 @@ ${rpBtn}
                 }));
             }
             function deleteCache(url) {
+                _hcQ.delete(url);
                 return lbCacheSerial(() => new Promise((resolve) => {
                     if (!cacheDB) return resolve();
                     try {
@@ -4069,7 +4117,7 @@ ${rpBtn}
                 });
             }
             function lbCacheWipe() {
-                memCache.clear();
+                memCache.clear(); _hcQ.clear();
                 cacheSize = 0;
                 try { lbBF.map.forEach((l, id) => lbBF.drop(id)); lbPageKV.clear(); lbRwKV.clear(); } catch (_) {}
                 if (!cacheDB) return Promise.resolve();
@@ -4084,11 +4132,14 @@ ${rpBtn}
             }
 
             // ── Lookup / store used by queueFetch and runQueue ───────────────────
-            const rowToEntry = (r) => ({ status: 200, mime: r.mime, buf: r.data, headers: r.headers || {}, finalUrl: r.finalUrl, etag: r.etag, lastModified: r.lastModified, freshUntil: r.freshUntil || 0, size: r.size });
+            const rowToEntry = (r) => ({ status: 200, mime: r.mime, buf: r.data, headers: r.headers || {}, finalUrl: r.finalUrl, etag: r.etag, lastModified: r.lastModified, freshUntil: r.freshUntil || 0, size: r.size, vary: r.vary, swrUntil: r.swrUntil || 0 });
             // -> null (miss) or {state: 'fresh'|'stale', entry}. Dead entries (stale, no validator) are dropped.
-            async function lbCacheLookup(url) {
+            // httpCache2: the entry was stored for these Vary header values; another request value is a miss (the entry stays)
+            const lbVaryOk = (e, opts) => !e.vary || Object.keys(e.vary).every(n => e.vary[n] === lbReqHdr(opts && opts.headers, n));
+            async function lbCacheLookup(url, opts) {
                 const now = lbNow();
                 let e = memCache.get(url);
+                if (e && lbHC2() && !lbVaryOk(e, opts)) return null;
                 if (e) {
                     const st = lbCacheState(e, now);
                     if (st === 'dead') { memCache.delete(url); deleteCache(url); return null; }
@@ -4098,6 +4149,7 @@ ${rpBtn}
                 const row = await getCached(url);
                 if (!row) return null;
                 e = rowToEntry(row);
+                if (lbHC2() && !lbVaryOk(e, opts)) return null;
                 const st = lbCacheState(e, now);
                 if (st === 'dead') { deleteCache(url); return null; }
                 memCache.set(url, e);
@@ -4113,14 +4165,19 @@ ${rpBtn}
                 }
                 return { status: 200, mime: ent.mime, buf: ent.buf, headers, finalUrl: ent.finalUrl || url, fromCache: true, revalidated: true };
             }
-            function lbCacheStore(url, r) {
+            function lbCacheStore(url, r, opts) {
                 if (r.skipped) return;
                 if (r.status !== 200 || !r.buf || !r.buf.byteLength) { lbCacheForget(url); return; }
                 let hasCookie = false;
                 try { hasCookie = !!getCookieHeader(url); } catch (_) {}
-                const ev = lbCacheEvaluate(r, { now: lbNow(), hasCookie });
+                const hc2 = lbHC2();
+                const ev = lbCacheEvaluate(r, { now: lbNow(), hasCookie, hc2 });
                 if (!ev.store) { lbCacheForget(url); return; }
                 const e = { status: 200, mime: r.mime, buf: r.buf, headers: r.headers, finalUrl: r.finalUrl || url, etag: ev.etag, lastModified: ev.lastModified, freshUntil: lbNow() + ev.freshMs, size: r.buf.byteLength };
+                if (hc2) {
+                    if (ev.varyNames.length) { e.vary = {}; for (const n of ev.varyNames) e.vary[n] = lbReqHdr(opts && opts.headers, n); }
+                    if (ev.swrMs) e.swrUntil = e.freshUntil + ev.swrMs;
+                }
                 memCache.set(url, e);
                 return setCache(url, e);
             }
@@ -6689,7 +6746,57 @@ ${rpBtn}
             }
 
             // Boot access check failed (offline, gate or server down): the shell stays, nothing can be browsed.
+            // EN-11: local-only home. Reads bookmarks and history from this device, fetches nothing gated, starts no session.
+            function LB_offlineHome() {
+                let on = false; try { on = JSON.parse(localStorage.getItem(LB_OFFHOME_KEY) || 'null').on === true; } catch (_) {}
+                if (!on || window.LB_access !== 'offline') return false;
+                const rd = (k) => { try { const a = JSON.parse(ls.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+                const bms = rd('limitless:bookmarks:v1').filter((b) => b && b.name && b.url).slice(0, 24);
+                const rec = rd('limitless:recent').filter((e) => e && e.url).slice(0, 10);
+                const root = document.createElement('div');
+                root.id = 'lbOfflineHome';
+                root.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;padding:32px 20px;background:var(--bg0,#111);color:var(--tx,#eee);font:14px system-ui,sans-serif';
+                const note = document.createElement('p');
+                note.id = 'lbOfflineNote'; note.textContent = 'You are offline. Limitless opens again as soon as the connection is back.';
+                const retry = document.createElement('button');
+                retry.id = 'lbOfflineRetry'; retry.type = 'button'; retry.textContent = 'Retry';
+                retry.style.cssText = 'padding:8px 18px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer';
+                let busy = false;
+                const tryNow = async () => {
+                    if (busy) return; busy = true; retry.disabled = true;
+                    try {
+                        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+                        const r = await fetch(new URL('version.json', location.href).href, { cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+                        clearTimeout(t);
+                        if (r.status < 500 && r.status !== 404) { location.reload(); return; }   // ok, sign-in, invite: the normal boot decides
+                    } catch (_) {}
+                    note.textContent = 'Still offline. Check your connection and try again.';
+                    busy = false; retry.disabled = false;
+                };
+                retry.onclick = tryNow;
+                const sec = (title, items, label) => {
+                    const h = document.createElement('h3'); h.textContent = title; h.style.cssText = 'margin:22px 0 8px;font-size:13px;opacity:.7';
+                    root.appendChild(h);
+                    if (!items.length) { const e = document.createElement('div'); e.textContent = 'Nothing saved on this device yet.'; e.style.opacity = '.6'; root.appendChild(e); }
+                    for (const it of items) {   // no href: a link here never navigates, it only points at Retry
+                        const b = document.createElement('button'); b.type = 'button'; b.className = 'lbOfflineLink'; b.textContent = label(it);
+                        b.style.cssText = 'display:block;width:100%;max-width:520px;text-align:left;padding:7px 10px;margin:2px 0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer';
+                        b.onclick = () => { note.textContent = 'You are offline. Retry to open this.'; retry.focus(); };
+                        root.appendChild(b);
+                    }
+                };
+                const hd = document.createElement('h1'); hd.textContent = 'Limitless'; hd.style.cssText = 'margin:0 0 6px;font-size:22px';
+                root.append(hd, note, retry);
+                sec('Bookmarks', bms, (b) => String(b.name));
+                sec('Recent', rec, (e) => { try { const u = new URL(e.url); return u.hostname + (u.pathname !== '/' ? u.pathname : ''); } catch (_) { return String(e.url); } });
+                document.body.appendChild(root);
+                overlay.classList.add('hidden');
+                window.addEventListener('online', tryNow, { once: true });
+                return true;
+            }
+
             function LB_cannotReach() {
+                if (LB_offlineHome()) return;
                 if (_overlayDotsInterval) { clearInterval(_overlayDotsInterval); _overlayDotsInterval = null; }
                 overlay.classList.remove('hidden');
                 overlayText.textContent = 'Cannot reach Limitless. Check your connection and try again.';
@@ -6907,6 +7014,7 @@ ${rpBtn}
                 if (c && r && r.buf) { c.fetches = (c.fetches || 0) + 1; if (r.fromCache) c.hits = (c.hits || 0) + 1; else c.bytes = (c.bytes || 0) + r.buf.byteLength; }
                 return r;
             }
+            const _swrBusy = new Set();
             async function queueFetchRaw(url, opts = {}, priority = PRIORITY.other) {
                 if (priority === PRIORITY.image && !opts.__img) opts = { ...opts, __img: true };
                 // 1.2 2c (features.qPrio): an image known to be near the top of the page sorts before the other images; a request that is not
@@ -6960,15 +7068,23 @@ ${rpBtn}
                 // On-device cache: a fresh entry is served as is; a stale one with a validator is revalidated below
                 // (If-None-Match / If-Modified-Since); anything else goes to the network.
                 const _cacheable = lbCacheableRequest(opts);
+                if (!_cacheable && lbHC2() && lbCacheOn() && /^(POST|PUT|DELETE|PATCH)$/i.test(String(opts.method || ''))) lbCacheForget(url);   // httpCache2: a write to this URL drops its entry
                 if (_cacheable) {
-                    const hit = await lbCacheLookup(url);
+                    const hit = await lbCacheLookup(url, opts);
+                    if (hit && hit.state === 'swr' && !opts.__swrBg) {
+                        const e = hit.entry;
+                        if (!_swrBusy.has(url)) { _swrBusy.add(url); queueFetchRaw(url, { ...opts, signal: undefined, __swrBg: true }).catch(() => {}).finally(() => _swrBusy.delete(url)); }
+                        cachedHits++;
+                        updateStats();
+                        return { status: 200, mime: e.mime, buf: e.buf, headers: e.headers, finalUrl: e.finalUrl, fromCache: true };
+                    }
                     if (hit && hit.state === 'fresh') {
                         cachedHits++;
                         updateStats();
                         const e = hit.entry;
                         return { status: 200, mime: e.mime, buf: e.buf, headers: e.headers, finalUrl: e.finalUrl, fromCache: true };
                     }
-                    if (hit && hit.state === 'stale') {
+                    if (hit && (hit.state === 'stale' || hit.state === 'swr')) {
                         const e = hit.entry;
                         opts = { ...opts, headers: { ...(opts.headers || {}) }, __revalidate: e };
                         if (e.etag) opts.headers['If-None-Match'] = e.etag;
@@ -7131,7 +7247,7 @@ ${rpBtn}
                     try {
                         let r = await doFetchWithPoolRetry(job.url, jopts);
                         if (job.opts.__revalidate && r.status === 304) r = lbMergeRevalidated(job.opts.__revalidate, r, job.url);
-                        if (job.opts.__lbCache && !r.stream) lbCacheStore(job.url, r);
+                        if (job.opts.__lbCache && !r.stream) lbCacheStore(job.url, r, job.opts);
 
                         job.res(r);
                     } catch (e) {
