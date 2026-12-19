@@ -2,6 +2,12 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.10.0 (Minor)
+- **Live:** 2026-12-19 3:44 AM Central, `b27e9a2` (gate `e1b6265`, home and VPS)
+- **Changed:** new tabs load once; bench v2 (Quick test, stage line, per-site timeout); site requests, Labs and speed receipt shipped dark (`site_requests`, `labs`, `accountPage` off). Record `docs/releases/1.10.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 200b86c` with the gate at `b0d7c48` (home and VPS)
+- **Follow-ups:** LD-3b cold fix not holding (`item/ld3b-cold`, rerun fx-grid and fx-article in the quiet window); Chromebook bench run is Boss's.
+
 ## 1.9.0 (Minor)
 - **Live:** 2026-12-18 6:14 PM Central, `200b86c` (gate `b0d7c48`, home and VPS)
 - **Changed:** launch price ($15 / $30 first year, off until `launch_until` is set) and bring a friend (+30 days each) shipped dark behind plans_open. Record `docs/releases/1.9.0.md`.
