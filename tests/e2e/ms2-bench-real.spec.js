@@ -34,6 +34,15 @@ test('Quick test: real tabs, a site that never loads times out and the run goes 
   expect(typeof final.rows[2].warm.load).toBe('number');
   expect(final.rows[0].native).toEqual({ firstBytes: 55 });
   expect(final.rows[1].cold.shown).toMatch(/^timed out at first bytes/);
+  // EN-4: the finished run shows a copyable result code that decodes to the same stages
+  const code = (await page.locator('#lbBenchCodeText').textContent()).trim();
+  expect(code).toMatch(/^LBK1\.[A-Za-z0-9_-]+$/);
+  await expect(page.locator('#lbBenchCode')).toBeVisible();
+  const o = JSON.parse(Buffer.from(code.slice(5), 'base64url').toString('utf8'));
+  expect(o.m).toBe('q');
+  expect(o.r.map((r) => r[0])).toEqual(['one.fx.test', 'hang.fx.test', 'three.fx.test']);
+  expect(['t', 'n', 'f']).toContain(o.r[1][2]);   // never got past start
+  expect(o.r[0][2]).toBe('l');
   // one partial per site, each carrying the rows so far (sent in order; one may carry a later row when the server is slow)
   const partials = posts.filter((p) => p.kind === 'partial');
   const n = partials.map((p) => p.rows.length);

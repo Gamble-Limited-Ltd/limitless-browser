@@ -9804,9 +9804,11 @@ window._libcurlReady = true;
         [['none', 'Quick: no switch under test'], ['curlWorker', 'Quick: test curlWorker on and off']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; swSel.appendChild(op); });
         var stopBtn = btn('Stop', '', function () { stopFlag = true; skipFlag = true; progress.textContent = 'Stopping after this step.'; });
         var copyBtn = btn('Copy', '', function () { copy(); });
+        var codeBtn = btn('Copy result code', '', function () { copyText(lbkEncode(result), 'Result code copied.'); }); codeBtn.id = 'lbBenchCode'; codeBtn.hidden = true;
+        var codeOut = el('pre', 'lb-adm-note'); codeOut.id = 'lbBenchCodeText'; codeOut.style.cssText = 'white-space:pre-wrap;word-break:break-all;user-select:all';
         var closeBtn = btn('Close', '', function () { if (window.LB_back) window.LB_back(); });
         startBtn.id = 'lbBenchStart'; stopBtn.id = 'lbBenchStop'; copyBtn.id = 'lbBenchCopy'; stopBtn.disabled = true;
-        var acts = el('div', 'lb-adm-acts'); acts.append(quickBtn, startBtn, swSel, stopBtn, copyBtn, closeBtn);
+        var acts = el('div', 'lb-adm-acts'); acts.append(quickBtn, startBtn, swSel, stopBtn, copyBtn, codeBtn, closeBtn);
         var top = el('div', 'lb-adm-top'), head = el('div'); head.appendChild(el('h1', '', 'Speed test'));
         head.appendChild(el('p', 'lb-adm-sub', 'Press Quick test (about 5 minutes) or Full test (about 30 minutes) and leave this tab open. The Full test may ask you to click one box near the end. The results send themselves after every site.'));
         top.append(head, acts);
@@ -9814,7 +9816,7 @@ window._libcurlReady = true;
         var tr = el('tr');
         ['Site', 'curlWorker', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Native first bytes', 'Longest task (ms)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
         var thead = el('thead'); thead.appendChild(tr); table.append(thead, tbody); card.appendChild(table);
-        function showMain() { inner.replaceChildren(top, progress, card, extra); }
+        function showMain() { inner.replaceChildren(top, progress, card, extra, codeOut); }
         showMain();
 
         // The bench page sits behind the tabs it opens, so a fixed bar above the page carries progress and the one question.
@@ -9841,6 +9843,7 @@ window._libcurlReady = true;
                 tbody.appendChild(t);
             });
             extra.textContent = result ? extraLines().join('\n') : '';
+            var done = !!(result && result.finishedAt); codeBtn.hidden = !done; codeOut.textContent = done ? lbkEncode(result) : '';
         }
         function save() { try { localStorage.setItem(KEY, JSON.stringify(result)); } catch (_) {} }
 
@@ -10126,6 +10129,32 @@ window._libcurlReady = true;
             }
         }
 
+        // LBK1 begin (Chromebook kit result code, docs/2.0/CHROMEBOOK-KIT.md; decoded by scripts/kit-decode.mjs, tested in tests/unit/kit-code.test.mjs)
+        function lbkEncode(r) {
+            var ST = { load: 'l', shown: 's', dom: 'd', firstBytes: 'f', started: 't', none: 'n' };
+            function n(x) { return typeof x === 'number' ? Math.round(x) : null; }
+            function st(x) { return (x && x.diag && ST[x.diag.stage]) || '?'; }
+            var H = r.header || {}, m = r.memory, g = r.game;
+            function build(level) {
+                var o = { v: 1, b: String(H.build || '').slice(0, 7), n: String(H.version || ''), m: r.mode === 'quick' ? 'q' : 'f', d: H.deviceMemory, c: H.cores };
+                if (r.stopped) o.x = 1;
+                o.r = (r.rows || []).map(function (w) {
+                    var c = w.cold || {}, k = w.warm || {}, host = String(w.site || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+                    var row = [host, w.curlWorker === 'on' ? 1 : 0, st(c), n(c.shown), n(c.load)];
+                    if (level < 2) row.push(st(k), n(k.shown), n(k.load), n(w.native && w.native.firstBytes));
+                    return row;
+                });
+                if (m && level < 3) o.mem = [m.tabsOpened, m.jsHeap ? Math.round(m.jsHeap.used / 1048576) : null, m.uaMemory && m.uaMemory.bytes ? Math.round(m.uaMemory.bytes / 1048576) : null, m.awake, m.sleeping];
+                if (g && level < 3) o.g = ['off', 'on'].map(function (k) { var x = g[k]; return x ? [x.medianFps, x.pctOver50, x.longestMs, x.frames, x.engaged ? 1 : 0] : null; });
+                return o;
+            }
+            for (var level = 0; level < 4; level++) {
+                var code = 'LBK1.' + btoa(JSON.stringify(build(level))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                if (code.length <= 1500) return code;
+            }
+            return code;
+        }
+        // LBK1 end
         function f(x) { return x == null ? '-' : String(x); }
         function extraLines() {
             var out = [], m = result.memory, g = result.game, h = result.humanCheck;
@@ -10160,15 +10189,15 @@ window._libcurlReady = true;
             h.push('JSON: ' + JSON.stringify(result));
             return h.join('\n');
         }
-        async function copy() {
-            var t = text();
+        async function copyText(t, done) {
             try { await navigator.clipboard.writeText(t); } catch (_) {
                 var ta = el('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); } catch (__) {}
                 ta.remove();
             }
-            progress.textContent = 'Copied.';
+            progress.textContent = done;
         }
+        function copy() { return copyText(text(), 'Copied.'); }
         window.LB_benchText = text;   // test hook
 
         var page = {
