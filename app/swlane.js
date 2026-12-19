@@ -6,7 +6,7 @@
   'use strict';
   const rnd = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, (b) => (b % 36).toString(36)).join(''); };
   const KEY = rnd();
-  const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0 } };
+  const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0, blobFallback: 0 } };
   let starting = null;
   const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
 
@@ -37,16 +37,20 @@
   }
 
   // The frame document for `html`: an absolute /~lb/doc/ URL, or null (not ready: the caller uses a blob: URL as before).
-  api.put = async function (html) {
+  async function store(body, type, worker) {
     if (api.state === 'idle' || starting) { await Promise.race([api.start(), new Promise((r) => setTimeout(r, 800))]); }
-    if (api.state !== 'ready') return null;
+    if (api.state !== 'ready') { api.stats.blobFallback++; return null; }
     try {
       const path = '/~lb/doc/' + KEY + '.' + rnd();
-      await (await caches.open('lb-docs')).put(path, new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8', 'x-lb-t': String(Date.now()) } }));
+      const headers = { 'content-type': type, 'x-lb-t': String(Date.now()) };
+      if (worker) headers['x-lb-w'] = '1';   // sw.js serves a worker script to a worker request only, an HTML document to an iframe only
+      await (await caches.open('lb-docs')).put(path, new Response(body, { headers }));
       api.stats.docs++;
       return location.origin + path;
-    } catch (_) { return null; }
-  };
+    } catch (_) { api.stats.blobFallback++; return null; }
+  }
+  api.put = (html) => store(html, 'text/html;charset=utf-8', false);
+  api.putWorker = (buf) => store(buf, 'application/javascript', true);
   api.isDoc = (u) => typeof u === 'string' && u.indexOf('/~lb/doc/') >= 0;
   api.drop = function (u) {
     if (!api.isDoc(u) || !window.caches) return;

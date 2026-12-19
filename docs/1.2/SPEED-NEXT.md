@@ -41,7 +41,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | SV-6 | G7 | home second-layer cache | later (parked) | 04 |
 | TL-1 | L1, L3 | lockdown CSP and 3 rewriter gaps | release A shipped in 1.2.5 (`cec4d6f`, 2026-11-19 14:28, switches OFF); release B (on) planned | 05 |
 | TL-2 | L3 rest | remaining rewriter gaps | built 2026-11-27 (`item/tl2-gaps` `1fe9035`, inside `rwGaps`; insertRule keeps rule order and index); item gate with it on 2026-11-27 19:55 PASS (sites 29/45 vs 28/45, speed 0 fail); in 1.2.12 with the switch off until lockdown; open: `_sanitizeMediaHTML` `\b` in a template literal | 05 |
-| TL-3 | L2, N5, 4.1, 4.2 | SW lane gaps, then lane on | lane shipped 1.2.0 OFF; gaps planned | 05 |
+| TL-3 | L2, N5, 4.1, 4.2 | SW lane gaps, then lane on | lane shipped 1.2.0 OFF; 5 gaps built 2026-12-19 on `item/tl3-gaps` (uncommitted, switch still off; turn-on gates not run) | 05 |
 | TL-4 | L4 | out of scope, documented | documented (`docs/1.3/OUT-OF-SCOPE.md`), wording for Boss | 05 |
 | TL-5 | (new) | direct-load table | planned | 05 |
 | BC-1 | 1.1 Part A | human-check detector | shipped 1.1.0 | 06 |

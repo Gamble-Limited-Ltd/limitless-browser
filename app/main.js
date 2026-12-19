@@ -7924,6 +7924,7 @@ ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(
 const LB_BLOBSCRIPTS = ${JSON.stringify(window.LB_features.blobScripts !== false)};
 const LB_MEDIASTREAM = ${JSON.stringify(window.LB_features.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
+const LB_SWDOC = ${JSON.stringify(window.LB_features.swDoc === true)};   // TL-3: page-made workers ask for a lane URL only with the lane on (a nested frame's parent never answers)
 const LB_RWGAPS = ${JSON.stringify(window.LB_features.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
 const LB_SOLV = ${JSON.stringify(window.LB_features.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
 const LB_CSSLATE = ${JSON.stringify(window.LB_features.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
@@ -8701,7 +8702,7 @@ elMap.forEach(({ p, a }) => { a.forEach(attr => {
 // inherited accessor is found, then defineProperty still targets the original prototype
 // so it correctly shadows per subclass.
 const desc = findPropertyDescriptor(p, attr); if (!desc) return; Object.defineProperty(p, attr, { get() { return this.getAttribute('data-real-' + attr) || this.getAttribute(attr) || ''; }, set(val) {
-if (!val || /^(data:|blob:|javascript:|about:)/i.test(val)) { if (desc.set) desc.set.call(this, val); return; }
+if (!val || (/^(data:|blob:|javascript:|about:)/i.test(val) || lbOwnDoc(val))) { if (desc.set) desc.set.call(this, val); return; }
 const absUrl = resolve(val);
 if (shouldSkip(absUrl)) return;
 const el = this;
@@ -8811,7 +8812,7 @@ function _sanitizeMediaHTML(html) {
     // during parsing. processEl re-proxies it through WISP from the stashed URL.
     tpl.content.querySelectorAll('iframe').forEach(f => {
       const v = f.getAttribute('src');
-      if (v && !/^(data:|blob:|about:|javascript:)/i.test(v)) { f.removeAttribute('src'); f.setAttribute('data-lb-frame-pending', v); }
+      if (v && !(/^(data:|blob:|about:|javascript:)/i.test(v) || lbOwnDoc(v))) { f.removeAttribute('src'); f.setAttribute('data-lb-frame-pending', v); }
     });
     return tpl.innerHTML;
   } catch { return html; }
@@ -8976,6 +8977,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 // connect"). We fetch+proxy the frame via the parent and load the proxied HTML as
 // a data: URL. Not proxyable / fetch fails → about:blank, never a direct load.
 const _iframeSrcDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+function lbOwnDoc(u) { return typeof u === 'string' && u.indexOf('/~lb/doc/') > 0; }   // swDoc: a lane document is already ours
 function proxyIframe(node, rawUrl) {
   let abs;
   try { abs = resolve(rawUrl); } catch (e) { return false; }
@@ -8986,7 +8988,8 @@ function proxyIframe(node, rawUrl) {
   const i = ++rid;
   const tm = setTimeout(() => { pending.delete(i); setSrc('about:blank'); }, 20000);
   pending.set(i, { rs: (r) => {
-    if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
+    if (r && r.u) setSrc(r.u + (abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));
+    else if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
     else setSrc('about:blank');                                  // not HTML / blocked → blank
   }, rj: () => setSrc('about:blank'), tm });
   parent.postMessage({ t: 'proxyframe', i, url: abs, po: LB_SOLV ? ORIGIN : undefined }, '*');
@@ -8996,7 +8999,7 @@ if (_iframeSrcDesc && _iframeSrcDesc.set) {
   Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
     get() { return this.getAttribute('data-lb-frame-src') || _iframeSrcDesc.get.call(this); },
     set(v) {
-      if (!v || /^(data:|blob:|about:|javascript:)/i.test(v)) { _iframeSrcDesc.set.call(this, v); return; }
+      if (!v || (/^(data:|blob:|about:|javascript:)/i.test(v) || lbOwnDoc(v))) { _iframeSrcDesc.set.call(this, v); return; }
       if (!proxyIframe(this, v)) { try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} }   // unproxyable → blank, never direct
     },
     configurable: true
@@ -9302,7 +9305,7 @@ function processEl(el) {
       return;
     }
     const src = el.getAttribute('src');
-    if (src && !/^(data:|blob:|about:|javascript:)/i.test(src) && !el.getAttribute('data-lb-frame-src')) {
+    if (src && !(/^(data:|blob:|about:|javascript:)/i.test(src) || lbOwnDoc(src)) && !el.getAttribute('data-lb-frame-src')) {
       if (!proxyIframe(el, src)) { try { el.setAttribute('src', 'about:blank'); } catch (e) {} }
     }
     return;
@@ -10003,9 +10006,13 @@ if (LB_SOLV) { try {
   if (inWidget) try { Object.defineProperty(window, 'parent', { get: () => lbSolvWrap(_realParent), configurable: true }); } catch (e) {}
 } catch (e) {} }
 
+// features.swDoc: a page asks the app (it answers null unless the lane is on) to keep a worker script in the lane so the worker's own fetches are bounced too; null = use a blob: worker as before.
+function lbLaneWorker(arr) {
+  return new Promise((rs) => { const i = ++rid; const tm = setTimeout(() => { pending.delete(i); rs(null); }, 3000); pending.set(i, { rs: (r) => rs(r && r.u || null), rj: () => rs(null), tm }); const b = arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength); parent.postMessage({ t: 'lbw', i, b }, '*', [b]); });
+}
 const OrigWorker = window.Worker;
 if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
-  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(r => { const arr = Base64.decode(r.d || ''); const blob = new Blob([arr], { type: 'application/javascript' }); const real = new OrigWorker(URL.createObjectURL(blob), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = new OrigWorker(lu || URL.createObjectURL(new Blob([arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -10713,13 +10720,19 @@ parent.postMessage({ t: 'ready' }, '*');
                     }
                     return;
                 }
+                if (d.t === 'lbw') {   // a worker script from a lane frame (swDoc): stored in the lane, never sent back as data
+                    let u = null; try { if (window.LB_features.swDoc === true && window.LB_swDoc && d.b && d.b.byteLength > 0) u = await window.LB_swDoc.putWorker(d.b); } catch (_) {}
+                    lbPostTo(_replyTo, { t: 'r', i: d.i, u }, '*');
+                    return;
+                }
                 if (d.t === "proxyframe") {
                     // Runtime-created iframe wants to load a real URL — fetch+proxy it
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
                         const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
-                        lbPostTo(_replyTo, { t: 'r', i, d: html || '' }, '*');
+                        const lu = html && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
+                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
                         lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*');
@@ -11445,9 +11458,9 @@ _VIEWER_DL_JS +
 
 
             // ── Load a viewer page into the iframe ────────────────────────
-            function loadViewerPage(html, title, url, initiatorTabId) {
+            async function loadViewerPage(html, title, url, initiatorTabId) {
                 const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-                const blobUrl = URL.createObjectURL(blob);
+                const blobUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(html)) || URL.createObjectURL(blob);
                 // Navigated away while this loaded → attribute the result to ITS tab,
                 // never hijack whatever tab is now in front. Stashed so it's instant
                 // when the user switches back.
@@ -11471,7 +11484,7 @@ _VIEWER_DL_JS +
                     clearTimeout(_vpOpacitySafe);
                     setTimeout(() => { frame.style.transition = ''; }, 220);
                 }, 50);
-                if (prevBlobUrl && prevBlobUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(prevBlobUrl), 2000);
+                if (prevBlobUrl && (prevBlobUrl.startsWith('blob:') || (window.LB_swDoc && window.LB_swDoc.isDoc(prevBlobUrl)))) lbRevoke(prevBlobUrl, 2000);
                 hideOverlay();
                 if (document.activeElement === urlInput) urlInput.blur();
                 setTabTitle(title);
@@ -11767,10 +11780,11 @@ _VIEWER_DL_JS +
             // internet. Our own origin plus blob:/data: (what the rewriter makes) are the only sources; the frame never opens a socket itself
             // (WebSocket is relayed to this window), so connect-src needs no relay host. Violations are counted per host in lbRw.stats.cspBlocked.
             function lbFrameCsp() {
-                if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src blob: data: about:;';
+                const fs = 'blob: data: about:' + (window.LB_features && window.LB_features.swDoc === true && /^https?:$/.test(location.protocol) ? ' ' + location.origin + '/~lb/doc/' : '');   // swDoc: nested frames are lane documents
+                if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src ' + fs + ';';
                 if (!window.LB_lockdown) window.LB_lockdown = { recent: [] };
                 const o = /^https?:$/.test(location.protocol) ? location.origin + ' ' : '';
-                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src blob: data: about:;";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
+                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src " + fs + ";";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
             }
             function lbLockdownNote(u) {
                 let h = String(u || '?');
@@ -12540,11 +12554,12 @@ _VIEWER_DL_JS +
                     // The lookup runs beside the document fetch (opening the store must never delay a cold navigation); it shows the
                     // stored page only if it answers before the document does.
                     if (!_isRetry && method === "GET" && activeTabId === initiatorTabId && lbPcOn()) {
-                        lbPageKV.get(lbPcKey(url)).then((pc) => {
+                        lbPageKV.get(lbPcKey(url)).then(async (pc) => {
                             if (_docIn || !pc || pc.sig !== lbPcSig() || lbNow() >= pc.exp || activeTabId !== initiatorTabId || tabCtrl.signal.aborted) return;
-                            _pcShown = pc;
                             const pcBlob = new Blob([pc.html], { type: "text/html;charset=utf-8" });
-                            const pcUrl = URL.createObjectURL(pcBlob);
+                            const pcUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(pc.html)) || URL.createObjectURL(pcBlob);
+                            if (_docIn || tabCtrl.signal.aborted || activeTabId !== initiatorTabId) { lbRevoke(pcUrl, 0); return; }   // the document answered while the lane stored this copy
+                            _pcShown = pc;
                             lbLive.park();
                             const prevPc = frame.src;
                             _blobLoadPending = true;
@@ -13708,7 +13723,8 @@ _VIEWER_DL_JS +
                                 const srcset = el.getAttribute('srcset');
                                 if (srcset && !/^(data:|blob:)/i.test(srcset)) { el.removeAttribute('srcset'); el.setAttribute('data-lb-srcset', srcset); }
                             });
-                            const iBlob = URL.createObjectURL(new Blob(["<!DOCTYPE html>\n" + idoc.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }));
+                            const iHtml = "<!DOCTYPE html>\n" + idoc.documentElement.outerHTML;
+                            const iBlob = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(iHtml)) || URL.createObjectURL(new Blob([iHtml], { type: 'text/html;charset=utf-8' }));
                             ifr.setAttribute('src', iBlob);
                         } catch (e) {
                             try { ifr.removeAttribute('src'); } catch(_) {}   // fetch failed/timeout → blank, never a direct load

@@ -102,9 +102,9 @@ async function findApp(key) {
   if (c) appCache.set(key, c.id);
   return c || null;
 }
-async function serveDoc(path) {
+async function serveDoc(path, worker) {
   const hit = await (await caches.open(DOCS)).match(path);
-  return hit || new Response('document expired', { status: 404 });
+  return hit && !!hit.headers.get('x-lb-w') === worker ? hit : new Response('document expired', { status: 404 });
 }
 async function lane(e, req, key) {
   const app = await findApp(key);
@@ -128,10 +128,12 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   // TL-7: the document lane lives only here. A worker (ours or a planted one) never gets anything under /~lb/.
+  // A dedicated worker script the app stored for a lane page (header x-lb-w) is the one exception.
+  if (url.origin === self.location.origin && DOC.test(url.pathname) && req.destination === 'worker' && req.method === 'GET') { e.respondWith(serveDoc(url.pathname, true)); return; }
   if (url.origin === self.location.origin && url.pathname.startsWith('/~lb/') && /^(serviceworker|sharedworker|worker)$/.test(req.destination)) { e.respondWith(new Response('', { status: 404 })); return; }
   if (url.origin === self.location.origin) {
     const m = DOC.exec(url.pathname);
-    if (m && req.method === 'GET') { if (req.destination === 'iframe') e.respondWith(serveDoc(url.pathname)); return; }
+    if (m && req.method === 'GET') { if (req.destination === 'iframe') e.respondWith(serveDoc(url.pathname, false)); return; }
   } else if (e.clientId && req.mode !== 'navigate' && url.protocol.startsWith('http')) {
     e.respondWith(laneOrPass(e, req));
     return;
