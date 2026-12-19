@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false, labs: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage', 'labs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -3474,6 +3474,26 @@ ${rpBtn}
             }
 
             // SPEED 4.7: host-suffix blocklist (Set, one lookup per label). Until vendor/blocklist loads, SKIP_DOMAINS (substring) is the fallback.
+            // BF-12 rule 2: daily lists published by the home server (deploy/lists). Only with features.dailyLists; any failure returns null
+            // and the caller keeps the vendored file. Used if lists.json is newer than the vendored date and the sha256 matches.
+            const LB_dailyLists = (() => {
+                let man = null;
+                const hex = async (buf) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), b => b.toString(16).padStart(2, '0')).join('');
+                async function get(name, vendoredDate, valid) {
+                    try {
+                        if (window.LB_features.dailyLists !== true) return null;
+                        man = man || fetch('lists/lists.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+                        const m = await man, want = m && m.sha256 && m.sha256[name];
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date) || m.date <= vendoredDate || !/^[0-9a-f]{64}$/.test(want)) return null;
+                        const r = await fetch('lists/' + name + '?v=' + want.slice(0, 12), { cache: 'force-cache' });
+                        if (!r.ok) return null;
+                        const buf = await r.arrayBuffer();
+                        return (await hex(buf)) === want && valid(buf) ? buf : null;
+                    } catch (_) { return null; }
+                }
+                return { get, reset: () => { man = null; } };
+            })();
+            window.LB_dailyLists = LB_dailyLists;
             const LB_blocklist = (() => {
                 const FILE = 'vendor/blocklist/2026-11-15/hosts.txt', BIN = 'vendor/blocklist/2026-11-15/hosts.bin';
                 let set = null, pending = null, hi = null, lo = null, extra = null;   // compact path: hi/lo sorted 64-bit hashes, extra = domain-like legacy entries
@@ -3522,7 +3542,7 @@ ${rpBtn}
                     if (set || hi) return Promise.resolve(true);
                     if (!pending) {
                         const text = () => loadText();
-                        pending = (compactOn() ? fetch(BIN, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+                        pending = (compactOn() ? LB_dailyLists.get('hosts.bin', '2026-11-15', b => b.byteLength > 0 && b.byteLength % 8 === 0).then(b => b || fetch(BIN, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }))
                             .then(buf => { const n = buf.byteLength / 8; if (!Number.isInteger(n) || !n) throw new Error('bin'); hi = new Uint32Array(buf, 0, n); lo = new Uint32Array(buf, n * 4, n); extra = new Set(legacy()); return true; })
                             .catch(() => { hi = lo = null; return text(); }) : text()).catch(() => { pending = null; return false; });
                     }
@@ -3555,7 +3575,7 @@ ${rpBtn}
                 let data = null, pending = null, idx = null;
                 const on = () => { try { return window.LB_features.cookieHide === true && ls.getItem('limitless:adblock:cookies:v1') !== 'false'; } catch (_) { return false; } };
                 function load() {
-                    if (!pending) pending = fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    if (!pending) pending = LB_dailyLists.get('cookies.json', '2026-12-12', b => { const j = JSON.parse(new TextDecoder().decode(b)); return Array.isArray(j.g) && j.h && typeof j.h === 'object'; }).then(b => b ? JSON.parse(new TextDecoder().decode(b)) : fetch(URL_, { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
                         .then(j => { data = j; idx = index(j.g); return true; }).catch(() => { pending = null; return false; });
                     return pending;
                 }

@@ -25,6 +25,9 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf12-lists.spec.js": [
+   "router"
+  ],
   "bf12-adblock.spec.js": [
    "router",
    "ui"
@@ -336,6 +339,24 @@
   ],
   "vd1-mediastream.spec.js": [
    "media"
+  ],
+  "account-page.spec.js": [
+   "admin",
+   "ui"
+  ],
+  "account-s7.spec.js": [
+   "admin",
+   "ui"
+  ],
+  "bx1-recaptcha-live.spec.js": [
+   "botcheck"
+  ],
+  "ms2-bench-real.spec.js": [
+   "ui"
+  ],
+  "newtab-once.spec.js": [
+   "router",
+   "ui"
   ]
  },
  "sources": {
