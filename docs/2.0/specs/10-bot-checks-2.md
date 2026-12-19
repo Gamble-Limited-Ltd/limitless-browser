@@ -53,7 +53,7 @@ changes (member updated Chrome, or BX-4 fell back), the clearance cookies for th
 old fingerprint and would only cause a loop.
 
 ## BX-3 Connections that match the member's own Chrome
-- **Status:** planned. **Likely time:** 40 to 55 h (includes the CL-19 build steps it needs). **Tiers:** all (client side, N6).
+- **Status:** steps 1 and 2 done 2026-12-19 (survey `docs/2.0/research/BX3-SURVEY.md`, build `scripts/build-libcurl.sh`, switch off, nothing vendored); steps 3 to 5 planned. **Likely time:** 40 to 55 h (includes the CL-19 build steps it needs). **Tiers:** all (client side, N6).
   **Switch:** `features.chromeMatch` (build `LB_FEATURE_CHROMEMATCH`), plus a per-site fallback (BX-4).
 - **Why:** N1, N2. Removes the UA vs connection mismatch, the main reason checks appear and passes loop.
 - **Rules:**

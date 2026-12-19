@@ -1,0 +1,67 @@
+diff --git a/client/build.sh b/client/build.sh
+index 423d7ab..fb8ee5f 100755
+--- a/client/build.sh
++++ b/client/build.sh
+@@ -37,7 +37,7 @@ EXPORTED_FUNCS="${EXPORTED_FUNCS:1}"
+ 
+ #compile options
+ RUNTIME_METHODS="addFunction,removeFunction,allocate,ALLOC_NORMAL"
+-COMPILER_OPTIONS="-o $MODULE_FILE -lcurl -lmbedtls -lmbedcrypto -lmbedx509 -lcjson -lz -lbrotlidec -lbrotlicommon -lnghttp2 -I $INCLUDE_DIR -L $LIB_DIR"
++COMPILER_OPTIONS="-o $MODULE_FILE -lcurl -lssl -lcrypto -lcjson -lz -lbrotlidec -lbrotlicommon -lnghttp2 -I $INCLUDE_DIR -L $LIB_DIR"
+ EMSCRIPTEN_OPTIONS="-lwebsocket.js -sENVIRONMENT=worker,web -sASSERTIONS=1 -sLLD_REPORT_UNDEFINED -sALLOW_TABLE_GROWTH -sALLOW_MEMORY_GROWTH -sNO_EXIT_RUNTIME -sEXPORTED_FUNCTIONS=$EXPORTED_FUNCS -sEXPORTED_RUNTIME_METHODS=$RUNTIME_METHODS"
+ 
+ #clean output dir
+diff --git a/client/libcurl/certs.c b/client/libcurl/certs.c
+index 5aabe09..e936d60 100644
+--- a/client/libcurl/certs.c
++++ b/client/libcurl/certs.c
+@@ -2,7 +2,7 @@
+ #include <string.h>
+ 
+ #include "curl/curl.h"
+-#include "mbedtls/base64.h"
++#include "openssl/base64.h"
+ 
+ #include "cacert.h"
+ 
+@@ -41,7 +41,7 @@ void generate_pem() {
+     offset += begin_cert_len;
+ 
+     size_t olen;
+-    mbedtls_base64_encode(cacert_pem + offset, b64_len+1, &olen, cert, cert_len);
++    olen = EVP_EncodeBlock(cacert_pem + offset, cert, cert_len);
+     offset += b64_len;
+ 
+     strcpy((char*) (cacert_pem + offset), end_cert_str);
+diff --git a/client/tools/all_deps.sh b/client/tools/all_deps.sh
+index 7c7bfc4..d5c987a 100755
+--- a/client/tools/all_deps.sh
++++ b/client/tools/all_deps.sh
+@@ -5,15 +5,15 @@
+ set -e
+ mkdir -p build
+ 
+-MBEDTLS_PREFIX=$(realpath build/mbedtls-wasm)
++BORINGSSL_PREFIX=$(realpath build/boringssl-wasm)
+ CJSON_PREFIX=$(realpath build/cjson-wasm)
+ CURL_PREFIX=$(realpath build/curl-wasm)
+ ZLIB_PREFIX=$(realpath build/zlib-wasm)
+ BROTLI_PREFIX=$(realpath build/brotli-wasm)
+ NGHTTP2_PREFIX=$(realpath build/nghttp2-wasm)
+ 
+-if [ ! -d $MBEDTLS_PREFIX ]; then
+-  tools/mbedtls.sh
++if [ ! -d $BORINGSSL_PREFIX ]; then
++  tools/boringssl.sh
+ fi
+ if [ ! -d $CJSON_PREFIX ]; then
+   tools/cjson.sh
+@@ -31,7 +31,7 @@ if [ ! -d $CURL_PREFIX ]; then
+   tools/curl.sh
+ fi
+ 
+-cp -r $MBEDTLS_PREFIX/* $CURL_PREFIX
++cp -r $BORINGSSL_PREFIX/* $CURL_PREFIX
+ cp -r $CJSON_PREFIX/* $CURL_PREFIX
+ cp -r $ZLIB_PREFIX/* $CURL_PREFIX
+ cp -r $BROTLI_PREFIX/* $CURL_PREFIX

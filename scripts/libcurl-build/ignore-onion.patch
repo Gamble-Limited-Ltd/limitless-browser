@@ -1,0 +1,69 @@
+diff -ruN a/include/curl/curl.h b/include/curl/curl.h
+--- a/include/curl/curl.h	2026-12-19 10:07:32.216979127 -0600
++++ b/include/curl/curl.h	2026-12-19 10:07:49.324928338 -0600
+@@ -2462,6 +2462,9 @@
+    * signature_algorithms extension (TCP only), as Chrome 158 does. */
+   CURLOPT(CURLOPT_TLS_GREASE_SIGALGS, CURLOPTTYPE_LONG, 1042),
+ 
++  /* allow resolution of .onion urls (libcurl.js) */
++  CURLOPT(CURLOPT_IGNORE_ONION, CURLOPTTYPE_LONG, 1999),
++
+   CURLOPT_LASTENTRY /* the last unused */
+ } CURLoption;
+ 
+@@ -3532,7 +3535,7 @@
+ #if ((defined(__GNUC__) && defined(__GNUC_MINOR__) && \
+       ((__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 3))) || \
+     (defined(__clang__) && __clang_major__ >= 14)) && \
+-    !defined(__cplusplus) && !defined(CURL_DISABLE_TYPECHECK)
++    !defined(__cplusplus) && !defined(__EMSCRIPTEN__) && !defined(CURL_DISABLE_TYPECHECK)
+ #include "typecheck-gcc.h"
+ #else
+ #if defined(__STDC__) && (__STDC__ >= 1)
+diff -ruN a/lib/easyoptions.c b/lib/easyoptions.c
+--- a/lib/easyoptions.c	2026-12-19 10:07:32.224979103 -0600
++++ b/lib/easyoptions.c	2026-12-19 10:07:33.128976420 -0600
+@@ -171,6 +171,7 @@
+   { "HTTP_VERSION", CURLOPT_HTTP_VERSION, CURLOT_VALUES, 0 },
+   { "IGNORE_CONTENT_LENGTH", CURLOPT_IGNORE_CONTENT_LENGTH, CURLOT_LONG, 0 },
+   { "IMPERSONATE", CURLOPT_IMPERSONATE, CURLOT_STRING, 0 },
++  { "IGNORE_ONION", CURLOPT_IGNORE_ONION, CURLOT_LONG, 0 },
+   { "INFILE", CURLOPT_READDATA, CURLOT_CBPTR, CURLOT_FLAG_ALIAS },
+   { "INFILESIZE", CURLOPT_INFILESIZE, CURLOT_LONG, 0 },
+   { "INFILESIZE_LARGE", CURLOPT_INFILESIZE_LARGE, CURLOT_OFF_T, 0 },
+diff -ruN a/lib/setopt.c b/lib/setopt.c
+--- a/lib/setopt.c	2026-12-19 10:07:32.232979079 -0600
++++ b/lib/setopt.c	2026-12-19 10:07:33.128976420 -0600
+@@ -785,6 +785,9 @@
+   case CURLOPT_IGNORE_CONTENT_LENGTH:
+     s->ignorecl = enabled;
+     break;
++  case CURLOPT_IGNORE_ONION:
++    s->ignore_onion = enabled;
++    break;
+   case CURLOPT_SSL_SESSIONID_CACHE:
+     s->ssl.cache_session = enabled;
+ #ifndef CURL_DISABLE_PROXY
+diff -ruN a/lib/urldata.h b/lib/urldata.h
+--- a/lib/urldata.h	2026-12-19 10:07:32.236979067 -0600
++++ b/lib/urldata.h	2026-12-19 10:07:33.128976420 -0600
+@@ -1153,6 +1153,7 @@
+   BIT(reuse_fresh);    /* do not reuse an existing connection */
+   BIT(no_signal);      /* do not use any signal/alarm handler */
+   BIT(tcp_nodelay);    /* whether to enable TCP_NODELAY or not */
++  BIT(ignore_onion);   /* allow resolving .onion urls */
+   BIT(ignorecl);       /* ignore content length */
+   BIT(http_te_skip);   /* pass the raw body data to the user, even when
+                           transfer-encoded (chunked, compressed) */
+diff -ruN a/lib/vdns/hostip.c b/lib/vdns/hostip.c
+--- a/lib/vdns/hostip.c	2026-10-14 00:53:28.000000000 -0500
++++ b/lib/vdns/hostip.c	2026-12-19 10:07:33.128976420 -0600
+@@ -727,7 +727,7 @@
+   /* We should intentionally error and not resolve .onion TLDs */
+   hostname_len = strlen(peer->hostname);
+   DEBUGASSERT(hostname_len);
+-  if(hostname_len >= 7 &&
++  if(!data->set.ignore_onion && hostname_len >= 7 &&
+      (curl_strequal(&peer->hostname[hostname_len - 6], ".onion") ||
+       curl_strequal(&peer->hostname[hostname_len - 7], ".onion."))) {
+     failf(data, "Not resolving .onion address (RFC 7686)");

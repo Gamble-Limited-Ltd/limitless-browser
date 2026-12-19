@@ -5,6 +5,8 @@ Plan: `docs/2.0/PLAN.md`. Specs: `docs/2.0/specs/10` to `14`.
 ## Status
 Planned 2026-12-07. Wave A started 2026-12-10 (BX-5, BX-6 in 1.4.2). Starts after the January list (paid plans open to buy) ships or is parked.
 
+- 2026-12-19 BX-3 steps 1 and 2 (uncommitted on `item/bx3-chromematch`): survey picked BoringSSL + lexiforest curl-impersonate patches; `scripts/build-libcurl.sh` builds a working wasm (1.95 MB vs 1.41 MB). Switch off, nothing vendored.
+
 ## Current position
 1.7.0 live 2026-12-14 1:37 PM Central (`docs/releases/1.7.0.md`): curlWorker, mediaStream, checkRetry ON; streamDoc OFF (warm revisit regression; fix on `item/ld3b-warm`); SP-1 to SP-7, SP-9, BX-1 shipped OFF. BX-1 reCAPTCHA cause 4 solved on `item/bx1-recaptcha` (widget requests carry the widget's own origin). Both fixes merged on `release/1.7.1` (pushed, not deployed). Item gate 2026-12-14 1:40 PM with streamDoc and solvableChecks on (report `2026-12-14_1340-release_1.7.1`): warm revisit of fx-news-fresh now passes (238 vs 269 ms) and cold shown 1655 -> 913 ms, but fx-grid cold shown FAILS (634 -> 865 ms, 6 pairs) and e2e 815/816 (cl10 qjs timing flake, seen before under load); VM network was poor (sites 17 vs 22 of 46). 1.7.1 held: with streamDoc off it changes nothing for users. Next: Boss's Chromebook bench on 1.7.0, a focused fx-grid A/B to see if the cold-load cache store costs time, then ship 1.7.1. The rc gate waits for Boss.
 
