@@ -1,0 +1,38 @@
+// BX-3 (features.chromeMatch off, the default): nothing of the matched engine is fetched, so the boot size gate is untouched.
+const { test, expect } = require('@playwright/test');
+const { boot } = require('./helpers');
+
+test('switch off: no matched wasm, no profiles.json, no session', async ({ page }) => {
+  const urls = [];
+  page.on('request', (r) => urls.push(new URL(r.url()).pathname));
+  await boot(page);
+  await page.waitForTimeout(1500);
+  expect(urls.filter((u) => /vendor\/libcurl\/.*bssl|vendor\/chromematch/.test(u))).toEqual([]);
+  expect(urls.some((u) => /vendor\/libcurl\/0\.7\.5\/libcurl\.wasm/.test(u))).toBe(true);   // the old engine still loads
+  expect(await page.evaluate(() => [LB_features.chromeMatch === true, LB_chromeMatch.session, LB_chromeMatch._lib])).toEqual([false, null, null]);
+});
+
+test('switch on but the profile has no curl values: stays on the old path', async ({ page }) => {
+  await page.route('**/vendor/chromematch/profiles.json', (r) => r.fulfill({ contentType: 'application/json', body: '{"majors":[130]}' }));
+  const urls = [];
+  page.on('request', (r) => urls.push(new URL(r.url()).pathname));
+  await boot(page);
+  const r = await page.evaluate(async () => { LB_features.chromeMatch = true; await LB_chromeMatch.load(); return LB_chromeMatch.swap('wss://x.test/'); });
+  expect(r).toBeNull();
+  expect(urls.filter((u) => /bssl/.test(u))).toEqual([]);
+});
+
+test('switch on with a real profile: the matched engine loads lazily and carries the profile', async ({ page }) => {
+  const urls = [];
+  page.on('request', (r) => urls.push(new URL(r.url()).pathname));
+  await boot(page);
+  expect(urls.filter((u) => /bssl/.test(u))).toEqual([]);
+  const r = await page.evaluate(async () => {
+    LB_features.chromeMatch = true; await LB_chromeMatch.load();
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36' });   // newer than any profile: nearest older
+    const s = await LB_chromeMatch.swap('wss://127.0.0.1:1/');
+    return { has: !!s && LB_chromeMatch.session === s, major: LB_chromeMatch.profileFor().major, prof: s && s.profile_json.includes('X25519MLKEM768') };
+  });
+  expect(r.has).toBe(true); expect(r.prof).toBe(true); expect(r.major).toBeGreaterThanOrEqual(153);
+  expect(urls.some((u) => /vendor\/libcurl\/0\.7\.5-bssl1\/libcurl\.wasm/.test(u))).toBe(true);
+});

@@ -8,6 +8,7 @@ BSSL=$(realpath build/boringssl-wasm)
 ZLIB=$(realpath build/zlib-wasm)
 BROTLI=$(realpath build/brotli-wasm)
 NGHTTP2=$(realpath build/nghttp2-wasm)
+ZSTD=$(realpath build/zstd-wasm)
 cd build
 rm -rf curl curl.tgz
 wget -q "https://github.com/curl/curl/archive/${CURL_TAG}.tar.gz" -O curl.tgz
@@ -24,7 +25,7 @@ emcmake cmake -S . -B out -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DB
   -DOPENSSL_SSL_LIBRARY="$BSSL/lib/libssl.a" -DOPENSSL_CRYPTO_LIBRARY="$BSSL/lib/libcrypto.a" \
   -DHAVE_DES_ECB_ENCRYPT=1 -DHAVE_SSL_SET0_WBIO=1 -DHAVE_SSL_SET1_ECH_CONFIG_LIST=1 \
   -DHAVE_SSL_SET_QUIC_USE_LEGACY_CODEPOINT=1 -DHAVE_OPENSSL_SRP=0 \
-  -DCURL_BROTLI=ON -DCURL_ZSTD=OFF -DCURL_USE_LIBPSL=OFF -DUSE_LIBRTMP=OFF -DCURL_USE_LIBSSH2=OFF -DCURL_USE_LIBSSH=OFF \
+  -DCURL_BROTLI=ON -DCURL_ZSTD=ON -DZSTD_INCLUDE_DIR="$ZSTD/include" -DZSTD_LIBRARY="$ZSTD/lib/libzstd.a" -DCURL_USE_LIBPSL=OFF -DUSE_LIBRTMP=OFF -DCURL_USE_LIBSSH2=OFF -DCURL_USE_LIBSSH=OFF \
   -DUSE_NGHTTP2=ON -DUSE_NGTCP2=OFF -DUSE_NGHTTP3=OFF -DUSE_APPLE_IDN=OFF -DUSE_LIBIDN2=OFF \
   -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON -DCURL_DISABLE_FTP=ON -DCURL_DISABLE_FILE=ON -DCURL_DISABLE_GOPHER=ON \
   -DCURL_DISABLE_IMAP=ON -DCURL_DISABLE_MQTT=ON -DCURL_DISABLE_POP3=ON -DCURL_DISABLE_RTSP=ON -DCURL_DISABLE_SMB=ON \
@@ -39,3 +40,4 @@ cmake --build out --target libcurl_static -j"$JOBS"
 rm -rf "$PREFIX"; mkdir -p "$PREFIX/include" "$PREFIX/lib"
 cp -r include/curl "$PREFIX/include"
 cp out/lib/libcurl*.a "$PREFIX/lib/libcurl.a"
+touch "$PREFIX/.zstd"

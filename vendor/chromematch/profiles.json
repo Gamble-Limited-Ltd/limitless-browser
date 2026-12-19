@@ -1,1 +1,67 @@
-{ "majors": [] }
+{
+  "engine": "0.7.5-bssl1",
+  "majors": [
+    {
+      "major": 153,
+      "source": "Chrome for Testing (Playwright) 153.0.8010.12",
+      "capturedAt": "2026-12-19",
+      "ja4": "t13i1516h2_8daaf6152771_cb7bf5808d99",
+      "akamai": "1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p",
+      "curl": {
+        "ciphers": "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-RSA-AES128-SHA:ECDHE-RSA-AES256-SHA:AES128-GCM-SHA256:AES256-GCM-SHA384:AES128-SHA:AES256-SHA",
+        "curves": "X25519MLKEM768:X25519:P-256:P-384",
+        "sigAlgs": "mldsa44:mldsa65:mldsa87:ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512",
+        "certCompression": "brotli",
+        "alps": 1,
+        "alpsNewCodepoint": 1,
+        "permuteExtensions": 1,
+        "grease": 1,
+        "greaseSigalgs": 1,
+        "keySharesLimit": 2,
+        "sessionTicket": 1,
+        "signedCertTimestamps": 1,
+        "statusRequest": 1,
+        "trustAnchors": "11129.9.11,52580.200109.1.11,52580.200109.1.10,44947.2.1,52580.200109.1.7,44947.2.14,52580.200109.1.12,44947.2.15,52580.200109.1.9,44947.2.20,11129.9.7,44947.2.18,44947.2.6,52580.200109.1.19,44947.2.19,52580.200109.1.8,11129.9.1,52580.200109.1.13,11129.9.5,52580.200109.1.18,11129.9.4,11129.9.8,11129.9.10,11129.9.13,11129.9.6,11129.9.12,44947.2.13,11129.9.15",
+        "ech": "grease",
+        "http2Settings": "1:65536;2:0;4:6291456;6:262144",
+        "http2WindowUpdate": 15663105,
+        "http2PseudoOrder": "masp",
+        "headerOrder": "host,sec-ch-ua-platform,user-agent,sec-ch-ua,sec-ch-ua-mobile,accept,sec-fetch-site,sec-fetch-mode,sec-fetch-dest,referer,accept-encoding,accept-language,cookie,priority",
+        "acceptEncoding": "gzip, deflate, br, zstd",
+        "streamWeight": 256,
+        "streamExclusive": 1
+      }
+    },
+    {
+      "major": 156,
+      "source": "Chrome for Testing (Playwright) 156.0.8078.4",
+      "capturedAt": "2026-12-19",
+      "ja4": "t13i1516h2_8daaf6152771_cb7bf5808d99",
+      "akamai": "1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p",
+      "curl": {
+        "ciphers": "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-RSA-AES128-SHA:ECDHE-RSA-AES256-SHA:AES128-GCM-SHA256:AES256-GCM-SHA384:AES128-SHA:AES256-SHA",
+        "curves": "X25519MLKEM768:X25519:P-256:P-384",
+        "sigAlgs": "mldsa44:mldsa65:mldsa87:ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512",
+        "certCompression": "brotli",
+        "alps": 1,
+        "alpsNewCodepoint": 1,
+        "permuteExtensions": 1,
+        "grease": 1,
+        "greaseSigalgs": 1,
+        "keySharesLimit": 2,
+        "sessionTicket": 1,
+        "signedCertTimestamps": 1,
+        "statusRequest": 1,
+        "trustAnchors": "44947.2.1,44947.2.6,44947.2.13,44947.2.14,44947.2.15,44947.2.18,44947.2.19,44947.2.20,52580.200109.1.7,52580.200109.1.8,52580.200109.1.9,52580.200109.1.10,52580.200109.1.11,52580.200109.1.12,52580.200109.1.13,52580.200109.1.18,52580.200109.1.19,11129.9.1,11129.9.4,11129.9.5,11129.9.6,11129.9.7,11129.9.8,11129.9.10,11129.9.11,11129.9.12,11129.9.13,11129.9.15",
+        "ech": "grease",
+        "http2Settings": "1:65536;2:0;4:6291456;6:262144",
+        "http2WindowUpdate": 15663105,
+        "http2PseudoOrder": "masp",
+        "headerOrder": "host,sec-ch-ua-platform,user-agent,sec-ch-ua,sec-ch-ua-mobile,accept,sec-fetch-site,sec-fetch-mode,sec-fetch-dest,referer,accept-encoding,accept-language,cookie,priority",
+        "acceptEncoding": "gzip, deflate, br, zstd",
+        "streamWeight": 256,
+        "streamExclusive": 1
+      }
+    }
+  ]
+}

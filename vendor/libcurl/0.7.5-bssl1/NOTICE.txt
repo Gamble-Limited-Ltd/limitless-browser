@@ -1,0 +1,5 @@
+Limitless matched engine (BX-3), built by scripts/build-libcurl.sh from pinned sources (scripts/libcurl-build/pins.env):
+libcurl.js 0.7.5 glue (ading2210, LGPL v3, LICENSE.txt) + Limitless glue edits (scripts/libcurl-build/glue/);
+curl 8.23.0 (curl license, LICENSE.curl); curl-impersonate patches, lexiforest fork a30b3d8 (MIT, LICENSE.curl-impersonate);
+BoringSSL 156c7b7 (LICENSE.boringssl); zstd 1.5.7 (BSD-3-Clause, LICENSE.zstd); nghttp2, zlib, brotli, cJSON as in 0.7.5.
+The 0.7.5 engine in ../0.7.5 stays vendored as the rollback path.

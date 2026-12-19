@@ -1140,7 +1140,7 @@
             function lbOwnSocketsCap() { const m = window.LB_member, t = m && m.membership === 'on' && m.plan && m.plan.tier; return t === 'cardinal' || t === 'prime' || t === 'executive' ? 6 : 4; }
             function lbOwnSocketsSetting() { const cap = lbOwnSocketsCap(); try { const n = parseInt(ls.getItem(LB_OWN_SOCKETS_KEY), 10); return n >= 1 ? Math.min(n, cap) : cap; } catch { return cap; } }
             function lbMultiMode() { try { const m = ls.getItem(LB_MULTI_MODE_KEY); return m === 'spread' || m === 'race' ? m : 'site'; } catch { return 'site'; } }
-            const LB_router = LB_makeRouter({
+            const lbRouterOpts = (getSocket) => ({
                 ownBase: () => LB_OUR_WISP,
                 videoSock: () => window.LB_features.videoSock !== false,
                 ownSockets: () => (LB_OUR_WISP ? Math.min(lbOwnSocketsSetting(), window.LB_features.ownSockets) : 1),
@@ -1151,8 +1151,9 @@
                 markFailed: markWispFailed,
                 publicRoots: lbPublicRoots,
                 onDrop: () => {},
-                get Socket() { return libcurl.wisp.WispWebSocket; },
+                get Socket() { return getSocket(); },
             });
+            const LB_router = LB_makeRouter(lbRouterOpts(() => libcurl.wisp.WispWebSocket));
             window.LB_makeRouter = LB_makeRouter;
             window.LB_router = LB_router;
             class LBTransport {
@@ -1198,6 +1199,7 @@
                 const next = (await lbWorkerSession(url)) || new libcurl.HTTPSession();
                 lbApplyConnections(next);
                 curl = next;
+                if (window.LB_chromeMatch && window.LB_chromeMatch.on()) window.LB_chromeMatch.swap(url).catch((e) => log('chromeMatch session unavailable, old path: ' + (e && e.message), 'warn'));
                 if (old && old !== next) {
                     const t0 = Date.now();
                     (function retire() {
@@ -12267,7 +12269,7 @@ _VIEWER_DL_JS +
   }, false);
 })();`;
             // BX-3/BX-4 (features.chromeMatch, off): the profile for the member's Chrome and the per-site fallback list. The matched libcurl
-            // session itself arrives with BX-3 (session stays null = the old path everywhere). Entries: limitless:chromematch:fallback:v1 {host:{at,sha}}.
+            // session (cm.swap) starts only with the switch on and a profile with curl values; else session stays null = the old path everywhere. Entries: limitless:chromematch:fallback:v1 {host:{at,sha}}.
             window.LB_chromeMatch = (() => {
                 const FB = 'limitless:chromematch:fallback:v1', PF = 'limitless:chromematch:prof:v1', DAY7 = 7 * 864e5, MIN10 = 6e5;
                 const sha = () => String(window.LB_BUILD_SHA || 'dev');
@@ -12278,7 +12280,38 @@ _VIEWER_DL_JS +
                 const cm = {
                     session: null, majors: [],
                     on: () => window.LB_features.chromeMatch === true,
-                    load() { return fetch('vendor/chromematch/profiles.json').then(r => r.json()).then(j => { if (Array.isArray(j.majors)) cm.majors = j.majors.map(Number).filter(n => n > 0); }).catch(() => {}); },
+                    profiles: {}, engine: null, _lib: null, ready: null,
+                    // profiles.json: {engine, majors: [{major, curl:{...}}]} (plain numbers still count as a major without a profile)
+                    load() {
+                        return cm.ready = fetch('vendor/chromematch/profiles.json').then(r => r.json()).then(j => {
+                            if (!Array.isArray(j.majors)) return;
+                            cm.engine = typeof j.engine === 'string' && /^[\w.-]+$/.test(j.engine) ? j.engine : null;
+                            cm.profiles = {}; for (const m of j.majors) if (m && typeof m === 'object' && m.major > 0) cm.profiles[m.major] = m;
+                            cm.majors = j.majors.map(m => Number(m && typeof m === 'object' ? m.major : m)).filter(n => n > 0);
+                        }).catch(() => {});
+                    },
+                    // The matched engine (BoringSSL libcurl.js, vendor/libcurl/<engine>/): fetched and started here and nowhere else, so with the
+                    // switch off it never loads. Its own wasm instance and router; main thread only (the Worker path is in docs/2.0/research/BX3-SURVEY.md).
+                    async _boot() {
+                        const base = 'vendor/libcurl/' + cm.engine + '/';
+                        const src = await (await fetch(base + 'libcurl.js')).text();
+                        const lib = new Function(src + '\n;return libcurl;')();
+                        await lib.load_wasm(new URL(base + 'libcurl.wasm', document.baseURI).href);
+                        const R = LB_makeRouter(lbRouterOpts(() => lib.wisp.WispWebSocket));
+                        lib.transport = class { constructor(u, pr) { return R.open(u, pr); } };
+                        return lib;
+                    },
+                    async swap(url) {   // called by LB_swapSession: a matched session on the same relay, or null (old path everywhere)
+                        if (!cm.on()) return null;
+                        await (cm.ready || cm.load());
+                        const p = cm.profileFor(); if (!p || !p.curl || !cm.engine) return null;
+                        const lib = await (cm._lib || (cm._lib = cm._boot()));
+                        lib.set_websocket(url);
+                        const next = new lib.HTTPSession(); next.set_profile(p.curl); lbApplyConnections(next);
+                        const old = cm.session; cm.session = next;
+                        if (old) setTimeout(function retire() { if (!old.active_requests) { try { old.close(); } catch (_) {} } else setTimeout(retire, 500); }, 500);
+                        return next;
+                    },
                     // rule 2: Chromium major from userAgentData or the UA string, nearest older supported major, else null
                     profileFor(ua) {
                         ua = ua || navigator.userAgent;
@@ -12286,7 +12319,9 @@ _VIEWER_DL_JS +
                         const u = navigator.userAgentData, b = ua === navigator.userAgent && u && u.brands && u.brands.find(x => x.brand === 'Chromium');
                         const v = b ? parseInt(b.version, 10) : parseInt((/Chrome\/(\d+)/.exec(ua) || [])[1], 10);
                         const older = cm.majors.filter(x => x <= v);
-                        return older.length ? { major: Math.max(...older) } : null;
+                        if (!older.length) return null;
+                        const m = Math.max(...older), e = cm.profiles[m];
+                        return e && e.curl ? { major: m, curl: e.curl } : { major: m };
                     },
                     fallback() {   // live entries only; expired or other-build entries are dropped
                         const o = rd(FB), t = Date.now(); let ch = false;

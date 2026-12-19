@@ -51,6 +51,9 @@
   "busy.spec.js": [
    "lane"
   ],
+  "bx3-off-loads-nothing.spec.js": [
+   "botcheck"
+  ],
   "bx4-fallback.spec.js": [
    "botcheck"
   ],
