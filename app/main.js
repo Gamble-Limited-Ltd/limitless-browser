@@ -7386,7 +7386,7 @@ ${rpBtn}
                             buf = buf.slice(start, end + 1);
                         }
                     }
-                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader) {
+                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader && !(parseInt(resp.headers?.get?.('content-length') || '', 10) < 32768)) {   // a small known-size document has nothing to overlap: the about:blank hop would only add time (fx-grid cold, 2026-12-14)
                     // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
                     const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
                     if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
