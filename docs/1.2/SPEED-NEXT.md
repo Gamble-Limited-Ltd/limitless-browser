@@ -98,6 +98,18 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | TS-11 | automatic bisect | built 2026-12-19: `scripts/bisect.sh <good> <bad> --row <row> [--dry-run]`, unit tested commit picking; no real gate run yet | 08 |
 | TS-12 | non-timing suites side by side | planned | 08 |
 | AD-4 | admin speed card | planned (after MS-8) | 09 |
+| EN-1 | BX-3, BX-4 | Chrome-grade network engine (own libcurl.js build: BoringSSL, zstd, post-quantum key share, Chrome HTTP/2) | planned (spike first) | 2.0/15 |
+| EN-2 | - | turn-on campaign for built switches (table in `docs/2.0/engine-progress.md`) | planned | 2.0/16 |
+| EN-3 | BF-9 | logins that work (Microsoft first, then game and video sites) | planned | 2.0/16 |
+| EN-4 | MS-2 | weekend Chromebook kit | planned | 2.0/16 |
+| EN-5 | - | GUST upstream quick ports (`docs/UPSTREAM.md`) | planned | 2.0/16 |
+| EN-6 | - | compiled (oxc, WebAssembly) page rewriter | planned (spike first) | 2.0/15 |
+| EN-7 | - | HTTP/3 WebTransport relay connection, WebSocket fallback | planned (spike first) | 2.0/15 |
+| EN-8 | - | slimmer VPS path (relaygate hop) | planned (spike first) | 2.0/15 |
+| EN-9 | SP-10 | memory on 4 GB | measure first | 2.0/16 |
+| EN-10 | - | bigger GUST upstream ports (caching, SW emulation, leaks, games) | later | 2.0/16 |
+| EN-11 | - | opens with no network (local home) | planned, needs Boss's OK | 2.0/16 |
+| EN-12 | - | monthly upstream watch | planned | 2.0/16 |
 
 ## Switches still off (checked 2026-11-23, Boss asked for every finished switch on in the next update)
 - lockdown + rwGaps (TL-1 B): the only on-run (2026-11-19 job C) lost images on 28 sites; needs TL-5 and TL-2 first.

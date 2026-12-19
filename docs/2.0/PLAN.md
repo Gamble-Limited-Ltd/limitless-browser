@@ -116,6 +116,7 @@ Done: 2.0.0 is live with the perks bundle and new prices; bot-check and speed it
 | N48 (lead) | Awake tabs before sleeping: free 3, Cardinal 6, Prime 10, Executive 15, always lowered by memory pressure. | 11 SP-10 |
 | N49 (lead) | Login sync is opt-in per site and never syncs bot-check passes (`cf_clearance` and similar are device-bound). | 14 SY-2 |
 | N50 (lead) | Smarter retry may use another public relay for free members (they already pick among relays); paid members retry on a fresh connection to our one relay. | 10 BX-5 |
+| N81 to N93 | Engine, bot checks and reliability plan (Boss, 2026-12-19): logged in `docs/2.0/ENGINE-PLAN.md` section 5. BX-3 and BX-4 are built as EN-1 (N83); BF-9 moves up as EN-3 (N85). | 15, 16 |
 
 ### Open questions (ask by AskUserQuestion when the item is next)
 - Q1 Exact 2.0 prices (about $20 / $30 / $60) and the deal prices, at the 2.0 release.
@@ -142,6 +143,7 @@ Each spec item uses the 1.3 template: **id**, **status**, **why** (decision ids)
 | `specs/12-browser-features.md` | BF: command bar, tab groups, split view, workspaces, private tabs, profiles, install, uploads, sign-ins, fix packs, ad blocker, screens, reports | BF-1 to BF-14 | 140 to 185 |
 | `specs/13-membership-2.md` | MB: codes, Lighthouse tab, redeem and stacking, gifts, device limit, account page, site requests, Labs, ladder, prices | MB-1 to MB-10 | 70 to 90 |
 | `specs/14-sync-and-saves.md` | SY: sync service, login sync, cloud game saves | SY-1 to SY-3 | 35 to 45 |
+| `specs/15-engine.md`, `specs/16-reliability.md` | EN: engine big bets, turn-ons, logins, memory, offline, upstream (own plan `docs/2.0/ENGINE-PLAN.md`, 2026-12-19) | EN-1 to EN-12 | see that plan |
 
 Total about 400 to 525 agent hours. At one or two items in flight that is months, not weeks; that is fine (N42).
 
