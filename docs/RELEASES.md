@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.9.0 (Minor)
+- **Live:** 2026-12-18 6:14 PM Central, `200b86c` (gate `b0d7c48`, home and VPS)
+- **Changed:** launch price ($15 / $30 first year, off until `launch_until` is set) and bring a friend (+30 days each) shipped dark behind plans_open. Record `docs/releases/1.9.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 5c94a84` with the gate at `1324de7` (home and VPS)
+
 ## 1.8.0 (Minor)
 - **Live:** 2026-12-18 12:16 PM Central, `5c94a84` (gate `1324de7`, home and VPS)
 - **Changed:** paid-plan groundwork shipped dark (membership early S1 to S6): new catalog prices and terms, codes, plan requests and Lighthouse sales routes, device limit (`devices` off), account page (`accountPage` off), Prime red. Record `docs/releases/1.8.0.md`.
