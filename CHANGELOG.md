@@ -2,6 +2,16 @@
 
 What changed, in plain language. Newest first.
 
+## 1.10.0
+
+- Faster new tabs: a page opened in a new tab now loads once. Before, it started loading, stopped and started over.
+- The speed test (limitless://bench) is rebuilt: it shows what it is doing, moves on when a site gets stuck, sends results after every site, and has a 5-minute Quick test.
+- Behind the scenes: site requests (ask us to fix a site), Labs (try new features early) and a weekly speed summary on the account page. All of it stays switched off until plans open.
+
+## 1.9.0
+
+- Behind the scenes: a launch price and a bring-a-friend month for when plans open. Both stay switched off until then.
+
 ## 1.8.0
 
 - Plans page: the plan prices now match the new price list. Plans are still not open to buy.
