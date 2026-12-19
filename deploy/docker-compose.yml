@@ -16,6 +16,9 @@ services:
     environment:
       # Legal v2 dark launch: empty = today's /legal/. Set YYYY-MM-DD in deploy/.env to send terms/privacy to HALL.
       LEGAL_VERSION: ${LEGAL_VERSION:-}
+    volumes:
+      # BF-12 rule 2: daily lists from limitless-lists.timer; the empty default keeps nginx answering 404 (the app keeps its vendored lists)
+      - ${LISTS_DIR:-./lists-empty}:/usr/share/nginx/lists:ro
     networks: [lb_edge, lb_internal]
     read_only: true
     tmpfs:
