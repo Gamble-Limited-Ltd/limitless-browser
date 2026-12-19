@@ -16,6 +16,7 @@ Earlier: Wave A small items live in 1.4.3 (2026-12-12 12:10 PM Central, `docs/2.
 - 2026-12-14: 1.7.1 live (8:01 PM Central): bench stall mitigation + diagnostics, tab-bar fix; streamDoc and reCAPTCHA stay off.
 - 2026-12-14: 1.7.0 live (1:37 PM Central).
 - 2026-12-12 night: SP-1 to SP-7, SP-9, small fixes built (switches off) on `release/1.7.0`; BX-1 steps 1-2 merged (Turnstile completes with test keys; hCaptcha and reCAPTCHA open).
+- 2026-12-19: BF-12 rule 2 daily lists (`item/bf12-lists`): build script, user timer files, gated /lists/ location, app fetch behind `dailyLists` (off); timer not installed.
 - 2026-12-12: BF-14 auto reports (app + gate), BX-8 search page (+SP-8 warm-up), SP-10 awake tabs, BF-7 install, BF-12 client parts merged on main, switches off.
 - 2026-12-10: 1.4.2 live (5:33 PM Central): BX-6 report button (on), BX-5 quiet retry (`checkRetry`, off). Record `docs/releases/1.4.2.md`.
 - 2026-12-07: plan written (16 question rounds with Boss), decisions N1 to N50.
@@ -31,6 +32,7 @@ N1 to N50 in PLAN section 5.
 Q1 exact 2.0 prices; Q2 discounts; Q3 extra-data sizes and prices; Q4 game cache disk budget; Q5 lead numbers (N46 to N48, cloudSaveMb).
 
 SP-5 game file cache (2026-12-19): app and gate sides built and tested, both switches off (`gameCache`, `PUB_GAME_HOSTS` empty = off); not deployed; Q4 disk budget still open.
+BF-10 site fix packs (2026-12-19): built and tested on `item/bf10-fixpacks`, switch `fixPacks` off, pack empty (carries game hosts and hint statuses too); not deployed.
 
 ## Notes for Boss
 Plans are written and waiting. Nothing changes for members until the first small item ships. Prices go up only with 2.0, and

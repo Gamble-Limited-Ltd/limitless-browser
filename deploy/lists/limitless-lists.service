@@ -1,0 +1,7 @@
+[Unit]
+Description=Limitless daily blocklist and cookie list build (BF-12 rule 2)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Browser
+ExecStart=%h/Browser/scripts/build-lists.sh %h/limitless-lists
