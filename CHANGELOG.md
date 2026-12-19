@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.0
+
+- Behind the scenes, all switched off for now and turned on one at a time after testing: a connection that looks exactly like your own Chrome (fewer "are you a robot" checks), faster repeat visits from a smarter cache, ad and cookie-banner lists that refresh every day, small per-site fixes we can ship without a release, saved script work so repeat pages start faster, a page with your bookmarks and history when you lose connection, a memory leak fix for long sessions, and a quick Chromebook test kit.
+
 ## 1.10.0
 
 - Faster new tabs: a page opened in a new tab now loads once. Before, it started loading, stopped and started over.

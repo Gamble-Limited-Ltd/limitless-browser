@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.11.0 (Minor)
+- **Live:** pending (rc gate 2026-12-20 1:00 AM Central)
+- **Changed:** dark-shipped bundle, all switches off: daily lists, site fix packs, service worker lane gaps, code cache, Chrome match engine and per-site fallback, upstream fixes, memory trim, response cache 2, offline home; Chromebook kit; bisect and baseline tools. Record `docs/releases/1.11.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh b27e9a2` (no gate change)
+
 ## 1.10.0 (Minor)
 - **Live:** 2026-12-19 3:44 AM Central, `b27e9a2` (gate `e1b6265`, home and VPS)
 - **Changed:** new tabs load once; bench v2 (Quick test, stage line, per-site timeout); site requests, Labs and speed receipt shipped dark (`site_requests`, `labs`, `accountPage` off). Record `docs/releases/1.10.0.md`.
