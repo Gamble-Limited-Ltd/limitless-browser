@@ -810,8 +810,16 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
+            // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
+            // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
+            // cached shell, whenever the check answers sign-in, invite or welcome.
+            const LB_OFFHOME_KEY = 'limitless:offhome:v1';
+            async function LB_offlineHomeForget() {
+                try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
+                try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
+            }
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
                 try {
@@ -827,11 +835,13 @@
                     let rp = ''; try { if (r.redirected) rp = new URL(r.url).pathname; } catch (_) {}
                     if ((r.status === 403 && r.headers.get('X-LB-Reason') === 'welcome') || rp.indexOf('/auth/welcome') === 0) {
                         window.LB_access = 'welcome';
+                        await LB_offlineHomeForget();
                         try { localStorage.removeItem('limitless:me:v1'); } catch (_) {}
                         location.replace('/auth/welcome');
                         return new Promise(() => {});
                     }
                     if (r.status === 401 || r.status === 403) {
+                        await LB_offlineHomeForget();
                         window.LB_access = r.status === 401 ? 'signin' : 'invite';
                         location.replace(r.status === 401 ? '/auth/signin' : '/auth/invite');
                         return new Promise(() => {});
@@ -844,6 +854,7 @@
                     // SV-4 G4-1: the build stamps the rewriter version (scripts/rw-ver.mjs); it keys the rewrite cache and the page cache
                     if (j && typeof j.rwVer === 'string' && /^[0-9a-f]{64}$/.test(j.rwVer)) { window.LB_rwVerStamp = j.rwVer; try { _lbRwVer = ''; } catch (_) {} }
                     const f = j && j.features;
+                    try { localStorage.setItem(LB_OFFHOME_KEY, JSON.stringify({ on: !!(f && f.offlineHome === true) })); } catch (_) {}
                     if (f && typeof f === 'object') {
                         if ('ownSockets' in f) { const n = Math.floor(Number(f.ownSockets)); window.LB_features.ownSockets = Number.isFinite(n) ? Math.max(1, Math.min(6, n)) : 1; }
                         if ('ownRelay' in f) window.LB_features.ownRelay = f.ownRelay === true || f.ownRelay === 1;
@@ -855,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -6687,7 +6698,57 @@ ${rpBtn}
             }
 
             // Boot access check failed (offline, gate or server down): the shell stays, nothing can be browsed.
+            // EN-11: local-only home. Reads bookmarks and history from this device, fetches nothing gated, starts no session.
+            function LB_offlineHome() {
+                let on = false; try { on = JSON.parse(localStorage.getItem(LB_OFFHOME_KEY) || 'null').on === true; } catch (_) {}
+                if (!on || window.LB_access !== 'offline') return false;
+                const rd = (k) => { try { const a = JSON.parse(ls.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+                const bms = rd('limitless:bookmarks:v1').filter((b) => b && b.name && b.url).slice(0, 24);
+                const rec = rd('limitless:recent').filter((e) => e && e.url).slice(0, 10);
+                const root = document.createElement('div');
+                root.id = 'lbOfflineHome';
+                root.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;padding:32px 20px;background:var(--bg0,#111);color:var(--tx,#eee);font:14px system-ui,sans-serif';
+                const note = document.createElement('p');
+                note.id = 'lbOfflineNote'; note.textContent = 'You are offline. Limitless opens again as soon as the connection is back.';
+                const retry = document.createElement('button');
+                retry.id = 'lbOfflineRetry'; retry.type = 'button'; retry.textContent = 'Retry';
+                retry.style.cssText = 'padding:8px 18px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer';
+                let busy = false;
+                const tryNow = async () => {
+                    if (busy) return; busy = true; retry.disabled = true;
+                    try {
+                        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+                        const r = await fetch(new URL('version.json', location.href).href, { cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+                        clearTimeout(t);
+                        if (r.status < 500 && r.status !== 404) { location.reload(); return; }   // ok, sign-in, invite: the normal boot decides
+                    } catch (_) {}
+                    note.textContent = 'Still offline. Check your connection and try again.';
+                    busy = false; retry.disabled = false;
+                };
+                retry.onclick = tryNow;
+                const sec = (title, items, label) => {
+                    const h = document.createElement('h3'); h.textContent = title; h.style.cssText = 'margin:22px 0 8px;font-size:13px;opacity:.7';
+                    root.appendChild(h);
+                    if (!items.length) { const e = document.createElement('div'); e.textContent = 'Nothing saved on this device yet.'; e.style.opacity = '.6'; root.appendChild(e); }
+                    for (const it of items) {   // no href: a link here never navigates, it only points at Retry
+                        const b = document.createElement('button'); b.type = 'button'; b.className = 'lbOfflineLink'; b.textContent = label(it);
+                        b.style.cssText = 'display:block;width:100%;max-width:520px;text-align:left;padding:7px 10px;margin:2px 0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer';
+                        b.onclick = () => { note.textContent = 'You are offline. Retry to open this.'; retry.focus(); };
+                        root.appendChild(b);
+                    }
+                };
+                const hd = document.createElement('h1'); hd.textContent = 'Limitless'; hd.style.cssText = 'margin:0 0 6px;font-size:22px';
+                root.append(hd, note, retry);
+                sec('Bookmarks', bms, (b) => String(b.name));
+                sec('Recent', rec, (e) => { try { const u = new URL(e.url); return u.hostname + (u.pathname !== '/' ? u.pathname : ''); } catch (_) { return String(e.url); } });
+                document.body.appendChild(root);
+                overlay.classList.add('hidden');
+                window.addEventListener('online', tryNow, { once: true });
+                return true;
+            }
+
             function LB_cannotReach() {
+                if (LB_offlineHome()) return;
                 if (_overlayDotsInterval) { clearInterval(_overlayDotsInterval); _overlayDotsInterval = null; }
                 overlay.classList.remove('hidden');
                 overlayText.textContent = 'Cannot reach Limitless. Check your connection and try again.';
