@@ -9764,7 +9764,8 @@ window._libcurlReady = true;
     })();
     </script>
     <script>
-    // MS-2 bench (limitless://bench). Owner and Executive members only. One Start press runs everything (about 30 minutes):
+    // MS-2 bench (limitless://bench). Owner and Executive members only. Full test runs everything (about 30 minutes); Quick test (about 5 minutes)
+    // is 10 sites once, curlWorker on/off pairs only when the member picks it as the switch under test (docs/1.3/BENCH-V2.md):
     //   1. speed rows: the sites, cold then warm, with features.curlWorker ON for the whole first pass and OFF for the second (two passes, so the
     //      libcurl session is swapped twice, not per site); every load row carries its diagnostics (stage, marks, active tab, relay, curl stats)
     //   2. memory row: 10 tabs open for about 30 s
@@ -9796,18 +9797,21 @@ window._libcurlReady = true;
         var result = null, stopFlag = false, running = false, skipFlag = false, sendState = '';
         var progress = el('p', 'lb-adm-note', ''), tbody = el('tbody'), extra = el('pre', 'lb-adm-note');
         extra.style.whiteSpace = 'pre-wrap';
-        var startBtn = btn('Start', 'pri', function () { run(); });
+        var startBtn = btn('Full test (about 30 min)', 'pri', function () { run('full'); });
+        var quickBtn = btn('Quick test (about 5 min)', 'pri', function () { run('quick'); }); quickBtn.id = 'lbBenchQuick';
+        var swSel = el('select'); swSel.id = 'lbBenchSwitch'; swSel.title = 'Switch under test (Quick test only)';
+        [['none', 'Quick: no switch under test'], ['curlWorker', 'Quick: test curlWorker on and off']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; swSel.appendChild(op); });
         var stopBtn = btn('Stop', '', function () { stopFlag = true; skipFlag = true; progress.textContent = 'Stopping after this step.'; });
         var copyBtn = btn('Copy', '', function () { copy(); });
         var closeBtn = btn('Close', '', function () { if (window.LB_back) window.LB_back(); });
         startBtn.id = 'lbBenchStart'; stopBtn.id = 'lbBenchStop'; copyBtn.id = 'lbBenchCopy'; stopBtn.disabled = true;
-        var acts = el('div', 'lb-adm-acts'); acts.append(startBtn, stopBtn, copyBtn, closeBtn);
+        var acts = el('div', 'lb-adm-acts'); acts.append(quickBtn, startBtn, swSel, stopBtn, copyBtn, closeBtn);
         var top = el('div', 'lb-adm-top'), head = el('div'); head.appendChild(el('h1', '', 'Speed test'));
-        head.appendChild(el('p', 'lb-adm-sub', 'Press Start and leave this tab open. It takes about 30 minutes. Near the end you may be asked to click one box. The results send themselves.'));
+        head.appendChild(el('p', 'lb-adm-sub', 'Press Quick test (about 5 minutes) or Full test (about 30 minutes) and leave this tab open. The Full test may ask you to click one box near the end. The results send themselves after every site.'));
         top.append(head, acts);
         var card = el('section', 'lb-adm-card'), table = el('table');
         var tr = el('tr');
-        ['Site', 'curlWorker', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Longest task (ms)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
+        ['Site', 'curlWorker', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Native first bytes', 'Longest task (ms)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
         var thead = el('thead'); thead.appendChild(tr); table.append(thead, tbody); card.appendChild(table);
         function showMain() { inner.replaceChildren(top, progress, card, extra); }
         showMain();
@@ -9831,7 +9835,7 @@ window._libcurlReady = true;
                 var t = el('tr'); t.className = 'lb-bench-row';
                 t.appendChild(el('td', 'lb-adm-name', r.site.replace(/^https?:\/\//, '').replace(/\/$/, '')));
                 t.appendChild(el('td', '', r.curlWorker));
-                [r.cold && r.cold.shown, r.cold && r.cold.load, r.warm && r.warm.shown, r.warm && r.warm.load].forEach(function (v) { t.appendChild(el('td', '', sec(v))); });
+                [r.cold && r.cold.shown, r.cold && r.cold.load, r.warm && r.warm.shown, r.warm && r.warm.load, r.native && r.native.firstBytes].forEach(function (v) { t.appendChild(el('td', '', sec(v))); });
                 t.appendChild(el('td', '', r.long == null ? '-' : String(r.long)));
                 tbody.appendChild(t);
             });
@@ -9855,6 +9859,8 @@ window._libcurlReady = true;
         // One load in a new tab. Waits for the shown mark (TIMEOUT), then for the load mark (GRACE after shown: a slow device or a site
         // with a late subresource shows long before the frame's load event). A miss says which stage it reached; every row keeps the
         // diagnostics to tell why if it fails. Closes the tab again.
+        var lineCtx = '';   // "Site 3 of 10: quizlet.com, first visit": set by speed() before each load
+        function stageWord(c) { var m = c ? c.marks : null; return !c ? 'starting' : m.firstBytes == null ? 'waiting for the site' : m.dom == null ? 'receiving the page' : m.shown == null ? 'drawing the page' : 'finishing the load'; }
         async function loadOnce(url) {
             var P = window.__lbPerf, seen = new Set(P.runs), L = lim(), c0 = curlStats(), t0 = Date.now();
             var id = window.LB_benchTab.open(url);
@@ -9865,6 +9871,7 @@ window._libcurlReady = true;
                     var fresh = P.runs.filter(function (r) { return !seen.has(r); });
                     // a later run (redirect, in-page navigation, a site's own request) must not hide the load of the one we opened
                     cur = fresh.find(function (r) { return r.marks.load != null; }) || fresh[fresh.length - 1] || null;
+                    say(lineCtx + ', ' + stageWord(cur) + ', ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
                     if (wasActive == null) { var ti = tabInfo(); if (ti) wasActive = ti.active === id; vis = document.visibilityState; }
                     if (cur && cur.marks.load != null) break;
                     if (cur && cur.marks.shown != null && !shownAt) shownAt = Date.now();
@@ -9874,11 +9881,11 @@ window._libcurlReady = true;
                 }
             } catch (e) { err = String(e && e.message || e); }
             var m = cur ? cur.marks : {}, s = Math.round(limit / 1000) + ' s';
-            var stage = !cur ? 'no navigation started' : m.firstBytes == null ? 'no first bytes' : m.dom == null ? 'no document parsed' : 'no first paint mark';
+            var stage = !cur ? 'navigation start' : m.firstBytes == null ? 'first bytes' : m.dom == null ? 'document parsed' : 'first paint';
             var c1 = curlStats();
             var out = {
-                shown: m.shown != null ? m.shown : 'timeout: ' + stage + ' after ' + s,
-                load: m.load != null ? m.load : m.shown != null ? 'timeout: no load event ' + Math.round(grace / 1000) + ' s after shown' : 'timeout: ' + stage,
+                shown: m.shown != null ? m.shown : 'timed out at ' + stage + ' after ' + s,
+                load: m.load != null ? m.load : m.shown != null ? 'timed out at load event, ' + Math.round(grace / 1000) + ' s after shown' : 'timed out at ' + stage,
                 long: cur && cur.long != null ? Math.round(cur.long) : null,
                 diag: {
                     stage: m.load != null ? 'load' : m.shown != null ? 'shown' : m.dom != null ? 'dom' : m.firstBytes != null ? 'firstBytes' : cur ? 'started' : 'none',
@@ -9905,27 +9912,46 @@ window._libcurlReady = true;
         var sessFlag = null;   // the curlWorker value the current libcurl session was made under
         async function newSession() { sessFlag = window.LB_features.curlWorker === true; try { if (window.LB_benchTab.resession) await window.LB_benchTab.resession(); } catch (_) {} }
 
-        async function speed(list, undo) {
+        // What the same site costs without Limitless: the page's own fetch to first response headers (no-cors, no cache), best of 2.
+        // Time to headers only: a cross-origin page body is not readable, and a hidden frame is refused by many sites.
+        async function nativeFirstBytes(url) {
+            if (window.LB_benchNative) return window.LB_benchNative(url);
+            var best = null, err = '';
+            for (var i = 0; i < 2; i++) {
+                var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, lim().nativeMs || 15000), t = performance.now();
+                try { await fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctl.signal }); var d = Math.round(performance.now() - t); if (best == null || d < best) best = d; }
+                catch (e) { err = String(e && e.name || e); }
+                clearTimeout(tm);
+            }
+            return best != null ? { firstBytes: best } : { firstBytes: 'error: ' + err };
+        }
+        var pending = Promise.resolve();   // uploads queue behind each other so a slow server never holds up the next site
+        function uploadLater(kind) { pending = pending.then(function () { return upload(kind); }); return pending; }
+        function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u; } }
+        async function speed(list, undo, mode) {
             var was = window.LB_features.curlWorker === true;
             sessFlag = was; result.flags.curlWorkerOriginal = was;
             // safety net for Stop and errors (undo runs newest first: the flag goes back, then a session made under it)
             undo.push(async function () { if (sessFlag !== was) await newSession(); });
             undo.push(function () { window.LB_features.curlWorker = was; });
-            var passes = window.LB_benchPasses || ['on', 'off'];   // test hook: 'keep' leaves curlWorker and the session alone
+            var passes = window.LB_benchPasses || (mode === 'quick' && swSel.value !== 'curlWorker' ? ['keep'] : ['on', 'off']);   // test hook: 'keep' leaves curlWorker and the session alone
             for (var pass = 0; pass < passes.length && !stopFlag; pass++) {
                 var on = passes[pass] === 'keep' ? was : passes[pass] === 'on';
                 // a new session only when the flag really changes: a swap the run does not need is one more thing that can stall a device run
                 if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
                 for (var i = 0; i < list.length && !stopFlag; i++) {
-                    var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null }; result.rows.push(row);
+                    var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null, native: null }; result.rows.push(row);
+                    var n = pass * list.length + i + 1, ctx = 'Site ' + n + ' of ' + list.length * passes.length + ': ' + hostOf(list[i]) + (passes[pass] === 'keep' ? '' : ' (curlWorker ' + row.curlWorker + ')');
                     try {
-                        say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * passes.length + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', first visit)');
-                        await window.LB_cache.forgetHost(new URL(list[i]).hostname);
+                        lineCtx = ctx + ' first visit'; say(lineCtx + ', starting');
+                        // a stuck cache clear must not hold the whole run
+                        await Promise.race([window.LB_cache.forgetHost(new URL(list[i]).hostname), sleep(10000)]);
                         row.cold = await loadOnce(list[i]); render();
-                        if (!stopFlag) { say('Speed ' + (pass * list.length + i + 1) + ' of ' + list.length * passes.length + ': ' + list[i] + ' (curlWorker ' + row.curlWorker + ', second visit)'); row.warm = await loadOnce(list[i]); }
+                        if (!stopFlag) { lineCtx = ctx + ' second visit'; row.warm = await loadOnce(list[i]); }
+                        if (!stopFlag) { lineCtx = ctx + ' native'; say(lineCtx + ', measuring'); row.native = await nativeFirstBytes(list[i]); }
                     } catch (e) { row.cold = row.cold || { shown: 'error', load: 'error', diag: { error: String(e && e.message || e) } }; }
                     row.long = Math.max((row.cold && row.cold.long) || 0, (row.warm && row.warm.long) || 0) || null;
-                    render(); save();
+                    render(); save(); uploadLater('partial');   // partial after every site, so a stalled run still leaves its rows
                 }
             }
             window.LB_features.curlWorker = was; if (sessFlag !== was) await newSession();   // back before the partial upload and the later steps
@@ -10067,17 +10093,18 @@ window._libcurlReady = true;
             return false;
         }
 
-        async function run() {
+        async function run(mode) {
             if (running) return;
-            running = true; stopFlag = false; skipFlag = false; sendState = ''; startBtn.disabled = true; stopBtn.disabled = false;
-            result = { at: new Date().toISOString(), header: header(), rows: [], memory: null, game: null, humanCheck: null, flags: {}, stopped: false, errors: [] };
+            mode = mode === 'quick' ? 'quick' : 'full';
+            running = true; stopFlag = false; skipFlag = false; sendState = ''; startBtn.disabled = quickBtn.disabled = true; stopBtn.disabled = false;
+            result = { at: new Date().toISOString(), mode: mode, switchTested: mode === 'quick' ? swSel.value : 'curlWorker', header: header(), rows: [], memory: null, game: null, humanCheck: null, flags: {}, stopped: false, errors: [] };
             render(); barShow(true, false);
             var undo = [];
             try {
-                var steps = window.LB_benchSteps || ['speed', 'memory', 'game', 'check'];   // test hook: run only some steps
-                if (steps.indexOf('speed') >= 0) { await speed(sites(), undo); if (!stopFlag) { sendState = (await upload('partial')) ? 'partial sent' : 'partial not sent'; } }
-                if (!stopFlag && steps.indexOf('memory') >= 0) { result.memory = await memory(); render(); save(); await upload('partial'); }
-                if (!stopFlag && steps.indexOf('game') >= 0) { result.game = await game(undo); render(); save(); await upload('partial'); }
+                var steps = window.LB_benchSteps || (mode === 'quick' ? ['speed'] : ['speed', 'memory', 'game', 'check']);   // test hook: run only some steps
+                if (steps.indexOf('speed') >= 0) await speed(mode === 'quick' && !(window.LB_benchSites && window.LB_benchSites.length) ? MEM_SITES.slice() : sites(), undo, mode);
+                if (!stopFlag && steps.indexOf('memory') >= 0) { result.memory = await memory(); render(); save(); await uploadLater('partial'); }
+                if (!stopFlag && steps.indexOf('game') >= 0) { result.game = await game(undo); render(); save(); await uploadLater('partial'); }
                 if (!stopFlag && steps.indexOf('check') >= 0) { result.humanCheck = await human(undo); }
             } catch (e) { result.errors.push(String(e && e.message || e)); }
             finally {
@@ -10087,8 +10114,9 @@ window._libcurlReady = true;
                 result.stopped = stopFlag; result.finishedAt = new Date().toISOString();
                 result.flags.restored = { curlWorker: window.LB_features.curlWorker, gameMode: window.LB_features.gameMode, solvableChecks: window.LB_features.solvableChecks, challengeCards: window.LB_features.challengeCards };
                 save(); render(); barShow(false, false);
-                running = false; startBtn.disabled = false; stopBtn.disabled = true;
+                running = false; startBtn.disabled = quickBtn.disabled = false; stopBtn.disabled = true;
                 say('Sending the results...'); barShow(true, false);
+                await pending;   // earlier partials first, so the final row is the newest
                 var ok = await upload('final');
                 // the bench page is behind the tabs it opened: bring it back and say the outcome on the bar too (it said "Sending" forever)
                 try { if (window.LB_go) window.LB_go('limitless://bench'); } catch (_) {}
@@ -10115,7 +10143,7 @@ window._libcurlReady = true;
             if (!result) return 'Limitless bench: no run yet';
             var H = result.header, conn = H.connection;
             var h = [
-                'Limitless bench ' + result.at + (result.stopped ? ' (stopped)' : ''),
+                'Limitless bench ' + result.at + ' ' + (result.mode || 'full') + (result.stopped ? ' (stopped)' : ''),
                 'Build: ' + H.build + ' Version: ' + H.version,
                 'Plan: ' + H.plan,
                 'Memory GB: ' + (H.deviceMemory == null ? 'n/a' : H.deviceMemory) + ' Cores: ' + (H.cores == null ? 'n/a' : H.cores),
@@ -10125,7 +10153,7 @@ window._libcurlReady = true;
             result.rows.forEach(function (r) {
                 var c = r.cold || {}, w = r.warm || {}, d = c.diag || {};
                 h.push(r.site + ' | curlWorker ' + r.curlWorker + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
-                    ' | longest task ' + f(r.long) + (c.vp != null ? ' | vpImages ' + c.vp : '') + (c.cls != null ? ' | cls ' + c.cls : '') + ' | stage ' + f(d.stage) + ' | active ' + f(d.wasActive) + ' | curl fetches ' + f(d.curlFetches));
+                    ' | native first bytes ' + f(r.native && r.native.firstBytes) + ' | longest task ' + f(r.long) + (c.vp != null ? ' | vpImages ' + c.vp : '') + (c.cls != null ? ' | cls ' + c.cls : '') + ' | stage ' + f(d.stage) + ' | active ' + f(d.wasActive) + ' | curl fetches ' + f(d.curlFetches));
             });
             h.push.apply(h, extraLines());
             h.push('JSON: ' + JSON.stringify(result));

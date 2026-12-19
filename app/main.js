@@ -2492,6 +2492,7 @@ ${rpBtn}
                 pendingNewTabIds.add(tab.id);
                 saveTabs();
                 renderTabs();
+                _switchLoaded = false;
                 switchToTab(tab.id);
                 setTimeout(() => {
                     if (tabStripEl) {
@@ -2499,7 +2500,7 @@ ${rpBtn}
                         updateTabScrollBtns();
                     }
                 }, 80);
-                if (url !== HOME_INTERNAL) go(url);
+                if (url !== HOME_INTERNAL && !_switchLoaded) go(url);   // internal pages switchToTab only shows still need go()
             }
 
             function closeTabAnimated(tabId) {
@@ -2652,6 +2653,7 @@ ${rpBtn}
                 }
             }, 1500);
 
+            let _switchLoaded = false;   // set when switchToTab itself started the tab's load (createTab must not start it again)
             function switchToTab(tabId) {
                 const tab = tabs.find(t => t.id === tabId);
                 if (!tab) return;
@@ -2766,6 +2768,7 @@ ${rpBtn}
                     updateBookmarkButton();
                 } else {
                     lbSleep.wake(tab);
+                    _switchLoaded = true;
                     go(tab.url, false);
                 }
             }
