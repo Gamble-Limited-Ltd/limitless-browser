@@ -78,7 +78,7 @@ table and the A/B gate (no row may regress in every run). Video gets no new work
 - **Rollback:** setting off; table emptied.
 
 ## SP-5 Game file cache
-- **Status:** app side built, off (`features.gameCache`, build `LB_FEATURE_GAMECACHE`, test `tests/e2e/sp56-games.spec.js`); the server `game` keep class (30 days) and per-host lane list live in limitless-gate and are not built yet; no speed rows yet. **Likely time:** 6 to 8 h. **Tiers:** server side paid; device side all.
+- **Status:** built, off (`features.gameCache`, build `LB_FEATURE_GAMECACHE`, test `tests/e2e/sp56-games.spec.js`): app side (weight 5, game hosts use `/p/` while `pubLane` is off) and gate side (`game` keep class 30 days, `PUB_GAME_HOSTS` env, `PUB_GAME_MB` cap, tests in `src/tests/publane.test.ts`); not deployed; Q4 budget open; no speed rows yet. **Likely time:** 6 to 8 h. **Tiers:** server side paid; device side all.
 - **Why:** N9, N11. Web games ship big public files (`.wasm`, Unity `.data`, sprite sheets) that rarely change.
 - **Rules:**
   1. Game hosts: a list `game-hosts.json` (official game sites: Coolmath Games, Gimkit, Kahoot, plus SP-1 domains Boss or the lead

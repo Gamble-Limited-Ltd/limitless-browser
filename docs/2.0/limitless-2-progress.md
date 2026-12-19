@@ -30,6 +30,8 @@ N1 to N50 in PLAN section 5.
 ## Questions open
 Q1 exact 2.0 prices; Q2 discounts; Q3 extra-data sizes and prices; Q4 game cache disk budget; Q5 lead numbers (N46 to N48, cloudSaveMb).
 
+SP-5 game file cache (2026-12-19): app and gate sides built and tested, both switches off (`gameCache`, `PUB_GAME_HOSTS` empty = off); not deployed; Q4 disk budget still open.
+
 ## Notes for Boss
 Plans are written and waiting. Nothing changes for members until the first small item ships. Prices go up only with 2.0, and
 everyone who bought before keeps their price.
