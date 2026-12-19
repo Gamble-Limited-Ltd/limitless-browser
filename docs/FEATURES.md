@@ -338,6 +338,12 @@ Both switches default false (`LB_FEATURE_CURLWORKER`, `LB_FEATURE_SWDOC`); with 
 
 Last verified: 2026-12-14
 
+## Site fix packs (BF-10, `features.fixPacks`, build `LB_FEATURE_FIXPACKS`, default FALSE; branch `item/bf10-fixpacks`)
+- `fixes/*.json` (entry or array: `host`, `css`, `flags`, `scriptlets` `[{name, args}]`, `note`) + `game-hosts.json` + the BC-9 statuses are built by `scripts/build-fixes.mjs` (called from `build-static.sh`) into `/fixes/fixes.json` `{v, entries, gameHosts, sites}`. Served by nginx `location /` (gated, `no-cache`, ETag); no new path. The build fails on an entry the app would ignore.
+- `app/fixes.js` (`window.LB_fixes`): fetched at most daily, device cache `limitless:fixes:v1` `{t, pack}`. Fixed scriptlets `removeElement(selector)`, `setConstant(path, value)`, `abortOnRead(path)`; flags allowlist `rwGaps, blobScripts, mediaStream, solvableChecks, cssImgLate` (booleans). Anything else is dropped and reported once via `LB_autoReport('fixpack_unknown')`. No eval or Function: scriptlet source is stringified into the page runtime by `makeProxyScript` (same injection as `LB_videoRuntime`), CSS goes into a `<style>` at document start. Per-host flags override `LB_features` inside `makeProxyScript` only.
+- When on, `LB_game.load` and the BC-9 hints read `gameHosts` / `sites` from the pack and fall back to `game-hosts.json` / `sites-status.json`.
+- Rollback: switch off or an empty pack. Updating a pack is a static redeploy, no app version bump.
+
 ## Account page (MB-6 / S5, `features.accountPage`, build `LB_FEATURE_ACCOUNTPAGE`, default FALSE; branch `item/membership-s5`)
 `limitless://account` is a SKIN_PAGES overlay in `app/main.js` (block `S5 account page`), registered after `LB_featuresReady` only when the switch is on. Overview layout (N68): member card, then tiles Plan, Codes and gifts (only if `/_lb/me` has `codes`; uses `/_lb/codes/preview`, `redeem`, `gifts`), Devices (only if `me.devices` `{cap, list}`; `/_lb/devices/signout`), Usage (cap line, extra data, days left). Extra data below Cardinal shows a greyed line. With the switch on the Membership menu entry and settings nav open this page; off keeps the old panel. Speed receipt, site requests and Labs: next section. Test `tests/e2e/account-page.spec.js`.
 

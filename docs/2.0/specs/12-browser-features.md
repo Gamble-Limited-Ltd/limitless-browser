@@ -119,7 +119,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 - **Tests:** stack tests with a local OAuth mock (redirect and popup variants); real-site rows by hand.
 
 ## BF-10 Site fix packs
-- **Status:** planned. **Likely time:** 10 to 12 h. **Tiers:** all (N33). **Switch:** `features.fixPacks`.
+- **Status:** built 2026-12-19 on `item/bf10-fixpacks` (`app/fixes.js`, `scripts/build-fixes.mjs`, `fixes/`, switch `features.fixPacks` off; tests `tests/unit/fixes.test.mjs`, `tests/e2e/bf10-fixpacks.spec.js`); pack is empty, no real entry yet; not deployed. **Likely time:** 10 to 12 h. **Tiers:** all (N33). **Switch:** `features.fixPacks`.
 - **Rules:**
   1. A JSON pack `fixes.json`, fetched daily from our origin (gated, `no-cache`, ETag), never from a third party. Each entry: `host`
      (registrable domain), `css` (string), `flags` (known switches that may be set per host: `rwGaps`, `lazyFrames`, `fontSwap`,

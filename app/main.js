@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false, labs: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage', 'labs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage', 'labs', 'fixPacks']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1883,7 +1883,7 @@
                 const on = () => window.LB_features.siteHints === true;
                 function load() {
                     if (!on()) return Promise.resolve(false);
-                    if (!pending) pending = fetch('sites-status.json', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    if (!pending) pending = ((window.LB_fixes && window.LB_features.fixPacks === true) ? window.LB_fixes.load().then(p => p && Array.isArray(p.sites) ? p.sites : null) : Promise.resolve(null)).then(v => v || fetch('sites-status.json', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))   // BF-10: the pack carries the hint statuses
                         .then(j => { data = new Map((Array.isArray(j) ? j : []).filter(x => x && x.site && x.status && x.status !== 'works' && x.reason).map(x => [String(x.site).toLowerCase(), String(x.reason)])); return true; }).catch(() => { pending = null; return false; });
                     return pending;
                 }
@@ -2302,7 +2302,8 @@ ${rpBtn}
                 function load() {
                     if (hosts || location.protocol === 'file:') return;
                     hosts = [];
-                    fetch('game-hosts.json', { cache: 'force-cache' }).then(r => r.json()).then(j => { hosts = (j && Array.isArray(j.hosts) ? j.hosts : []).map(x => String(x).toLowerCase()); }).catch(() => {});
+                    const fx = window.LB_fixes, viaPack = f => (fx && (window.LB_features || {}).fixPacks === true) ? fx.load().then(p => p && Array.isArray(p.gameHosts) ? { hosts: p.gameHosts } : f()) : f();   // BF-10: the pack carries game-hosts, the file is the fallback
+                    viaPack(() => fetch('game-hosts.json', { cache: 'force-cache' }).then(r => r.json())).then(j => { hosts = (j && Array.isArray(j.hosts) ? j.hosts : []).map(x => String(x).toLowerCase()); }).catch(() => {});
                 }
                 function seen() {   // SP-5: remember the active game host once an hour
                     const h = tabHost(), d = hosts && match(h, hosts);
@@ -7893,6 +7894,8 @@ ${rpBtn}
             window.LB_makeProxyScript = (...a) => makeProxyScript(...a);
             function makeProxyScript(baseUrl, blockEnabled = true, webrtcBlock = false, pageUA = null, spellcheck = false) {
                 const proxySkipList = getCustomFilters().network;
+                let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
+                try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -7920,13 +7923,14 @@ const SPOOF_UA = ${JSON.stringify(pageUA || 'Mozilla/5.0 (Windows NT 10.0; Win64
 const SPELLCHECK = ${JSON.stringify(!!spellcheck)};
 const LB_LAZY = ${JSON.stringify(lbLazyConfig())};
 const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
+${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: css + reviewed scriptlets for this host (empty unless features.fixPacks)
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
-const LB_BLOBSCRIPTS = ${JSON.stringify(window.LB_features.blobScripts !== false)};
-const LB_MEDIASTREAM = ${JSON.stringify(window.LB_features.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
+const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
+const LB_MEDIASTREAM = ${JSON.stringify(LBF.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
-const LB_RWGAPS = ${JSON.stringify(window.LB_features.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
-const LB_SOLV = ${JSON.stringify(window.LB_features.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
-const LB_CSSLATE = ${JSON.stringify(window.LB_features.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
+const LB_RWGAPS = ${JSON.stringify(LBF.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
+const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
+const LB_CSSLATE = ${JSON.stringify(LBF.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
   const MK = 'about:blank#lbci=';
   document.querySelectorAll('style').forEach(st => {

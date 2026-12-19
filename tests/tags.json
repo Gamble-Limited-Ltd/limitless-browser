@@ -25,6 +25,9 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf10-fixpacks.spec.js": [
+   "botcheck"
+  ],
   "bf12-adblock.spec.js": [
    "router",
    "ui"
