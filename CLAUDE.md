@@ -38,7 +38,7 @@ speed plan: `docs/HOSTING-AND-PERFORMANCE.md`; access design `docs/ACCESS-CONTRO
   `~/gll-planning/reports/limitless-speed/<date>-<ref>/SUMMARY.md`). Always pass `--base <live sha>`. rc tier counts inconclusive as a
   fail. Full mechanics in `docs/FEATURES.md` "Gate runs". `scripts/speed-nightly.sh` is `gate.sh main --tier rc`.
 - Quick speed A/B is noisier than its threshold on the VM (best window 1-5 AM): judge by rows that regress in every run, rerun
-  suspects with `LB_SPEED_ONLY`. rc gate runs: Boss OK 2026-12-18 once the 1.10.0 wave is merged; after that, ask before the next one.
+  suspects with `LB_SPEED_ONLY`. rc gate runs: ask Boss before each one (last run 2026-12-19, record in `docs/releases/1.10.0.md`).
 - Static tree: `scripts/build-static.sh <sha>` (stamps `<sha>` into dist `index.html` and `sw.js`). Theme CSS is generated: edit
   `scripts/gen-themes.py`, rerun. Fonts: `scripts/fetch-fonts.py`. Not offloaded to buildpc (no `.nvmrc`).
 
