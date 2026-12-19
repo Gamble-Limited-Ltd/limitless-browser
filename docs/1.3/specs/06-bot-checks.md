@@ -81,7 +81,7 @@ Research: `docs/1.3/research/botcheck-2026-11-19.md` (Sonnet, sources inside), a
 - **Rollback:** none needed (no new code if the check passes; otherwise a jar fix behind `features.keepPass`).
 
 ## BC-6 Clean relay reputation (was J3)
-- **Status:** partly existing. **Likely time:** 1 h of docs plus Boss steps.
+- **Status:** done 2026-12-19 (rDNS done; request counter built in `limitless-gate` `src/reqrate.ts`, test `src/tests/reqrate.test.ts`, bumps counter `wisp_request_rate_alert` and logs `abuse_request_rate`; thresholds are `limits.requestsPerMinuteAlert`/`requestAlertMinutes`, no env override). **Likely time:** 1 h of docs plus Boss steps.
 - **Rules and steps:**
   1. Reverse DNS of the VPS address set to `relay.taps-holdings.org` with a matching forward record (**Boss step** in the RackNerd panel;
      rollback = set it back). **Done 2026-11-19:** Boss set it; checked the same day, 1.1.1.1 and 8.8.8.8 answer `relay.taps-holdings.org`

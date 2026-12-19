@@ -50,7 +50,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | BC-3b | K2 | YouTube blocked card | ready in 1.2.2 | 06 |
 | BC-4 | J1, B1, 7.1 | challenge experiment, then cards per kind | built, off; fixture run pending | 06 |
 | BC-5 | J2 | keep the member's own pass | planned (check first) | 06 |
-| BC-6 | J3 | relay reputation (rDNS, abuse page, counter) | rDNS done 2026-11-19 (forward-confirmed); no abuse page (Boss); request counter planned | 06 |
+| BC-6 | J3 | relay reputation (rDNS, abuse page, counter) | rDNS done 2026-11-19 (forward-confirmed); no abuse page (Boss); request counter built (gate `src/reqrate.ts`, alert only, 600/min for 5 min, tested; off-switch none, no block) | 06 |
 | BC-7 | B2, T3 | challenges per site and vantage | planned | 06 |
 | BC-8 | B3, 7.3 | private search page | later (CPU budget) | 06 |
 | (none) | B4, 7.4 | home egress | dropped (Boss, 2026-11-19) | 06 |
@@ -65,7 +65,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | MS-5 | 1.3, 1.4 | VPS sampler, meter alerts | sampler live on the VPS since 2026-11-20 (branch `tools/1.3-measure`, merged to main 2026-12-07); hourly Kuma push "Limitless: VPS transfer" from the Gamble VM cron since 2026-12-07 | 01 |
 | MS-6 | Phase 0 exit | "x native" table per Minor | planned | 01 |
 | MS-7 | S9b samples | field numbers per release | exists | 01 |
-| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7, TS-8 planned | 08 |
+| TS-1 to TS-8 | F, T1, T3 | gate runner, quiet machine, build cache, A/B early stop, tags, baselines | TS-1, 2, 3, 4, 5, 6 built and MERGED TO MAIN 2026-12-06 (was `tools/1.3-test-speed`, in use since 2026-11-19); TS-7 planned; TS-8 built 2026-12-19 (`scripts/save-baseline.sh`, rc gate on a tagged sha calls it; first file at the next release) | 08 |
 | AD-0 to AD-3 | K3 gate line | catalog prices, receipt, number suggest, Grant plan tab | ready in 1.2.6 (gate `2b346b0`) | 09 |
 
 New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
@@ -95,7 +95,7 @@ New from the brainstorm (2026-11-19, `docs/1.3/BRAINSTORM-2026-11-19.md`):
 | MS-9 | "this page was slow" report | planned | 01 |
 | TS-9 | real-site recordings as fixtures | planned | 08 |
 | TS-10 | rewriter micro-bench per commit | built, merged to main 2026-12-06 (loads `app/rewriter.js` via `scripts/rw-node.mjs`) | 08 |
-| TS-11 | automatic bisect | planned | 08 |
+| TS-11 | automatic bisect | built 2026-12-19: `scripts/bisect.sh <good> <bad> --row <row> [--dry-run]`, unit tested commit picking; no real gate run yet | 08 |
 | TS-12 | non-timing suites side by side | planned | 08 |
 | AD-4 | admin speed card | planned (after MS-8) | 09 |
 
