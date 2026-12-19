@@ -18,7 +18,7 @@ Status words: **shipped** (in prod, version), **ready** (in a prepared release),
 | CL-3 | N3 | skip scripts with no `location`/`import(` | closed (exists since 1.0) | 02 |
 | CL-4 | N1 | compact blocklist | shipped 1.2.0 | 02 |
 | CL-5 | H4 | ad and tracker blocking on | shipped 1.0 | 02 |
-| CL-6 | 2.1 | stable script URLs (blob reuse, then code cache via the lane) | step A (blob reuse) SHIPPED ON in 1.2.10 (2026-11-26); step B planned | 02 |
+| CL-6 | 2.1 | stable script URLs (blob reuse, then code cache via the lane) | step A (blob reuse) SHIPPED ON in 1.2.10 (2026-11-26); step B built 2026-12-19 OFF (`codeCache`, needs `swDoc`), not deployed, device compile-time measure open | 02 |
 | CL-7 | 2.3 | rewrite Worker pool from the device | built 2026-11-25 (`item/cl7-pool`); item gate FAIL twice 2026-11-26: sites 32/45 then 29/45 vs base 35/45, Discord and Kahoot time out, Twitch slow; hold; 2026-11-26 fix: pool stays at 2 workers on 4 cores or fewer (hc-1 starved the page thread), hc-2 max 4 above (`ccb49fd`, merged with 1.2.10); item gate 2026-11-26 21:30: sites 35/45 = base, speed 0 fail, e2e 1 throttle-timing flake (5/5 on rerun); held: equal to the old pool on 4 cores or fewer, so no gain shown; needs a >4-core measurement; 2026-11-27 19:30 item gate on 8 cores (cb-high, forced): speed 26 pass, 0 fail, 2 inconclusive, cold loads equal or a little faster; IN 1.2.12 (on) | 02 |
 | CL-8 | C1, H5, Phase 3 | libcurl in a Worker, slices 2 to 5, then on | slice 1 shipped 1.2.0 OFF; slice 2 (our relay token in the Worker) built OFF; rest planned | 02 |
 | CL-9 | N9, 3.6 | HTML parse in a Worker | measure first | 02 |

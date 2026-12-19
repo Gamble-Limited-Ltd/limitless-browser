@@ -86,6 +86,9 @@
   "cl6a-blobreuse.spec.js": [
    "rewrite"
   ],
+  "cl6b-codecache.spec.js": [
+   "rewrite"
+  ],
   "compat.spec.js": [
    "rewrite"
   ],

@@ -31,7 +31,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
 ---
 
 ## CL-6 Stable script URLs: reuse per session, then code cache across visits (was 2.1, new from research)
-- **Status:** step A built 2026-11-25, item gate pass; step B planned. **Likely time:** step A 2 h, step B 4 to 6 h (needs the SW lane, spec 05 TL-3). **Tiers:** all.
+- **Status:** step A built 2026-11-25, item gate pass (live ON since 1.2.10); step B built 2026-12-19 on `item/cl6b`, OFF, as `features.codeCache` (build `LB_FEATURE_CODECACHE`, default false, only with `swDoc`; lane URL `/~lb/js/<sha256>.<8 hex of sha256(rwVer)>.js`, Cache `lb-js`, 150 MB LRU + 30 day sweep; the 30 percent compile-time measure is still to do on the device). **Likely time:** step A 2 h, step B 4 to 6 h (needs the SW lane, spec 05 TL-3). **Tiers:** all.
 - **Why:** the 1.2.0 gate flagged +100 to 130 ms on `fx-app` warm from ES module `blob:` URLs, and big scripts are compiled on every visit.
 - **Step A (`features.blobReuse`):** one `blob:` URL per content hash per app session (`Map sha -> url`), revoked only when no tab
   document uses it (reference count) or at 64 MB of live script blobs (LRU). Modules and classic scripts both.
