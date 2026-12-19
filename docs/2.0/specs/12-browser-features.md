@@ -109,7 +109,7 @@ catalog (`plan.limits.*` in `/_lb/me`, MB-9) so Boss can change them in the admi
 - **Tests:** one e2e per fixture case.
 
 ## BF-9 Other sign-ins
-- **Status:** planned. **Likely time:** 8 to 12 h. **Tiers:** all (N36).
+- **Status:** planned, moved up as EN-3 (`docs/2.0/specs/16-reliability.md`, N85, 2026-12-19: Microsoft first). **Likely time:** 8 to 12 h. **Tiers:** all (N36).
 - **Rules:**
   1. Targets: "Sign in with Microsoft" (login.microsoftonline.com), Discord OAuth, Apple (appleid.apple.com), GitHub. Google stays on
      its card.

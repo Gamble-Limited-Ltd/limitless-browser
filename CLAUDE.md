@@ -95,6 +95,8 @@ speed plan: `docs/HOSTING-AND-PERFORMANCE.md`; access design `docs/ACCESS-CONTRO
 | Touching a feature, switch or subsystem (theme, start page, faster browsing, speed land, fetch core, startup, membership, UI layer, server path, admin panel, paid tiers, downloads, swcurl, image lane, BF-14, VD-1, BC-9, SP-5/6, relays, gate runs) | `docs/FEATURES.md` |
 | Membership or admin API on the gate side | `~/limitless-gate/CLAUDE.md` |
 | Current plan work | `docs/2.0/PLAN.md`, `docs/1.3/NATIVE-SPEED-PLAN.md`, `docs/PLAN.md` |
+| Engine, bot checks, logins, memory, turn-ons (EN items) | `docs/2.0/ENGINE-PLAN.md`, progress `docs/2.0/engine-progress.md` |
+| Porting from GUST or other upstreams | `docs/UPSTREAM.md` (GUST rewrote its history: port by hand) |
 | Names, credits, license | `docs/REBRAND-PLAN.md`, `docs/SHARDS.md` |
 
 Last verified: 2026-12-16
