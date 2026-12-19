@@ -86,6 +86,9 @@
   "cl12-cachekeep.spec.js": [
    "lane"
   ],
+  "en9-memory.spec.js": [
+   "rewrite"
+  ],
   "cl6a-blobreuse.spec.js": [
    "rewrite"
   ],
