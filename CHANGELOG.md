@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.1
+
+- Game mode: on game sites Limitless puts your other tabs to sleep and pauses background work so games run smoother. The gamepad button in the toolbar turns it off for a site.
+- Game files stay saved longer on your device, so games you play often start faster.
+- Behind the scenes: a faster back button that keeps your last pages ready. It starts working when plans open.
+
 ## 1.11.0
 
 - Behind the scenes, all switched off for now and turned on one at a time after testing: a connection that looks exactly like your own Chrome (fewer "are you a robot" checks), faster repeat visits from a smarter cache, ad and cookie-banner lists that refresh every day, small per-site fixes we can ship without a release, saved script work so repeat pages start faster, a page with your bookmarks and history when you lose connection, a memory leak fix for long sessions, and a quick Chromebook test kit.
