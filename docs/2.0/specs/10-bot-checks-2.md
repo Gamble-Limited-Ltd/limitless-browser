@@ -90,7 +90,7 @@ old fingerprint and would only cause a loop.
 - **Rollback:** `LB_FEATURE_CHROMEMATCH=false` (old libcurl 0.7.5 path stays vendored until two releases after turn-on).
 
 ## BX-4 Automatic per-site fallback
-- **Status:** planned (ships with BX-3). **Likely time:** 3 to 4 h. **Tiers:** all.
+- **Status:** built 2026-12-19 with the switch OFF (`features.chromeMatch`, `LB_FEATURE_CHROMEMATCH`); waits on the BX-3 engine (matched session is a null stub, `vendor/chromematch/profiles.json` is `{majors: []}`, so every host uses the old path). **Likely time:** 3 to 4 h. **Tiers:** all.
 - **Why:** N3.
 - **Rules:**
   1. A host is put on the device fallback list when, with chromeMatch on, the document load fails with a TLS error class (`tls`,
