@@ -86,6 +86,9 @@
   "cl11-cssimglate.spec.js": [
    "images"
   ],
+  "en10-httpcache.spec.js": [
+   "lane"
+  ],
   "cl12-cachekeep.spec.js": [
    "lane"
   ],
