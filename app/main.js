@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, solvableChecks: false, accountPage: false, labs: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,9 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'solvableChecks', 'accountPage', 'labs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
+                        if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                     }
@@ -4523,7 +4525,7 @@ ${rpBtn}
             window.__lbPerf = {
                 runs: [], cur: null,
                 start(url) { window.LB_slowLast = null; window.LB_pagesFirst.begin(); const c = { url, t0: performance.now(), marks: {} }; this.cur = c; this.runs.push(c); if (this.runs.length > 60) this.runs.shift(); return c; },
-                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); lbCrashWatch(c); } } },
+                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { if (window.LB_receiptNote) window.LB_receiptNote(c.marks.shown, c.url); window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); lbCrashWatch(c); } } },
                 // LD-1: frame reports (vpimg: images in the first viewport done; cls: layout shift score of the first 5 s); mark-only
                 vp(c, d) { if (c.marks.shown == null) { c.vp = d; return; } c.vp = null; if (!d.n) c.marks.vpImages = c.marks.shown; else if (d.at) c.marks.vpImages = Math.max(c.marks.shown, Math.round(d.at - performance.timeOrigin - c.t0)); c.vpImagesN = d.n; }
             };
@@ -5285,6 +5287,145 @@ ${rpBtn}
                     }
                     return t;
                 };
+                // ----- S7: speed receipt (MB-6 item 5, PL-2), site requests (MB-7), Labs (MB-8). Device-only receipt: counts and times, never a URL or site.
+                const RKEY = 'limitless:receipt:v1', LKEY = 'limitless:labs:v1';
+                const jget = (k) => { try { const v = JSON.parse(ls.getItem(k) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+                const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+                const weekKeys = () => { const o = []; for (let i = 0; i < 7; i++) o.push(dayKey(Date.now() - i * 864e5)); return o; };
+                window.LB_receiptNote = (ms, url) => {
+                    if (!on() || !/^https?:/i.test(url || '') || !(ms >= 0) || ms > 600000) return;
+                    const keep = weekKeys(), all = jget(RKEY), days = {}, today = keep[0];
+                    for (const k of keep) if (all[k]) days[k] = all[k];
+                    const d = days[today] || (days[today] = { n: 0, ms: [] });
+                    d.n++; d.ms.push(Math.round(ms)); if (d.ms.length > 200) d.ms.shift();   // shortcut: median of the last 200 loads a day, enough for a week summary
+                    ls.setItem(RKEY, JSON.stringify(days));
+                };
+                const receiptTile = () => {
+                    const t = tile('lbAcReceipt', 'Speed receipt'), all = jget(RKEY), keep = weekKeys();
+                    let n = 0; const xs = [];
+                    for (const k of keep) { const d = all[k]; if (d && d.n > 0 && Array.isArray(d.ms)) { n += d.n; xs.push(...d.ms.filter((x) => typeof x === 'number')); } }
+                    xs.sort((a, b) => a - b);
+                    const p = el('p', '', 'No pages yet this week.'); p.id = 'lbAcReceiptLine';
+                    if (n > 0 && xs.length) p.textContent = 'This week: ' + n + (n === 1 ? ' page' : ' pages') + ', typical open ' + (xs[Math.floor(xs.length / 2)] / 1000).toFixed(1) + ' s';
+                    t.append(p, el('p', 'lb-ac-note', 'Kept on this device only. No sites are stored.'));
+                    return t;
+                };
+                const KINDS = [['no_load', 'Does not load'], ['bot_check', 'Bot check'], ['sign_in', 'Sign-in fails'], ['slow', 'Slow'], ['broken', 'Looks broken'], ['other', 'Something else']];
+                const SR_STATUS = { queued: 'Waiting', working: 'We are working on it', fixed: 'Fixed', cannot_fix: 'Could not fix', cancelled: 'Cancelled' };
+                const SR_ERR = {
+                    plan_needed: 'Site requests come with Cardinal and up.', limit_reached: 'You have used all your site requests this month.', bad_domain: 'That does not look like a site address.',
+                    bad_kind: 'Pick what is wrong with the site.', note_too_long: 'That note is too long. Keep it to 500 characters.', duplicate_open: 'You already have an open request for that site.', not_open: 'That request is already being worked on.',
+                };
+                const srErr = (r) => SR_ERR[r.json && r.json.error] || 'That did not work. Try again.';
+                const siteTile = (me) => {
+                    const sr = me.siteRequests;
+                    if (sr.limit === 0) return lock('lbAcSites', 'Site requests', 'Site requests come with Cardinal and up.');
+                    const t = tile('lbAcSites', 'Site requests'), count = el('p', ''); count.id = 'lbAcSrCount';
+                    const nots = el('ul', 'lb-ac-list'); nots.id = 'lbAcSrNotices'; nots.setAttribute('aria-label', 'Recent updates');
+                    const ul = el('ul', 'lb-ac-list'); ul.id = 'lbAcSrList'; ul.setAttribute('aria-label', 'Your site requests');
+                    const form = el('form', 'lb-ac-row'); form.id = 'lbAcSrForm';
+                    const site = el('input', 'lb-ac-in'); site.id = 'lbAcSrSite'; site.type = 'text'; site.autocomplete = 'off'; site.spellcheck = false; site.placeholder = 'quizlet.com'; site.setAttribute('aria-label', 'Site');
+                    const kind = el('select', 'lb-ac-in'); kind.id = 'lbAcSrKind'; kind.setAttribute('aria-label', 'What is wrong');
+                    KINDS.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; kind.appendChild(o); });
+                    const note = el('textarea', 'lb-ac-in'); note.id = 'lbAcSrNote'; note.maxLength = 500; note.rows = 3; note.setAttribute('aria-label', 'Note (optional)'); note.placeholder = 'Anything that helps (optional)'; note.style.flexBasis = '100%';
+                    const cnt = el('span', 'lb-ac-note', '0 / 500'); cnt.id = 'lbAcSrChars';
+                    const go = btn('Send request', 'lbAcSrGo'); go.type = 'submit';
+                    const msg = el('p', 'lb-ac-msg'); msg.id = 'lbAcSrMsg'; msg.setAttribute('role', 'status');
+                    form.append(site, kind, note, cnt, go);
+                    note.addEventListener('input', () => { cnt.textContent = note.value.length + ' / 500'; });
+                    let st = { used: sr.used || 0, limit: sr.limit };
+                    const paint = (items) => {
+                        count.textContent = st.limit < 0 ? st.used + ' used this month, no limit' : st.used + ' of ' + st.limit + ' used this month';
+                        go.disabled = st.limit >= 0 && st.used >= st.limit;
+                        if (go.disabled && !msg.textContent) { msg.className = 'lb-ac-msg'; msg.textContent = SR_ERR.limit_reached; }
+                        ul.replaceChildren();
+                        if (!items.length) { ul.appendChild(el('li', 'lb-ac-note', 'No requests yet.')); return; }
+                        items.forEach((x) => {
+                            const li = el('li'), info = el('span', '', x.domain + ': ' + (SR_STATUS[x.status] || x.status) + (x.reason ? '. ' + x.reason : ''));
+                            li.appendChild(info);
+                            if (x.status === 'queued') {
+                                const c = btn('Cancel'); c.setAttribute('aria-label', 'Cancel request for ' + x.domain);
+                                c.onclick = async () => { c.disabled = true; const r = await post('/_lb/site-requests/' + encodeURIComponent(x.id) + '/cancel', {}); msg.className = r.status === 200 ? 'lb-ac-msg' : 'lb-ac-msg err'; msg.textContent = r.status === 200 ? 'Request cancelled.' : srErr(r); load(); };
+                                li.appendChild(c);
+                            }
+                            ul.appendChild(li);
+                        });
+                    };
+                    const load = async () => {
+                        try {
+                            const r = await fetch('/_lb/site-requests', { cache: 'no-store', credentials: 'same-origin' });
+                            if (!r.ok) throw new Error('http ' + r.status);
+                            const j = await r.json(); st = { used: j.used || 0, limit: typeof j.limit === 'number' ? j.limit : st.limit }; nots.replaceChildren(...(Array.isArray(j.notices) ? j.notices.slice(0, 5) : []).filter((n) => n && typeof n.text === 'string').map((n) => el('li', 'lb-ac-note', n.text))); paint(Array.isArray(j.items) ? j.items : []);
+                        } catch (_) { paint([]); ul.replaceChildren(el('li', 'lb-ac-note', 'Your requests could not be loaded.')); }
+                    };
+                    form.onsubmit = async (e) => {
+                        e.preventDefault(); go.disabled = true; msg.className = 'lb-ac-msg'; msg.textContent = '';
+                        const body = { domain: site.value.trim(), kind: kind.value }; if (note.value.trim()) body.note = note.value.trim();
+                        const r = await post('/_lb/site-requests', body);
+                        if (r.status === 201) { msg.textContent = 'Request sent. We will tell you when it changes.'; site.value = ''; note.value = ''; cnt.textContent = '0 / 500'; }
+                        else { msg.className = 'lb-ac-msg err'; msg.textContent = srErr(r); }
+                        await load(); if (r.status !== 201 && !(st.limit >= 0 && st.used >= st.limit)) go.disabled = false;
+                    };
+                    t.append(nots, count, ul, form, msg); load();
+                    return t;
+                };
+                // Labs: a key in version.json "labs" is off for everyone unless a member at or above minTier turns it on here (this device only).
+                const RANK = { ordinal: 0, cardinal: 1, prime: 2, executive: 3 };
+                const memTier = (me) => (me && ((me.plan && me.plan.tier) || me.tier)) || 'ordinal';
+                const labsOn = () => window.LB_features.labs === true && window.LB_labsList && typeof window.LB_labsList === 'object';
+                const labsSeen = (me) => {
+                    const tier = memTier(me), out = [];
+                    if (!labsOn()) return out;
+                    for (const k of Object.keys(window.LB_labsList)) {
+                        const l = window.LB_labsList[k]; if (!l || typeof l !== 'object') continue;
+                        if (!((RANK[tier] || 0) >= (RANK[l.minTier] == null ? 3 : RANK[l.minTier]))) continue;
+                        if (l.execOnlyUntil && tier !== 'executive' && Date.parse(l.execOnlyUntil) > Date.now()) continue;
+                        out.push([k, l]);
+                    }
+                    return out;
+                };
+                const labsApply = (me) => {
+                    if (!labsOn()) return;
+                    const fixed = window.LB_labsFixed || [], sel = jget(LKEY), seen = new Set(labsSeen(me).map((x) => x[0]));
+                    for (const k of Object.keys(window.LB_labsList)) if (fixed.indexOf(k) < 0) window.LB_features[k] = sel[k] === true && seen.has(k);
+                };
+                window.LB_featuresReady.then(() => {
+                    labsApply(window.LB_member);
+                    if (!labsOn()) return;
+                    const lbEl = el('div', 'lb-wn'); lbEl.id = 'lbLabs'; newtab.parentElement.appendChild(lbEl);
+                    SKIN_PAGES['limitless://labs'] = { title: 'Labs', open: () => { lbEl.classList.add('show'); labsOpen(lbEl); }, close: () => { lbEl.classList.remove('show'); } };
+                });
+                document.addEventListener('lb-member', (e) => labsApply(e.detail));
+                const labsTile = () => {
+                    if (!labsOn()) return null;
+                    const tier = memTier(window.LB_member);
+                    if (tier !== 'prime' && tier !== 'executive') return lock('lbAcLabs', 'Labs', 'Labs come with Prime and up.');
+                    const t = tile('lbAcLabs', 'Labs'), b = btn('Open Labs', 'lbAcLabsGo'); b.onclick = () => go('limitless://labs', true);
+                    t.append(el('p', '', 'Try new features before everyone else.'), b);
+                    return t;
+                };
+                const labsRender = (root, me) => {
+                    const inner = el('div', 'lb-wn-in lb-ac-in'); inner.appendChild(el('h1', '', 'Labs'));
+                    const tier = memTier(me);
+                    inner.appendChild(el('p', 'lb-ac-note', 'New features you can try. Each switch applies to this device only.'));
+                    const list = (tier === 'prime' || tier === 'executive') ? labsSeen(me) : [], ul = el('ul', 'lb-ac-list'); ul.id = 'lbLabsList';
+                    const msg = el('p', 'lb-ac-msg'); msg.id = 'lbLabsMsg'; msg.setAttribute('role', 'status');
+                    if (tier !== 'prime' && tier !== 'executive') ul.appendChild(el('li', 'lb-ac-note', 'Labs come with Prime and up.'));
+                    else if (!list.length) ul.appendChild(el('li', 'lb-ac-note', 'Nothing to try right now.'));
+                    const sel = jget(LKEY);
+                    list.forEach(([k, l]) => {
+                        const li = el('li'), lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.id = 'lbLab_' + k; cb.checked = sel[k] === true; cb.setAttribute('role', 'switch');
+                        lab.append(cb, el('b', '', ' ' + (l.name || k)), el('span', 'lb-ac-note', ' ' + (l.text || '')));
+                        cb.onchange = () => { const s = jget(LKEY); if (cb.checked) s[k] = true; else delete s[k]; ls.setItem(LKEY, JSON.stringify(s)); labsApply(me); msg.textContent = (l.name || k) + (cb.checked ? ' is on' : ' is off') + ' for this device.'; };
+                        li.appendChild(lab); ul.appendChild(li);
+                    });
+                    inner.append(ul, msg); root.replaceChildren(inner);
+                };
+                async function labsOpen(root) {
+                    if (window.LB_member) { labsRender(root, window.LB_member); return; }
+                    try { const r = await fetch('/_lb/me', { cache: 'no-store', credentials: 'same-origin' }); const me = await r.json(); window.LB_member = me; labsRender(root, me); }
+                    catch (_) { root.replaceChildren(el('div', 'lb-wn-in', 'Labs could not be loaded.')); }
+                }
                 function accountRender(root, me, rerender) {
                     const inner = el('div', 'lb-wn-in lb-ac-in'); inner.appendChild(el('h1', '', 'Account'));
                     const tier = (me.plan && me.plan.tier) || me.tier || 'ordinal', top = el('div', 'lb-ac-card'); top.id = 'lbAcCard';
@@ -5297,6 +5438,9 @@ ${rpBtn}
                     if (me.codes) grid.appendChild(codesTile(me, rerender));
                     if (me.devices) grid.appendChild(devicesTile(me, rerender));
                     grid.appendChild(usageTile(me));
+                    grid.appendChild(receiptTile());
+                    if (me.siteRequests) grid.appendChild(siteTile(me));
+                    { const lt = labsTile(); if (lt) grid.appendChild(lt); }
                     root.replaceChildren(inner);
                 }
                 let token = 0;
