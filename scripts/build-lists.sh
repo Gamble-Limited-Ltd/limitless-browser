@@ -21,5 +21,8 @@ const fs=require("fs"),c=require("crypto"),d=process.argv[1];
 const sha=f=>c.createHash("sha256").update(fs.readFileSync(d+"/"+f)).digest("hex");
 fs.writeFileSync(d+"/lists.json",JSON.stringify({date:new Date().toISOString().slice(0,10),sha256:{"hosts.bin":sha("hosts.bin"),"cookies.json":sha("cookies.json")}}));' "$T"
 # rename into place, manifest last so a reader never sees a manifest ahead of its files
+# .gz beside each file: nginx gzip_static serves it (cookies.json 1 MB to about 0.27 MB; hosts.bin is already compact)
+gzip -9 -k "$T/hosts.bin" "$T/cookies.json"
+mv "$T/hosts.bin.gz" "$OUT/hosts.bin.gz"; mv "$T/cookies.json.gz" "$OUT/cookies.json.gz"
 mv "$T/hosts.bin" "$OUT/hosts.bin"; mv "$T/cookies.json" "$OUT/cookies.json"; mv "$T/lists.json" "$OUT/lists.json"
 echo "build-lists: ok -> $OUT"
