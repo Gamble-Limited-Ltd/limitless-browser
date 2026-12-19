@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             window.LB_featuresReady = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -855,7 +855,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -7952,6 +7952,7 @@ const LB_MEDIASTREAM = ${JSON.stringify(LBF.mediaStream === true)};   // VD-1: m
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
 const LB_SWDOC = ${JSON.stringify(window.LB_features.swDoc === true)};   // TL-3: page-made workers ask for a lane URL only with the lane on (a nested frame's parent never answers)
 const LB_RWGAPS = ${JSON.stringify(LBF.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
+const LB_UPFIX = ${JSON.stringify(LBF.upFixes === true)};   // EN-5: small GUST ports (off by default)
 const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
 const LB_CSSLATE = ${JSON.stringify(LBF.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
@@ -9009,6 +9010,14 @@ function proxyIframe(node, rawUrl) {
   try { abs = resolve(rawUrl); } catch (e) { return false; }
   if (!/^https?:/i.test(abs) || shouldSkip(abs)) return false;   // caller blanks it
   const setSrc = (u) => { try { _iframeSrcDesc.set.call(node, u); } catch (e) {} };
+  if (LB_UPFIX && LB_SOLV && !node.__lbHold) {   // EN-5: messages posted before the proxied document loads wait in __lbQ (flushed by the first load after the real src is set)
+    node.__lbHold = true; node.__lbQ = [];
+    node.addEventListener('load', () => {
+      if (!/^(data|blob):/i.test(_iframeSrcDesc.get.call(node))) return;
+      node.__lbHold = false; const q = node.__lbQ; node.__lbQ = [];
+      try { const w = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow').get.call(node); if (w) for (const a of q) w.postMessage(a[0], '*', a[2]); } catch (e) {}
+    });
+  }
   node.setAttribute('data-lb-frame-src', abs);                 // .src reads back the real URL
   if (LB_SOLV && window.__lbFrames && window.__lbFrames.indexOf(node) < 0) window.__lbFrames.push(node);
   const i = ++rid;
@@ -10015,11 +10024,11 @@ var __lbPmN; try { const _pm = window.postMessage; __lbPmN = _pm; window.postMes
 if (LB_SOLV) { try {
   const _pmN = __lbPmN, _msD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source'), _moD = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin');
   const _cwD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'), _realParent = window.parent, inWidget = typeof window.__lbPO === 'string';
-  const wmap = new WeakMap(); window.__lbFrames = [];   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
-  const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
+  const wmap = new WeakMap(), held = new WeakMap(); window.__lbFrames = [];   // held: child window -> its iframe while that iframe has not loaded (EN-5)   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
+  const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const hf = LB_UPFIX && held.get(t); if (hf && hf.__lbHold) { if (hf.__lbQ.length < 64) hf.__lbQ.push([m, o, x]); return; }   /* EN-5: ported from GUST 8aeba8d (AGPLv3): keep an early message until the frame loads */ const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
     const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
   const lbSolvWrap = (w) => { if (!w) return w; let p = wmap.get(w); if (p) return p; try { p = lbSolvMk(w); } catch (e) { return w; } wmap.set(w, p); return p; };
-  if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
+  if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); if (LB_UPFIX && w && this.__lbHold) held.set(w, this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
   try { const selfP = lbSolvMk(window); Object.defineProperty(window, 'frames', { get: () => selfP, configurable: true }); } catch (e) {}
   if (_msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'source', { get() { const w = _msD.get.call(this); return (w === window.top || w === window) ? w : lbSolvWrap(w); }, configurable: true });
   if (_moD && _moD.get && _msD && _msD.get) Object.defineProperty(MessageEvent.prototype, 'origin', { get() {
@@ -10115,6 +10124,21 @@ try {
   navigator.sendBeacon = function(url, data) {
     const absUrl = resolve(url);
     if (shouldSkip(absUrl)) return true;
+    if (LB_UPFIX) {   // EN-5: ported from GUST 8aeba8d (AGPLv3): the body keeps its bytes and Content-Type (shortcut: FormData stays urlencoded, not multipart)
+      (async () => {
+        const headers = {}; let body = '';
+        if (typeof data === 'string') { body = data; headers['Content-Type'] = 'text/plain;charset=UTF-8'; }
+        else if (data instanceof URLSearchParams) { body = data.toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8'; }
+        else if (data instanceof FormData) body = new URLSearchParams(data).toString();
+        else if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+          if (data instanceof Blob && data.type) headers['Content-Type'] = data.type;
+          const u8 = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          body = Base64.encode(u8); headers['__body_b64__'] = '1';
+        }
+        await req(absUrl, { method: 'POST', headers, body });
+      })().catch(() => {});
+      return true;
+    }
     req(absUrl, { method: 'POST', body: data instanceof FormData ? new URLSearchParams(data).toString() : (typeof data === 'string' ? data : '') }).catch(() => {});
     return true;
   };
