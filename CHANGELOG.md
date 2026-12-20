@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.3
+
+- Faster repeat visits: pages you have seen show right away from your device while Limitless checks for a newer copy.
+
 ## 1.11.2
 
 - Long sessions use less memory: style files a page no longer needs are cleared out.
