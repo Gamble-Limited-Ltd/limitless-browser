@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.8
+
+- Fixes from the browser Limitless is built on: some embedded pages and site analytics now work as they should.
+
 ## 1.11.7
 
 - Some "are you human" checks can now be finished right inside Limitless.
