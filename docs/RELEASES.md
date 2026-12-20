@@ -3,9 +3,9 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.11.1 (Patch)
-- **Live:** pending (after 1.11.0)
+- **Live:** pending
 - **Changed:** turn-on: `gameCache`, `gameMode`, `liveBack` default on (build-static.sh). Item gate 2026-12-19 12:38 PM (report `2026-12-19_1238-main`). Record `docs/releases/1.11.1.md`.
-- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh <1.11.0 sha>` (no gate change)
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 79caf46` (no gate change)
 
 ## 1.11.0 (Minor)
 - **Live:** 2026-12-20 6:43 AM Central, `79caf46` (gate `003c9a9`, home and VPS; gate change is a CLAUDE.md line only)
