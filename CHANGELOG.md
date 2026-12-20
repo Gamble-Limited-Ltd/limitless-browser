@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.7
+
+- Some "are you human" checks can now be finished right inside Limitless.
+
 ## 1.11.6
 
 - Fixes for single sites can now reach you without waiting for a full update.
