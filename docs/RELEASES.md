@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.11.4 (Patch)
-- **Live:** pending
+- **Live:** 2026-12-20 6:52 AM Central, `f8f8af7` (no gate change, gate home and VPS unchanged)
 - **Changed:** turn-on: `offlineHome` default on (build-static.sh). Item gate 2026-12-19 2:42 PM (report `2026-12-19_1442-7b2693c`, batch with memTrim, httpCache2, offlineHome, dailyLists, fixPacks): speed 0 fail, sites 26/46 vs 20/46. Record `docs/releases/1.11.4.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh eeb51d6` (no gate change)
 
