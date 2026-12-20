@@ -8,15 +8,17 @@ Planned 2026-12-19 (research plus 4 question rounds with Boss, approved). Built 
 rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2 (pipeline and survey; step 3 running).
 
 ## Current position
-Next: EN-2 turn-ons (table below) and EN-1 step 3. EN-3 logins parked (QE2: Boss, relayed 2026-12-19, skip logins for now).
+2026-12-20: 1.11.0 live (all off), then one Patch per switch: 1.11.1 `gameCache` `gameMode` `liveBack`, 1.11.2 `memTrim`, 1.11.3 `httpCache2`, 1.11.4 `offlineHome`, 1.11.5 `dailyLists`, 1.11.6 `fixPacks`, 1.11.7 `solvableChecks`, 1.11.8 `upFixes` (gates in `docs/releases/1.11.0.md`). Next: `swDoc`/`codeCache` cold regression, then `chromeMatch` (worker path, Chromebook recapture), then the rest of the table. EN-3 logins parked (QE2: Boss, relayed 2026-12-19, skip logins for now).
 
 ## Turn-on table (EN-2)
 | Switch | Item | Blocker | Next step | Who | Last checked |
 |---|---|---|---|---|---|
 | `streamDoc` | LD-3b | fx-grid cold regression | quiet-window rerun of fx-grid and fx-article on `item/ld3b-cold` | Claude | 2026-12-19 |
-| `solvableChecks` | BX-1 | real Cloudflare row needs one human click; reCAPTCHA stack fixture rerun | EN-4 weekend run; stack rerun under the gate lock | Boss, Claude | 2026-12-19 |
+| `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
-| `liveBack` | SP-7 | branch `item/sp7-liveback` not merged | merge with switch off, then gate | Claude | 2026-12-19 |
+| `liveBack` | SP-7 | ON since 1.11.1 (idle until membership is on) | none | Claude | 2026-12-20 |
+| `swDoc` + `codeCache` | TL-3, CL-6 B | item gate 2026-12-19 6:21 PM: cold shown +700 to +1000 ms on every fixture | find the cold cost, then gate | Claude | 2026-12-20 |
+| `chromeMatch` | EN-1 / BX-3 | worker path not built; Chromebook profile recapture | build the worker path, then gate | Claude | 2026-12-20 |
 | `instantStart` | SP-9 | branch `item/sp9-instant` not merged | merge with switch off, then gate | Claude | 2026-12-19 |
 | `awakeTabs` | SP-10 | branch `item/sp10-bf7`; gate does not send the plan field yet | check main vs branch, merge, gate field | Claude | 2026-12-19 |
 | `gameMode` | SP-6 | Chromebook frame-time measurement | EN-4 weekend run | Boss | 2026-12-19 |
