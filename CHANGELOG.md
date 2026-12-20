@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.2
+
+- Long sessions use less memory: style files a page no longer needs are cleared out.
+
 ## 1.11.1
 
 - Game mode: on game sites Limitless puts your other tabs to sleep and pauses background work so games run smoother. The gamepad button in the toolbar turns it off for a site.
