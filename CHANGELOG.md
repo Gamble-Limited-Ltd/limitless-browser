@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.4
+
+- If your connection drops, Limitless shows your bookmarks and recent pages with a Retry button instead of an error.
+
 ## 1.11.3
 
 - Faster repeat visits: pages you have seen show right away from your device while Limitless checks for a newer copy.
