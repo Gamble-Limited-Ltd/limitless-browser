@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.6
+
+- Fixes for single sites can now reach you without waiting for a full update.
+
 ## 1.11.5
 
 - Ad and cookie-banner blocking lists now update every day.
