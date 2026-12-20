@@ -8,9 +8,9 @@ Older detailed records: `docs/releases/`, indexed at the bottom.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh <1.11.0 sha>` (no gate change)
 
 ## 1.11.0 (Minor)
-- **Live:** pending (rc gate 2026-12-20 1:00 AM Central)
+- **Live:** 2026-12-20 6:43 AM Central, `79caf46` (gate `003c9a9`, home and VPS; gate change is a CLAUDE.md line only)
 - **Changed:** dark-shipped bundle, all switches off: daily lists, site fix packs, service worker lane gaps, code cache, Chrome match engine and per-site fallback, upstream fixes, memory trim, response cache 2, offline home; Chromebook kit; bisect and baseline tools. Record `docs/releases/1.11.0.md`.
-- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh b27e9a2` (no gate change)
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh b27e9a2`, VPS `deploy/relay-vps/deploy-vps.sh b27e9a2`
 
 ## 1.10.0 (Minor)
 - **Live:** 2026-12-19 3:44 AM Central, `b27e9a2` (gate `e1b6265`, home and VPS)
