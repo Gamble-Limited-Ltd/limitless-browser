@@ -115,7 +115,7 @@ FEAT_DISCARDRESTORE="${LB_FEATURE_DISCARDRESTORE:-true}"   # LD-9: fast restore 
 FEAT_CACHEKEEP="${LB_FEATURE_CACHEKEEP:-true}"   # CL-12: bigger device cache, persist(), shells evicted last, rollback LB_FEATURE_CACHEKEEP=false
 FEAT_CHECKRETRY="${LB_FEATURE_CHECKRETRY:-true}"   # BX-5: one quiet retry before a challenge card; on since 1.7.0 (Boss 2026-12-12)
 FEAT_SEARCHPAGE="${LB_FEATURE_SEARCHPAGE:-false}"   # BX-8: Limitless search page over html.duckduckgo.com; opt-in
-FEAT_DAILYLISTS="${LB_FEATURE_DAILYLISTS:-false}"   # BF-12 rule 2: fetch the home-server daily lists
+FEAT_DAILYLISTS="${LB_FEATURE_DAILYLISTS:-true}"   # BF-12 rule 2: fetch the home-server daily lists; on since 1.11.5
 FEAT_COOKIEHIDE="${LB_FEATURE_COOKIEHIDE:-true}"   # BF-12: hide cookie banners by CSS; on since 1.6.0 (only selectors keyed to ids/classes on the page, ~175 instead of ~15k)
 FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-true}"   # SP-10: awake tab count by plan; on since 1.5.0
 FEAT_UPFIXES="${LB_FEATURE_UPFIXES:-false}"   # EN-5: small GUST ports (sendBeacon body and type, early postMessage to proxied iframes); off

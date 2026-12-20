@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.5
+
+- Ad and cookie-banner blocking lists now update every day.
+
 ## 1.11.4
 
 - If your connection drops, Limitless shows your bookmarks and recent pages with a Retry button instead of an error.
