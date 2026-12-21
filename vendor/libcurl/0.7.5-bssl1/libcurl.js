@@ -681,6 +681,7 @@ Several C libraries are used, and their licenses are listed below:
   }
 
   remove_request_now(request_ptr) {
+    if (this.requests_list.indexOf(request_ptr) === -1) return;   // Limitless: already cleaned up
     if (this.session_ptr) {
       _session_remove_request(this.session_ptr, request_ptr);
     }

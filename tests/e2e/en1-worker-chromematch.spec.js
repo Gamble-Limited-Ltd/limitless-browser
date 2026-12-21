@@ -68,3 +68,22 @@ test('on + curlWorker: zstd decodes; HTTP/1.1-only and TLS 1.2-only still connec
   expect(r.body.startsWith('zstd ok xxxx')).toBe(true); expect(r.body.length).toBe(5008);
   expect(r.viaWorker).toBe(1);
 });
+
+// EN-1 spike finding: closing a matched session in the same tick as its last response crashed the renderer (a request's deferred cleanup ran twice).
+test('main-thread matched engine: close() right after a response does not crash the page', async ({ page }) => {
+  await page.context().route('**/vendor/chromematch/profiles.json', (r) => r.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ ...PROFILES, majors: PROFILES.majors.map((m) => ({ ...m, curl: { ...m.curl, _noVerify: true } })) }) }));
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, chromeMatch: true } });
+  await page.evaluate(() => window.LB_featuresReady);
+  await page.evaluate(() => { Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36' }); });
+  await page.evaluate((u) => window.LB_swapSession(u), wisp.url);
+  await page.waitForFunction(() => window.LB_chromeMatch.session, null, { timeout: 30000 });
+  for (let i = 0; i < 4; i++) {
+    const r = await page.evaluate(async (u) => { const s = LB_chromeMatch.session; const r = await s.fetch(u, {}); const b = await r.text(); s.close(); return b.length; }, 'https://127.0.0.1:' + srvPort + '/');
+    expect(r).toBe(5008);
+    await page.waitForTimeout(300);
+    await page.evaluate((u) => window.LB_swapSession(u), wisp.url);   // a fresh matched session for the next round
+    await page.waitForFunction(() => window.LB_chromeMatch.session, null, { timeout: 30000 });
+  }
+  expect(await page.evaluate(() => 1 + 1)).toBe(2);
+});
