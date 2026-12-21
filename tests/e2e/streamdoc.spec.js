@@ -204,3 +204,32 @@ for (const on of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+// Cold-load fix (fx-grid and fx-article cold shown +175 to +196 ms with the switch on, 2026-12-19): the about:blank hop only pays when there
+// is something to show early. A document that has fully arrived within the read-ahead window and has no script, stylesheet link, frame or
+// check-page markup has nothing to overlap, so it takes the complete-document path (the earlier "known size" rule never fired: relays send chunked bodies).
+test('a small document with nothing to fetch that arrives at once takes the complete-document path (no about:blank hop)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 10, chunks: ['<!doctype html><html><head><title>g</title><style>p{margin:0}</style></head>', '<body><p id="p">p</p>', '<img src="/i.png" width="4" height="4"></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').src)).toMatch(/^blob:/);
+  expect(await page.evaluate(() => document.getElementById('frame').dataset.lbStreamed || '')).toBe('');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('a document that arrived at once but has a script still streams (the scripts are rewritten while it shows)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/s.js', { headers: { 'content-type': 'application/javascript' }, body: 'window.__s=1;' });
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 10, chunks: ['<!doctype html><html><head><title>g</title></head>', '<body><p id="p">p</p>', '<script src="/s.js"></scr' + 'ipt></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').getAttribute('src'))).toBe('about:blank');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+  expect(errors).toEqual([]);
+});
