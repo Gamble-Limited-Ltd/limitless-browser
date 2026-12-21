@@ -33,18 +33,32 @@ self.LB_openRelaySocket = (url) => {
 // The router (CL-8 slice 3): the page sends the source of its LB_makeRouter ({t:'router'}) and its settings snapshot ({t:'rcfg'}: own relay base,
 // sockets, multi-relay mode, relay health and cooldowns), and every WISP stream libcurl opens goes through it, same as LBTransport on the page.
 // Its drop and failure signals go back as {t:'drop'} and {t:'fail'} (page: LB_router.noteDrop, markWispFailed).
-let R = null, C = {}, CD = new Map();
+let R = null, R2 = null, RSRC = null, C = {}, CD = new Map();
 const rstat = { opens: 0 };
 const rank = (urls, host) => { const now = Date.now(), H = C.health || {}; return (urls || []).filter((u) => !H[u] || H[u][0] !== false).filter((u) => { const c = CD.get(u + '|' + host); return !c || c <= now; }).sort((a, b) => ((H[a] && H[a][1]) ?? 5000) - ((H[b] && H[b][1]) ?? 5000)); };
-function makeRouter(src) {
-  R = new Function(src)()({
+function makeRouter(src, lib) {   // lib() = the libcurl whose WispWebSocket the router opens streams with
+  const r = new Function(src)()({
     ownBase: () => C.ownBase, videoSock: () => C.videoSock, ownSockets: () => C.ownSockets, multiOn: () => C.multiOn, mode: () => C.mode,
     candidates: (h) => rank(C.pool, h), publicRoots: (h) => rank(C.pub, h),
     markFailed: (root, host) => { CD.set(root + '|' + host, Date.now() + 300000); postMessage({ t: 'fail', base: root, host }); },
     onDrop: (base) => postMessage({ t: 'drop', base }),
-    get Socket() { return libcurl.wisp.WispWebSocket; },
+    get Socket() { return lib().wisp.WispWebSocket; },
   });
-  libcurl.transport = class { constructor(url, protocols) { rstat.opens++; return R.open(url, protocols); } };
+  lib().transport = class { constructor(url, protocols) { rstat.opens++; return r.open(url, protocols); } };
+  return r;
+}
+
+// features.chromeMatch (EN-1): the BoringSSL engine, fetched and started here only when a session message carries `matched`. Own wasm instance
+// and own router, like the page's LB_chromeMatch._boot. Emscripten reads `typeof window` once at load, so `window` is hidden while it loads.
+let M = null, matchedBoot = null;
+function bootMatched(m) {
+  return matchedBoot = matchedBoot || (async () => {
+    const src = await (await fetch(m.src)).text();
+    const w = self.window; self.window = undefined;
+    try { M = new Function(src + '\n;return libcurl;')(); } finally { self.window = w; }
+    await M.load_wasm(m.wasm);
+    R2 = makeRouter(RSRC, () => M);
+  })();
 }
 
 const sessions = new Map(), jobs = new Map();
@@ -74,17 +88,24 @@ async function pump(id, r) {
 onmessage = async (e) => {
   const m = e.data;
   if (m.t === 'token') { tok = m; return; }
-  if (m.t === 'router') { try { makeRouter(m.src); } catch (err) { R = null; console.warn('[lb] worker router failed: ' + err.message); } return; }
-  if (m.t === 'rcfg') { C = m.cfg; CD = new Map(C.cd); if (R) { R.pinned = C.pinned || null; if (m.reset) R.reset(); } return; }
+  if (m.t === 'router') { try { RSRC = m.src; R = makeRouter(m.src, () => libcurl); } catch (err) { R = null; console.warn('[lb] worker router failed: ' + err.message); } return; }
+  if (m.t === 'rcfg') { C = m.cfg; CD = new Map(C.cd); for (const r of [R, R2]) if (r) { r.pinned = C.pinned || null; if (m.reset) r.reset(); } return; }
   if (m.t === 'rdl') { if (R) { if (m.op === 'mark') R.dlMark(m.hp, m.kind); else R.dlUnmark(m.hp); } return; }
   if (m.t === 'rstat') { postMessage({ t: 'rstat', opens: rstat.opens, router: !!R }); return; }
   if (m.t === 'session') {
     try {
       if (!R) throw new Error('worker router missing');   // the page then uses the main thread
-      booted = booted || libcurl.load_wasm();
-      await booted;
-      libcurl.set_websocket(m.wisp);
-      const s = new libcurl.HTTPSession();
+      let s;
+      if (m.matched) {   // the same Chrome profile the page picked; a failure here is the page's cue to use the main-thread engine
+        await bootMatched(m.matched);
+        M.set_websocket(m.wisp);
+        s = new M.HTTPSession(); s.set_profile(m.matched.curl);
+      } else {
+        booted = booted || libcurl.load_wasm();
+        await booted;
+        libcurl.set_websocket(m.wisp);
+        s = new libcurl.HTTPSession();
+      }
       if (m.conns) s.set_connections(m.conns, m.conns, 6);
       sessions.set(m.sid, s);
       postMessage({ t: 'ready', sid: m.sid });
