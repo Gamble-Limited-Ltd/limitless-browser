@@ -66,8 +66,8 @@ async function navigate(page, bytes, url) {
   // LD-1: vpImages arrives with the frame's report and cls 5 s after it starts; wait for cls (at most 8 s), record what exists.
   try { await page.waitForFunction(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return r && r.cls != null; }, null, { timeout: 8000, polling: 100 }); } catch (_) {}
   const marks = await page.evaluate(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return { ...r.marks, cls: r.cls, vpImagesN: r.vpImagesN }; });
-  const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160) : null; });
-  if (errText) throw new Error('error card: ' + errText);
+  const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1500) : null; });
+  if (errText) { const sw = await page.evaluate(() => window.LB_swDoc ? JSON.stringify({ state: window.LB_swDoc.state, stats: window.LB_swDoc.stats }) : 'no LB_swDoc').catch(() => '?'); throw new Error('error card: ' + errText + ' | swDoc ' + sw); }
   return { ...marks, rxBytes, txBytes, ...(await scrollLongTasks(page)) };
 }
 
