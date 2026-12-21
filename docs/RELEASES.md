@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.11.9 (Patch)
-- **Live:** pending
+- **Live:** 2026-12-21 11:53 AM Central, `f3c68f7` (no gate change, gate home and VPS unchanged)
 - **Changed:** turn-on: `instantStart` default on (build-static.sh). Item gate 2026-12-21 10:29 AM (report `2026-12-21_1029-main`, with instantStart and warmSites): speed 0 fail, 16 inconclusive of 32 (daytime); e2e and sites pass. Record `docs/releases/1.11.9.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh b6bc486` (no gate change)
 
