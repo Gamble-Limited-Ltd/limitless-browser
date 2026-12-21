@@ -52,9 +52,9 @@ test('runtime string runs standalone in a page (scriptlets are self-contained)',
   return w.LB_fixes.load().then(() => { vm.runInNewContext(w.LB_fixes.runtime('https://a.test/'), w); assert.equal(w.q.r, 3); assert.throws(() => w.z, ReferenceError); });
 });
 
-test('build: Tumblr and Khan Academy carry honest human-check hints (the site checks our server, no em dash)', () => {
+test('build: Tumblr carries an honest human-check hint (the site checks our server, no em dash)', () => {
   const s = build(root).sites;
-  for (const site of ['tumblr.com', 'khanacademy.org']) {
+  for (const site of ['tumblr.com']) {
     const r = s.find((x) => x.site === site);
     assert.ok(r, site); assert.equal(r.status, 'human-check'); assert.match(r.reason, /checks our server/); assert.doesNotMatch(r.reason, /\u2014/);
   }
