@@ -19,16 +19,16 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `liveBack` | SP-7 | ON since 1.11.1 (idle until membership is on) | none | Claude | 2026-12-20 |
 | `swDoc` + `codeCache` | TL-3, CL-6 B | item gate 2026-12-19 6:21 PM: cold shown +700 to +1000 ms on every fixture | find the cold cost, then gate | Claude | 2026-12-20 |
 | `chromeMatch` | EN-1 / BX-3 | worker path not built; Chromebook profile recapture | build the worker path, then gate | Claude | 2026-12-20 |
-| `instantStart` | SP-9 | branch `item/sp9-instant` not merged | merge with switch off, then gate | Claude | 2026-12-19 |
-| `awakeTabs` | SP-10 | branch `item/sp10-bf7`; gate does not send the plan field yet | check main vs branch, merge, gate field | Claude | 2026-12-19 |
+| `instantStart` | SP-9 | ON since 1.11.9 (Prime and Executive) | none | Claude | 2026-12-21 |
+| `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
 | `gameMode` | SP-6 | Chromebook frame-time measurement | EN-4 weekend run | Boss | 2026-12-19 |
 | `gameCache` | SP-5 | Q4 game cache disk budget on the VPS | measure free disk, ask Q4 | Claude, Boss | 2026-12-19 |
 | `fixPacks` | BF-10 | pack is empty | first entries from CL-11 findings | Claude | 2026-12-19 |
-| `dailyLists` | BF-12 | user timer not installed | install timer, then gate | Claude | 2026-12-19 |
+| `dailyLists` | BF-12 | ON since 1.11.5; `limitless-lists.timer` installed and running nightly | none | Claude | 2026-12-21 |
 | `visibleFirst` | LD-1 | best result -12 percent, not on | re-measure on current main | Claude | 2026-12-19 |
 | `swDoc` | TL-3 | SW document lane gaps | re-measure, check TL-3 status | Claude | 2026-12-19 |
-| `warmSites` | SP-4 | HALL privacy line not live (QE5) | draft it in the bundled HALL update | Claude | 2026-12-19 |
-| `POPULAR_COUNTS` (gate) | SP-1 | HALL privacy line not live (QE5) | draft it in the bundled HALL update | Claude | 2026-12-19 |
+| `warmSites` | SP-4 | privacy line live on HALL since 2026-12-13; the gate's `warm_sites` setting has no admin route, and the switch does nothing until paid members and `PREP_ON` exist | add the setting to the gate admin route (a gate Minor, home and VPS) with the paid-plans work | Claude | 2026-12-21 |
+| `POPULAR_COUNTS` (gate) | SP-1 | privacy line live on HALL since 2026-12-13; needs a writable `POPULAR_DIR` and env on the VPS, and only feeds switches that are off | set up with `warmSites` | Claude | 2026-12-21 |
 | `PREP_ON` (gate) | SP-2 | /p/ warm waits for a token source | see rwcache README | Claude | 2026-12-19 |
 | image lane (member opt-in) | SV-1/SV-2 | privacy line live ("Faster images", QE5); public file lane line not live | gate the turn-on; draft the file lane line | Claude | 2026-12-19 |
 Off on purpose (not in the campaign): `lockdown` (breaks Desmos, Classroom, Kahoot, Quizlet), `pubLane` (no win), `pageCache`, `warm`,
@@ -43,8 +43,8 @@ Off on purpose (not in the campaign): `lockdown` (breaks Desmos, Classroom, Kaho
 ## Questions open
 QE3 Bare v3 (recommend no); QE4 UDP 443 on the VPS for EN-7.
 Answered (Boss, relayed by the builder session 2026-12-19): QE1 yes, build the offline home; QE2 skip logins for now; QE5 live on
-HALL: Faster images, Faster first visits, Problem reports, Automatic problem reports; not live: popular counts, warm sites, public
-file lane, device list.
+HALL: Faster images, Faster first visits, Problem reports, Automatic problem reports; popular counts and warm sites live
+since 2026-12-13 (checked 2026-12-21); not live: public file lane, device list.
 
 ## Notes for Boss
 Plan only, nothing changed for members. First up: switching on the speed features that are already built, a short weekend
