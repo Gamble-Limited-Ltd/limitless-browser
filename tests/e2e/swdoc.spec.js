@@ -190,3 +190,21 @@ test('edge: a worker killed while idle rebuilds the owner map (lbwho) and the la
   expect(await f.evaluate((o) => import(o + '/late.js').then((m) => m.default), O)).toBe(7);
   expect(direct).toEqual([]);
 });
+
+// Cold-visit regression (2026-12-19 item gate: cold shown +700 to +1000 ms, firstBytes +440 ms on every fixture): a stamped build with no
+// worker yet must not register one, or start its shell precache, in the middle of the first page load. Like LB_swSync it waits for load plus
+// LB_SW_DELAY; until then documents are blob: URLs and go() never waits for the lane. A visit that already has a worker is unchanged.
+test('cold visit: no worker is registered and no document waits before load + LB_SW_DELAY, then the lane comes up', async ({ page, context }) => {
+  await page.route('**/version.json*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: '9.9.9', sha: 'coldtest1', features: { ownRelay: true, ownSockets: 4, swDoc: true } }) }));
+  await boot(page, { features: null, tourTimeout: 3000, init: () => { window.LB_BUILD_SHA = 'coldtest1'; window.LB_SW_DELAY = 12000; } });
+  await page.evaluate(() => window.LB_featuresReady);
+  const t0 = Date.now();
+  const r = await page.evaluate(async () => { const t = performance.now(); const u = await window.LB_swDoc.put('<p>x</p>'); return { u, ms: performance.now() - t, regs: (await navigator.serviceWorker.getRegistrations()).length, state: window.LB_swDoc.state }; });
+  expect(r.u).toBeNull();
+  expect(r.ms).toBeLessThan(300);
+  expect(r.regs).toBe(0);
+  expect(r.state).not.toBe('ready');
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 30000 }).toBe('ready');
+  expect(Date.now() - t0).toBeGreaterThan(3000);   // not before the delay (the page loaded a few seconds before t0)
+  expect(await page.evaluate(() => window.LB_swDoc.put('<p>x</p>'))).toMatch(/\/~lb\/doc\//);
+});
