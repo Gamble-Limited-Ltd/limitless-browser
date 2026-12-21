@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.11.9 (Patch)
+- **Live:** pending
+- **Changed:** turn-on: `instantStart` default on (build-static.sh). Item gate 2026-12-21 10:29 AM (report `2026-12-21_1029-main`, with instantStart and warmSites): speed 0 fail, 16 inconclusive of 32 (daytime); e2e and sites pass. Record `docs/releases/1.11.9.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh b6bc486` (no gate change)
+
 ## 1.11.8 (Patch)
 - **Live:** 2026-12-20 6:59 AM Central, `b6bc486` (no gate change, gate home and VPS unchanged)
 - **Changed:** turn-on: `upFixes` default on (build-static.sh). Item gate 2026-12-19 7:59 PM (report `2026-12-19_1959-7b2693c`, with solvableChecks and upFixes): speed 0 fail, sites 24/46 vs 20/46. Record `docs/releases/1.11.8.md`.
