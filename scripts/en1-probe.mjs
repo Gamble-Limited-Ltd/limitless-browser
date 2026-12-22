@@ -79,7 +79,7 @@ for (const [name, dir, wasm, profile] of [['old', '0.7.5', 'libcurl.wasm', null]
   for (const url of SITES) for (let i = 0; i < reps; i++) {
     const r = await page.evaluate((u) => __fetch(u), url);
     const v = r.err ? 'error' : botCheck(r.st, r.body, r.h) ? 'challenge' : r.st >= 400 ? 'blocked' : r.st >= 300 ? 'redirect' : 'ok';
-    (res[name].sites[url] ||= []).push(v + (r.err ? '(' + r.err.slice(0, 40) + ')' : '/' + r.st)); await sleep(1500);
+    (res[name].sites[url] ||= []).push(v + (r.err ? '(' + r.err.slice(0, 40) + ')' : '/' + r.st + (r.h.location ? '>' + r.h.location.split('?')[0].slice(0, 60) : ''))); await sleep(1500);
   }
 }
 await browser.close(); await wisp.close(); web.close();

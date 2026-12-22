@@ -34,3 +34,16 @@ The old-engine handshake cannot skip certificate verification, so the handshake 
 
 ## Recommendation
 Build on, switch stays off: fingerprint, size, boot and handshake lines pass on this VM, the Worker path works and the close crash is fixed; get the Chromebook numbers and a challenged-address A/B before any turn-on.
+
+## Challenge A/B from the VPS address (2026-12-21)
+
+`ssh -N -D` tunnel to the relay box, `scripts/en1-probe.mjs --socks=...`, 5 plain GETs per site and engine, 1.5 s apart.
+
+| Site | Old engine | Matched engine |
+|---|---|---|
+| fortnite.com | bot check 5 of 5 (403) | let through 5 of 5 (302 to its own login page) |
+| reddit.com, old.reddit.com | blocked (403) | blocked (403): the address itself, no engine changes that |
+| google.com, search | 302 to google.com.hk | same: Google places our address in Hong Kong; not a bot check |
+| duckduckgo, cloudflare, discord, roblox, chatgpt, coolmathgames, poki, kahoot | ok 5 of 5 | ok 5 of 5 |
+
+One site better, none worse. Decision (Boss, 2026-12-21): on for the owner's account only, everyone else after the Chromebook numbers.

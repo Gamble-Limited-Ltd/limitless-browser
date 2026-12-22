@@ -12599,6 +12599,23 @@ _VIEWER_DL_JS +
                 return cm;
             })();
             window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
+            // Owner preview: /_lb/me names switches that are off for members and on for the owner's own account (gate OWNER_PREVIEW). Only chromeMatch can be named.
+            window.LB_preview = (() => {
+                const OFF = 'limitless:chromematch:off:v1', f = () => window.LB_features;
+                const card = document.getElementById('settingsCmCard'), sw = document.getElementById('settingsCmSwitch');
+                let named = false, fixed = false;
+                const want = () => named && ls.getItem(OFF) !== '1';
+                function apply() {
+                    const on = fixed || want(), was = f().chromeMatch === true;
+                    if (card) { card.hidden = !named || fixed; sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+                    if (on === was) return;
+                    f().chromeMatch = on;
+                    if (on) LB_chromeMatch.load().then(() => LB_swapSession(WISP)).catch(() => {}); else LB_chromeMatch.session = null;
+                }
+                document.addEventListener('lb-member', async (e) => { await window.LB_featuresReady; if (!named) fixed = f().chromeMatch === true; named = Array.isArray(e.detail.preview) && e.detail.preview.includes('chromeMatch'); apply(); });
+                if (sw) sw.addEventListener('click', () => { ls.setItem(OFF, want() ? '1' : '0'); apply(); });
+                return { on: want };
+            })();
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
