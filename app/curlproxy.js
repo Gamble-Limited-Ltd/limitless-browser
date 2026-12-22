@@ -86,7 +86,7 @@
     // The script URL comes from the main script's own src, so a built tree (app/<sha>/) and the source tree both resolve.
     const me = document.querySelector('script[src*="curlproxy.js"]');
     const base = me ? me.src.replace(/curlproxy\.js[^/]*$/, '') : new URL('app/', document.baseURI).href;
-    const glue = new URL('vendor/libcurl/0.7.5/libcurl-glue.js', document.baseURI).href;
+    const glue = new URL('vendor/libcurl/0.7.5/libcurl-glue.js?c=2', document.baseURI).href;
     const wasm = new URL('vendor/libcurl/0.7.5/libcurl.wasm', document.baseURI).href;
     try {
       worker = new Worker(base + 'curl-worker.js?g=' + encodeURIComponent(glue) + '&w=' + encodeURIComponent(wasm));

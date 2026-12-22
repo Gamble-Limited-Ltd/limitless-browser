@@ -119,7 +119,11 @@
   "connections.spec.js": [
    "router"
   ],
-  "directloads.spec.js": [
+"directloads.spec.js": [
+   "rewrite"
+  ],
+  "libcurl-close.spec.js": [
+   "router",
    "rewrite"
   ],
   "curlworker.spec.js": [
