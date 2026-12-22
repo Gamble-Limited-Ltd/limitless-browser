@@ -40,6 +40,26 @@ No extra steps. The Full test opens a game, measures it with game mode off, then
 
 No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. It is in the same result code.
 
+## Results
+
+**2026-12-22, about 11:30 AM Central, 1.12.1 (`a8cdb52`), 4 GB, 8 cores.** One load per cell, seconds, shown / loaded.
+
+| Site | First | Repeat |
+|---|---|---|
+| store.steampowered.com | not measured | 2.0 / 17.3 |
+| reddit.com | 0.3 / 0.4 | 0.1 / 0.3 |
+| classroom.google.com | not measured | 1.2 / 4.0 |
+| quizlet.com | bot check | bot check |
+| desmos.com | 1.4 / 2.9 | 0.4 / 2.0 |
+| kahoot.com | not measured | 0.9 / 3.9 |
+| coolmathgames.com | not measured | 0.9 / 5.0 |
+| khanacademy.org | not measured | 0.3 / 0.4 |
+| discord.com | 0.3 / 9.3 | 0.9 / 11.7 |
+| gimkit.com | not measured | 1.1 / 1.3 |
+
+1 minute check: example.com 0.6 / 0.8, desmos.com 0.4 / 3.0.
+"Not measured": the page fell back from streaming and the bench took the dropped document's load event for the end (fixed in 1.13.0, so compare first visits from 1.13.0 on only).
+
 ## Later
 
 - QUIC connect test (EN-7): not built yet.
