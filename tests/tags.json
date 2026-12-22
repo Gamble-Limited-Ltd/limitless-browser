@@ -25,6 +25,10 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf5-private.spec.js": [
+   "core",
+   "router"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],

@@ -382,3 +382,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
 - BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
 - BF-7: `icon-192.png` and `icon-512.png` (rendered from `favicon.svg`) are in the manifest, copied by `build-static.sh`, public in nginx. Test `tests/e2e/sp10-bf7.spec.js`.
+
+## Private tabs (BF-5, `features.privateTabs`, build `LB_FEATURE_PRIVATETABS`, default FALSE; branch `item/113-private`)
+- A separate private window (like Chrome), not tabs mixed into the normal strip: one frame and shared globals made isolation in one window impossible to promise. `LB_newPrivateTab()` opens it (window name `lb-private-*`) or adds a tab to it. `window.LB_PRIVATE` is true only there. Closing the last tab or reloading Limitless ends it.
+- The shim at the top of `index.html` runs before every other script: localStorage and sessionStorage are memory, IndexedDB, Cache Storage and the service worker are gone, preferences are copied in read only. If any of it fails the window closes. Page frames and their workers get `lbPrivGuard`.
+- Everything that writes to the device, reports or loads around the proxy is switched off there (`LB_featuresReady`). New reporting or syncing code must check `LB_PRIVATE`.
+- Not hidden: downloaded files stay, the network still sees traffic to Limitless, a hostile page in the same origin could dig out the real storage. Plan limits start over in that window. Chrome keeps Ctrl+Shift+N for itself in a normal tab.
+- Before turn-on: memory use and how it opens on Boss's Chromebook. Test `tests/e2e/bf5-private.spec.js`.

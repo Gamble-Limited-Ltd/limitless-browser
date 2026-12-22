@@ -59,6 +59,7 @@
     window.LBUI.openSettings = openSettings;
     var ITEMS = [
         ['newtab', 'plus', 'New tab', 'Ctrl+T', proxy('newTab')],
+        ['private', 'shield', 'New private tab', 'Ctrl+Shift+N', function () { if (window.LB_newPrivateTab) window.LB_newPrivateTab(); }],
         ['home', 'home', 'Start page', '', proxy('home')],
         ['history', 'history', 'History', 'Alt+H', proxy('historyBtn')],
         ['find', 'search', 'Find in page', 'Alt+F', proxy('findOmniBtn')],
@@ -95,7 +96,7 @@
         }
         h.appendChild(t);
     }
-    function items() { return Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]')); }
+    function items() { return Array.prototype.filter.call(menu.querySelectorAll('[role^="menuitem"]'), function (e) { return e.style.display !== 'none'; }); }   // a hidden item cannot take focus
     function closeMenu(refocus) {
         if (menu.hidden) return;
         menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (refocus) menuBtn.focus();
@@ -105,11 +106,22 @@
         var bm = menu.querySelector('[data-id="bookmarks"]'); var w = $('bookmarksWrap'); if (bm) bm.setAttribute('aria-checked', w && !w.classList.contains('hidden') ? 'true' : 'false');
         var sl = menu.querySelector('[data-id="slow"]'); if (sl) sl.style.display = (window.LB_slowLast && window.LB_features && window.LB_features.slowReport !== false) ? '' : 'none';
         var ins = menu.querySelector('[data-id="install"]'); if (ins) ins.style.display = window.LB_install && window.LB_install.can() ? '' : 'none';
+        var pv = menu.querySelector('[data-id="private"]'); if (pv) pv.style.display = (window.LB_features && window.LB_features.privateTabs === true) ? '' : 'none';
         var lt = menu.querySelector('[data-id="lite"]'); if (lt) lt.style.display = (window.LB_features && window.LB_features.liteView === true) ? '' : 'none';
         menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
         var f = items()[0]; if (f) f.focus();
     }
+    /* BF-5: the private window says what it is on every layout (chip), and what it does not hide. */
+    function privateChip() {
+        if (!window.LB_PRIVATE || $('lbPrivChip')) return;
+        var d = el('details', 'lb-priv'); d.id = 'lbPrivChip'; d.open = true;
+        d.appendChild(el('summary', null, 'Private'));
+        d.appendChild(el('p', null, 'Cookies, history and site data from these tabs are not saved on this device, and are gone when the last one closes. Files you download stay. Your school or network can still see traffic to Limitless.'));
+        document.body.appendChild(d);
+        document.title = 'Private - ' + document.title;
+    }
     function buildMenu() {
+        privateChip();
         var nav = document.querySelector('.navbar'); if (!nav || $('lbMenuBtn')) return;
         menuBtn = el('button', 'tool-btn'); menuBtn.id = 'lbMenuBtn'; menuBtn.type = 'button';
         menuBtn.setAttribute('aria-haspopup', 'menu'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Limitless menu'); menuBtn.title = 'Limitless menu';
@@ -214,6 +226,7 @@
         try { fetch('/_lb/autoreport', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (_) {}
     }
     window.LB_autoReport = function (code, host) {
+        if (window.LB_PRIVATE) return;   // BF-5: a private tab says nothing about its sites
         try {
             if (!arOn() || !AR_CODE.test(code)) return;
             var dom = siteOf(host || ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom) || /^[\d.]+$/.test(dom)) return;
