@@ -4,7 +4,7 @@ What changed, in plain language. Newest first.
 
 ## 1.13.0
 
-- Strict protection is on: a page can no longer load anything straight from a site. Everything goes through Limitless, including what bot checks and background helpers on a page load.
+- Bot checks and the background helpers on a page now load through Limitless instead of straight from the site.
 - Uploads work: files you attach on a site arrive as real files, large uploads get enough time, and cancelling an upload stops it.
 - A form is never sent twice, and two saves right after each other both arrive.
 - Empty ad boxes are hidden, and the hide rules you add yourself in Settings now work.

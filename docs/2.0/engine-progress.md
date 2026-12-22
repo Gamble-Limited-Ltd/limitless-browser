@@ -15,7 +15,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 |---|---|---|---|---|---|
 | `streamDoc` | LD-3b | ON in 1.12.0. Three bugs found by the batch gates and fixed (load event, document.write with `rwGaps`, ad selectors as live CSS) | watch member reports | Claude | 2026-12-22 |
 | `rwGaps`, `stallRescue`, `upFixes2` | L3, 1.12.0 | ON in 1.12.0 (direct loads 536 to 179 over 47 sites) | none | Claude | 2026-12-22 |
-| `lockdown` | L1 | reCAPTCHA box vanishes and workers stop (Twitch video helper): both load straight from the site today | route worker `importScripts`/`fetch` and nested reCAPTCHA frames through the proxy, then a screenshot check | Claude | 2026-12-22 |
+| `lockdown` | L1 | `frameNet` (on in 1.13.0) sends workers and nested frames through the proxy; reCAPTCHA, Kahoot, Twitch and Turnstile looked right with it on. Boss picked Labs first (2026-12-22) | Labs, then everyone once members report no breakage | Claude | 2026-12-22 |
 | `h3Relay` | EN-7 | member switch, off by default, 1.12.0 | Boss tries it on the Chromebook | Boss | 2026-12-22 |
 | `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
@@ -24,8 +24,8 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `chromeMatch` | EN-1 / BX-3 | worker path built and shipped dark in 1.11.11 (item gate pass, `docs/2.0/results/EN-1-spike.md`); Chromebook numbers and a challenged-address A/B missing; build decision is Boss's (N82) | Chromebook run, challenge A/B from the VPS | Boss, Claude | 2026-12-21 |
 | `instantStart` | SP-9 | ON since 1.11.9 (Prime and Executive) | none | Claude | 2026-12-21 |
 | `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
-| `gameMode` | SP-6 | Chromebook frame-time measurement | EN-4 weekend run | Boss | 2026-12-19 |
-| `gameCache` | SP-5 | Q4 game cache disk budget on the VPS | measure free disk, ask Q4 | Claude, Boss | 2026-12-19 |
+| `gameMode` | SP-6 | ON (row was stale) | none | Claude | 2026-12-22 |
+| `gameCache` | SP-5 | ON since 1.12.0 (row was stale) | none | Claude | 2026-12-22 |
 | `fixPacks` | BF-10 | ON since 1.11.6; first entry 1.11.10 (Tumblr human-check hint); Steam is an empty frame after shown, not fonts (CL-11) | log Steam frame navigations, more entries from CL-11 | Claude | 2026-12-21 |
 | `dailyLists` | BF-12 | ON since 1.11.5; `limitless-lists.timer` installed and running nightly | none | Claude | 2026-12-21 |
 | `visibleFirst` | LD-1 | best result -12 percent, not on | re-measure on current main | Claude | 2026-12-19 |
@@ -34,7 +34,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `PREP_ON` (gate) | SP-2 | /p/ warm waits for a token source | see rwcache README | Claude | 2026-12-19 |
 | image lane (member opt-in) | SV-1/SV-2 | privacy line live ("Faster images", QE5); public file lane line not live | gate the turn-on; draft the file lane line | Claude | 2026-12-19 |
 Off on purpose (not in the campaign): `pubLane` (no win), `pageCache`, `warm`,
-`rwGaps` (with lockdown), `accountPage` and `labs` (membership plan).
+`rwGaps` (with lockdown), `accountPage` and `labs` turn on in 1.13.0.
 
 ## Done
 - 2026-12-19: plan written (ENGINE-PLAN, specs 15 and 16, UPSTREAM ledger), decisions N81 to N93.
