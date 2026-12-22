@@ -9410,8 +9410,7 @@ if (LB_RWGAPS) {
   CSSStyleSheet.prototype.insertRule = function(r, i) { if (!_cssU(r)) return _ruleOrig.call(this, r, i); const idx = _ruleOrig.call(this, r.replace(/url\\([^)]*\\)/gi, 'url("data:,")'), i); const ph = this.cssRules[idx]; rewriteCss(r, BASE).then(x => { const at = Array.prototype.indexOf.call(this.cssRules, ph); if (at < 0) return; this.deleteRule(at); try { _ruleOrig.call(this, x, at); } catch { _ruleOrig.call(this, r.replace(/url\\([^)]*\\)/gi, 'url("data:,")'), at); } }).catch(() => {}); return idx; };
   ['replace', 'replaceSync'].forEach(m => { const o = CSSStyleSheet.prototype[m]; if (!o) return; CSSStyleSheet.prototype[m] = function(t) { if (_cssU(t)) { const p = rewriteCss(t, BASE).catch(() => t).then(x => o.call(this, x)); return m === 'replace' ? p : undefined; } return o.call(this, t); }; });
   const _tnDesc = Object.getOwnPropertyDescriptor(CharacterData.prototype, 'data');
-  const _appOrig = Node.prototype.appendChild;
-  Node.prototype.appendChild = function(c) { if (this.tagName === 'STYLE' && c && c.nodeType === 3 && _cssU(c.data)) { const d = c.data; _tnDesc.set.call(c, ''); const r = _appOrig.call(this, c); rewriteCss(d, BASE).then(x => _tnDesc.set.call(c, x)).catch(() => _tnDesc.set.call(c, d)); return r; } return _appOrig.call(this, c); };
+  ['appendChild', 'insertBefore'].forEach(m => { const o = Node.prototype[m]; Node.prototype[m] = function(c, ...a) { if (this.tagName === 'STYLE' && c && c.nodeType === 3 && _cssU(c.data)) { const d = c.data; _tnDesc.set.call(c, ''); const r = o.call(this, c, ...a); rewriteCss(d, BASE).then(x => _tnDesc.set.call(c, x)).catch(() => _tnDesc.set.call(c, d)); return r; } return o.call(this, c, ...a); }; });
   const _ihOrig = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
   if (_ihOrig && _ihOrig.set) Object.defineProperty(Element.prototype, 'innerHTML', { get: _ihOrig.get, set(v) { if (this.tagName === 'STYLE' && _cssU(v)) { rewriteCss(v, BASE).then(r => _ihOrig.set.call(this, r)).catch(() => _ihOrig.set.call(this, v)); return; } _ihOrig.set.call(this, v); }, configurable: true });
   if (_tcOrig && _tcOrig.set) Object.defineProperty(Node.prototype, 'textContent', { get: _tcOrig.get, set(v) { if (this.tagName === 'STYLE' && typeof v === 'string' && (v.includes('url(') || v.includes('@import'))) { rewriteCss(v, BASE).then(r => _tcOrig.set.call(this, r)).catch(() => _tcOrig.set.call(this, v)); return; } _tcOrig.set.call(this, v); }, configurable: true });
@@ -12098,7 +12097,8 @@ _VIEWER_DL_JS +
                 if (!(window.LB_features && window.LB_features.lockdown === true)) return 'frame-src ' + fs + ';';
                 if (!window.LB_lockdown) window.LB_lockdown = { recent: [] };
                 const o = /^https?:$/.test(location.protocol) ? location.origin + ' ' : '';
-                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + "blob: data: about:; frame-src " + fs + ";";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
+                let lane = ''; try { if (window.LB_features.imgLane === true) lane = 'https://' + new URL(LB_relayTok.cur.url.replace(/^ws/, 'http')).host + '/i/ '; } catch (_) {}   // our own relay's image route (LB_imgLane), nothing else on it
+                return "default-src " + o + "blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src " + o + "blob: data:; img-src " + o + lane + "blob: data: about:; frame-src " + fs + ";";   // img-src about: = our CL-11 late-image marker (about:blank#lbci=), loads nothing
             }
             function lbLockdownNote(u) {
                 let h = String(u || '?');

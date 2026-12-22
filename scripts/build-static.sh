@@ -150,7 +150,7 @@ FEAT_VISIBLEFIRST="${LB_FEATURE_VISIBLEFIRST:-false}"   # 1.2 G1: opt-in until m
 FEAT_GOOGLESIGNIN="${LB_FEATURE_GOOGLESIGNIN:-true}"   # J5: on from 1.2.2 (Boss 2026-11-19); rollback LB_FEATURE_GOOGLESIGNIN=false
 FEAT_CHALLENGECARDS="${LB_FEATURE_CHALLENGECARDS:-true}"   # BC-4 per-kind human-check cards: on since 1.3.4 (fixture run 2026-12-06, docs/1.3/BOTCHECK-RESULTS.md)
 FEAT_RWGAPS="${LB_FEATURE_RWGAPS:-true}"   # rwGaps
-FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-false}"   # lockdown
+FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-true}"   # lockdown
 FEAT_MERIYAH="${LB_FEATURE_MERIYAH:-true}"   # 1.2 N4
 FEAT_TOKREWRITE="${LB_FEATURE_TOKREWRITE:-true}"   # CL-15 token rewriter: on since 1.2.9, rollback LB_FEATURE_TOKREWRITE=false
 FEAT_SRVREWRITE="${LB_FEATURE_SRVREWRITE:-true}"   # SV-4 shared script cache client, on from 1.3.0 (HALL line live); rollback = false

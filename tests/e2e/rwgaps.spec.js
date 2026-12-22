@@ -68,6 +68,16 @@ test('rwGaps: CSS url() in insertRule, replaceSync and style text nodes goes thr
   expect(await blocked(page)).toBe(0);
 });
 
+// Kahoot (styled-components without insertRule) adds every rule as a text node with insertBefore(node, next)
+test('rwGaps: CSS url() in a text node put into a style by insertBefore goes through the proxy, order kept', async ({ page }) => {
+  const fr = await run(page, 'var st=document.createElement("style");document.head.appendChild(st);st.insertBefore(document.createTextNode("#d{color:red}"),null);' +
+    'st.insertBefore(document.createTextNode("#ok{background-image:url(https://cdn.gap.test/bg.png)}"),st.firstChild);', { rwGaps: true });
+  await expect.poll(() => page.evaluate(() => window.__count(/cdn\.gap\.test\/bg\.png/))).toBeGreaterThan(0);
+  await expect.poll(() => fr.evaluate(() => getComputedStyle(document.getElementById('ok')).backgroundImage)).toMatch(/^url\("(blob|data):/);
+  expect(await fr.evaluate(() => getComputedStyle(document.getElementById('d')).color)).toBe('rgb(255, 0, 0)');
+  expect(await blocked(page)).toBe(0);
+});
+
 test('rwGaps: insertRule with url() keeps rule order and the returned index (CSS-in-JS)', async ({ page }) => {
   const fr = await run(page, 'var st=document.createElement("style");document.head.appendChild(st);var sh=st.sheet;' +
     'window.ix=[sh.insertRule("#ok{color:red}",0),sh.insertRule("#ok{background:url(https://cdn.gap.test/bg.png)}",1),sh.insertRule("#ok{color:blue}",2)];window.sh=sh;', { rwGaps: true });
