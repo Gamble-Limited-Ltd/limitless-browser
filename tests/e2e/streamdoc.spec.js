@@ -252,3 +252,23 @@ test('with stallRescue: a streamed page whose first request hangs is shown from 
   expect(n).toEqual([1, 'top', 'end']);
   expect(errors).toEqual([]);
 });
+
+// 1.12.0 batch gate: the page was opened inside the about:blank load event, so its own load event never fired; and with features.rwGaps our
+// own writes went through the page's document.write hook, which re-parsed them (lost <body> attributes, pictures seconds late).
+for (const rwGaps of [false, true]) {
+  test('a streamed page gets its load event and keeps its markup, rwGaps ' + rwGaps, async ({ page, context }) => {
+    await context.route(O + '/**', (route) => route.fulfill({ status: 418, body: 'direct' }));
+    await boot(page, { features: { ownRelay: true, ownSockets: 4, streamDoc: true, rwGaps } });
+    await page.evaluate(() => window.LB_featuresReady);
+    await page.evaluate(SETUP);
+    await page.evaluate((o) => {
+      __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 150, chunks: [
+        '<!doctype html><html><head><title>s</title><script>window.addEventListener("load", function () { document.title = "loaded"; });</script></head>',
+        '<body class="b1" data-x="1"><h1 id="first">one</h1><table><tbody id="tb">', '<tr id="row"><td>cell</td></tr>', '</tbody></table><img id="im" src="/a.png"><p id="last">end</p></body></html>'] });
+    }, O);
+    await go(page);
+    await waitText(page, '#last');
+    await page.waitForFunction(() => window.__fdoc().title === 'loaded' && window.__lbPerf.cur.marks.load != null, null, { timeout: 5000 });
+    expect(await page.evaluate(() => { const d = window.__fdoc(); return [d.body.className, d.body.dataset.x, d.querySelector('#row').parentElement.id, document.getElementById('frame').dataset.lbStreamed]; })).toEqual(['b1', '1', 'tb', '1']);
+  });
+}

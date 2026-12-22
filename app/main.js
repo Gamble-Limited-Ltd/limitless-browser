@@ -13271,9 +13271,9 @@ _VIEWER_DL_JS +
                             return t.s;
                         };
                         // charset: Content-Type, else the first 1024 bytes (or up to the end of the head) are searched for <meta charset>, then the stream is decoded as it comes
-                        let dec = null, d = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
+                        let dec = null, d = null, nw = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
                         const q = [];
-                        const put = (s) => { if (s) { d.write(s); st.out.push(s); } };
+                        const put = (s) => { if (s) { nw.call(d, s); st.out.push(s); } };
                         const drain = async () => {
                             try {
                                 for (;;) {
@@ -13307,14 +13307,16 @@ _VIEWER_DL_JS +
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
                             frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
-                            await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); res(); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });
+                            await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); setTimeout(res); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });   // setTimeout: a document.open() inside the load event means the page's own load event never fires
                             gone();
                             if (prev) lbRevoke(prev, 2000);
                             d = frame.contentDocument;
                             if (!d) fb('no document');
-                            frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                             window.__lbPerf.mark('dom');
+                            nw = d.write;   // before our runtime runs in there: features.rwGaps wraps document.write for the page's own calls, ours are rewritten already
                             d.open();
+                            // on the window, after open(): a late load of the about:blank step on the frame element must not count as the page's
+                            d.defaultView.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                             q.push(prefix);
                         };
                         const take = async (toks, last) => {
