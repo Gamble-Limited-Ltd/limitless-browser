@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.12.1
+
+- Strict protection is on for everyone: while you browse a site, your browser can no longer load any part of that page straight from the site. Everything goes through Limitless or does not load.
+- Kahoot and other sites that build their styles while running show their background pictures through Limitless.
+
 ## 1.12.0
 
 - Pages start to show while they are still arriving, instead of all at once at the end.

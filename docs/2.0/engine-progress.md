@@ -14,7 +14,8 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | Switch | Item | Blocker | Next step | Who | Last checked |
 |---|---|---|---|---|---|
 | `streamDoc` | LD-3b | ON in 1.12.0. Three bugs found by the batch gates and fixed (load event, document.write with `rwGaps`, ad selectors as live CSS) | watch member reports | Claude | 2026-12-22 |
-| `rwGaps`, `stallRescue`, `upFixes2` | L3, 1.12.0 | ON in 1.12.0 (direct loads 536 to 179 over 47 sites) | `lockdown` table on the official sites before plans open | Claude | 2026-12-22 |
+| `rwGaps`, `stallRescue`, `upFixes2` | L3, 1.12.0 | ON in 1.12.0 (direct loads 536 to 179 over 47 sites) | none | Claude | 2026-12-22 |
+| `lockdown` | L1 | ON in 1.12.1. The old breakages (Desmos, Classroom, Kahoot, Quizlet) are gone with `rwGaps` on | none | Claude | 2026-12-22 |
 | `h3Relay` | EN-7 | member switch, off by default, 1.12.0 | Boss tries it on the Chromebook | Boss | 2026-12-22 |
 | `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
@@ -32,7 +33,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `POPULAR_COUNTS` (gate) | SP-1 | privacy line live on HALL since 2026-12-13; needs a writable `POPULAR_DIR` and env on the VPS, and only feeds switches that are off | set up with `warmSites` | Claude | 2026-12-21 |
 | `PREP_ON` (gate) | SP-2 | /p/ warm waits for a token source | see rwcache README | Claude | 2026-12-19 |
 | image lane (member opt-in) | SV-1/SV-2 | privacy line live ("Faster images", QE5); public file lane line not live | gate the turn-on; draft the file lane line | Claude | 2026-12-19 |
-Off on purpose (not in the campaign): `lockdown` (breaks Desmos, Classroom, Kahoot, Quizlet), `pubLane` (no win), `pageCache`, `warm`,
+Off on purpose (not in the campaign): `pubLane` (no win), `pageCache`, `warm`,
 `rwGaps` (with lockdown), `accountPage` and `labs` (membership plan).
 
 ## Done
