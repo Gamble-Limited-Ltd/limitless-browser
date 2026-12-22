@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.13.1
+
+- Some pages were downloaded twice the first time you opened them. Now they are downloaded once, so they show sooner and use less data.
+
 ## 1.13.0
 
 - New Settings page: a search box finds any setting, and Privacy and data is sorted into Blocking, What we get and Clean up.

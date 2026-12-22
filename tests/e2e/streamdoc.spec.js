@@ -140,7 +140,8 @@ test('an iframe makes the stream hand over to the complete-document path', async
   await go(page);
   await waitText(page, '#p');
   await page.waitForTimeout(800);
-  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(2);
+  expect(await page.evaluate(() => document.getElementById('frame').src)).toMatch(/^blob:/);
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);   // handed over with the bytes already here
 });
 
 test('with the switch off the old path runs: one request, a blob document', async ({ page, context }) => {
