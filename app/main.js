@@ -1346,6 +1346,7 @@
                     // Use _wasBlobLoad to tell them apart: if we just intentionally
                     // loaded a blob, this is not a native escape — bail out.
                     if (_wasBlobLoad) return;
+                    try { window.LB_swDoc && window.LB_swDoc.log && window.LB_swDoc.log('guard-catch src=' + frame.src + ' err=' + crossOriginErr); } catch (_) {}   // DIAG
                     // Real native escape to a cross-origin URL — recover.
                     try {
                         const hint = _pendingNavHint;
