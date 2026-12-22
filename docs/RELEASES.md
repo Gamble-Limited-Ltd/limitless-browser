@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.11.11 (Patch)
-- **Live:** LIVE_PENDING (no gate change, gate home and VPS unchanged)
+- **Live:** 2026-12-21 7:10 PM Central, `a890f04` (no gate change, gate home and VPS unchanged)
 - **Changed:** EN-1 Chrome-matching engine runs in the curl Worker (`chromeMatch`, off); curl-worker router refactor (on path); libcurl.js close double-free fix in the BoringSSL build only. Item gate `637c8ab` vs `b6bc486` with chromeMatch on (2026-12-21 1:03 PM, report `2026-12-21_1303-637c8ab`): speed 0 fail, 17 inconclusive of 32; sites 24/46 vs 19/46, only `connect` swaps. Off-path rerun (6:37 PM, report `2026-12-21_1837-637c8ab`): sites 25/46 vs 19/46, only duolingo (`script`, flaky on older builds). e2e load flakes differ per run (tab cap Escape; chunkTasks timing, chromebook profile), each passes alone; worker, router and start page specs 60 of 60 on merged main. Record `docs/releases/1.11.11.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 8e710f9` (no gate change)
 
