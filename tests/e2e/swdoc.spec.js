@@ -208,3 +208,22 @@ test('cold visit: no worker is registered and no document waits before load + LB
   expect(Date.now() - t0).toBeGreaterThan(3000);   // not before the delay (the page loaded a few seconds before t0)
   expect(await page.evaluate(() => window.LB_swDoc.put('<p>x</p>'))).toMatch(/\/~lb\/doc\//);
 });
+
+// Item gate 2026-12-21: a page shown as a blob: document (the lane was not ready yet) and then a lane document in the same frame. The old page's
+// Navigation API 'navigate' listener saw the parent set frame.src to the /~lb/doc/ URL, posted it as a user navigation and go() fetched the lane URL
+// through the relay (error card, code 52). A lane document URL is ours: the listener ignores it, like blob:.
+test('a blob: page followed by a lane document in the same frame does not turn the lane URL into a navigation', async ({ page, context }) => {
+  const { errors } = await setup(page, context, { swDoc: true });
+  await expect.poll(() => page.evaluate(() => window.LB_swDoc.state), { timeout: 15000 }).toBe('ready');
+  await page.evaluate(() => { window.LB_swDoc.state = 'cold'; });   // the lane is not ready yet: the first page is a blob: document
+  await load(page, PAGE);
+  await expect.poll(() => { const f = pageFrame(page); return f ? f.url() : ''; }, { timeout: 10000 }).toMatch(/^blob:/);
+  await page.evaluate(() => { window.LB_swDoc.state = 'ready'; });
+  await page.evaluate((o) => { __respond(o + '/two', { headers: { 'content-type': 'text/html' }, body: '<html><head><title>two</title></head><body><h1 id="two">two</h1></body></html>' }); LB_go(o + '/two'); }, O);
+  await expect.poll(() => { const f = pageFrame(page); return f ? f.url() : ''; }, { timeout: 15000 }).toMatch(/\/~lb\/doc\//);
+  await page.waitForTimeout(1500);   // the stray navigation message arrives a moment after the frame loads
+  expect(await page.evaluate(() => document.getElementById('url').value)).toBe(O + '/two');
+  expect(await page.evaluate(() => window.__count(/~lb\/doc/))).toBe(0);
+  expect(await page.evaluate(() => (document.getElementById('frame').srcdoc || '').includes('Error - Limitless'))).toBe(false);
+  expect(errors).toEqual([]);
+});

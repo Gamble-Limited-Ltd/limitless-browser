@@ -8,7 +8,6 @@
   const KEY = rnd();
   const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0, blobFallback: 0, codePuts: 0 } };
   let starting = null;
-  const ev = []; api.ev = ev; const lg = (m) => { ev.push(Math.round(performance.now()) + ' ' + m); }; api.log = lg;   // DIAG (cold-regress)
   const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
 
   async function probe(reg) {
@@ -19,7 +18,7 @@
     const f = window.LB_features || {};
     if (f.swDoc !== true || f.sw === false || !sw || !window.caches || !/^https?:$/.test(location.protocol)) return (api.state = 'off', false);
     try {
-      lg('start'); let reg = await sw.getRegistration(), cold = false;
+      let reg = await sw.getRegistration(), cold = false;
       if (!reg) {
         // First visit: registering now starts the shell precache in the middle of the first page load (item gate 2026-12-19: cold shown +700 to
         // +1000 ms, firstBytes +440 ms). Wait for load plus the same delay as LB_swSync (a dev build precaches nothing, no wait); until the lane is
@@ -30,12 +29,12 @@
           if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
           await new Promise((r) => setTimeout(r, window.LB_SW_DELAY != null ? window.LB_SW_DELAY : 8000));
         }
-        lg('cold wait done'); reg = await sw.register(new URL('sw.js', location.href).href, { scope: new URL('./', location.href).pathname });
+        reg = await sw.register(new URL('sw.js', location.href).href, { scope: new URL('./', location.href).pathname });
       }
       // a first install downloads the whole shell: nobody waits for it (store() skips a cold lane), so give it more than the 4 s of a warm start
       await Promise.race([sw.ready, new Promise((_, ko) => setTimeout(() => ko(new Error('sw not active')), cold ? 60000 : 4000))]);
-      lg('sw.ready'); reg = (await sw.getRegistration()) || reg;
-      api.state = (await probe(reg)) ? 'ready' : 'off'; lg('probe -> ' + api.state + ' active=' + (reg.active && reg.active.state));
+      reg = (await sw.getRegistration()) || reg;
+      api.state = (await probe(reg)) ? 'ready' : 'off';
       if (api.state === 'ready') sweep();
     } catch (_) { api.state = 'off'; }
     return api.state === 'ready';
@@ -69,7 +68,7 @@
       const headers = { 'content-type': type, 'x-lb-t': String(Date.now()) };
       if (worker) headers['x-lb-w'] = '1';   // sw.js serves a worker script to a worker request only, an HTML document to an iframe only
       await (await caches.open('lb-docs')).put(path, new Response(body, { headers }));
-      api.stats.docs++; lg('put ' + path.slice(-8));
+      api.stats.docs++;
       return location.origin + path;
     } catch (_) { api.stats.blobFallback++; return null; }
   }

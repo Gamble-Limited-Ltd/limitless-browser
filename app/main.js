@@ -1346,7 +1346,6 @@
                     // Use _wasBlobLoad to tell them apart: if we just intentionally
                     // loaded a blob, this is not a native escape — bail out.
                     if (_wasBlobLoad) return;
-                    try { window.LB_swDoc && window.LB_swDoc.log && window.LB_swDoc.log('guard-catch src=' + frame.src + ' err=' + crossOriginErr); } catch (_) {}   // DIAG
                     // Real native escape to a cross-origin URL — recover.
                     try {
                         const hint = _pendingNavHint;
@@ -10044,7 +10043,7 @@ try {
   if (window.navigation) {
     window.navigation.addEventListener('navigate', e => {
       const dest = e.destination?.url;
-      if (!dest || /^(about:|blob:|javascript:)/i.test(dest)) return;
+      if (!dest || /^(about:|blob:|javascript:)/i.test(dest) || lbOwnDoc(dest)) return;   // swDoc: the app setting frame.src to a lane document is not a page navigation
       // Only intercept real forward navigations (link clicks, programmatic navigate()).
       // 'replace' and 'reload' are used by SPAs for state management — intercepting
       // them causes pages like YouTube to reload mid-initialization.
@@ -12498,7 +12497,6 @@ _VIEWER_DL_JS +
             })();
             window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
-                if (typeof url === 'string' && url.indexOf('/~lb/doc/') > 0) { try { window.LB_swDoc.log('DIAG go(lane) ' + new Error().stack.replace(/\s+at /g, ' < ').slice(0, 900)); } catch (_) {} }   // DIAG
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
                 // 1.0 S1: features.pipeline=false is the kill switch back to the serial stages, overlay and image wait.
