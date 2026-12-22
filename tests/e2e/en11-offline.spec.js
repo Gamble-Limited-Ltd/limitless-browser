@@ -25,6 +25,8 @@ async function cutAndReload(page, ws) {
 test('switch on, good boot, then no network: local home with bookmarks, history, Retry, within 1 s', async ({ page }) => {
   const ws = []; page.on('websocket', (w) => ws.push(w.url()));
   await goodBoot(page, true);
+  // Leave the booted page first: it is still probing relays, and its sockets are not the offline home's.
+  await page.goto('about:blank');
   ws.length = 0;   // only sockets opened after the cut count
   await cutAndReload(page);
   const t0 = Date.now();

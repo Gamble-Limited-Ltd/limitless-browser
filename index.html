@@ -9883,6 +9883,11 @@ window._libcurlReady = true;
         var MEM_SITES = SITES.concat(['https://discord.com/', 'https://www.gimkit.com/']);
         var GAME_URL = 'https://www.coolmathgames.com/0-2048';   // a simple HTML5 game on a listed game host (game-hosts.json), so game mode engages by itself
         var CHECKS = ['https://nopecha.com/demo/cloudflare', 'https://nowsecure.nl/', 'https://2captcha.com/demo/cloudflare-turnstile-challenge'];   // sites known to show a Cloudflare check
+        // A load that ended on a check or block page is labelled and carries no time (never passed, only named). Known markers are
+        // 'check page'; a bench-list site with next to no requests and text is 'check page?'. example.com really is that small.
+        var CHECK_TITLE = /^(client challenge|just a moment|checking your browser|verifying you are human|please wait for verification|reddit - (please wait|prove your humanity)|attention required|are you (a robot|human)|human verification|security check|access denied)/i;
+        var CHECK_TEXT = /client challenge|blocked by network security|checking your browser|verify(ing)? (that )?you('re| are) (a )?(human|not a (ro)?bot)|enable javascript and cookies to continue|press (&|and) hold|complete the security check/i;
+        var SMALL_REQUESTS = 5, SMALL_TEXT = 600;
         var CHECK_RE = /human check|just a moment|verify you are human|checking your browser|challenge|are you a robot|attention required/i;
         function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
         function btn(label, cls, fn) { var b = el('button', 'lb-adm-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -9902,6 +9907,8 @@ window._libcurlReady = true;
         var startBtn = btn('Full test (about 30 min)', 'pri', function () { run('full'); });
         var quickBtn = btn('Quick test (about 5 min)', 'pri', function () { run('quick'); }); quickBtn.id = 'lbBenchQuick';
         var checkBtn = btn('1 minute check', 'pri', function () { run('check'); }); checkBtn.id = 'lbBenchCheck';
+        var gamesBtn = btn('Games only', 'pri', function () { run('games'); }); gamesBtn.id = 'lbBenchGames';
+        var humanBtn = btn('Check only', 'pri', function () { run('human'); }); humanBtn.id = 'lbBenchHuman';
         var swSel = el('select'); swSel.id = 'lbBenchSwitch'; swSel.title = 'Switch under test (Quick test only)';
         [['none', 'Quick: no switch under test'], ['curlWorker', 'Quick: test curlWorker on and off'], ['h3', 'Quick: test HTTP/3 on and off']].forEach(addSwitch);
         function addSwitch(o) { var op = el('option', '', o[1]); op.value = o[0]; swSel.appendChild(op); }
@@ -9913,7 +9920,7 @@ window._libcurlReady = true;
         var codeOut = el('pre', 'lb-adm-note'); codeOut.id = 'lbBenchCodeText'; codeOut.style.cssText = 'white-space:pre-wrap;word-break:break-all;user-select:all';
         var closeBtn = btn('Close', '', function () { if (window.LB_back) window.LB_back(); });
         startBtn.id = 'lbBenchStart'; stopBtn.id = 'lbBenchStop'; copyBtn.id = 'lbBenchCopy'; stopBtn.disabled = true;
-        var acts = el('div', 'lb-adm-acts'); acts.append(checkBtn, quickBtn, startBtn, swSel, stopBtn, copyBtn, codeBtn, closeBtn);
+        var acts = el('div', 'lb-adm-acts'); acts.append(checkBtn, quickBtn, startBtn, gamesBtn, humanBtn, swSel, stopBtn, copyBtn, codeBtn, closeBtn);
         var top = el('div', 'lb-adm-top'), head = el('div'); head.appendChild(el('h1', '', 'Speed test'));
         head.appendChild(el('p', 'lb-adm-sub', 'Press Quick test (about 5 minutes) or Full test (about 30 minutes) and leave this tab open. The Full test may ask you to click one box near the end. The results send themselves while it runs. The 1 minute check tries two sites and the connection.'));
         top.append(head, acts);
@@ -9971,6 +9978,14 @@ window._libcurlReady = true;
         // diagnostics to tell why if it fails. Closes the tab again.
         var lineCtx = '';   // "Site 3 of 10: quizlet.com, first visit": set by speed() before each load
         function stageWord(c) { var m = c ? c.marks : null; return !c ? 'starting' : m.firstBytes == null ? 'waiting for the site' : m.dom == null ? 'receiving the page' : m.shown == null ? 'drawing the page' : 'finishing the load'; }
+        function checkPage(url, id, requests) {
+            var p = window.LB_benchTab.page ? window.LB_benchTab.page(id) : null;
+            if (!p) return null;
+            var label = CHECK_TITLE.test(p.title) || p.bot || (p.len < 1500 && CHECK_TEXT.test(p.text)) ? 'check page' : '';
+            var listed = MEM_SITES.concat(CHECK_SITES).map(hostOf).filter(function (h) { return h !== 'example.com'; });
+            if (!label && listed.indexOf(hostOf(url)) >= 0 && requests <= SMALL_REQUESTS && p.len < SMALL_TEXT) label = 'check page?';
+            return label ? { label: label, requests: requests, textLen: p.len, title: p.title } : null;
+        }
         async function loadOnce(url) {
             var P = window.__lbPerf, seen = new Set(P.runs), L = lim(), c0 = curlStats(), t0 = Date.now();
             var id = window.LB_benchTab.open(url);
@@ -10012,6 +10027,13 @@ window._libcurlReady = true;
                 }
             };
             if (card) { out.shown = out.load = 'error card: ' + (card.title || card.code); out.diag.stage = 'error'; out.diag.card = { title: card.title, code: card.code }; }
+            // requests: the app's own count per load run, or the Worker's, whichever saw more
+            var seenBy = Math.max(fresh.reduce(function (n, r) { return n + (r.fetches || 0); }, 0), out.diag.curlFetches || 0);
+            var chk = !card && typeof m.shown === 'number' ? checkPage(url, id, seenBy) : null;
+            if (chk) {
+                chk.shown = out.shown; chk.load = out.load; out.diag.check = chk; out.shown = out.load = chk.label;
+                out.diag.stage = chk.label === 'check page' ? 'check' : 'maybeCheck';
+            }
             out.diag.noBytes = m.firstBytes == null;
             if (m.vpImages != null) out.vp = m.vpImages;
             if (cur && cur.cls != null) out.cls = cur.cls;
@@ -10251,13 +10273,13 @@ window._libcurlReady = true;
 
         async function run(mode) {
             if (running) return;
-            mode = mode === 'quick' || mode === 'check' ? mode : 'full';
-            running = true; stopFlag = false; skipFlag = false; sendState = ''; startBtn.disabled = quickBtn.disabled = checkBtn.disabled = true; stopBtn.disabled = false;
-            result = { at: new Date().toISOString(), mode: mode, switchTested: mode === 'quick' ? swSel.value : mode === 'check' ? 'none' : 'curlWorker', header: header(), rows: [], memory: null, game: null, humanCheck: null, flags: {}, stopped: false, errors: [] };
+            mode = ['quick', 'check', 'games', 'human'].indexOf(mode) >= 0 ? mode : 'full';
+            running = true; stopFlag = false; skipFlag = false; sendState = ''; startBtn.disabled = quickBtn.disabled = checkBtn.disabled = gamesBtn.disabled = humanBtn.disabled = true; stopBtn.disabled = false;
+            result = { at: new Date().toISOString(), mode: mode, switchTested: mode === 'quick' ? swSel.value : mode === 'full' ? 'curlWorker' : 'none', header: header(), rows: [], memory: null, game: null, humanCheck: null, flags: {}, stopped: false, errors: [] };
             render(); barShow(true, false);
             var undo = [];
             try {
-                var steps = window.LB_benchSteps || (mode === 'full' ? ['speed', 'memory', 'game', 'check'] : ['speed']);   // test hook: run only some steps
+                var steps = window.LB_benchSteps || { full: ['speed', 'memory', 'game', 'check'], games: ['game'], human: ['check'] }[mode] || ['speed'];   // test hook: run only some steps
                 if (mode === 'check') { say('Checking the connection'); result.selfcheck = await selfCheck(); }
                 var own = window.LB_benchSites && window.LB_benchSites.length;
                 if (steps.indexOf('speed') >= 0) await speed(own || mode === 'full' ? sites() : (mode === 'quick' ? MEM_SITES : CHECK_SITES).slice(), undo, mode);
@@ -10272,7 +10294,7 @@ window._libcurlReady = true;
                 result.stopped = stopFlag; result.finishedAt = new Date().toISOString();
                 result.flags.restored = { curlWorker: window.LB_features.curlWorker, gameMode: window.LB_features.gameMode, solvableChecks: window.LB_features.solvableChecks, challengeCards: window.LB_features.challengeCards };
                 save(); render(); barShow(false, false);
-                running = false; startBtn.disabled = quickBtn.disabled = checkBtn.disabled = false; stopBtn.disabled = true;
+                running = false; startBtn.disabled = quickBtn.disabled = checkBtn.disabled = gamesBtn.disabled = humanBtn.disabled = false; stopBtn.disabled = true;
                 say('Sending the results...'); barShow(true, false);
                 await pending;   // earlier partials first, so the final row is the newest
                 var ok = await upload('final');
@@ -10285,13 +10307,13 @@ window._libcurlReady = true;
 
         // LBK1 begin (Chromebook kit result code, docs/2.0/CHROMEBOOK-KIT.md; decoded by scripts/kit-decode.mjs, tested in tests/unit/kit-code.test.mjs)
         function lbkEncode(r) {
-            var ST = { load: 'l', shown: 's', dom: 'd', firstBytes: 'f', started: 't', none: 'n', error: 'e' };
+            var ST = { check: 'c', maybeCheck: 'q', load: 'l', shown: 's', dom: 'd', firstBytes: 'f', started: 't', none: 'n', error: 'e' };
             function n(x) { return typeof x === 'number' ? Math.round(x) : null; }
             function st(x) { return (x && x.diag && ST[x.diag.stage]) || '?'; }
             function sh(x) { return x.diag && x.diag.card ? String(x.diag.card.code).slice(0, 24) : n(x.shown); }   // an error card: its code in the shown slot
             var H = r.header || {}, m = r.memory, g = r.game;
             function build(level) {
-                var o = { v: 1, b: String(H.build || '').slice(0, 7), n: String(H.version || ''), m: r.mode === 'quick' ? 'q' : r.mode === 'check' ? 'c' : 'f', d: H.deviceMemory, c: H.cores };
+                var o = { v: 1, b: String(H.build || '').slice(0, 7), n: String(H.version || ''), m: { quick: 'q', check: 'c', games: 'g', human: 'h' }[r.mode] || 'f', d: H.deviceMemory, c: H.cores };
                 if (r.stopped) o.x = 1;
                 if (r.earlyStop) o.e = 1;
                 if (r.switchTested === 'h3' || r.switchTested === 'chromeMatch') o.w = r.switchTested;
@@ -10304,6 +10326,9 @@ window._libcurlReady = true;
                     return row;
                 });
                 if (m && level < 3) o.mem = [m.tabsOpened, m.jsHeap ? Math.round(m.jsHeap.used / 1048576) : null, m.uaMemory && m.uaMemory.bytes ? Math.round(m.uaMemory.bytes / 1048576) : null, m.awake, m.sleeping];
+                var h = r.humanCheck, e = h && h.tried.filter(function (t) { return t.seen; })[0];
+                var b = function (x) { return x == null ? null : x ? 1 : 0; };
+                if (h && level < 3) o.h = [h.tried.length, h.tried.some(function (t) { return t.skipped; }) ? 1 : 0].concat(e ? [String(e.url).split('/')[2], b(e.passed), b(e.normalPageAfter), b(e.cfClearance), b(e.reloadStraightThrough)] : []);
                 if (g && level < 3) o.g = ['off', 'on'].map(function (k) { var x = g[k]; return x ? [x.medianFps, x.pctOver50, x.longestMs, x.frames, x.engaged ? 1 : 0] : null; });
                 return o;
             }

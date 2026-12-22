@@ -6238,6 +6238,16 @@ ${rpBtn}
                 card() {
                     try { const c = frame.contentDocument.querySelector('[data-lb-card]'); return c ? { title: String(c.querySelector('h1').textContent).slice(0, 120), code: String(c.dataset.lbCard).slice(0, 80), at: Number(c.dataset.lbAt) } : null; } catch (_) { return null; }
                 },
+                // bench only: what tab `id` shows, to tell a check page from the site. null when it is not the shown tab or cannot be read
+                page(id) {
+                    try {
+                        const d = frame.contentDocument; if (activeTabId !== id || !d || !d.body) return null;
+                        const text = String(d.body.innerText).replace(/\s+/g, ' ').trim(), root = d.documentElement.cloneNode(true);
+                        root.querySelectorAll('script[data-lb-injected], style').forEach((e) => e.remove());
+                        // the app's own check detector on the built page (status and server header are not kept, so it is asked about its markers)
+                        return { title: String(d.title || '').slice(0, 120), text: text.slice(0, 1500), len: text.length, bot: !!(window.LB_botCheck && window.LB_botCheck(403, root.outerHTML, { server: 'cloudflare' })) };
+                    } catch (_) { return null; }
+                },
                 info() {
                     let title = '', text = '';
                     try { const d = frame.contentDocument; title = String(d.title || '').slice(0, 120); text = String(d.body ? d.body.innerText : '').replace(/\s+/g, ' ').slice(0, 240); } catch (_) {}

@@ -20,21 +20,23 @@ It tries two sites once and checks the connection and the device's storage. If s
 2. Leave the window alone. A bar at the top shows which site it is on.
 3. When the bar says "Results sent", press **Copy result code** and paste it back.
 
-A site that fails is marked "error card" and the test moves on. If 3 sites in a row get no answer at all, the test stops by itself and still sends what it has.
+A site that fails is marked "error card" and the test moves on. A load that ended on a check page is marked "check page" (or "check page?" when it only looks too small to be the real site) and gets no time. If 3 sites in a row get no answer at all, the test stops by itself and still sends what it has.
 
 ## Run 2: Cloudflare check, one click (about 5 minutes)
 
 This is the only run where you click on a page. The bench never clicks for you.
 
-1. On the same page press **Full test**. It does Run 3 and Run 4 first (about 25 minutes), then reaches the check step.
+1. On the same page press **Check only**.
 2. When the bar says "If you see a box that says verify you are human, click it once", click that box once. If nothing shows up, press **Skip**.
-3. Copy the result code at the end.
+3. When the bar says "Results sent", press **Copy result code** and paste it back.
 
-If you only want this check, ask Claude for a shorter version first.
+## Run 3: Game smoothness (about 2 minutes)
 
-## Run 3: Game smoothness (inside the Full test)
+1. On the same page press **Games only**. It opens a game and measures it with game mode off, then on, about 20 seconds each.
+2. Do not touch the machine until the bar says "Results sent".
+3. Press **Copy result code** and paste it back.
 
-No extra steps. The Full test opens a game, measures it with game mode off, then on, and leaves the tab alone for about 20 seconds each. The code carries the frame rates. Just do not touch the machine during that part.
+The Full test does the same game and check steps, so there is no need to run these after a Full test.
 
 ## Run 4: 10-tab memory (inside the Full test)
 
@@ -57,7 +59,7 @@ No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. 
 | discord.com | 0.3 / 9.3 | 0.9 / 11.7 |
 | gimkit.com | not measured | 1.1 / 1.3 |
 
-**Do not count reddit.com and khanacademy.org as fast.** The upload shows 1 to 5 requests for those loads (a real page makes dozens to hundreds), so it was most likely their check page. Khan Academy is known to answer us with a "Client Challenge" page. The bench should flag this itself.
+**Do not count reddit.com and khanacademy.org as fast.** The upload shows 1 to 5 requests for those loads (a real page makes dozens to hundreds), so it was most likely their check page. Khan Academy is known to answer us with a "Client Challenge" page. The bench flags this itself from 1.14.0 on ("check page" or "check page?").
 All 6 "not measured" first visits show a second, unfinished load start in the upload, each ended after 0.3 to 0.8 s: the cause below is confirmed.
 Longest single freeze: Steam 8.9 s (repeat), Discord 2.3 s (first) and 1.5 s (repeat), Desmos 0.9 s.
 
@@ -67,7 +69,6 @@ Longest single freeze: Steam 8.9 s (repeat), Discord 2.3 s (first) and 1.5 s (re
 ## Later
 
 - QUIC connect test (EN-7): not built yet.
-- A shorter "game only" and "check only" button: not built yet.
 
 ## One weekend
 
