@@ -382,3 +382,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
 - BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
 - BF-7: `icon-192.png` and `icon-512.png` (rendered from `favicon.svg`) are in the manifest, copied by `build-static.sh`, public in nginx. Test `tests/e2e/sp10-bf7.spec.js`.
+
+## Workers and nested frames through the proxy (`features.frameNet`, build `LB_FEATURE_FRAMENET`, default FALSE; branch `item/113-lockdown`)
+- Why: the 1.12.0 try of strict protection (`lockdown`) broke reCAPTCHA (a nested frame kept the real address of its scripts and styles) and sites with workers. `lockdown` must not go on without `frameNet`.
+- Nested frames (`lbFrameSubs` in `app/main.js`): scripts become data: addresses in place, so order and `defer` hold; modules go through `proxyEsmModule`; stylesheets load through `_proxyStylesheetLink` after DOMContentLoaded; inline `<style>` shows at once without its files and gets the full text back with every file proxied, font subsets the page does not need are dropped; preload and icon links are removed. A script slower than 12 s fails that script only.
+- Workers and shared workers (`lbWkStart`, `lbWkPort`, `lbWkIn`): importScripts, fetch, XHR and WebSocket go over a private port to the page. Literal importScripts addresses are fetched first; a computed one restarts the worker with that file while it has not spoken yet (at most 8 starts).
+- Not covered: imports of a module worker, workers made inside a worker.
+- Tests: `tests/e2e/framenet.spec.js`; real sites with pictures: `tests/stack/lockdown-shots.spec.js` (`LB_SHOTS=1`). Look at the pictures before a turn-on: the first round had every check green and an unstyled reCAPTCHA.

@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
+            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, frameNet: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -8201,6 +8201,7 @@ ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolat
 const LB_MEMTRIM = ${JSON.stringify(window.LB_features.memTrim === true)};   // EN-9: a runtime stylesheet blob is revoked once its link loaded
 const LB_SWDOC = ${JSON.stringify(window.LB_features.swDoc === true)};   // TL-3: page-made workers ask for a lane URL only with the lane on (a nested frame's parent never answers)
 const LB_RWGAPS = ${JSON.stringify(LBF.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
+const LB_FRAMENET = ${JSON.stringify(LBF.frameNet === true)};   // workers and nested frames load through the proxy (off by default; lockdown needs it)
 const LB_UPFIX = ${JSON.stringify(LBF.upFixes === true)};   // EN-5: small GUST ports (off by default)
 const LB_UPFIX2 = ${JSON.stringify(LBF.upFixes2 === true)};   // second GUST batch, 13d8cd1 (off by default)
 const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
@@ -9257,6 +9258,8 @@ function lbRunLate() {
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lbRunLate); else lbRunLate();
+if (LB_FRAMENET) document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('link[data-lb-css]').forEach(l => { l.removeAttribute('data-lb-css'); _proxyStylesheetLink(l, l.getAttribute('data-original-href')); }));
+if (LB_FRAMENET) document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('style[data-lb-css-text]').forEach(st => { const t = st.getAttribute('data-lb-css-text'); st.removeAttribute('data-lb-css-text'); rewriteCss(t, document.baseURI).then(c => { st.textContent = c; }).catch(() => {}); }));
 
 // ── Route runtime-created/modified <iframe src> through WISP ────────────────
 // A page that builds an iframe at runtime (DuckDuckGo's post3.html POST relay +
@@ -10309,8 +10312,100 @@ function lbLaneWorker(arr) {
   return new Promise((rs) => { const i = ++rid; const tm = setTimeout(() => { pending.delete(i); rs(null); }, 3000); pending.set(i, { rs: (r) => rs(r && r.u || null), rj: () => rs(null), tm }); const b = arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength); parent.postMessage({ t: 'lbw', i, b }, '*', [b]); });
 }
 const OrigWorker = window.Worker;
-if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
-  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = new OrigWorker(lu || URL.createObjectURL(new Blob([arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+// features.frameNet: a worker runs outside this runtime, so its fetch, XHR, WebSocket and importScripts went straight to the site. lbWkIn runs first
+// inside the worker and sends them here over a private port. importScripts is synchronous, so its files are fetched before the worker starts:
+// addresses written as text in the script are found up front, a computed one is reported and the worker is started again with it (only while it has
+// not said anything yet). shortcut: imports of a module worker and workers made inside a worker are not routed.
+function lbWkIn(map, base) {
+  const S = self, nImp = S.importScripts, nFetch = S.fetch, nPost = S.postMessage.bind(S), calls = new Map(), socks = new Map(); let port = null, wait = [], n = 0;
+  const abs = u => { u = String(u); try { return new URL(u).href; } catch (e) { return new URL(u, base).href; } }, own = u => /^(blob|data):/i.test(u);
+  const send = (m, t) => { if (port) port.postMessage(m, t || []); else wait.push([m, t || []]); };
+  S.addEventListener('message', function first(e) {
+    S.removeEventListener('message', first); e.stopImmediatePropagation(); port = e.ports[0];
+    port.onmessage = ev => { const d = ev.data;
+      if (d.k === 'ws') { const w = socks.get(d.i); if (w) w._on(d); return; }
+      const c = calls.get(d.i); if (!c) return; calls.delete(d.i); if (d.e) c.rj(new TypeError(d.e)); else c.rs(d); };
+    wait.forEach(a => port.postMessage(a[0], a[1])); wait = [];
+  });
+  if (nImp) S.importScripts = function() { for (const u of arguments) { const a = abs(u); if (own(a)) { nImp.call(S, a); continue; }
+    if (map[a]) { nImp.call(S, map[a]); continue; }
+    if (map[a] === undefined) nPost({ __lbMiss: a });
+    throw new DOMException("Failed to execute 'importScripts': the script at '" + a + "' failed to load.", 'NetworkError'); } };
+  S.fetch = async function(input, init) {
+    const isR = input instanceof Request, u = isR ? input.url : abs(input); if (own(u)) return nFetch.call(S, input, init);
+    const rq = isR ? new Request(input, init) : new Request(u, init), h = {}; rq.headers.forEach((v, k) => { h[k] = v; });
+    const b = /^(GET|HEAD)$/i.test(rq.method) ? null : await rq.arrayBuffer(), sg = rq.signal; if (sg.aborted) throw new DOMException('Aborted', 'AbortError');
+    const i = ++n, d = await new Promise((rs, rj) => { calls.set(i, { rs, rj }); sg.addEventListener('abort', () => { calls.delete(i); rj(new DOMException('Aborted', 'AbortError')); }, { once: true }); send({ k: 'f', i, u, m: rq.method, h, b }, b ? [b] : []); });
+    const r = new Response(d.b, { status: d.s, headers: d.h }); try { Object.defineProperty(r, 'url', { value: u }); } catch (e) {} return r;
+  };
+  S.XMLHttpRequest = class XMLHttpRequest extends EventTarget {
+    constructor() { super(); this.readyState = 0; this.status = 0; this.statusText = ''; this.response = null; this.responseText = ''; this.responseType = ''; this.responseURL = ''; this.timeout = 0; this.withCredentials = false; this.upload = new EventTarget(); this._h = {}; this._r = null; }
+    _f(t, x) { const e = Object.assign(new Event(t), x || {}); const f = this['on' + t]; if (typeof f === 'function') f.call(this, e); this.dispatchEvent(e); }
+    _s(n) { this.readyState = n; this._f('readystatechange'); }
+    open(m, u, a) { if (a === false) throw new DOMException('Synchronous requests are not available here', 'NotSupportedError'); this._m = m; this._u = abs(u); this._h = {}; this._s(1); }
+    setRequestHeader(k, v) { this._h[k] = v; } overrideMimeType() {}
+    getResponseHeader(k) { return this._r ? this._r.headers.get(k) : null; }
+    getAllResponseHeaders() { let o = ''; if (this._r) this._r.headers.forEach((v, k) => { o += k + ': ' + v + '\\r\\n'; }); return o; }
+    abort() { if (this._a) this._a.abort(); }
+    async send(body) {
+      const a = this._a = new AbortController(); let tm, late = false; if (this.timeout) tm = setTimeout(() => { late = true; a.abort(); }, this.timeout);
+      try {
+        const r = this._r = await S.fetch(this._u, { method: this._m, headers: this._h, body: /^(GET|HEAD)$/i.test(this._m) ? undefined : body, signal: a.signal });
+        this.status = r.status; this.statusText = r.statusText; this.responseURL = this._u; this._s(2);
+        const buf = await r.arrayBuffer(); if (a.signal.aborted) throw new DOMException('Aborted', 'AbortError'); this._s(3); this._f('progress', { lengthComputable: true, loaded: buf.byteLength, total: buf.byteLength });
+        const t = this.responseType; if (t === 'arraybuffer') this.response = buf; else if (t === 'blob') this.response = new Blob([buf], { type: r.headers.get('content-type') || '' });
+        else { const x = new TextDecoder().decode(buf); if (t === 'json') { try { this.response = JSON.parse(x); } catch (e) { this.response = null; } } else this.response = this.responseText = x; }
+        this._s(4); this._f('load');
+      } catch (e) { this.status = 0; this._s(4); this._f(late ? 'timeout' : a.signal.aborted ? 'abort' : 'error'); }
+      clearTimeout(tm); this._f('loadend');
+    }
+  };
+  if (S.WebSocket) { S.WebSocket = class WebSocket extends EventTarget {
+    constructor(u, p) { super(); this.url = abs(u); this.readyState = 0; this.bufferedAmount = 0; this.extensions = ''; this.protocol = ''; this.binaryType = 'blob'; this._i = ++n; socks.set(this._i, this); send({ k: 'wo', i: this._i, u: this.url, p }); }
+    _on(d) { if (d.a === 'open') { this.readyState = 1; this.protocol = d.p || ''; } if (d.a === 'close') { this.readyState = 3; socks.delete(this._i); }
+      const e = d.a === 'message' ? new MessageEvent('message', { data: d.d instanceof ArrayBuffer && this.binaryType === 'blob' ? new Blob([d.d]) : d.d }) : d.a === 'close' ? new CloseEvent('close', { code: d.c, reason: d.r, wasClean: d.w }) : new Event(d.a);
+      const f = this['on' + d.a]; if (typeof f === 'function') f.call(this, e); this.dispatchEvent(e); }
+    send(d) { if (this.readyState === 0) throw new DOMException('Still in CONNECTING state', 'InvalidStateError'); if (this.readyState === 1) send({ k: 'ws', i: this._i, d }); }
+    close(c, r) { if (this.readyState < 2) { this.readyState = 2; send({ k: 'wc', i: this._i, c, r }); } }
+  }; Object.assign(S.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); Object.assign(S.WebSocket.prototype, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); }
+}
+function lbWkPort(port) {   // the page's side: everything goes through the hooks this page already has
+  const ws = new Map();
+  port.onmessage = async (ev) => { const d = ev.data, i = d.i;
+    if (d.k === 'f') { try {
+      const h = d.h; let body; if (d.b && d.b.byteLength) { body = Base64.encode(new Uint8Array(d.b)); h['__body_b64__'] = '1'; }
+      const r = await window.fetch(d.u, { method: d.m, headers: h, body }), rh = {}; r.headers.forEach((v, k) => { rh[k] = v; });
+      port.postMessage({ i, s: r.status, h: rh, b: r.body }, r.body ? [r.body] : []);
+    } catch (e) { port.postMessage({ i, e: e.message || 'Failed to fetch' }); } return; }
+    if (d.k === 'wo') { const s = new window.WebSocket(d.u, d.p); s.binaryType = 'arraybuffer'; ws.set(i, s);
+      const on = (t, f) => s.addEventListener(t, e => port.postMessage(Object.assign({ k: 'ws', i, a: t }, f ? f(e) : {})));
+      on('open', () => ({ p: s.protocol })); on('message', e => ({ d: e.data })); on('error'); on('close', e => { ws.delete(i); return { c: e.code, r: e.reason, w: e.wasClean }; }); return; }
+    const s = ws.get(i); if (!s) return; if (d.k === 'ws') s.send(d.d); else if (d.k === 'wc') s.close(d.c, d.r); };
+  return () => { ws.forEach(s => { try { s.close(); } catch (e) {} }); port.close(); };
+}
+async function lbWkStart(arr, opts, base) {   // answers a Worker look-alike that survives the restarts described above
+  const map = {}, urls = [], dec = new TextDecoder(), text = dec.decode(arr), mod = opts && opts.type === 'module'; let n = 0;
+  const need = async (raw, from) => { let u; try { u = new OrigURL(raw).href; } catch (e) { try { u = new OrigURL(raw, from).href; } catch (e2) { return; } }
+    if (!/^https?:/i.test(u) || map[u] !== undefined || ++n > 40) return; map[u] = null;
+    try { const r = await req(u); if (!r.d || (r.s || 200) >= 400) return; const a = Base64.decode(r.d); await scan(dec.decode(a), base); map[u] = URL.createObjectURL(new Blob([a], { type: 'application/javascript' })); urls.push(map[u]); } catch (e) {} };
+  const scan = (t, from) => { const ps = []; for (const m of t.matchAll(/importScripts\\s*\\(([^)]{1,4000})\\)/g)) for (const q of m[1].matchAll(/(["'\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1/g)) if (!q[2].includes('$' + '{')) ps.push(need(q[2].replace(/\\\\(.)/g, '$1'), from)); return Promise.all(ps); };
+  if (!mod) await scan(text, base);
+  const fc = { onmessage: null, onerror: null, onmessageerror: null }, evs = [], log = []; let real, stop, talked = false, dead = false, starts = 0;
+  const spawn = () => { const my = ++starts, src = URL.createObjectURL(new Blob(['(' + lbWkIn + ')(' + JSON.stringify(map) + ',' + JSON.stringify(base) + ');', arr], { type: 'application/javascript' })); let miss = false;
+    const w = real = new OrigWorker(src, opts), ch = new MessageChannel(); stop = lbWkPort(ch.port1); w.postMessage(0, [ch.port2]);
+    w.onmessage = e => { if (my !== starts || dead) return; const x = e.data;
+      if (x && typeof x === 'object' && typeof x.__lbMiss === 'string') { if (talked || starts > 8 || map[x.__lbMiss] !== undefined) return; miss = true; w.terminate(); stop(); need(x.__lbMiss, base).then(() => { if (!dead) { spawn(); log.forEach(a => real.postMessage(a[0])); } }); return; }
+      talked = true; log.length = 0; if (fc.onmessage) fc.onmessage(e); };
+    w.onerror = e => { if (my !== starts || dead) return; e.preventDefault(); setTimeout(() => { if (miss || dead) return; if (fc.onerror) fc.onerror(e); evs.forEach(a => { if (a[0] === 'error') a[1](e); }); }, 30); };   // the report of a missing import may arrive after the error it caused
+    evs.forEach(a => { if (a[0] !== 'error') w.addEventListener(a[0], a[3], a[2]); }); };
+  fc.postMessage = (m, t) => { if (dead) return; if (!talked) { if ((t && (t.length || t.transfer)) || log.length > 63) talked = true; else log.push([m]); } real.postMessage(m, t); };
+  fc.terminate = () => { dead = true; real.terminate(); stop(); urls.forEach(u => URL.revokeObjectURL(u)); };
+  fc.addEventListener = (t, fn, o) => { if (!fn) return; const f = typeof fn === 'function' ? fn : (e) => fn.handleEvent(e), g = (e) => { if (e.data && typeof e.data === 'object' && typeof e.data.__lbMiss === 'string') return; f(e); }; evs.push([t, f, o, g, fn]); if (t !== 'error') real.addEventListener(t, g, o); };
+  fc.removeEventListener = (t, fn) => { const k = evs.findIndex(a => a[0] === t && a[4] === fn); if (k > -1) { real.removeEventListener(t, evs[k][3], evs[k][2]); evs.splice(k, 1); } };
+  spawn(); return fc;
+}
+if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV || LB_FRAMENET ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = LB_FRAMENET && !lu ? await lbWkStart(arr, opts, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(lu || URL.createObjectURL(new Blob([arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV || LB_FRAMENET ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -10342,12 +10437,12 @@ if (OrigSharedWorker) {
           return { d: Base64.encode(bin) };
         })
       : req(absUrl);
-    p.then(r => {
+    p.then(async r => {
       const bin = Base64.decodeToString(r.d || '');
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       const blob = new Blob([arr], { type: 'application/javascript' });
-      const real = new OrigWorker(URL.createObjectURL(blob), { name: (typeof opts === 'string' ? opts : opts?.name) || '' });
+      const wo = { name: (typeof opts === 'string' ? opts : opts?.name) || '' }, real = LB_FRAMENET ? await lbWkStart(arr, wo, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(URL.createObjectURL(blob), wo);
       sw.port.postMessage = m => real.postMessage(m);
       sw.port.close = () => real.terminate();
       real.onmessage = e => {
@@ -10806,6 +10901,29 @@ parent.postMessage({ t: 'ready' }, '*');
 })();`;
             }
 
+            // features.frameNet: a nested frame's own <script src> and stylesheets come through the proxy too (reCAPTCHA's box loads its code this way).
+            // Scripts become data: URLs in place, so order, defer and async stay; the frame runtime loads the marked stylesheets.
+            async function lbFrameSubs(idoc, iu, signal) {
+                const abs = (v) => { try { const u = new URL(v, iu).href; return /^https?:/i.test(u) ? u : null; } catch (e) { return null; } };
+                idoc.querySelectorAll('link[rel~="stylesheet" i][href]').forEach(l => { const u = abs(l.getAttribute('href')); if (!u) return; l.removeAttribute('href'); if (!shouldSkip(u)) { l.setAttribute('data-original-href', u); l.setAttribute('data-lb-css', ''); } });
+                idoc.querySelectorAll('style').forEach(st => {   // shown at once without its files; the runtime puts the full text back with every file proxied
+                    const t = st.textContent.replace(/@font-face\s*\{[^}]*\}/gi, ff => { const ur = /unicode-range\s*:\s*([^;}]+)/i.exec(ff); return ur && !lbFontRangeWanted(ur[1]) ? '' : ff; });
+                    const bare = t.replace(/@import[^;]*;/gi, '').replace(/url\(\s*(['"]?)(?!data:|blob:|about:|#)[^'")\s]+\1\s*\)/gi, 'url("data:,")');
+                    if (bare !== t) { st.textContent = bare; st.setAttribute('data-lb-css-text', t); }
+                });
+                idoc.querySelectorAll('link[rel~="preload" i], link[rel~="modulepreload" i], link[rel~="prefetch" i], link[rel~="icon" i]').forEach(l => { if (abs(l.getAttribute('href'))) l.remove(); });
+                await Promise.all([...idoc.querySelectorAll('script[src]')].map(async sc => {
+                    const u = abs(sc.getAttribute('src')); if (!u) return;
+                    sc.removeAttribute('src'); sc.removeAttribute('integrity'); sc.removeAttribute('crossorigin'); sc.setAttribute('data-original-src', u);
+                    if (shouldSkip(u)) { sc.remove(); return; }
+                    if ((sc.getAttribute('type') || '').toLowerCase() === 'module') { try { const m = await proxyEsmModule(u); if (m !== u) sc.setAttribute('src', m); } catch (e) {} return; }
+                    let tm; try {
+                        const r = await Promise.race([queueFetch(u, signal ? { signal } : {}, PRIORITY.js), new Promise((_, rj) => { tm = setTimeout(() => rj(new Error('script fetch timeout')), 12000); })]);
+                        if (r.buf && r.buf.byteLength && (r.status || 200) < 400) sc.setAttribute('src', 'data:text/javascript;charset=utf-8;base64,' + Base64.encode(new Uint8Array(r.buf)));
+                    } catch (e) { sc.setAttribute('data-lb-late', '1'); } finally { clearTimeout(tm); }
+                }));
+            }
+
             // Fetch an iframe URL through WISP and return fully-proxied HTML (proxy
             // runtime injected, base set, media neutralized) — or null if it isn't
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
@@ -10833,6 +10951,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
                 if (po) { const pos = idoc.createElement('script'); pos.textContent = 'window.__lbPO=' + JSON.stringify(po) + ';'; idoc.head.insertBefore(pos, idoc.head.firstChild); }   // BX-1: the page's origin, for the widget's postMessage hooks
+                if (window.LB_features.frameNet === true) await lbFrameSubs(idoc, iu, signal);
                 try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                 idoc.querySelectorAll('img, video, audio, source').forEach(el => {
                     ['src', 'poster'].forEach(attr => { const v = el.getAttribute(attr); if (v && !/^(data:|blob:)/i.test(v)) { el.removeAttribute(attr); el.setAttribute('data-lb-' + attr, v); } });
