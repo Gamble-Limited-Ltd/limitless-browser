@@ -66,6 +66,9 @@
   "bx5-retry.spec.js": [
    "botcheck"
   ],
+  "stall-rescue.spec.js": [
+   "router"
+  ],
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
