@@ -94,7 +94,7 @@ test('Labs entry only with labs on', async ({ page }) => {
 test('health reports: the approved wording, and search stays usable at 400 px', async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 760 });
   await open(page, { screens2: true, healthReports: true }, 'privacy');
-  await expect(page.locator('#lbAutoReportsHint')).toContainText('bot checks that got stuck');
+  await expect(page.locator('#lbAutoReportsHint')).toContainText('which bot checks came up and if they got stuck');
   await expect(page.locator('#lbSetModelHint')).toHaveText('Chromebooks do not tell websites their model, so you type it.');
   await search(page).fill('device');
   await expect(page.locator('.lb-set-hit', { hasText: 'Share device details' })).toBeVisible();

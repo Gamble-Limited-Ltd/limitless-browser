@@ -4,6 +4,11 @@ What changed, in plain language. Newest first.
 
 ## 1.13.0
 
+- New Settings page: a search box finds any setting, and Privacy and data is sorted into Blocking, What we get and Clean up.
+- New main menu: quick buttons on top, the rest in short groups, and everything else under More.
+- New site menu: click the lock or the shield to see if the site is protected, allow its ads, turn on Game mode or Lite view, report it, or clear only that site's cookies.
+- Labs: Prime and Executive members can try finished features before everyone else. First in: the command bar, private tabs and strict protection.
+- "Allow ads on this site" now really lets that site's ads load. Before, most of them stayed blocked.
 - Bot checks and the background helpers on a page now load through Limitless instead of straight from the site.
 - Uploads work: files you attach on a site arrive as real files, large uploads get enough time, and cancelling an upload stops it.
 - A form is never sent twice, and two saves right after each other both arrive.

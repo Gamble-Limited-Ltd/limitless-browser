@@ -437,3 +437,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Everything that writes to the device, reports or loads around the proxy is switched off there (`LB_featuresReady`). New reporting or syncing code must check `LB_PRIVATE`.
 - Not hidden: downloaded files stay, the network still sees traffic to Limitless, a hostile page in the same origin could dig out the real storage. Plan limits start over in that window. Chrome keeps Ctrl+Shift+N for itself in a normal tab.
 - Before turn-on: memory use and how it opens on Boss's Chromebook. Test `tests/e2e/bf5-private.spec.js`.
+
+## Screens (`features.screens2`, build `LB_FEATURE_SCREENS2`; Boss's picks 2026-12-22: Settings A, Main menu A, Site menu B)
+- One switch for all three. Off: the old settings page, menu and the two old popups, unchanged. Old nodes, ids, handlers and storage keys are moved or clicked, never rewritten.
+- Settings A (`app/ui.js`, "Settings A"): search over `settingRows()` (shared with the command bar), Labs entry only with `features.labs`, Privacy order. The one line about reports must match what is sent: every shown, passed or stuck check goes out with the site's main domain.
+- Site menu B (`app/main.js`, `sitePanel`): chip and shield open one panel. "Clear this site's cookies" drops the host without www, its subdomains, and parent-domain cookies that host is sent; site localStorage stays. Another open Limitless window keeps its own copy of the cookies and can write them back.
+- The per-site ad allow list is checked in the parent too (`lbAdsAllowedHere`, 1.13.0): the page's own check let ads through and `queueFetchRaw` still blocked them. Test `adblock-allow-site.spec.js`.
+- Tests: `screens2-settings`, `screens2-menu`, `screens2-site`.
