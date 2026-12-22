@@ -390,6 +390,9 @@
   "newtab-once.spec.js": [
    "router",
    "ui"
+  ],
+  "en7-h3relay.spec.js": [
+   "net"
   ]
  },
  "sources": {

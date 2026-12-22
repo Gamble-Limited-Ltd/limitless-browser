@@ -5280,6 +5280,22 @@ html.zen-split-on #zenSplitClose { display: block; }
                                     </div>
                                 </div>
 
+                                <div class="settings-card" id="settingsH3Card" hidden>
+                                    <div class="settings-card-head"><i class="fas fa-bolt"></i> New connection (test)</div>
+                                    <div class="settings-card-body">
+                                        <div class="settings-switch-row lb-a"><span class="lb-chip" aria-hidden="true"><i class="fas fa-bolt"></i></span>
+                                            <div>
+                                                <div class="settings-switch-label">Use the new HTTP/3 connection</div>
+                                                <div class="settings-hint">Same relay and same protection, over a newer kind of connection. It may load busy pages faster on weak Wi-Fi. If a network does not allow it, Limitless uses the normal connection.</div>
+                                                <div class="settings-hint" id="settingsH3State" role="status"></div>
+                                            </div>
+                                            <div class="settings-switch" id="settingsH3Switch" role="switch" tabindex="0" aria-checked="false" aria-label="Use the new HTTP/3 connection">
+                                                <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="settings-card">
                                     <div class="settings-card-head"><i class="fas fa-shuffle"></i> Use several relays</div>
                                     <div class="settings-card-body">

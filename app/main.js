@@ -546,7 +546,7 @@
             // LB_relayStatus(): { ours: 'ok' | 'down' | 'unknown', fallbackAllowed }.
             // 'unknown' until the startup probe of our own relay finishes (and always on file://).
             let _lbRelayOurs = 'unknown';
-            window.LB_relayStatus = function () { return { ours: _lbRelayOurs, fallbackAllowed: LB_fallbackAllowed, ownRelay: LB_ownRelay }; };
+            window.LB_relayStatus = function () { return { ours: _lbRelayOurs, fallbackAllowed: LB_fallbackAllowed, ownRelay: LB_ownRelay, h3: LB_H3.want() ? LB_H3.state || (LB_H3.blocked() ? 'blocked' : 'waiting') : 'off' }; };
             // Themed relay notice (docs/DESIGN.md section 4). Enabling is remembered per device; undo it in Settings > Connection.
             function LB_showRelayNotice() {
                 if (document.getElementById('lbRelayNotice') || !document.body) return;
@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
+            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1179,12 +1179,22 @@
             // sockets and multi-relay need the router, which stays on this thread). null = use the main-thread HTTPSession.
             // CL-8 slice 3: the Worker runs the same LB_makeRouter from this source and a snapshot of what the router reads on the page.
             const lbRouterSrc = () => 'const LB_VIDEO_SUFFIXES=' + JSON.stringify(LB_VIDEO_SUFFIXES) + ';const LB_isVideoHost=' + LB_isVideoHost + ';' + LB_makeRouter + ';' + LBRaceSocket + ';return LB_makeRouter;';
+            // EN-7 (features.h3Relay): the member's switch limitless:h3relay:v1 ('1' = on, default off) puts the relay sockets on HTTP/3 (app/curl-worker.js
+            // H3Socket; Worker sessions only). A network that blocks it is remembered for a day; switching off and on tries again.
+            const LB_H3 = window.LB_h3 = {
+                KEY: 'limitless:h3relay:v1', FAIL: 'limitless:h3relay-fail:v1', state: null, ms: null,
+                want() { try { return window.LB_features.h3Relay === true && ls.getItem(this.KEY) === '1'; } catch (_) { return false; } },
+                blocked() { try { return Date.now() - (+ls.getItem(this.FAIL) || 0) < 86400000; } catch (_) { return false; } },
+                cfg() { return this.want() && !this.blocked() ? (window.LB_h3Test || {}) : null; },
+                seen(m) { this.state = m.ok ? 'on' : 'blocked'; this.ms = m.ok ? m.ms : null; if (!m.ok) { try { ls.setItem(this.FAIL, String(Date.now())); } catch (_) {} } document.dispatchEvent(new Event('lb-h3')); },
+                set(on) { try { ls.setItem(this.KEY, on ? '1' : '0'); ls.removeItem(this.FAIL); } catch (_) {} this.state = this.ms = null; document.dispatchEvent(new Event('lb-h3')); return LB_swapSession(WISP); },
+            };
             function lbRouterCfg() {
                 const pub = [...new Set([...WISP_POOL_DEFAULTS, (() => { try { return ls.getItem('limitless:fallback:wisp') || DEFAULT_FALLBACK_WISP; } catch { return DEFAULT_FALLBACK_WISP; } })()].filter(u => u && u !== LB_OUR_WISP))];
                 const pool = getWispPool(), health = {};
                 for (const u of [...pool, ...pub]) health[u] = [wispHealth[u]?.healthy, wispHealth[u]?.latency];
                 return { ownBase: LB_OUR_WISP, videoSock: window.LB_features.videoSock !== false, ownSockets: LB_router.ownCount(), multiOn: LB_router.multiActive(),
-                    mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown] };
+                    mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown], h3: LB_H3.cfg() };
             }
             const lbRouterSync = (reset) => { const W = window.LB_CurlWorker; if (W && window.LB_features.curlWorker === true) W.sync(lbRouterCfg(), reset); };
             async function lbWorkerSession(url, matched) {
@@ -1197,6 +1207,7 @@
                 // Our relay: the Worker opens its sockets with `lb.v1, lbt.<token>` like LBRelaySocket; no token = the main thread (its own fallback path).
                 if (LB_OUR_WISP) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (t) W.token(LB_OUR_WISP, t); else if (url.startsWith(LB_OUR_WISP)) return null; }
                 W.hooks.drop = (b) => LB_router.noteDrop(b);
+                W.hooks.h3 = (m) => LB_H3.seen(m);
                 W.hooks.fail = (b, h) => markWispFailed(b, h);
                 try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE))), { src: lbRouterSrc(), cfg: lbRouterCfg() }, matched); }
                 catch (e) { log('libcurl worker unavailable, using the main thread: ' + (e && e.message), 'warn'); return null; }
@@ -1329,6 +1340,18 @@
                     isw.addEventListener('click', () => { try { ls.setItem('limitless:imglane:v1', iOn() ? '0' : '1'); } catch (_) {} iPaint(); });
                     document.addEventListener('lb-member', iPaint);
                     iPaint();
+                }
+
+                const h3sw = document.getElementById('settingsH3Switch'), h3card = document.getElementById('settingsH3Card'), h3note = document.getElementById('settingsH3State');
+                if (h3sw && h3card) {
+                    const hPaint = () => {
+                        h3card.hidden = window.LB_features.h3Relay !== true || typeof WebTransport !== 'function';
+                        const on = LB_H3.want(); h3sw.classList.toggle('on', on); h3sw.setAttribute('aria-checked', on ? 'true' : 'false');
+                        if (h3note) h3note.textContent = !on ? 'Off.' : LB_H3.blocked() ? 'This network does not allow it, so Limitless uses the normal connection.' : LB_H3.state === 'on' ? 'On and connected (' + LB_H3.ms + ' ms).' : 'On. It connects with your next page.';
+                    };
+                    h3sw.addEventListener('click', () => { LB_H3.set(!LB_H3.want()).catch(() => {}); hPaint(); });
+                    document.addEventListener('lb-h3', hPaint); window.LB_featuresReady.then(hPaint);
+                    hPaint();
                 }
 
                 const sw = document.getElementById('settingsMultiRelaySwitch');
