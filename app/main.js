@@ -13682,6 +13682,8 @@ _VIEWER_DL_JS +
                     // cycles, bare specifiers) needs an AST bundler — the module-rewriter ceiling.
                     const _esmBlobCache = new Map();   // absUrl -> blobUrl (null = resolving/cycle marker)
                     const _esmInflight = new Map();    // absUrl -> Promise<blobUrl>
+                    const _esmWaits = new Map();       // importer URL -> dependencies it is waiting on
+                    const _esmWaitsOn = (a, b, seen = new Set()) => a === b || (!seen.has(a) && !!seen.add(a) && [...(_esmWaits.get(a) || [])].some(n => _esmWaitsOn(n, b, seen)));
                     const _esmMax = Math.max(1, parseInt((() => { try { return ls.getItem('limitless:render:modulelimit'); } catch(e) { return null; } })() || '600', 10));
                     // Expose the AST rewriter to the parent-scope message handler so
                     // dynamically-injected <script src> (fetched at runtime, not in the
@@ -13716,7 +13718,7 @@ _VIEWER_DL_JS +
                         _cssBlobs.push({ u, blob });
                         return u;
                     }
-                    async function transformModuleSource(src, moduleUrl, embed, pub) {
+                    async function transformModuleSource(src, moduleUrl, embed, pub, self) {
                         const specs = new Set();
                         for (const re of _esmPatterns) { re.lastIndex = 0; let m; while ((m = re.exec(src))) specs.add(m[3]); }
                         const specMap = new Map();
@@ -13726,7 +13728,7 @@ _VIEWER_DL_JS +
                             if (!/^(https?:\/\/|\/|\.)/i.test(spec)) return;
                             let dep;
                             try { dep = new URL(spec, moduleUrl).href; } catch { return; }
-                            const got = await proxyEsmModule(dep, embed);   // fetch+transform+cache as a data: URL (for the import map)
+                            const got = await proxyEsmModule(dep, embed, self);   // fetch+transform+cache as a data: URL (for the import map)
                             // Rewrite the specifier to the ABSOLUTE REAL URL, not the module's
                             // data: URL: the import map injected after the graph walk maps real
                             // URL -> data: URL. Name-based resolution keeps every module a single
@@ -13742,18 +13744,32 @@ _VIEWER_DL_JS +
                             return rep ? pre + q + rep + q2 : full;
                         };
                         let out = await lbImuAsync(await rewriteJsAsync(src, pub), moduleUrl);
+                        // import.meta.resolve("/x") throws in a blob:/data: module (Vite's preload helper, Gimkit): resolve paths and URLs
+                        // against the real module URL, bare names stay native (import map). A bare identifier, so a match inside a string stays valid.
+                        let imr = false;
+                        const meta = /\bimport\.meta\.resolve\b/g, toImr = () => { imr = true; return '__lbImr'; };
+                        const done = () => !imr ? out : 'function __lbImr(s){s=String(s);return /^(\\.{0,2}\\/|[a-z][a-z0-9+.-]*:)/i.test(s)?new URL(s,' + imu + ').href:import.meta.resolve(s)}\n' + out;
                         if (lbChunkOn() && out.length > LB_CHUNK_MIN && imu.indexOf('$') === -1) {   // CL-10: same text, in slices
                             out = await lbReplaceSliced(out, /\bimport\.meta\.url\b/g, () => imu);
+                            out = await lbReplaceSliced(out, meta, toImr);
                             for (const re of _esmPatterns) out = await lbReplaceSliced(out, re, one);
-                            return out;
+                            return done();
                         }
-                        out = out.replace(/\bimport\.meta\.url\b/g, imu);
+                        out = out.replace(/\bimport\.meta\.url\b/g, imu).replace(meta, toImr);
                         for (const re of _esmPatterns) out = out.replace(re, one);
-                        return out;
+                        return done();
                     }
-                    async function proxyEsmModule(absUrl, embed) {
-                        if (_esmBlobCache.has(absUrl)) { const v = _esmBlobCache.get(absUrl); return v === null ? absUrl : v; }
-                        if (_esmInflight.has(absUrl)) return _esmInflight.get(absUrl);
+                    async function proxyEsmModule(absUrl, embed, from) {
+                        if (_esmBlobCache.get(absUrl)) return _esmBlobCache.get(absUrl);
+                        const running = _esmInflight.get(absUrl);
+                        // A dynamic import's graph has no import map, so wait for a dependency another chunk is loading; only a real
+                        // cycle keeps the real URL. The first page graph keeps the real URL and lets the import map resolve it.
+                        if (running && (!embed || (from && _esmWaitsOn(absUrl, from)))) return absUrl;
+                        if (from) { if (!_esmWaits.has(from)) _esmWaits.set(from, new Set()); _esmWaits.get(from).add(absUrl); }
+                        try { return await (running || loadEsmModule(absUrl, embed)); }
+                        finally { if (from) _esmWaits.get(from).delete(absUrl); }
+                    }
+                    function loadEsmModule(absUrl, embed) {
                         if (_esmBlobCache.size >= _esmMax) { log(`<i class="fas fa-triangle-exclamation" style="color:var(--warn)"></i> module graph exceeded ${_esmMax} — remaining chunks load direct`, "warn"); return absUrl; }
                         const promise = (async () => {
                             _esmBlobCache.set(absUrl, null);   // in-progress → cycle back-edges resolve to real URL
@@ -13772,7 +13788,7 @@ _VIEWER_DL_JS +
                                 _esmBlobCache.delete(absUrl);   // fetch failed → let the browser try the real URL
                                 return absUrl;
                             }
-                            const out = await transformModuleSource(src, modUrl, embed, pub);
+                            const out = await transformModuleSource(src, modUrl, embed, pub, absUrl);
                             // data: URL, NOT blob:. On a file:// host the proxied page runs in an
                             // opaque-origin (blob:null) iframe; Chrome blocks it from loading any
                             // blob: URL the parent minted ("Not allowed to load local resource"),

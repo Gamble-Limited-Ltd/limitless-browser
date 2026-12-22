@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { selectSites, shardSites, repOrder, SITE_TAGS } from '../../scripts/lib/gate-sites.mjs';
+import { selectSites, shardSites, repOrder, errorPage, SITE_TAGS } from '../../scripts/lib/gate-sites.mjs';
 
 const SITES = JSON.parse(fs.readFileSync(new URL('../stack/real-sites.json', import.meta.url), 'utf8'));
 
@@ -31,4 +31,12 @@ test('shards own whole sites and cover every site once', () => {
 test('rep order: all sites for rep 1, then rep 2; no host twice in a row', () => {
   const order = repOrder(['a', 'b', 'c'], 2);
   assert.deepEqual(order, [[0, 'a'], [0, 'b'], [0, 'c'], [1, 'a'], [1, 'b'], [1, 'c']]);
+});
+
+test('a site error page does not count as loaded', () => {
+  assert.ok(errorPage('An error occurred If this error keeps occurring, contact support TypeError: Failed to resolve module specifier /assets/App.js'));
+  assert.ok(errorPage('weather All Images Unexpected error. Please try again'));
+  assert.ok(errorPage('Something went wrong'));
+  assert.equal(errorPage('Join Game Pricing Sign Up Login'), null);
+  assert.equal(errorPage('Talks failed to end the strike. ' + 'News. '.repeat(600) + 'Officials say something went wrong.'), null);
 });

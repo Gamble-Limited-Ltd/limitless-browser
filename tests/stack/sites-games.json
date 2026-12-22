@@ -6,7 +6,7 @@
   { "name": "kahoot-create", "cat": "school", "url": "https://create.kahoot.it/", "sel": "header, nav, h1" },
   { "name": "blooket", "cat": "school", "url": "https://www.blooket.com/", "sel": "header, h1, a[href]" },
   { "name": "blooket-join", "cat": "school", "url": "https://play.blooket.com/play", "sel": "input", "act": { "fill": "input", "text": "123456", "press": "Enter" } },
-  { "name": "gimkit-join", "cat": "school", "url": "https://www.gimkit.com/join", "sel": "input, #root" },
+  { "name": "gimkit-join", "cat": "school", "url": "https://www.gimkit.com/join", "sel": "input" },
   { "name": "wayground-join", "cat": "school", "url": "https://wayground.com/join", "sel": "input, #root" },
   { "name": "poki-home", "cat": "game", "url": "https://poki.com/", "sel": "a[href*='/g/'], header" },
   { "name": "poki-game", "cat": "game", "game": true, "url": "https://poki.com/en/g/subway-surfers", "sel": "canvas, iframe, h1" },
