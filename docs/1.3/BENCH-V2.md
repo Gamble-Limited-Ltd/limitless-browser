@@ -32,3 +32,5 @@ The 1.7.0 device run waited 60 s per load while the app's own 10 s first byte de
 - **Slow device rig:** `scripts/slow-device.sh <command>` runs it under a CPU quota and memory cap (Workers included, which CDP throttling cannot slow). Wrap the rehearsal run in `flock -w 3600 /tmp/limitless-rehearsal.lock`.
 
 Rig run (2026-12-21, `CPUQuota=100%` plus the 4x CDP profile, real sites): no load jammed, with Quick, a filled cache, and the 1 minute check finishing. The curlWorker on/off pass ran out of the test's 9 minutes at site 8 of 10, still moving. Under that starvation, Steam (second visit) and Reddit (first visit) sometimes ended on "not answering" after the app's 10 s first byte deadline, and the log once showed the libcurl worker marked down for the rest of the run. Neither cause is proven.
+
+**Switch under test (1.12.0):** the Quick test can also compare `h3` (HTTP/3 relay connection, `LB_h3.set`) and `chromeMatch` (only for an account the gate names in `preview`). First pass on, second pass off, rows carry `sw`, the old value is put back at the end or on Stop. The short code carries the name as `w`.

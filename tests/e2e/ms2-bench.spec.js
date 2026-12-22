@@ -238,3 +238,34 @@ test('the app error card carries a marker the bench can read', async ({ page }) 
   await page.evaluate(() => window.LB_go('limitless://nope'));
   await expect.poll(() => page.evaluate(() => window.LB_benchTab.info().card && window.LB_benchTab.info().card.code)).toBe('ERR_INVALID_LB_URL');
 });
+
+test('Quick with HTTP/3 or Chrome matching under test: one pass on, one off, the old value put back; Chrome matching only for a named account', async ({ page }) => {
+  const errors = await owner(page);
+  const posts = await capture(page);
+  await stub(page);
+  await page.evaluate(() => {
+    window.LB_benchChecks = []; window.__set = []; window.__h3 = false;
+    window.LB_h3.want = () => window.__h3; window.LB_h3.set = async (on) => { window.__h3 = on; window.__set.push('h3 ' + on); };
+    window.LB_chromeMatch.load = async () => { window.__set.push('load'); }; window.LB_chromeMatch.session = null;
+    const rs = LB_benchTab.resession; LB_benchTab.resession = async () => { await rs(); if (LB_features.chromeMatch) LB_chromeMatch.session = {}; };
+    window.LB_go('limitless://bench');
+  });
+  const sel = page.locator('#lbBenchSwitch');
+  await expect(sel.locator('option')).toHaveCount(3);
+  await sel.selectOption('h3');
+  await page.locator('#lbBenchQuick').click();
+  await expect(page.locator('#lbBench')).toContainText('Results sent', { timeout: 30000 });
+  expect(posts.at(-1).rows.map((r) => r.sw)).toEqual(['on', 'on', 'off', 'off']);
+  expect(posts.at(-1).switchTested).toBe('h3');
+  expect(await page.evaluate(() => [window.__set, window.__h3])).toEqual([['h3 true', 'h3 false'], false]);
+
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('lb-member', { detail: { membership: 'on', preview: ['chromeMatch'] } })));
+  await expect(sel.locator('option')).toHaveCount(4);
+  await page.waitForFunction(() => LB_features.chromeMatch === true);   // the preview itself is on for this account
+  await sel.selectOption('chromeMatch');
+  await page.locator('#lbBenchQuick').click();
+  await expect.poll(() => posts.at(-1).switchTested + posts.at(-1).kind, { timeout: 30000 }).toBe('chromeMatchfinal');
+  expect(posts.at(-1).rows.map((r) => r.sw)).toEqual(['on', 'on', 'off', 'off']);
+  expect(await page.evaluate(() => LB_features.chromeMatch)).toBe(true);
+  expect(errors).toEqual([]);
+});

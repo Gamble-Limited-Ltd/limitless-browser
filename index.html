@@ -9834,7 +9834,10 @@ window._libcurlReady = true;
         var quickBtn = btn('Quick test (about 5 min)', 'pri', function () { run('quick'); }); quickBtn.id = 'lbBenchQuick';
         var checkBtn = btn('1 minute check', 'pri', function () { run('check'); }); checkBtn.id = 'lbBenchCheck';
         var swSel = el('select'); swSel.id = 'lbBenchSwitch'; swSel.title = 'Switch under test (Quick test only)';
-        [['none', 'Quick: no switch under test'], ['curlWorker', 'Quick: test curlWorker on and off']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; swSel.appendChild(op); });
+        [['none', 'Quick: no switch under test'], ['curlWorker', 'Quick: test curlWorker on and off'], ['h3', 'Quick: test HTTP/3 on and off']].forEach(addSwitch);
+        function addSwitch(o) { var op = el('option', '', o[1]); op.value = o[0]; swSel.appendChild(op); }
+        // chromeMatch is an owner preview: only an account the gate names can test it
+        document.addEventListener('lb-member', function (e) { var p = e.detail && e.detail.preview; if (Array.isArray(p) && p.indexOf('chromeMatch') >= 0 && !swSel.querySelector('[value=chromeMatch]')) addSwitch(['chromeMatch', 'Quick: test Chrome matching on and off']); });
         var stopBtn = btn('Stop', '', function () { stopFlag = true; skipFlag = true; progress.textContent = 'Stopping after this step.'; });
         var copyBtn = btn('Copy', '', function () { copy(); });
         var codeBtn = btn('Copy result code', '', function () { copyText(lbkEncode(result), 'Result code copied.'); }); codeBtn.id = 'lbBenchCode'; codeBtn.hidden = true;
@@ -9847,7 +9850,7 @@ window._libcurlReady = true;
         top.append(head, acts);
         var card = el('section', 'lb-adm-card'), table = el('table');
         var tr = el('tr');
-        ['Site', 'curlWorker', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Native first bytes', 'Longest task (ms)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
+        ['Site', 'Switch', 'Cold shown', 'Cold load', 'Warm shown', 'Warm load', 'Native first bytes', 'Longest task (ms)'].forEach(function (h) { tr.appendChild(el('th', '', h)); });
         var thead = el('thead'); thead.appendChild(tr); table.append(thead, tbody); card.appendChild(table);
         function showMain() { inner.replaceChildren(top, progress, card, extra, codeOut); }
         showMain();
@@ -9870,7 +9873,7 @@ window._libcurlReady = true;
             ((result && result.rows) || []).forEach(function (r) {
                 var t = el('tr'); t.className = 'lb-bench-row';
                 t.appendChild(el('td', 'lb-adm-name', r.site.replace(/^https?:\/\//, '').replace(/\/$/, '')));
-                t.appendChild(el('td', '', r.curlWorker));
+                t.appendChild(el('td', '', r.sw ? result.switchTested + ' ' + r.sw : r.curlWorker));
                 [r.cold && r.cold.shown, r.cold && r.cold.load, r.warm && r.warm.shown, r.warm && r.warm.load, r.native && r.native.firstBytes].forEach(function (v) { t.appendChild(el('td', '', sec(v))); });
                 t.appendChild(el('td', '', r.long == null ? '-' : String(r.long)));
                 tbody.appendChild(t);
@@ -9992,21 +9995,36 @@ window._libcurlReady = true;
         var pending = Promise.resolve();   // uploads queue behind each other so a slow server never holds up the next site
         function uploadLater(kind) { pending = pending.then(function () { return upload(kind); }); return pending; }
         function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u; } }
+        // switches under test besides curlWorker: read the value, set it and wait for a session made under it
+        var ARMS = {
+            h3: { get: function () { return !!(window.LB_h3 && window.LB_h3.want()); }, set: function (on) { return window.LB_h3.set(on); } },
+            chromeMatch: { get: function () { return window.LB_features.chromeMatch === true; }, set: async function (on) {
+                window.LB_features.chromeMatch = on; window.LB_chromeMatch.session = null;
+                if (on) await window.LB_chromeMatch.load();
+                await newSession();
+                for (var i = 0; on && i < 50 && !window.LB_chromeMatch.session; i++) await sleep(200);   // its engine starts behind the session; 10 s at most
+            } }
+        };
         async function speed(list, undo, mode) {
+            var arm = mode === 'quick' ? ARMS[swSel.value] : null, armWas = arm && arm.get(), armNow = armWas;
+            var setArm = async function (on) { if (on === armNow) return; armNow = on; try { await arm.set(on); } catch (e) { result.errors.push('switch: ' + String(e && e.message || e)); } };
+            if (arm) undo.push(function () { return setArm(armWas); });
             var was = window.LB_features.curlWorker === true;
             sessFlag = was; result.flags.curlWorkerOriginal = was;
             // safety net for Stop and errors (undo runs newest first: the flag goes back, then a session made under it)
             undo.push(async function () { if (sessFlag !== was) await newSession(); });
             undo.push(function () { window.LB_features.curlWorker = was; });
-            var passes = window.LB_benchPasses || (mode === 'check' || (mode === 'quick' && swSel.value !== 'curlWorker') ? ['keep'] : ['on', 'off']);   // test hook: 'keep' leaves curlWorker and the session alone
+            var passes = window.LB_benchPasses || (mode === 'check' || (mode === 'quick' && swSel.value === 'none') ? ['keep'] : ['on', 'off']);   // test hook: 'keep' leaves curlWorker and the session alone
             var dead = 0;   // Quick: sites in a row where no load got a first byte
             for (var pass = 0; pass < passes.length && !stopFlag && !result.earlyStop; pass++) {
-                var on = passes[pass] === 'keep' ? was : passes[pass] === 'on';
+                var on = passes[pass] === 'keep' || arm ? was : passes[pass] === 'on', armOn = passes[pass] === 'on';
                 // a new session only when the flag really changes: a swap the run does not need is one more thing that can stall a device run
-                if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
+                if (arm) await setArm(armOn);
+                else if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
                 for (var i = 0; i < list.length && !stopFlag && !result.earlyStop; i++) {
                     var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null, native: null }; result.rows.push(row);
-                    var n = pass * list.length + i + 1, ctx = 'Site ' + n + ' of ' + list.length * passes.length + ': ' + hostOf(list[i]) + (passes[pass] === 'keep' ? '' : ' (curlWorker ' + row.curlWorker + ')');
+                    if (arm) row.sw = armOn ? 'on' : 'off';
+                    var n = pass * list.length + i + 1, ctx = 'Site ' + n + ' of ' + list.length * passes.length + ': ' + hostOf(list[i]) + (passes[pass] === 'keep' ? '' : ' (' + (arm ? swSel.value + ' ' + row.sw : 'curlWorker ' + row.curlWorker) + ')');
                     try {
                         lineCtx = ctx + ' first visit'; say(lineCtx + ', starting');
                         // a stuck cache clear must not hold the whole run
@@ -10207,11 +10225,12 @@ window._libcurlReady = true;
                 var o = { v: 1, b: String(H.build || '').slice(0, 7), n: String(H.version || ''), m: r.mode === 'quick' ? 'q' : r.mode === 'check' ? 'c' : 'f', d: H.deviceMemory, c: H.cores };
                 if (r.stopped) o.x = 1;
                 if (r.earlyStop) o.e = 1;
+                if (r.switchTested === 'h3' || r.switchTested === 'chromeMatch') o.w = r.switchTested;
                 var s = r.selfcheck, short = function (x) { return typeof x === 'string' ? x.slice(0, 40) : n(x); };
                 if (s) o.s = [short(s.fetchMs), s.relay ? (s.relay.ours ? 1 : 0) : null, s.curl ? s.curl.fetches : null, s.curlOpen, s.idb && (s.idb.error ? String(s.idb.error).slice(0, 40) : s.idb.openMs), s.idb && n(s.idb.rwMs), s.storage && n(s.storage.usageMB), s.storage && n(s.storage.quotaMB)];
                 o.r = (r.rows || []).map(function (w) {
                     var c = w.cold || {}, k = w.warm || {}, host = String(w.site || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
-                    var row = [host, w.curlWorker === 'on' ? 1 : 0, st(c), sh(c), n(c.load)];
+                    var row = [host, (w.sw || w.curlWorker) === 'on' ? 1 : 0, st(c), sh(c), n(c.load)];
                     if (level < 2) row.push(st(k), sh(k), n(k.load), n(w.native && w.native.firstBytes));
                     return row;
                 });
@@ -10255,7 +10274,7 @@ window._libcurlReady = true;
             ];
             result.rows.forEach(function (r) {
                 var c = r.cold || {}, w = r.warm || {}, d = c.diag || {};
-                h.push(r.site + ' | curlWorker ' + r.curlWorker + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
+                h.push(r.site + ' | ' + (r.sw ? result.switchTested + ' ' + r.sw : 'curlWorker ' + r.curlWorker) + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
                     ' | native first bytes ' + f(r.native && r.native.firstBytes) + ' | longest task ' + f(r.long) + (c.vp != null ? ' | vpImages ' + c.vp : '') + (c.cls != null ? ' | cls ' + c.cls : '') + ' | stage ' + f(d.stage) + ' | active ' + f(d.wasActive) + ' | curl fetches ' + f(d.curlFetches));
             });
             h.push.apply(h, extraLines());

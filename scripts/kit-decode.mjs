@@ -18,7 +18,7 @@ export function rows(o) {
   const out = [`Build ${o.b} v${o.n} | ${o.m === 'q' ? 'quick' : o.m === 'c' ? '1 minute check' : 'full'}${o.x ? ' (stopped)' : ''}${o.e ? ' (stopped early: no first bytes)' : ''} | device GB ${v(o.d)} | cores ${v(o.c)}`];
   if (o.s) out.push(`Self-check: fetch ${v(o.s[0])} ms | ${o.s[1] ? 'own relay' : 'not our relay'} | curl fetches ${v(o.s[2])} open ${v(o.s[3])} | IndexedDB open ${v(o.s[4])} ms write/read ${v(o.s[5])} ms | storage ${v(o.s[6])} of ${v(o.s[7])} MB`);
   for (const r of o.r || []) {
-    out.push(`${r[0]} | curlWorker ${r[1] ? 'on' : 'off'} | cold ${load(r[2], r[3], r[4])}` +
+    out.push(`${r[0]} | ${o.w || 'curlWorker'} ${r[1] ? 'on' : 'off'} | cold ${load(r[2], r[3], r[4])}` +
       (r.length > 5 ? ` | warm ${load(r[5], r[6], r[7])} | native first bytes ${v(r[8])} ms` : ''));
   }
   if (o.mem) out.push(`Memory: ${v(o.mem[0])} tabs | heap ${v(o.mem[1])} MB | ua ${v(o.mem[2])} MB | awake ${v(o.mem[3])} sleeping ${v(o.mem[4])}`);
