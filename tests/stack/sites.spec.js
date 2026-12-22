@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { applyProfile } = require('../lib/profile');
-const { selectSites, shardSites, repOrder } = require('../../scripts/lib/gate-sites.mjs');
+const { selectSites, shardSites, repOrder, errorPage } = require('../../scripts/lib/gate-sites.mjs');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
@@ -144,11 +144,14 @@ async function tryOnceInner(browser, testInfo, site, st) {
     const probe = await frame.evaluate(() => ({ len: (document.body ? document.body.innerText : '').trim().length, head: (document.title + ' | ' + (document.body ? document.body.innerText : '')).replace(/\s+/g, ' ').slice(0, 200) })).catch(() => ({ len: 0, head: null }));
     const BLOCKED = /just a moment|access denied|captcha|verify you are (a )?human|unusual traffic|request blocked|attention required|are you a robot|pardon our interruption|enable javascript|forbidden/i;
     if (!found && probe.len >= 400 && !BLOCKED.test(probe.head || '')) { found = true; via = 'text'; }
+    const bad = errorPage(await frame.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => ''));
+    if (bad) found = false;
     res.loaded = found; res.via = via; res.textLen = probe.len;
     if (!found) res.snippet = probe.head;
     if (!found && BLOCKED.test(probe.head || '')) res.challenge = 'vendor';
     if (!found) {
-      if (cons.length) { res.category = 'csp'; res.detail = cons[0]; }
+      if (bad) { res.category = 'script'; res.detail = 'error page: ' + bad; }
+      else if (cons.length) { res.category = 'csp'; res.detail = cons[0]; }
       else if (perr.length) { res.category = 'script'; res.detail = perr.slice(0, 3).join(' | ').slice(0, 200); }
       else { res.category = 'render'; res.detail = 'selector not found'; }
     }
