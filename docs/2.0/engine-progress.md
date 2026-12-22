@@ -28,7 +28,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `gameCache` | SP-5 | ON since 1.12.0 (row was stale) | none | Claude | 2026-12-22 |
 | `fixPacks` | BF-10 | ON since 1.11.6; first entry 1.11.10 (Tumblr human-check hint); Steam is an empty frame after shown, not fonts (CL-11) | log Steam frame navigations, more entries from CL-11 | Claude | 2026-12-21 |
 | `dailyLists` | BF-12 | ON since 1.11.5; `limitless-lists.timer` installed and running nightly | none | Claude | 2026-12-21 |
-| `visibleFirst` | LD-1 | best result -12 percent, not on | re-measure on current main | Claude | 2026-12-19 |
+| `visibleFirst` | LD-1 | 2026-12-22 on 1.13.0, 4 pages: first visits shown 6 to 12 percent sooner on article, news and grid (news-fresh level), whole load up to 15 percent sooner; repeat visit to the news page looked 98 ms slower (6 of 9, undecided) | rerun news and news-fresh in the quiet hours; on if the repeat visit is level | Claude | 2026-12-22 |
 | `warmSites` | SP-4 | privacy line live on HALL since 2026-12-13; the gate's `warm_sites` setting has no admin route, and the switch does nothing until paid members and `PREP_ON` exist | add the setting to the gate admin route (a gate Minor, home and VPS) with the paid-plans work | Claude | 2026-12-21 |
 | `POPULAR_COUNTS` (gate) | SP-1 | privacy line live on HALL since 2026-12-13; needs a writable `POPULAR_DIR` and env on the VPS, and only feeds switches that are off | set up with `warmSites` | Claude | 2026-12-21 |
 | `PREP_ON` (gate) | SP-2 | /p/ warm waits for a token source | see rwcache README | Claude | 2026-12-19 |
