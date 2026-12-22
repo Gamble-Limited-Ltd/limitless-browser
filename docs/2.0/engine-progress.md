@@ -8,16 +8,16 @@ Planned 2026-12-19 (research plus 4 question rounds with Boss, approved). Built 
 rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2 (pipeline and survey; step 3 running).
 
 ## Current position
-2026-12-20: 1.11.0 live (all off), then one Patch per switch: 1.11.1 `gameCache` `gameMode` `liveBack`, 1.11.2 `memTrim`, 1.11.3 `httpCache2`, 1.11.4 `offlineHome`, 1.11.5 `dailyLists`, 1.11.6 `fixPacks`, 1.11.7 `solvableChecks`, 1.11.8 `upFixes` (gates in `docs/releases/1.11.0.md`). Next: `swDoc`/`codeCache` cold regression, then `chromeMatch` (worker path, Chromebook recapture), then the rest of the table. EN-3 logins parked (QE2: Boss, relayed 2026-12-19, skip logins for now).
+2026-12-21: 1.11.9 `instantStart` on, 1.11.10 first fix-pack entry (Tumblr hint), 1.11.11 EN-1 worker engine shipped dark (`chromeMatch` off). Earlier: 1.11.0 live (all off), then one Patch per switch 1.11.1 to 1.11.8 (gates in `docs/releases/1.11.0.md`). Next: review and merge `item/cold-regress` (pushed, not merged; based on 1.11.8, doc conflicts expected), turn on `streamDoc` then `swDoc`+`codeCache` in separate Patches, `chromeMatch` waits on Boss (N82). EN-3 logins parked (QE2: Boss, relayed 2026-12-19, skip logins for now).
 
 ## Turn-on table (EN-2)
 | Switch | Item | Blocker | Next step | Who | Last checked |
 |---|---|---|---|---|---|
-| `streamDoc` | LD-3b | fx-grid cold regression | quiet-window rerun of fx-grid and fx-article on `item/ld3b-cold` | Claude | 2026-12-19 |
+| `streamDoc` | LD-3b | built on `item/cold-regress` (read-ahead, small docs take the complete path); item gate with it on 2026-12-21 (0c43a91): e2e 0 fail, speed 0 fail, sites only connect/script swaps; cold shown fx-news 1640 to 1001 ms, fx-slow 2841 to 768 ms. Open: cold load B ~116 ms on fx-app/fx-frames looks like a load-metric artifact under streaming, not confirmed | confirm the load metric, merge, turn-on Patch | Claude | 2026-12-21 |
 | `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
 | `liveBack` | SP-7 | ON since 1.11.1 (idle until membership is on) | none | Claude | 2026-12-20 |
-| `swDoc` + `codeCache` | TL-3, CL-6 B | item gate 2026-12-19 6:21 PM: cold shown +700 to +1000 ms on every fixture | find the cold cost, then gate | Claude | 2026-12-20 |
+| `swDoc` + `codeCache` | TL-3, CL-6 B | on `item/cold-regress`: first visit registers the worker after load (8d5fc3d, speed-only gate pass); error cards in reps traced to a lane document URL treated as a page navigation, fixed in e7676ea. Full item gate of e7676ea was started 2026-12-21 7:36 PM and cancelled at session end (not run) | full item gate of e7676ea with `--features swDoc=true,codeCache=true` | Claude | 2026-12-21 |
 | `chromeMatch` | EN-1 / BX-3 | worker path built and shipped dark in 1.11.11 (item gate pass, `docs/2.0/results/EN-1-spike.md`); Chromebook numbers and a challenged-address A/B missing; build decision is Boss's (N82) | Chromebook run, challenge A/B from the VPS | Boss, Claude | 2026-12-21 |
 | `instantStart` | SP-9 | ON since 1.11.9 (Prime and Executive) | none | Claude | 2026-12-21 |
 | `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
