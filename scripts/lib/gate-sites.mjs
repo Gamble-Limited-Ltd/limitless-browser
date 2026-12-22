@@ -16,8 +16,8 @@ export const shardSites = (sites, n) => Array.from({ length: n }, (_, k) => site
 // as "something went wrong" only on a short page, so a news story that says it does not fail the row.
 export function errorPage(text) {
   const t = String(text || '');
-  const hit = /TypeError: |ChunkLoadError|Loading (CSS )?chunk \S+ failed|Failed to (resolve module|fetch dynamically|load module)/.exec(t)
-    || (t.length < 3000 && /something went wrong|unexpected error|an error (has )?occurred|Failed to load/i.exec(t));
+  const hit = /ChunkLoadError|Loading (CSS )?chunk \S+ failed|Failed to (resolve module|fetch dynamically|load module)/.exec(t)
+    || (t.length < 3000 && /TypeError: |something went wrong|unexpected error|an error (has )?occurred|Failed to load/i.exec(t));
   return hit ? hit[0] : null;
 }
 export const repOrder = (names, reps) => { const o = []; for (let r = 0; r < reps; r++) for (const n of names) o.push([r, n]); return o; };

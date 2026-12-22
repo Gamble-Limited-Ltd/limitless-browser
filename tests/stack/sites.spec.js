@@ -136,6 +136,8 @@ async function tryOnceInner(browser, testInfo, site, st) {
     try { await frame.waitForSelector(site.sel, { timeout: SEL_TIMEOUT, state: 'attached' }); found = true; } catch (_) {}
     // wait a little for load mark (not required)
     try { await page.waitForFunction(() => { const r = window.__lbPerf.runs; return r[r.length - 1].marks.load != null; }, null, { timeout: 15000 }); } catch (_) {}
+    // the wait above starts at "shown", which streaming made seconds earlier (Desmos 7.2 s to 1.4 s): look again once the page has loaded
+    if (!found) found = !!(await frame.$(site.sel).catch(() => null));
     const marks = await page.evaluate(() => ({ ...window.__lbPerf.runs[window.__lbPerf.runs.length - 1].marks }));
     res.shown = marks.shown ?? null; res.load = marks.load ?? null;
     const perr = await frame.evaluate(() => (window.__perr || []).slice(0, 6)).catch(() => []);

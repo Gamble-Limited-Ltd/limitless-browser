@@ -272,3 +272,17 @@ for (const rwGaps of [false, true]) {
     expect(await page.evaluate(() => { const d = window.__fdoc(); return [d.body.className, d.body.dataset.x, d.querySelector('#row').parentElement.id, document.getElementById('frame').dataset.lbStreamed]; })).toEqual(['b1', '1', 'tb', '1']);
   });
 }
+
+// Desmos, 1.12.0 batch gate: streaming made the ad selectors a live stylesheet, and div[class*="ad-"] hid Desmos's "dcg-keypad-..." button
+// (also head-, thread-, download-). The complete-document path never applied them (its rules go into a document without a view).
+test('a streamed page keeps elements whose class only contains "ad-"', async ({ page, context }) => {
+  await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 100, chunks: [
+      '<!doctype html><html><head><title>s</title><script src="/x.js"></script></head><body><h1 id="first">one</h1>', '<div id="kp" class="dcg-keypad-container">keypad</div><p id="last">end</p></body></html>'] });
+    __respond(o + '/x.js', { headers: { 'content-type': 'text/javascript' }, body: 'window.x = 1;' });
+  }, O);
+  await go(page);
+  await waitText(page, '#last');
+  expect(await page.evaluate(() => [getComputedStyle(window.__fdoc().getElementById('kp')).display, document.getElementById('frame').dataset.lbStreamed])).toEqual(['block', '1']);
+});

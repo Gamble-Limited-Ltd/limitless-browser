@@ -9369,7 +9369,7 @@ async function rewriteCss(css, base, _depth) {
   const result_seen = new Set();
   let result = css;
   for (const m of [...css.matchAll(regex)]) {
-    if (/^(data:|blob:|#)/i.test(m[2]) || result_seen.has(m[0])) continue;
+    if (/^(data:|blob:|about:|#)/i.test(m[2]) || result_seen.has(m[0])) continue;   // about: = our late-image marker (cssImgLate)
     result_seen.add(m[0]);
     const absUrl = resolve(m[2], base);
     const ext = absUrl.split('?')[0].split('.').pop().toLowerCase();
@@ -13127,7 +13127,7 @@ _VIEWER_DL_JS +
                         }
                         for (const k of keepFont) if (todo.get(k) === 'url("data:,")') todo.delete(k);   // kept by another face
                         for (const m of cssText.matchAll(re)) {
-                            if (/^(data:|blob:|#)/i.test(m[2]) || todo.has(m[0])) continue;
+                            if (/^(data:|blob:|about:|#)/i.test(m[2]) || todo.has(m[0])) continue;   // about: = already marked by an earlier pass (rwGaps goes over <style> again)
                             todo.set(m[0], null);
                             try {
                                 const absUrl = new URL(m[2], baseUrl).href;
@@ -13297,12 +13297,10 @@ _VIEWER_DL_JS +
                             const scratch = document.implementation.createHTMLDocument();
                             try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(scratch, url); } catch (e) { console.warn('[lbext] cs inject', e); }
                             try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(scratch, h); } catch (e) { }
-                            let cosm = '';
-                            if (blockEnabled) { try { cosm = '<style>' + getBlockedSelectors().map(sel => `${sel}{display:none!important}`).join('\n') + '</style>'; } catch (e) { } }
                             const sc = (code) => '<script data-lb-injected="1">' + code + '</script>';
                             const pxy = makeProxyScript(url, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); const h = new URL(url).hostname; return al.includes(h); } catch (e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                             const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
-                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">' + cosm;
+                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">';   // no cosmetic ad selectors: the complete-document path never applied them, and as live CSS div[class*="ad-"] hides keypad-, head-, thread-
                             // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
