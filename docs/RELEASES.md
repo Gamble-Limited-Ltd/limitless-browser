@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.11.11 (Patch)
+- **Live:** LIVE_PENDING (no gate change, gate home and VPS unchanged)
+- **Changed:** EN-1 Chrome-matching engine runs in the curl Worker (`chromeMatch`, off); curl-worker router refactor (on path); libcurl.js close double-free fix in the BoringSSL build only. Item gate `637c8ab` vs `b6bc486` with chromeMatch on (2026-12-21 1:03 PM, report `2026-12-21_1303-637c8ab`): speed 0 fail, 17 inconclusive of 32; sites 24/46 vs 19/46, only `connect` swaps. Off-path rerun (6:37 PM, report `2026-12-21_1837-637c8ab`): sites 25/46 vs 19/46, only duolingo (`script`, flaky on older builds). e2e load flakes differ per run (tab cap Escape; chunkTasks timing, chromebook profile), each passes alone; worker, router and start page specs 60 of 60 on merged main. Record `docs/releases/1.11.11.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 8e710f9` (no gate change)
+
 ## 1.11.10 (Patch)
 - **Live:** 2026-12-21 6:27 PM Central, `8e710f9` (no gate change, gate home and VPS unchanged)
 - **Changed:** first fix-pack entry: a `human-check` hint status for tumblr.com (BF-10, site-status seed); seed test updated. Item gate 2026-12-21 4:44 PM (report `2026-12-21_1644-1fb722e`, tags botcheck): speed 0 fail, 16 inconclusive of 32 (daytime); sites 24/46 vs base 19/46, regressed list only `connect` or `script` swaps on sites that also fail on older builds (cnn, duolingo, twitch); e2e 904 passed, 2 load flakes (`en11-offline`, `ld9-discard`), both 45 of 45 on a rerun alone. Record `docs/releases/1.11.10.md`.

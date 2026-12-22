@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.11
+
+- Behind the scenes groundwork for a connection engine that looks like your own Chrome. Nothing changes for you yet.
+
 ## 1.11.10
 
 - Tumblr now shows an honest note that it may not open here, since it checks our server before it loads.

@@ -18,7 +18,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
 | `liveBack` | SP-7 | ON since 1.11.1 (idle until membership is on) | none | Claude | 2026-12-20 |
 | `swDoc` + `codeCache` | TL-3, CL-6 B | item gate 2026-12-19 6:21 PM: cold shown +700 to +1000 ms on every fixture | find the cold cost, then gate | Claude | 2026-12-20 |
-| `chromeMatch` | EN-1 / BX-3 | worker path not built; Chromebook profile recapture | build the worker path, then gate | Claude | 2026-12-20 |
+| `chromeMatch` | EN-1 / BX-3 | worker path built and shipped dark in 1.11.11 (item gate pass, `docs/2.0/results/EN-1-spike.md`); Chromebook numbers and a challenged-address A/B missing; build decision is Boss's (N82) | Chromebook run, challenge A/B from the VPS | Boss, Claude | 2026-12-21 |
 | `instantStart` | SP-9 | ON since 1.11.9 (Prime and Executive) | none | Claude | 2026-12-21 |
 | `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
 | `gameMode` | SP-6 | Chromebook frame-time measurement | EN-4 weekend run | Boss | 2026-12-19 |
