@@ -25,6 +25,10 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf8-uploads.spec.js": [
+   "router",
+   "core"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
