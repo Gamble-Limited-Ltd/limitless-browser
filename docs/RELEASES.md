@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.12.1 (Patch)
-- **Live:** (time and sha after the deploy)
+- **Live:** 2026-12-22 6:32 AM Central home, 6:33 AM VPS, `a8cdb52`, gate `6d7d95d`
 - **Changed:** CSS text put into a style with `insertBefore` goes through the proxy (Kahoot, styled-components); 16 connections per member instead of 8 (gate); `lockdown` policy allows our image lane but the switch stays off (it hides the reCAPTCHA box). Record `docs/releases/1.12.1.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh a1e71db`
 
