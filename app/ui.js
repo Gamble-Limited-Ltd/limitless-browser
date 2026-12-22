@@ -60,6 +60,7 @@
     var ITEMS = [
         ['newtab', 'plus', 'New tab', 'Ctrl+T', proxy('newTab')],
         ['home', 'home', 'Start page', '', proxy('home')],
+        ['cmdbar', 'search', 'Command bar', 'Ctrl+K', function () { openCmd(); }],
         ['history', 'history', 'History', 'Alt+H', proxy('historyBtn')],
         ['find', 'search', 'Find in page', 'Alt+F', proxy('findOmniBtn')],
         ['lite', 'search', 'Lite view', '', proxy('lbLiteBtn')],
@@ -95,7 +96,7 @@
         }
         h.appendChild(t);
     }
-    function items() { return Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]')); }
+    function items() { return Array.prototype.filter.call(menu.querySelectorAll('[role^="menuitem"]'), function (b) { return b.style.display !== 'none'; }); }
     function closeMenu(refocus) {
         if (menu.hidden) return;
         menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (refocus) menuBtn.focus();
@@ -106,6 +107,7 @@
         var sl = menu.querySelector('[data-id="slow"]'); if (sl) sl.style.display = (window.LB_slowLast && window.LB_features && window.LB_features.slowReport !== false) ? '' : 'none';
         var ins = menu.querySelector('[data-id="install"]'); if (ins) ins.style.display = window.LB_install && window.LB_install.can() ? '' : 'none';
         var lt = menu.querySelector('[data-id="lite"]'); if (lt) lt.style.display = (window.LB_features && window.LB_features.liteView === true) ? '' : 'none';
+        var cm = menu.querySelector('[data-id="cmdbar"]'); if (cm) cm.style.display = cmdOn() ? '' : 'none';
         menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
         var f = items()[0]; if (f) f.focus();
     }
@@ -143,6 +145,130 @@
         document.addEventListener('lb-member', function () { if (!menu.hidden) { paintHeader(); paintMeter(); } });
         window.LBUI.openMenu = openMenu; window.LBUI.closeMenu = closeMenu;
     }
+
+    /* ---------- Command bar (BF-1, features.cmdBar, off): Ctrl/Cmd+K or the menu. A page that handles the key itself keeps it. ---------- */
+    var CMD_MAX = 50, cmd = null;
+    function cmdOn() { return !!(window.LB_features && window.LB_features.cmdBar === true && window.LB_cmd) && !document.documentElement.hasAttribute('data-skin'); }
+    function bare(url) { return /^limitless:\/\/newtab/.test(url || '') ? '' : String(url || '').replace(/^https?:\/\/(www\.)?/, ''); }
+    // 0: a word starts with q; 1: q is inside a word; -1: no match
+    function rank(text, q) {
+        text = text.toLowerCase();
+        var i = text.indexOf(q), r = i < 0 ? -1 : 1;
+        for (; i >= 0; i = text.indexOf(q, i + 1)) if (i === 0 || !/[\p{L}\p{N}]/u.test(text[i - 1])) return 0;
+        return r;
+    }
+    function settingRows() {
+        var out = [], seen = {};
+        document.querySelectorAll('.settings-section :is(.settings-switch-label, .settings-label, .settings-card-head)').forEach(function (e) {
+            var sec = e.closest('.settings-section'), g = groupOf(sec.dataset.section), label = e.textContent.replace(/\s+/g, ' ').trim();
+            for (var n = e; n !== sec; n = n.parentElement) if (n.style.display === 'none' || n.hidden || n.classList.contains('hidden')) return;
+            if (!g || !label || seen[g[0] + label]) return;
+            seen[g[0] + label] = 1;
+            out.push({ label: label, sub: g[1], run: function () {
+                openSettings(g[0]);
+                setTimeout(function () { e.scrollIntoView({ block: 'center' }); }, 60);
+            } });
+        });
+        return out;
+    }
+    function actionRows() {
+        var c = window.LB_cmd, f = window.LB_features, host = c.host(), out = [];
+        function add(label, run) { out.push({ label: label, run: run }); }
+        add('New tab', proxy('newTab'));
+        if (f.privateTabs && typeof window.LB_newPrivateTab === 'function') add('New private tab', function () { window.LB_newPrivateTab(); });
+        if (host) add(c.adPaused() ? 'Turn ad block on for this site' : 'Turn ad block off for this site', c.toggleAd);
+        if (host && f.gameMode === true) add(c.gameOn() ? 'Turn game mode off' : 'Turn game mode on', proxy('gameModeBtn'));
+        var lite = $('lbLiteBtn'); if (f.liteView === true && lite && !lite.classList.contains('hidden')) add('Lite view', proxy('lbLiteBtn'));
+        add('Open Downloads', function () { if (!(window.LB_downloads && window.LB_downloads.open())) openSettings('privacy'); });
+        add('Open Plans', function () { if (window.LB_go) window.LB_go('limitless://plans'); });
+        if (host) add('Report this site', function () { window.LBReport.open('broken', host); });
+        return out;
+    }
+    function cmdSections() {
+        var c = window.LB_cmd, seen = {};
+        function place(p) { return { label: p.name || p.title || bare(p.url), sub: bare(p.url), run: function () { c.go(p.url); } }; }
+        return [
+            ['Open tabs', c.tabs().map(function (t) { return { label: t.title || bare(t.url) || 'New Tab', sub: t.active ? 'Current tab' : bare(t.url), match: bare(t.url), run: function () { c.switchTo(t.id); } }; })],
+            ['Bookmarks and favourites', c.saved().filter(function (p) { if (!p || !p.url || seen[p.url]) return false; return (seen[p.url] = true); }).map(place)],
+            ['History', c.recent().slice(0, 500).map(place)],
+            ['Settings', settingRows()],
+            ['Actions', actionRows()]
+        ];
+    }
+    function paintCmd() {
+        var q = cmd.input.value.trim().toLowerCase(), hits = [];
+        cmd.data.forEach(function (s, n) {
+            if (!q && n !== 0 && n !== 4) return; // nothing typed: open tabs and actions
+            s[1].forEach(function (row) {
+                var r = q ? rank(row.label, q) : 0;
+                if (q && r !== 0 && row.match !== '') { var u = rank(row.match || (n === 1 || n === 2 ? row.sub : ''), q); if (u >= 0 && (r < 0 || u < r)) r = u; }
+                if (r >= 0) hits.push({ n: n, r: r, i: hits.length, row: row });
+            });
+        });
+        hits.sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+        hits = hits.slice(0, CMD_MAX).sort(function (a, b) { return a.n - b.n || a.r - b.r || a.i - b.i; });
+        cmd.list.textContent = ''; cmd.rows = [];
+        var group = null, last = -1;
+        hits.forEach(function (h) {
+            if (h.n !== last) {
+                last = h.n; group = el('div'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', cmd.data[h.n][0]);
+                var head = el('div', 'lb-cmd-h', cmd.data[h.n][0]); head.setAttribute('aria-hidden', 'true'); group.appendChild(head); cmd.list.appendChild(group);
+            }
+            var o = el('div', 'lb-cmd-o'), i = cmd.rows.length; o.id = 'lbCmdO' + i; o.setAttribute('role', 'option');
+            o.appendChild(el('span', 'lb-cmd-l', h.row.label)); if (h.row.sub) o.appendChild(el('span', 'lb-cmd-s', h.row.sub));
+            o.addEventListener('mousemove', function () { if (cmd.sel !== i) pick(i); });
+            o.addEventListener('click', function () { runCmd(i); });
+            group.appendChild(o); cmd.rows.push({ el: o, run: h.row.run });
+        });
+        cmd.none.hidden = cmd.rows.length > 0;
+        pick(0); cmd.list.scrollTop = 0;
+    }
+    function pick(i) {
+        var n = cmd.rows.length;
+        if (cmd.rows[cmd.sel]) cmd.rows[cmd.sel].el.setAttribute('aria-selected', 'false');
+        cmd.sel = n ? (i + n) % n : -1;
+        if (!n) { cmd.input.removeAttribute('aria-activedescendant'); return; }
+        var o = cmd.rows[cmd.sel].el; o.setAttribute('aria-selected', 'true'); o.scrollIntoView({ block: 'nearest' });
+        cmd.input.setAttribute('aria-activedescendant', o.id);
+    }
+    function runCmd(i) { var row = cmd.rows[i]; if (!row) return; closeCmd(); row.run(); }
+    function closeCmd() {
+        if (!cmd) return;
+        var back = cmd.back; cmd.root.remove(); cmd = null;
+        if (back && back.isConnected) back.focus();
+    }
+    function openCmd() {
+        if (!cmdOn() || cmd) return;
+        var back = document.activeElement;
+        if (!back || back === document.body || (menu && menu.contains(back))) back = menuBtn;
+        if (menu) closeMenu(false);
+        var root = el('div', 'lb-dlg lb-cmd'); root.id = 'lbCmd'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Command bar');
+        var card = el('div', 'lb-dlg-card lb-cmd-card'), input = el('input', 'lb-dlg-in'); input.id = 'lbCmdIn'; input.type = 'text'; input.autocomplete = 'off'; input.spellcheck = false;
+        input.placeholder = 'Search tabs, bookmarks, settings and actions';
+        input.setAttribute('role', 'combobox'); input.setAttribute('aria-label', 'Search commands'); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', 'lbCmdList'); input.setAttribute('aria-autocomplete', 'list');
+        var list = el('div', 'lb-cmd-list'); list.id = 'lbCmdList'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Results'); list.tabIndex = -1;
+        var none = el('div', 'lb-note', 'Nothing matches.'); none.setAttribute('role', 'status');
+        card.append(input, list, none); root.appendChild(card); document.body.appendChild(root);
+        cmd = { root: root, input: input, list: list, none: none, back: back, rows: [], sel: -1, data: cmdSections() };
+        input.addEventListener('input', paintCmd);
+        // The input is the only tab stop, so holding Tab here is the focus trap.
+        root.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') pick(cmd.sel + 1);
+            else if (e.key === 'ArrowUp') pick(cmd.sel - 1);
+            else if (e.key === 'Enter' && !e.isComposing) runCmd(cmd.sel);
+            else if (e.key === 'Escape') closeCmd();
+            else if (e.key !== 'Tab') return;
+            e.preventDefault(); e.stopPropagation();
+        });
+        root.addEventListener('mousedown', function (e) { if (e.target !== input) e.preventDefault(); if (e.target === root) closeCmd(); });
+        paintCmd(); input.focus();
+    }
+    window.LBUI.openCmd = openCmd;
+    window.addEventListener('keydown', function (e) {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 'k' && e.key !== 'K') || e.defaultPrevented || !cmdOn()) return;
+        e.preventDefault();
+        if (cmd) closeCmd(); else openCmd();
+    });
 
     /* The ad-block shield sits inside the address bar's right end (UI.md 2). Under an upstream skin it goes back to the toolbar. */
     function placeShield() {

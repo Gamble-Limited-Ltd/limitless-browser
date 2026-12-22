@@ -50,6 +50,17 @@ html:not([data-lb-dev])[data-lb-theme]:not([data-skin]) :is(#devToggle, #codeBtn
 .lb-btn-p { background: var(--ac); color: var(--lb-on, #000); border-color: var(--ac); }
 .lb-btn:disabled { opacity: .5; cursor: default; }
 
+/* ---------- Command bar (BF-1) ---------- */
+.lb-cmd { align-items: start; padding-top: 12vh; }
+.lb-cmd-card { width: min(600px, 92vw); max-height: 70vh; grid-template-rows: auto minmax(0, 1fr); padding: 12px; gap: 8px; }
+.lb-cmd-list { overflow-y: auto; }
+.lb-cmd-h { padding: 8px 10px 4px; font: 500 10.5px var(--lb-fm); letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); }
+.lb-cmd-o { display: flex; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.lb-cmd-o[aria-selected="true"] { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ac); }
+.lb-cmd-l, .lb-cmd-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lb-cmd-l { flex: 1; }
+.lb-cmd-s { max-width: 45%; font-size: 11.5px; color: var(--tx2); }
+
 /* ---------- Address bar: domain picked out (UI.md 3.2) ---------- */
 .omnibox { position: relative; }
 .lb-urlview { display: none; position: absolute; top: 0; bottom: 0; align-items: center; pointer-events: none; font: 14px var(--lb-fm); white-space: nowrap; overflow: hidden; }

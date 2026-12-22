@@ -25,6 +25,9 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf1-cmdbar.spec.js": [
+   "ui"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],

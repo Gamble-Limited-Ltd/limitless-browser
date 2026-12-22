@@ -382,3 +382,9 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
 - BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
 - BF-7: `icon-192.png` and `icon-512.png` (rendered from `favicon.svg`) are in the manifest, copied by `build-static.sh`, public in nginx. Test `tests/e2e/sp10-bf7.spec.js`.
+
+## Command bar (BF-1, `features.cmdBar`, build `LB_FEATURE_CMDBAR`, default FALSE; branch `item/113-cmdbar`)
+- Ctrl/Cmd+K or the menu item opens it (`openCmd` in `app/ui.js`, data and actions through `window.LB_cmd` in `app/main.js`). Searches open tabs, bookmarks and favourites, the recent sites list, Settings rows and actions; nothing typed shows tabs and actions. At most 50 rows.
+- A page that handles Ctrl+K itself keeps it: the frame runtime forwards the key only when no page listener called `preventDefault`. Only the top page frame forwards, nested frames do not (same as Ctrl+F).
+- Not under an upstream skin. History is the 20 recent sites the app keeps, not 500. No row for Reopen closed tab, Clear cookies for this site or Switch workspace: the app has no such function.
+- `cmdBar` is part of the page cache signature, because the frame runtime is baked into cached pages. Test `tests/e2e/bf1-cmdbar.spec.js`.
