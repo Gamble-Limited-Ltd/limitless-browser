@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.12.0 (Minor)
+- **Live:** (time and sha after the deploy)
+- **Changed:** streamed first visits (`streamDoc`), second try for quiet sites (`stallRescue`), `upFixes2`, `rwGaps` (direct loads 536 to 179 over 47 sites), HTTP/3 relay as a member switch, libcurl close and abort crash, Gimkit, routes that never reached the gate, speed test fixes, plans work (closed), `chromeMatch` for the owner. Record `docs/releases/1.12.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh a890f04` (gate stays)
+
 ## 1.11.11 (Patch)
 - **Live:** 2026-12-21 7:10 PM Central, `a890f04` (no gate change, gate home and VPS unchanged)
 - **Changed:** EN-1 Chrome-matching engine runs in the curl Worker (`chromeMatch`, off); curl-worker router refactor (on path); libcurl.js close double-free fix in the BoringSSL build only. Item gate `637c8ab` vs `b6bc486` with chromeMatch on (2026-12-21 1:03 PM, report `2026-12-21_1303-637c8ab`): speed 0 fail, 17 inconclusive of 32; sites 24/46 vs 19/46, only `connect` swaps. Off-path rerun (6:37 PM, report `2026-12-21_1837-637c8ab`): sites 25/46 vs 19/46, only duolingo (`script`, flaky on older builds). e2e load flakes differ per run (tab cap Escape; chunkTasks timing, chromebook profile), each passes alone; worker, router and start page specs 60 of 60 on merged main. Record `docs/releases/1.11.11.md`.

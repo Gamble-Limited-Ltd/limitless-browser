@@ -82,7 +82,7 @@ legal or privacy text, opening a port on the VPS, anything that touches the boot
 - QE1 EN-11: OK to build the offline local home (touches the fail-closed boot check)?
 - QE2 EN-3: a personal Microsoft test account (never a school account) for the sign-in spike.
 - QE3 Bare v3 (server reads pages): yes or no. Recommendation: no, EN-7's HTTP/2 streaming fallback keeps pages encrypted.
-- QE4 EN-7: open UDP 443 on the VPS when the spike's step 1 needs it.
+- QE4 EN-7: open UDP 443 on the VPS when the spike's step 1 needs it. Answered 2026-12-21 (Boss): yes, as a member switch "so we can see if it helps" (`h3Relay`, off by default, 1.12.0).
 - QE5 EN-2: which HALL privacy lines are live (unblocks `POPULAR_COUNTS`, `warmSites`, image lane, `PREP_ON`).
 
 ## 6. What the research found (2026-12-19)
