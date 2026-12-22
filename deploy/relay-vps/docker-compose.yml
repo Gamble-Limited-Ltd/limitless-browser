@@ -125,7 +125,8 @@ services:
       HOST: 0.0.0.0
       IMG_CACHE_DIR: /cache
       PUB_LANE: ${PUB_LANE:-off}      # SV-7 public file lane (/p/), cache in /cache/pub
-      PUB_CACHE_MB: ${PUB_CACHE_MB:-2048}
+      PUB_CACHE_MB: ${PUB_CACHE_MB:-7168}      # whole lane; the game share below is inside it
+      PUB_GAME_MB: ${PUB_GAME_MB:-5120}        # Boss 2026-12-21: 5 GB for game files
       UV_THREADPOOL_SIZE: "2"   # SV-3: small sharp footprint
       MALLOC_ARENA_MAX: "2"
     networks: [box_front, box_egress]

@@ -9,7 +9,7 @@ function frame(buf) {   // server -> client binary frame, unmasked
   return Buffer.concat([h, buf]);
 }
 
-function startWisp({ delayMs = 0, refuseDl = false, realHosts = false } = {}) {   // realHosts: connect to the hostname in the CONNECT packet (scripts/en1-probe.mjs, no VPS)   // refuseDl: close sockets that ask for lbk.dl with 4429, like the relay when the download allowance is used up
+function startWisp({ delayMs = 0, refuseDl = false, realHosts = false, connect = net.connect } = {}) {   // connect: another way out (scripts/en1-probe.mjs --socks)   // realHosts: connect to the hostname in the CONNECT packet (scripts/en1-probe.mjs, no VPS)   // refuseDl: close sockets that ask for lbk.dl with 4429, like the relay when the download allowance is used up
    // delayMs: one-way delay per direction, to stand in for the RTT that CDP throttling does not apply to WebSockets
   const stats = { sockets: 0, connects: 0, protos: [], urls: [] };
   const server = http.createServer((_, res) => res.end('wisp'));
@@ -26,7 +26,7 @@ function startWisp({ delayMs = 0, refuseDl = false, realHosts = false } = {}) { 
     const cont = Buffer.alloc(4); cont.writeUInt32LE(1000); send(3, 0, cont);
     const onMsg = (m) => {
       const t = m[0], id = m.readUInt32LE(1), p = m.subarray(5);
-      if (t === 1) { stats.connects++; const c = net.connect(p.readUInt16LE(1), realHosts ? p.subarray(3).toString() : '127.0.0.1'); streams.set(id, c); c.on('data', (d) => send(2, id, d)); c.on('close', () => send(4, id, Buffer.from([2]))); c.on('error', () => {}); }
+      if (t === 1) { stats.connects++; const c = connect(p.readUInt16LE(1), realHosts ? p.subarray(3).toString() : '127.0.0.1'); streams.set(id, c); c.on('data', (d) => send(2, id, d)); c.on('close', () => send(4, id, Buffer.from([2]))); c.on('error', () => {}); }
       else if (t === 2) { const c = streams.get(id); if (c) c.write(p); }
       else if (t === 4) { const c = streams.get(id); if (c) c.destroy(); }
     };

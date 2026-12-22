@@ -3,11 +3,14 @@
 // from this machine. scripts/probe-challenges.mjs cannot do this A/B: it shells out to system curl, so neither of the app's engines is in it.
 // Plain GETs of site front pages, 1.5 s apart, no cookies kept, no retries, no CAPTCHA solving, no clicks. A local WISP forwarder (tests/e2e/wispserver.js
 // with realHosts) stands in for the relay, so the traffic leaves from this machine's address and never touches the VPS.
-//   node scripts/en1-probe.mjs [--reps=5] [--major=156] [--sites=url,url] [--engines=old,matched] [--json]
+// --socks=<port>: leave through a SOCKS5 proxy instead, e.g. `ssh -N -D 127.0.0.1:<port> limitless-relay`, to test from the VPS address.
+//   node scripts/en1-probe.mjs [--socks=1080] [--reps=5] [--major=156] [--sites=url,url] [--engines=old,matched] [--json]
 // Known: a matched session closed in the same tick as its last response crashes the renderer (--closedelay=0); the app closes 500 ms after idle, so the probe waits 100 ms (see docs/2.0/results/EN-1-spike.md).
 // Verdict from the app's own detector (LB_botCheck, app/ui.js), same as probe-challenges.mjs.
 import { chromium } from 'playwright';
 import http from 'node:http';
+import net from 'node:net';
+import { Duplex } from 'node:stream';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +35,25 @@ const web = http.createServer((req, res) => {   // blank page + the vendored eng
 });
 await new Promise((r) => web.listen(0, '127.0.0.1', r));
 const origin = 'http://127.0.0.1:' + web.address().port;
-const wisp = await startWisp({ realHosts: true });
+const socksPort = Number(arg('socks', 0));
+function viaSocks(port, host) {   // SOCKS5 CONNECT by name, no login; bytes written before the tunnel is up are held
+  const s = net.connect(socksPort, '127.0.0.1'), held = [];
+  let step = 0, buf = Buffer.alloc(0);
+  const out = new Duplex({ read() {}, write(d, _, cb) { if (step === 2) s.write(d, cb); else { held.push(d); cb(); } }, destroy(e, cb) { s.destroy(); cb(e); } });
+  s.on('connect', () => s.write(Buffer.from([5, 1, 0])));
+  s.on('error', (e) => out.destroy(e)); s.on('close', () => out.destroy());
+  s.on('data', (d) => {
+    if (step === 2) return out.push(d);
+    buf = Buffer.concat([buf, d]);
+    if (step === 0 && buf.length >= 2) { buf = buf.subarray(2); step = 1; const h = Buffer.from(host); s.write(Buffer.concat([Buffer.from([5, 1, 0, 3, h.length]), h, Buffer.from([port >> 8, port & 255])])); }
+    if (step === 1 && buf.length >= 10) {   // OpenSSH always answers with an IPv4 bound address (10 bytes)
+      if (buf[1] !== 0) return out.destroy(new Error('socks ' + buf[1]));
+      step = 2; if (buf.length > 10) out.push(buf.subarray(10)); for (const x of held) s.write(x);
+    }
+  });
+  return out;
+}
+const wisp = await startWisp({ realHosts: true, ...(socksPort ? { connect: viaSocks } : {}) });
 const browser = await chromium.launch();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UA = `Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
