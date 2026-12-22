@@ -100,8 +100,13 @@ test('open: pick Cardinal, meet at lunch, ask; the card shows amount, number and
   expect(posts).toHaveLength(0);
   me = open1({ request: { ref: 'R-0123', tier: 'cardinal', months: 12, priceUsd: 20, creditUsd: 0, amountUsd: 20, meet: { kind: 'lunch', text: 'B lunch' }, email: 'kid@example.test', status: 'open', decidedAt: null } });
   await submit(page);
+  await expect(page.locator('#lbPlansMsg')).toContainText('Paid Plan rules');
+  expect(posts).toHaveLength(0);
+  await expect(page.locator('#lbPlansRulesLink')).toHaveAttribute('href', 'https://hall.taps-holdings.org/legal/limitless-browser');
+  await page.locator('#lbPlansRules').check();
+  await submit(page);
   await expect.poll(() => posts.length).toBe(1);
-  expect(posts[0]).toEqual({ path: '/_lb/plan-request', body: { tier: 'cardinal', months: 12, meet: { kind: 'lunch', text: 'B lunch' }, email: null, allowed: true } });
+  expect(posts[0]).toEqual({ path: '/_lb/plan-request', body: { tier: 'cardinal', months: 12, meet: { kind: 'lunch', text: 'B lunch' }, email: null, allowed: true, paidRules: true } });
   const card = page.locator('#lbPlansReqCard');
   await expect(card).toContainText('$20 cash. James will email you to set up where to meet.');
   await expect(page.locator('#lbPlansReqRef')).toHaveText('R-0123');
@@ -119,12 +124,13 @@ test('a different email is sent as typed; Other needs text', async ({ page }) =>
   await page.locator('#lbPlansEmail').fill('mom@example.test');
   await page.locator('label.lb-pl-tile', { hasText: 'Other' }).click();
   await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansRules').check();
   await submit(page);
   await expect(page.locator('#lbPlansMsg')).toContainText('Where, and when?');
   await page.locator('#lbPlansMeetText').fill('the library');
   await submit(page);
   await expect.poll(() => posts.length).toBe(1);
-  expect(posts[0].body).toEqual({ tier: 'prime', months: 12, meet: { kind: 'other', text: 'the library' }, email: 'mom@example.test', allowed: true });
+  expect(posts[0].body).toEqual({ tier: 'prime', months: 12, meet: { kind: 'other', text: 'the library' }, email: 'mom@example.test', allowed: true, paidRules: true });
 });
 
 test('validation error from the gate is shown in plain words', async ({ page }) => {
@@ -135,6 +141,7 @@ test('validation error from the gate is shown in plain words', async ({ page }) 
   await page.locator('label.lb-pl-tile', { hasText: 'At lunch' }).click();
   await page.locator('#lbPlansMeetText').fill('x');
   await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansRules').check();
   await submit(page);
   await expect(page.locator('#lbPlansMsg')).toContainText('Say where to meet');
 });
@@ -152,6 +159,7 @@ test('change and cancel an open request, credit line, one open request at a time
   await expect(page.getByLabel('Other')).toBeChecked();
   await expect(page.locator('#lbPlansMeetText')).toHaveValue('gym door');
   await expect(page.locator('#lbPlansSummary')).toContainText('Prime, 2 years + 3 months free');
+  await expect(page.locator('#lbPlansRules')).toHaveCount(0);
   await page.locator('#lbPlansMeetText').fill('front office');
   await page.locator('#lbPlansAllowed').check();
   await submit(page);
@@ -455,6 +463,7 @@ test('friend field is optional, sent as friend, and the gate errors show next to
   await expect(page.locator('#lbPlansRequest')).toContainText("If they're on a paid plan, you both get a free month when your plan starts.");
   await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
   await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansRules').check();
   await page.locator('#lbPlansFriend').fill(' pal99 ');
   fail = { status: 404, error: 'no_such_user' };
   await submit(page);

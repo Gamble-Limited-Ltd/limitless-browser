@@ -64,6 +64,8 @@ speed plan: `docs/HOSTING-AND-PERFORMANCE.md`; access design `docs/ACCESS-CONTRO
   IndexedDB `gust_extensions` keeps its name on purpose. Do not rename a key again without a migration.
 - Identifiers use the `lb-` / `lb` prefix (CSS classes, `data-lb-*`, `__lbLoc`), internal pages are `limitless://` (`gust://` alias), extension API `LimitlessExt`
   (`window.GustExt` alias), version in one constant `LB_VERSION`. Do not imply affiliation with GUST or Nautilus Labs beyond credit.
+- New paid features are built as separate proprietary server programs (like lbgate and the image lane) behind a network boundary,
+  not inside this AGPL app (Boss, 2026-12-01, `~/gll-planning/plans/03-ip-protection.md` D6).
 - No filter-evasion or detection-evasion feature without Boss's explicit decision (allowed: match the member's own Chrome version,
   BX-3; never CAPTCHA solvers, automated clicks, rotating addresses, a Google sign-in workaround). `docs/DECISIONS.md` D5.
 - **Never ship a public, ungated deploy.** Access is enforced at nginx (`auth_request`), not in client JS.

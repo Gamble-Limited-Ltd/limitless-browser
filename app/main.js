@@ -5212,9 +5212,13 @@ ${rpBtn}
                     const frLab = el('label', 'lb-pl-lab'); frLab.append(el('span', '', 'Who told you about Limitless? (username)'), frIn);
                     const frHelp = el('span', 'lb-pl-lab', "If they're on a paid plan, you both get a free month when your plan starts.");
                     const lab = el('label', 'lb-pl-row'); const box = el('input'); box.type = 'checkbox'; box.id = 'lbPlansAllowed'; lab.append(box, el('span', '', 'I am allowed to do this'));
+                    // Plan 03 S3: the gate refuses a new request without this tick and stores the legal version; a change keeps that record.
+                    const rlab = el('label', 'lb-pl-row'); const rbox = el('input'); rbox.type = 'checkbox'; rbox.id = 'lbPlansRules';
+                    const rlink = el('a', '', 'Paid Plan rules'); rlink.id = 'lbPlansRulesLink'; rlink.href = 'https://hall.taps-holdings.org/legal/limitless-browser'; rlink.target = '_blank'; rlink.rel = 'noopener';
+                    const rtxt = el('span', '', 'I accept the '); rtxt.append(rlink, ': no reselling, renting, lending or sharing my plan, and no using Limitless to power, test or measure a rival service.'); rlab.append(rbox, rtxt);
                     const send = el('button', 'lb-pl-btn solid', editing ? 'Save changes' : 'Ask for this plan'); send.type = 'submit';
                     const msg = el('p', 'lb-pl-msg'); msg.id = 'lbPlansMsg'; msg.setAttribute('role', 'status');
-                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, send);
+                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, ...(editing ? [] : [rlab]), send);
                     if (editing) { const back = el('button', 'lb-pl-link', 'Keep my request as it is'); back.type = 'button'; back.onclick = () => { plEditing = false; rerender(true); }; form.appendChild(back); }
                     form.appendChild(msg);
                     const err = (t) => { msg.className = 'lb-pl-msg err'; msg.textContent = t; };
@@ -5226,9 +5230,10 @@ ${rpBtn}
                         if (!own && !typed) return err('Please give an email so James can reach you.');
                         if (typed && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(typed)) return err('That email does not look right.');
                         if (!box.checked) return err('Please tick the box to continue.');
+                        if (!editing && !rbox.checked) return err('Please accept the Paid Plan rules to continue.');
                         send.disabled = true; msg.textContent = 'Sending';
                         const x = termOf((p.catalog || {})[t], S.months);
-                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
+                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(editing ? {} : { paidRules: true }), ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
                         send.disabled = false;
                         if (res.status === 200) { plEditing = false; rerender(); return; }
                         if (res.json && (res.json.error === 'no_such_user' || res.json.error === 'friend_self')) { frErr.className = 'lb-pl-msg err'; frErr.textContent = PL_ERR[res.json.error]; return; }
