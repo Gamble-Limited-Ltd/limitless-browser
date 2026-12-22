@@ -104,6 +104,9 @@
   "cl12-cachekeep.spec.js": [
    "lane"
   ],
+  "en9-memtrim2.spec.js": [
+   "rewrite"
+  ],
   "en9-memory.spec.js": [
    "rewrite"
   ],
