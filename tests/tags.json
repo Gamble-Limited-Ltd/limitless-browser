@@ -51,6 +51,10 @@
    "core",
    "router"
   ],
+  "screens2-settings.spec.js": [
+   "core",
+   "ui"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
