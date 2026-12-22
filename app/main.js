@@ -810,7 +810,21 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
+
+// BF-5: stringified into private-window page frames and their workers. g: the realm to close. top: the frame whose memory stores a child frame shares.
+function lbPrivGuard(g, top) {
+  const no = () => { const r = { onerror: null, onsuccess: null, addEventListener: (t, f) => { if (t === 'error') r.onerror = f; } }; setTimeout(() => { if (r.onerror) r.onerror({ target: r, type: 'error' }); }, 0); return r; };
+  const def = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: false, writable: false }); } catch (e) {} };
+  def(g, 'indexedDB', { open: no, deleteDatabase: no, databases: () => Promise.resolve([]) });
+  def(g, 'cookieStore', undefined);
+  try { g.navigator.storage.getDirectory = () => Promise.reject(new g.DOMException('Not available in a private tab', 'SecurityError')); } catch (e) {}
+  try { const B = g.BroadcastChannel; if (B && !B.__lbPriv) { g.BroadcastChannel = class extends B { constructor(n) { super('lbpriv:' + n); } }; g.BroadcastChannel.__lbPriv = true; } } catch (e) {}
+  if (top) {   // about:blank and srcdoc children have their own native stores
+    def(g, 'localStorage', top.localStorage); def(g, 'sessionStorage', top.sessionStorage); def(g, 'caches', top.caches);
+    try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
+  } else if (!g.document) def(g, 'caches', undefined);
+}
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -820,7 +834,7 @@
                 try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
                 try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
             }
-            window.LB_featuresReady = (async function () {
+            const lbFeaturesLoad = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
                 try {
                     const ctl = new AbortController();
@@ -866,7 +880,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -875,6 +889,11 @@
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
             })();
+            // BF-5: in the private window everything that writes to the device, reports to the server or loads around the proxy is off.
+            window.LB_featuresReady = lbFeaturesLoad.then((f) => {
+                if (window.LB_PRIVATE) Object.assign(f, { sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
+                return f;
+            });
 
             // ── Install as an app (BF-7) ─────────────────────────────────────────────
             // `beforeinstallprompt` is kept; the menu item "Install Limitless" (app/ui.js) and a one-time line above the page call
@@ -2033,7 +2052,7 @@
                 const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in', ch = errorType === 'Challenge Blocked';
                 if (ch) window.__lbChallengeUrl = url;
                 // BX-6: a report button on the challenge, Site Refused and error cards (not Human Check, Google or YouTube); the parent posts it
-                const rp = !bot && !gs && errorType !== 'YouTube Blocked';
+                const rp = !bot && !gs && errorType !== 'YouTube Blocked' && !window.LB_PRIVATE;
                 if (rp) window.__lbCardUrl = url;
                 const rpKind = ch ? String(errorCode || '').replace(/^bot-check-/, '') : errorType === 'Site Refused' ? 'site_refused' : (ctx && ctx.lbCat) || String(errorType || 'error').toLowerCase().replace(/\W+/g, '_');
                 if (!gs && errorType !== 'YouTube Blocked' && /^https?:/i.test(url)) { try { window.LB_autoReport(ch ? 'challenge:' + rpKind.slice(0, 32) : bot ? 'challenge:bot' : 'error_card:' + rpKind.slice(0, 32), new URL(url).hostname); } catch (_) {} }   // BF-14
@@ -2566,6 +2585,20 @@ ${rpBtn}
 
             const pendingNewTabIds = new Set();
 
+            // ── BF-5 Private tabs (features.privateTabs): a second window that keeps nothing (shim at the top of index.html) ──
+            let lbPrivWin = null;
+            window.LB_newPrivateTab = () => {
+                if (window.LB_features.privateTabs !== true) return false;
+                if (window.LB_PRIVATE) { createTab(); return true; }
+                try { if (lbPrivWin && !lbPrivWin.closed && lbPrivWin.LB_newPrivateTab()) { lbPrivWin.focus(); return true; } } catch (_) {}
+                lbPrivWin = window.open(location.href.split('#')[0], 'lb-private-' + Date.now().toString(36));
+                return !!lbPrivWin;
+            };
+            window.addEventListener('pagehide', () => { try { if (lbPrivWin) lbPrivWin.close(); } catch (_) {} });   // a reload of Limitless ends the private tabs
+            window.addEventListener('keydown', (e) => {   // Chrome keeps Ctrl+Shift+N for itself in a normal tab; this fires where the browser lets it through
+                if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key === 'N' || e.key === 'n') && window.LB_features.privateTabs === true) { e.preventDefault(); window.LB_newPrivateTab(); }
+            });
+
             function createTab(url = HOME_INTERNAL) {
                 const gate = window.LB_tabGate ? window.LB_tabGate(tabs.length) : true;   // S6: plan tab cap (app/ui.js)
                 if (gate === false) return;
@@ -2616,6 +2649,7 @@ ${rpBtn}
 
             function closeTab(tabId) {
                 const index = tabs.findIndex(t => t.id === tabId);
+                if (index !== -1 && tabs.length === 1 && window.LB_PRIVATE) { window.close(); return; }   // last private tab: the window and all it held go
                 if (index === -1 || tabs.length === 1) return;
                 if (lbPopups.size) {
                     if (tabs[index].popupPid && lbPopups.has(tabs[index].popupPid)) { lbPopupEnd(tabs[index].popupPid, true); return; }
@@ -4740,7 +4774,7 @@ ${rpBtn}
             }
             function lbPerfSample(ms, run) {
                 try {
-                    if (!window.LB_member || window.LB_member.membership !== 'on' || window.LB_features.perf === false) return;
+                    if (!window.LB_member || window.LB_member.membership !== 'on' || window.LB_features.perf === false || window.LB_PRIVATE) return;
                     if (ls.getItem('limitless:datasaver:v1') === '1') return;
                     const t = Date.now();
                     if (t - lbPerfLast < 10000 || Math.random() >= 0.2) return;
@@ -8656,6 +8690,11 @@ Object.defineProperty(document, 'cookie', {
   configurable: true
 });
 
+// BF-5: a page in the private window keeps everything in memory. The guard covers this frame; workers and child frames get it too.
+const LB_PRIVATE = ${!!window.LB_PRIVATE};
+const lbPrivGuard = ${lbPrivGuard};
+const LB_WPRE = LB_PRIVATE ? '(' + lbPrivGuard + ')(self);self.Worker=self.SharedWorker=undefined;\\n' : '';
+if (LB_PRIVATE) lbPrivGuard(window);
 const pfx = '_s_' + ORIGIN + '_';
 // Back the storage shim with native storage when it works, but on a file://
 // host the blob iframe has an opaque origin where localStorage/sessionStorage
@@ -8670,7 +8709,7 @@ const pfx = '_s_' + ORIGIN + '_';
 // (sessionStorage): stays in-memory/ephemeral, matching real session semantics.
 const mkStore = (getNative, persist) => {
   let nat = null;
-  try { nat = getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
+  try { nat = LB_PRIVATE ? null : getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
   const mem = new Map();
   if (persist && !nat) { try { for (const k in INIT_LS) mem.set(k, String(INIT_LS[k])); } catch (e) {} }
   const post = m => { if (persist) { try { parent.postMessage(m, '*'); } catch (e) {} } };
@@ -8688,8 +8727,8 @@ const mkStore = (getNative, persist) => {
     : () => { mem.clear(); post({ t: 'lsClear', origin: ORIGIN }); };
   return { getItem: k => { const v = B.g(k); return v == null ? null : v; }, setItem: (k,v) => B.s(k,v), removeItem: k => B.d(k), clear, key: i => B.ks()[i] ?? null, get length() { return B.ks().length; } };
 };
-try { Object.defineProperty(window, 'localStorage', {value: mkStore(() => localStorage, true), configurable: true}); } catch {}
-try { Object.defineProperty(window, 'sessionStorage', {value: mkStore(() => sessionStorage, false), configurable: true}); } catch {}
+try { Object.defineProperty(window, 'localStorage', {value: mkStore(() => localStorage, true), configurable: !LB_PRIVATE}); } catch {}
+try { Object.defineProperty(window, 'sessionStorage', {value: mkStore(() => sessionStorage, false), configurable: !LB_PRIVATE}); } catch {}
 
 // IndexedDB in this opaque-origin (blob:null) frame is denied by the browser —
 // indexedDB.open/deleteDatabase throw SecurityError synchronously. An unguarded
@@ -10759,7 +10798,7 @@ async function lbWkStart(arr, opts, base) {   // answers a Worker look-alike tha
   const scan = (t, from) => { const ps = []; for (const m of t.matchAll(/importScripts\\s*\\(([^)]{1,4000})\\)/g)) for (const q of m[1].matchAll(/(["'\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1/g)) if (!q[2].includes('$' + '{')) ps.push(need(q[2].replace(/\\\\(.)/g, '$1'), from)); return Promise.all(ps); };
   if (!mod) await scan(text, base);
   const fc = { onmessage: null, onerror: null, onmessageerror: null }, evs = [], log = []; let real, stop, talked = false, dead = false, starts = 0;
-  const spawn = () => { const my = ++starts, src = URL.createObjectURL(new Blob(['(' + lbWkIn + ')(' + JSON.stringify(map) + ',' + JSON.stringify(base) + ');', arr], { type: 'application/javascript' })); let miss = false;
+  const spawn = () => { const my = ++starts, src = URL.createObjectURL(new Blob([LB_WPRE + '(' + lbWkIn + ')(' + JSON.stringify(map) + ',' + JSON.stringify(base) + ');', arr], { type: 'application/javascript' })); let miss = false;
     const w = real = new OrigWorker(src, opts), ch = new MessageChannel(); stop = lbWkPort(ch.port1); w.postMessage(0, [ch.port2]);
     w.onmessage = e => { if (my !== starts || dead) return; const x = e.data;
       if (x && typeof x === 'object' && typeof x.__lbMiss === 'string') { if (talked || starts > 8 || map[x.__lbMiss] !== undefined) return; miss = true; w.terminate(); stop(); need(x.__lbMiss, base).then(() => { if (!dead) { spawn(); log.forEach(a => real.postMessage(a[0])); } }); return; }
@@ -10773,7 +10812,7 @@ async function lbWkStart(arr, opts, base) {   // answers a Worker look-alike tha
   spawn(); return fc;
 }
 if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV || LB_FRAMENET ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
-  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = LB_FRAMENET && !lu ? await lbWkStart(arr, opts, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(lu || URL.createObjectURL(new Blob([arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV || LB_FRAMENET ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = LB_FRAMENET && !lu ? await lbWkStart(arr, opts, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(lu || URL.createObjectURL(new Blob([LB_WPRE, arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV || LB_FRAMENET ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -10809,7 +10848,7 @@ if (OrigSharedWorker) {
       const bin = Base64.decodeToString(r.d || '');
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      const blob = new Blob([arr], { type: 'application/javascript' });
+      const blob = new Blob([LB_WPRE, arr], { type: 'application/javascript' });
       const wo = { name: (typeof opts === 'string' ? opts : opts?.name) || '' }, real = LB_FRAMENET ? await lbWkStart(arr, wo, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(URL.createObjectURL(blob), wo);
       sw.port.postMessage = m => real.postMessage(m);
       sw.port.close = () => real.terminate();
@@ -11236,6 +11275,7 @@ try { document.querySelectorAll('input, textarea').forEach(el => el.spellcheck =
   function _swGuard(w){
     try {
       if (!w || w === window) return w;
+      if (LB_PRIVATE) lbPrivGuard(w, window);
       const nav = w.navigator;
       if (nav.serviceWorker !== swContainer) {
         Object.defineProperty(nav, 'serviceWorker', { get: function(){ return swContainer; }, configurable: true });
@@ -18226,6 +18266,8 @@ _VIEWER_DL_JS +
                 const mi = (icon, label, fn, extra) => Object.assign({ icon, label, fn }, extra || {});
                 const site = (icon, label, url) => mi(icon, label, () => createTab(url));
                 const SEP = 'sep', HD = t => ({ h: t });
+                const privOn = () => window.LB_features.privateTabs === true;
+                const privFn = () => { if (privOn()) window.LB_newPrivateTab(); else A.newwin.fn(); };   // switch off: as before
                 const A = {
                     newtab: mi('fa-solid fa-plus', 'New tab', () => createTab()),
                     newwin: mi('fa-regular fa-window-restore', 'New window', () => { try { window.open(window.location.href, '_blank'); } catch (_) {} }),
@@ -18262,7 +18304,7 @@ _VIEWER_DL_JS +
                 const CHROME_MENU = () => [
                     mi('mi:select-window', 'New tab', () => createTab(), { accel: 'Ctrl+T' }),
                     mi('mi:open-in-new', 'New window', A.newwin.fn, { accel: 'Ctrl+N' }),
-                    mi('mi:domino-mask', 'New Incognito window', A.newwin.fn, { accel: 'Ctrl+Shift+N' }),
+                    mi('mi:domino-mask', 'New Incognito window', privFn, { accel: 'Ctrl+Shift+N' }),
                     SEP,
                     mi('mi:account-circle', 'Your Chrome', () => openProfilePanel($('skinAvatarBtn')), { cls: 'sk-your-row', badge: 'Not signed in' }),
                     mi('mi:key', 'Passwords and autofill', null, { sub: [
@@ -18323,7 +18365,7 @@ _VIEWER_DL_JS +
                 const GX_OMENU = () => [
                     mi('', 'New tab', () => createTab(), { accel: 'Ctrl+T' }),
                     mi('', 'New window', A.newwin.fn, { accel: 'Ctrl+N' }),
-                    mi('', 'New private window', A.newwin.fn, { accel: 'Ctrl+Shift+N' }),
+                    mi('', 'New private window', privFn, { accel: 'Ctrl+Shift+N' }),
                     SEP,
                     mi('', 'GX Corner', () => openGXCorner()),
                     mi('', 'GX Control', () => openGXControl()),
@@ -19455,8 +19497,8 @@ _VIEWER_DL_JS +
                     mi('', 'Sync and save data', null, { badge: 'Sign In', cls: 'zen-sync-row' }),
                     mi('mi:select-window', 'New Tab', () => createTab(), { accel: 'Ctrl+T' }),
                     mi('mi:open-in-new', 'New Window', A.newwin.fn, { accel: 'Ctrl+N' }),
-                    mi('mi:open-in-new', 'New blank window', A.newwin.fn, { accel: 'Ctrl+Shift+N' }),
-                    mi('mi:domino-mask', 'New Private Window', A.newwin.fn, { accel: 'Ctrl+Shift+P' }),
+                    mi('mi:open-in-new', 'New blank window', A.newwin.fn, { accel: privOn() ? '' : 'Ctrl+Shift+N' }),
+                    mi('mi:domino-mask', 'New Private Window', privFn, { accel: 'Ctrl+Shift+P' }),
                     SEP,
                     mi('mi:star', 'Bookmarks', null, { sub: [
                         mi('', 'Bookmark current tab', () => { const b = $('bookmarkBtn'); if (b) b.click(); }, { accel: 'Ctrl+D' }),
@@ -20492,7 +20534,7 @@ _VIEWER_DL_JS +
                 const BRAVE_MENU = () => [
                     mi('mi:select-window', 'New tab', () => createTab(), { accel: 'Ctrl+T' }),
                     mi('mi:open-in-new', 'New window', A.newwin.fn, { accel: 'Ctrl+N' }),
-                    mi('mi:domino-mask', 'New private window', A.newwin.fn, { accel: 'Ctrl+Shift+N' }),
+                    mi('mi:domino-mask', 'New private window', privFn, { accel: 'Ctrl+Shift+N' }),
                     SEP,
                     mi('fa-brands fa-brave', 'Brave Shields', a => openBraveShields($('skinShieldsBtn'))),
                     mi('mi:account-circle', 'Brave Wallet', () => createTab('https://brave.com/wallet/'), { accel: 'Ctrl+Shift+D' }),
@@ -20535,7 +20577,7 @@ _VIEWER_DL_JS +
                 const FIREFOX_MENU = () => [
                     mi('', 'New tab', () => createTab(), { accel: 'Ctrl+T' }),
                     mi('', 'New window', A.newwin.fn, { accel: 'Ctrl+N' }),
-                    mi('', 'New private window', A.newwin.fn, { accel: 'Ctrl+Shift+P' }),
+                    mi('', 'New private window', privFn, { accel: 'Ctrl+Shift+P' }),
                     SEP,
                     mi('', 'Bookmarks', null, { sub: [
                         mi('', 'Bookmark current tab', () => { const b = $('bookmarkBtn'); if (b) b.click(); }, { accel: 'Ctrl+D' }),

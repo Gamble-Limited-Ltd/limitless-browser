@@ -47,6 +47,10 @@
    "core",
    "ui"
   ],
+  "bf5-private.spec.js": [
+   "core",
+   "router"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],

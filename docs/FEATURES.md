@@ -429,3 +429,11 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 ## Page text is never markup (2026-12-22, no switch)
 - A page's title could run code in the app when bookmarked or when its tab was dragged; the log panel and the extension search had the same gap. Names go in with `textContent` or `escapeHtml`; log lines go through `lbLogMarkup`, which keeps only `i`, `span` and `strong` with a class and a url-free style.
 - `escapeHtml` does not escape quotes: never use it inside an attribute. Test `tests/e2e/page-text-is-text.spec.js`.
+
+
+## Private tabs (BF-5, `features.privateTabs`, build `LB_FEATURE_PRIVATETABS`, default FALSE; branch `item/113-private`)
+- A separate private window (like Chrome), not tabs mixed into the normal strip: one frame and shared globals made isolation in one window impossible to promise. `LB_newPrivateTab()` opens it (window name `lb-private-*`) or adds a tab to it. `window.LB_PRIVATE` is true only there. Closing the last tab or reloading Limitless ends it.
+- The shim at the top of `index.html` runs before every other script: localStorage and sessionStorage are memory, IndexedDB, Cache Storage and the service worker are gone, preferences are copied in read only. If any of it fails the window closes. Page frames and their workers get `lbPrivGuard`.
+- Everything that writes to the device, reports or loads around the proxy is switched off there (`LB_featuresReady`). New reporting or syncing code must check `LB_PRIVATE`.
+- Not hidden: downloaded files stay, the network still sees traffic to Limitless, a hostile page in the same origin could dig out the real storage. Plan limits start over in that window. Chrome keeps Ctrl+Shift+N for itself in a normal tab.
+- Before turn-on: memory use and how it opens on Boss's Chromebook. Test `tests/e2e/bf5-private.spec.js`.
