@@ -119,6 +119,10 @@
   "connections.spec.js": [
    "router"
   ],
+  "libcurl-close.spec.js": [
+   "router",
+   "rewrite"
+  ],
   "curlworker.spec.js": [
    "router",
    "rewrite"

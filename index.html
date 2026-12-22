@@ -7558,20 +7558,20 @@ Several C libraries are used, and their licenses are listed below:
   }
 
   remove_request_now(request_ptr) {
+    let request_index = this.requests_list.indexOf(request_ptr);
+    if (request_index === -1) return;   // Limitless: already cleaned up (a second cleanup is a double free)
+    this.requests_list.splice(request_index, 1);
     if (this.session_ptr) {
       _session_remove_request(this.session_ptr, request_ptr);
     }
     _request_cleanup(request_ptr);
-    
-    let request_index = this.requests_list.indexOf(request_ptr);
-    if (request_index !== -1) {
-      this.requests_list.splice(request_index, 1);
-    }
+    // Limitless: an aborted request never reaches end_callback; without this the session counts as busy and polls forever
+    this.active_requests = Math.min(this.active_requests, this.requests_list.length);
   }
 
   //remove the request on the next iteration of the loop
   remove_request(request_ptr) {
-    this.assert_ready();
+    if (!this.session_ptr) return;   // Limitless: an abort after close(); close_now has cleaned it up, a throw here would kill the Worker
     setTimeout(() => {
       this.remove_request_now(request_ptr);
     }, 1)
@@ -7606,7 +7606,10 @@ Several C libraries are used, and their licenses are listed below:
   }
 
   close_now() {
-    for (let request_ptr of this.requests_list) {
+    if (!this.session_ptr) return;   // Limitless: closed twice
+    clearInterval(this.event_loop);   // Limitless: or it polls the freed session (memory access out of bounds)
+    this.event_loop = null;
+    for (let request_ptr of [...this.requests_list]) {   // Limitless: a copy, remove_request_now changes the list
       this.remove_request_now(request_ptr);
     }
     _session_cleanup(this.session_ptr);
