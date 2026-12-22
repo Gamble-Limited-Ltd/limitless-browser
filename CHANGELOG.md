@@ -9,6 +9,7 @@ What changed, in plain language. Newest first.
 - A form is never sent twice, and two saves right after each other both arrive.
 - Empty ad boxes are hidden, and the hide rules you add yourself in Settings now work.
 - Your membership has its own Account page with your card, your plan and your data use.
+- Automatic problem reports now also tell us when a bot check gets stuck and roughly how long pages take to load, never who you are. You can turn them off in Settings, or choose to share details about your device to help us fix slow ones.
 - The Plans and Account tabs show their own icon instead of an error mark.
 - Security: a page's title, address or search text can never run as code inside Limitless.
 

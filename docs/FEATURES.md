@@ -390,7 +390,7 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - `cmdBar` is part of the page cache signature, because the frame runtime is baked into cached pages. Test `tests/e2e/bf1-cmdbar.spec.js`.
 
 
-## Health reports (`features.healthReports`, build `LB_FEATURE_HEALTHREPORTS`, default FALSE; branch `item/113-health`)
+## Health reports (`features.healthReports`, build `LB_FEATURE_HEALTHREPORTS`, default TRUE since 1.13.0 (privacy lines live on HALL 2026-12-22; app fallback false); branch `item/113-health`)
 - Rides the BF-14 queue, route (`POST /_lb/autoreport`) and member switch. New codes `check_shown|check_passed|check_stuck:<kind>` with the site's registrable domain; load times as a bucket, by name for the sites in `SPEED_SITES`, all others as `other` (1 load in 5, 50 a day per device).
 - Observe only: `hcScan` in `app/ui.js` looks at whether a widget's response field is empty. It never reads a token, never clicks. Widgets are seen in the page's own document only, not in nested frames.
 - Stuck = 60 s visible without an answer, or the same check three times. hCaptcha and reCAPTCHA count only after the member clicked into a widget; an untouched login form is not stuck.
