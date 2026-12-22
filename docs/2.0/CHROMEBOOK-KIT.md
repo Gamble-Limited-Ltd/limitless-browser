@@ -57,6 +57,10 @@ No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. 
 | discord.com | 0.3 / 9.3 | 0.9 / 11.7 |
 | gimkit.com | not measured | 1.1 / 1.3 |
 
+**Do not count reddit.com and khanacademy.org as fast.** The upload shows 1 to 5 requests for those loads (a real page makes dozens to hundreds), so it was most likely their check page. Khan Academy is known to answer us with a "Client Challenge" page. The bench should flag this itself.
+All 6 "not measured" first visits show a second, unfinished load start in the upload, each ended after 0.3 to 0.8 s: the cause below is confirmed.
+Longest single freeze: Steam 8.9 s (repeat), Discord 2.3 s (first) and 1.5 s (repeat), Desmos 0.9 s.
+
 1 minute check: example.com 0.6 / 0.8, desmos.com 0.4 / 3.0.
 "Not measured": the page fell back from streaming and the bench took the dropped document's load event for the end (fixed in 1.13.0, so compare first visits from 1.13.0 on only).
 
