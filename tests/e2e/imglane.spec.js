@@ -172,3 +172,16 @@ test.describe('SV-3 resize bucket', () => {
     });
   }
 });
+
+// 1.12.1: strict protection is on for everyone, so the frame's policy must let our own relay's image route through (and only that)
+test('lockdown on: lane images still load natively from our relay', async ({ page }) => {
+  const { lane } = await setup(page);
+  await page.evaluate(() => { window.LB_features.lockdown = true; });
+  const f = await loadAndGetImg(page);
+  expect(lane.length).toBe(1);
+  expect(await page.evaluate(() => window.__net.filter((u) => /a\.png/.test(u)))).toEqual([]);
+  expect(await f.evaluate(() => document.getElementById('i').getAttribute('src').startsWith('https://relay.test/i/'))).toBe(true);
+  const csp = () => page.evaluate(async () => /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(await (await fetch(document.getElementById('frame').src)).text())[1]);
+  expect((await csp()).match(/img-src[^;]*/)[0]).toContain(' https://relay.test/i/ ');
+  expect((await csp()).replace(/img-src[^;]*;/, '')).not.toContain('relay.test');
+});

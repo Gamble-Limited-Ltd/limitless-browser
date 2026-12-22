@@ -97,7 +97,7 @@ test('challengeCards on: the new card has Try again and Open outside, names no v
   await expect(f.locator('body')).not.toContainText(/cloudflare|turnstile|datadome|recaptcha|hcaptcha|fix/i);
   await expect(f.locator('#retry')).toBeVisible();
   await f.locator('#outside').click();
-  expect(await page.evaluate(() => __opened)).toEqual([[URL1, '_blank', 'noopener']]);
+  await expect.poll(() => page.evaluate(() => __opened)).toEqual([[URL1, '_blank', 'noopener']]);   // the click arrives as a message
   // a message for any other address is ignored
   await page.evaluate(() => window.postMessage({ type: 'lbOpenOutside', card: 'challenge', url: 'https://evil.test/' }, '*'));
   await page.waitForTimeout(300);

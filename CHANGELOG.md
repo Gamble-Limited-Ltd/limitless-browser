@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.12.1
+
+- You can have more windows and devices open at the same time before a connection is refused.
+- Kahoot and other sites that build their styles while running show their background pictures through Limitless.
+
 ## 1.12.0
 
 - Pages start to show while they are still arriving, instead of all at once at the end.
