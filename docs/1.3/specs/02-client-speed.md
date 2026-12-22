@@ -97,7 +97,7 @@ release record; CL-1 ships only if it is not slower (its expected gain is first-
   browser", `X-Hashcash`, SITES-MEDIA 3.9), so the suite's script error is the site's own check from the relay address, not our rewrite (honest line:
   no solving). Steam app 730: all 17 classic scripts and the module parse after rewriting; the font CSS (`motiva_sans.css`, four TTF faces, one URL each)
   goes through `rewriteCssUrls` unchanged in kind from sites that work, and the HTML has no script-gated hiding, so no rewrite fault found; the
-  "text 0 chars" at shown (1.2.0 table) is still unexplained and needs one browser run with the page text and `document.fonts` logged. Kahoot: no
+  "text 0 chars" at shown (1.2.0 table) is still unexplained. 2026-12-21 browser run (rehearsal stack, chromium, app/730): 10 s after `shown` the frame is an empty `about:blank` document (39 bytes, no title, no style sheets, no fonts), so it is not a font fault: the page never stays in the frame (suspect a redirect, age gate or a top-level navigation script). Next: log the frame's navigations and the last run's URL. Kahoot: no
   small fix; the 5.5 MB bundle is CL-6 / SV-4 work.
 
 ## CL-12 Device cache that survives (was G8)
