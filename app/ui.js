@@ -172,11 +172,12 @@
     function settingRows() {
         var out = [], seen = {};
         document.querySelectorAll('.settings-section :is(.settings-switch-label, .settings-label, .settings-card-head)').forEach(function (e) {
-            var sec = e.closest('.settings-section'), g = groupOf(sec.dataset.section), label = e.textContent.replace(/\s+/g, ' ').trim();
+            var sec = e.closest('.settings-section'), g = groupOf(sec.dataset.section) || syncGroup(sec), label = e.textContent.replace(/\s+/g, ' ').trim();
             for (var n = e; n !== sec; n = n.parentElement) if (n.style.display === 'none' || n.hidden || n.classList.contains('hidden')) return;
             if (!g || !label || seen[g[0] + label]) return;
             seen[g[0] + label] = 1;
-            out.push({ label: label, sub: g[1], run: function () {
+            var h = !e.classList.contains('settings-card-head') && e.parentElement.querySelector('.settings-hint, .lb-note');
+            out.push({ label: label, sub: g[1], hint: h ? h.textContent.replace(/\s+/g, ' ').trim() : '', group: g[0], node: e, run: function () {
                 openSettings(g[0]);
                 setTimeout(function () { e.scrollIntoView({ block: 'center' }); }, 60);
             } });
@@ -564,12 +565,14 @@
         g[2].forEach(function (id) { var e = document.querySelector('.settings-section[data-section="' + id + '"]'); if (e) e.style.display = 'flex'; });
         document.querySelectorAll('.settings-nav-item').forEach(function (b) { b.classList.toggle('active', b.dataset.section === g[0]); });
         settleGuard = false;
+        if (s2) s2Refresh();
         if (g[0] === 'membership') paintMembership();
     }
     function buildSettings() {
         var page = $('settingsPage'); if (!page) return;
         GROUPS.forEach(function (g) { g[2].forEach(function (id) { var e = document.querySelector('.settings-section[data-section="' + id + '"]'); if (e) e.dataset.lbGroup = g[0]; }); });
         var mo = new MutationObserver(settle);
+        if (window.LB_featuresReady) window.LB_featuresReady.then(screens2);
         document.querySelectorAll('.settings-section').forEach(function (e) { mo.observe(e, { attributes: true, attributeFilter: ['style'] }); });
         // Developer mode card (General)
         var gen = document.querySelector('.settings-section[data-section="search"]');
@@ -582,6 +585,144 @@
             sw.addEventListener('click', function () { setDev(!devOn()); });
             row.append(t, sw); body.appendChild(row); card.append(head, body); gen.appendChild(card); applyDev();
         }
+    }
+
+    /* ---------- Settings A (features.screens2, off): search, a Labs entry and the Privacy order. Existing nodes are moved, never rewritten. ---------- */
+    var s2 = null;
+    function syncGroup(sec) {
+        if (!s2 || sec.dataset.section !== 'sync') return null;
+        var nav = document.querySelector('.settings-nav-item[data-section="sync"]');
+        return nav && nav.style.display !== 'none' ? ['sync', 'Sync'] : null;
+    }
+    function s2Block(id, title, nodes) {
+        var box = el('div', 'lb-set-block'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', id);
+        var h = el('h2', 'lb-set-h', title); h.id = id; box.appendChild(h);
+        nodes.forEach(function (n) { if (n) box.appendChild(n); });
+        return box;
+    }
+    function s2Label(row, label, hint) {
+        if (!row) return;
+        row.querySelector('.settings-switch-label').textContent = label;
+        if (hint) row.querySelector('.settings-hint').textContent = hint;
+    }
+    function s2Privacy() {
+        var sec = document.querySelector('.settings-section[data-section="privacy"]');
+        function row(id) { var e = $(id); return e && e.closest('.settings-switch-row'); }
+        var block = row('settingsBlockSwitch'), cookie = row('settingsCookieSwitch'), auto = row('settingsAutoReportsSwitch'), device = $('lbDeviceDetail');
+        var ta = $('settingsAllowlistTextarea'), clear = $('settingsClearCache');
+        if (!sec || !block || !cookie || !auto || !device || !ta || !clear) return;
+        var old = block.closest('.settings-card');
+        s2Label(block, 'Block ads and trackers', 'On every site unless you turn it off there');
+        s2Label(cookie, 'Hide cookie banners');
+        var sites = el('details', 'lb-set-sites'), sum = el('summary'), t = el('div');
+        var count = el('div', 'settings-hint'); count.id = 'lbSetSitesN';
+        t.appendChild(el('div', 'settings-switch-label', 'Sites where ads are allowed')); t.appendChild(count);
+        var edit = el('span', 'lb-set-edit', 'Edit'); edit.appendChild(icon('chevron-right')); sum.append(t, edit);
+        sites.append(sum, ta.parentElement);
+        sec.prepend(
+            s2Block('lbSetBlocking', 'Blocking', [block, cookie, sites]),
+            s2Block('lbSetWeGet', 'What we get', [auto, device]),
+            s2Block('lbSetClean', 'Clean up', [clear.parentElement.parentElement])
+        );
+        if (old) old.remove();   // only its dividers are left
+        var save = $('settingsSaveAllowlist'); if (save) save.addEventListener('click', function () { setTimeout(s2Refresh, 0); });
+    }
+    // The device details rows exist only with health reports on; the words are those of the approved reports card where they match what is sent.
+    function s2Reports() {
+        if (window.LB_features.healthReports !== true) return;
+        var hint = $('lbAutoReportsHint'); if (hint) hint.textContent = 'Which sites failed, which bot checks came up and if they got stuck, and how long popular sites took. Never who you are or what page';
+        var model = $('settingsDeviceModel'); if (!model || $('lbSetModelHint')) return;
+        model.placeholder = 'For example Lenovo 300e';
+        var n = el('div', 'settings-hint', 'Chromebooks do not tell websites their model, so you type it.'); n.id = 'lbSetModelHint';
+        model.setAttribute('aria-describedby', n.id); model.after(n);
+    }
+    // Most switches are bare divs with a click handler: give them a role, a name and the keyboard.
+    function s2Switches() {
+        document.querySelectorAll('#settingsPage .settings-switch:not([tabindex])').forEach(function (sw) {
+            var row = sw.closest('.settings-switch-row') || sw.parentElement, label = row.querySelector('.settings-switch-label');
+            sw.tabIndex = 0; sw.setAttribute('role', 'switch');
+            if (label && !sw.hasAttribute('aria-label')) sw.setAttribute('aria-label', label.textContent.replace(/\s+/g, ' ').trim());
+            function paint() { sw.setAttribute('aria-checked', sw.classList.contains('on') ? 'true' : 'false'); }
+            new MutationObserver(paint).observe(sw, { attributes: true, attributeFilter: ['class'] }); paint();
+            sw.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sw.click(); } });
+        });
+    }
+    function s2Refresh() {
+        s2Switches();
+        var n = $('lbSetSitesN'); if (!n) return;
+        var list = []; try { list = JSON.parse((window.LB_ls || localStorage).getItem('limitless:adblock:allowlist:v1') || '[]'); } catch (_) {}
+        n.textContent = list.length === 1 ? '1 site' : (list.length || 'No') + ' sites';
+    }
+    // Opens the group that holds the setting and puts focus on its control (the label itself when it has none).
+    function s2Go(row) {
+        s2.input.value = ''; s2Find();
+        var nav = document.querySelector('.settings-nav-item[data-section="' + row.group + '"]'); if (nav) nav.click();
+        setTimeout(function () {
+            var label = row.node, sec = label.closest('.settings-section'), target = null;
+            for (var d = label.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+            var head = label.classList.contains('settings-card-head');
+            for (var n = head ? label.parentElement : label; n && n !== sec && !target; n = n.parentElement) {
+                if (n.tagName === 'DETAILS' && label.closest('summary')) target = n.querySelector('summary');
+                else target = Array.prototype.find.call(n.querySelectorAll('input, select, textarea, button, [tabindex]'), function (c) { return !c.disabled && c.getClientRects().length; }) || null;
+                if (n.classList.contains('settings-card') || n.classList.contains('lb-set-block')) break;
+            }
+            if (!target) { target = label; label.tabIndex = -1; }
+            target.scrollIntoView({ block: 'center' }); target.setAttribute('data-lb-found', ''); target.focus();
+            target.addEventListener('blur', function () { target.removeAttribute('data-lb-found'); }, { once: true });
+        }, 0);
+    }
+    function s2Find() {
+        var q = s2.input.value.trim().toLowerCase(), words = q.split(/\s+/);
+        s2.main.classList.toggle('lb-set-searching', !!q);
+        s2.list.textContent = ''; s2.hits = [];
+        if (q) s2.hits = settingRows().filter(function (r) { var t = (r.label + ' ' + r.hint).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
+        s2.hits.forEach(function (r) {
+            var li = el('li'), b = el('button', 'lb-set-hit'); b.type = 'button';
+            b.appendChild(el('span', 'lb-set-hit-l', r.label)); b.appendChild(el('span', 'lb-set-hit-g', r.sub));
+            if (r.hint) b.appendChild(el('span', 'lb-set-hit-h', r.hint));
+            b.addEventListener('click', function () { s2Go(r); });
+            li.appendChild(b); s2.list.appendChild(li);
+        });
+        var n = s2.hits.length;
+        s2.status.textContent = !q ? '' : n ? n + (n === 1 ? ' setting found' : ' settings found') : 'No settings match "' + s2.input.value.trim() + '".';
+        s2.status.classList.toggle('lb-set-none', !!q && !n);
+    }
+    function s2Search(main) {
+        var box = el('div', 'lb-set-search'); box.setAttribute('role', 'search');
+        var field = el('div', 'lb-set-field'), input = el('input'); input.type = 'search'; input.id = 'lbSetSearch'; input.autocomplete = 'off'; input.spellcheck = false;
+        input.placeholder = 'Search all settings'; input.setAttribute('aria-label', 'Search all settings');
+        field.append(icon('search'), input);
+        var status = el('div', 'lb-set-status'); status.id = 'lbSetStatus'; status.setAttribute('role', 'status');
+        var list = el('ul', 'lb-set-results'); list.id = 'lbSetResults'; list.setAttribute('aria-label', 'Search results');
+        box.append(field, status, list); main.prepend(box);
+        s2 = { main: main, input: input, status: status, list: list, hits: [] };
+        input.addEventListener('focus', paintMembership);   // the membership page is painted on demand
+        input.addEventListener('input', s2Find);
+        box.addEventListener('keydown', function (e) {
+            var rows = Array.prototype.slice.call(list.querySelectorAll('button')), i = rows.indexOf(document.activeElement);
+            if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; s2Find(); input.focus(); }
+            else if (e.key === 'Enter' && e.target === input && s2.hits[0]) { e.preventDefault(); s2Go(s2.hits[0]); }
+            else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); var to = i + (e.key === 'ArrowDown' ? 1 : -1); (to < 0 ? input : rows[Math.min(to, rows.length - 1)]).focus(); }
+        });
+        // Picking a group in the side menu leaves the search.
+        document.querySelectorAll('.settings-nav-item').forEach(function (b) { b.addEventListener('click', function () { if (input.value) { input.value = ''; s2Find(); } }); });
+    }
+    function s2Labs() {
+        var after = document.querySelector('.settings-nav-item[data-section="membership"]');
+        if (window.LB_features.labs !== true || !after) return;
+        var b = el('button', 'settings-nav-item'); b.type = 'button'; b.id = 'lbSetLabs';
+        b.appendChild(icon('puzzle')); b.appendChild(el('span', null, 'Labs'));
+        // capture and stop: this entry opens a page, it is not a group of this one
+        b.addEventListener('click', function (e) { e.stopImmediatePropagation(); if (window.LB_go) window.LB_go('limitless://labs'); }, true);
+        after.after(b);
+    }
+    function screens2() {
+        var page = $('settingsPage'), first = page && page.querySelector('.settings-section');
+        if (!first || window.LB_features.screens2 !== true || s2) return;
+        page.classList.add('lb-s2');
+        var main = first.parentElement; main.classList.add('lb-set-main');
+        var side = page.querySelector('.lb-set-side'); if (side) side.prepend(el('h1', 'lb-set-title', 'Settings'));
+        s2Search(main); s2Privacy(); s2Reports(); s2Labs(); s2Refresh();
     }
 
     /* ---------- Membership page, plan limits and expiry notices (UI.md 6.4, PAID-TIERS-PLAN) ---------- */

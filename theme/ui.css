@@ -323,3 +323,46 @@ html[data-lb-private] .tab :is(.tab-title, .tab-icon, .tab-close), html[data-lb-
 .lb-priv { position: fixed; left: 8px; bottom: 8px; z-index: 2147483000; max-width: 300px; background: var(--tx); color: var(--lb-bg); border-radius: var(--radius-sm); font-size: 12px; }
 .lb-priv summary { cursor: pointer; padding: 6px 12px; font-weight: 600; }
 .lb-priv p { margin: 0; padding: 0 12px 8px; }
+
+/* ============ Settings A (features.screens2): flat rows, side menu, search. Only under #settingsPage.lb-s2. ============ */
+#settingsPage.lb-s2 .lb-set-main { padding: 32px 56px !important; gap: 26px !important; }
+#settingsPage.lb-s2 .lb-set-main > * { width: 100%; max-width: 860px; flex-shrink: 0; }
+#settingsPage.lb-s2 .lb-set-side nav { height: auto !important; flex: 1 1 auto; }
+#settingsPage.lb-s2 .lb-set-title { margin: 0; padding: 0 26px 20px; font-family: var(--lb-fd, var(--ui)); font-weight: 400; font-size: 30px; line-height: 1.15; color: var(--tx); }
+#settingsPage.lb-s2 .settings-nav-item { min-height: 44px; flex-shrink: 0; border-radius: 0; border-top: 2px solid transparent; font-size: 15px; }
+#settingsPage.lb-s2 .settings-nav-item.active { border-top-color: var(--ac); background: var(--bg2); color: var(--tx); }
+#settingsPage.lb-s2 .settings-section { gap: 26px; }
+#settingsPage.lb-s2 .settings-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+#settingsPage.lb-s2 .settings-card-head, #settingsPage.lb-s2 .lb-set-h { margin: 0; padding: 0 0 6px; background: transparent; border: 0; font-size: 13px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--tx3); }
+#settingsPage.lb-s2 .settings-card-head i, #settingsPage.lb-s2 .lb-chip { display: none; }
+#settingsPage.lb-s2 .settings-card-body { padding: 0; }
+#settingsPage.lb-s2 .settings-card-body hr { display: none; }
+#settingsPage.lb-s2 .settings-card-body > * + *:not(.settings-switch-row) { margin-top: 12px; }
+#settingsPage.lb-s2 .settings-switch-row { margin: 0; padding: 13px 0; border: 0; border-bottom: 1px solid var(--bd); }
+#settingsPage.lb-s2 .lb-set-block > :last-child, #settingsPage.lb-s2 .lb-set-block > .settings-switch-row:has(+ #lbDeviceDetail[hidden]) { border-bottom: 0; }
+#settingsPage.lb-s2 #lbDeviceDetail > .settings-switch-row { margin-top: 0 !important; }
+#settingsPage.lb-s2 .lb-set-sites > summary, #settingsPage.lb-s2 .lb-set-block > div:not([id]):not([class]) { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; }
+#settingsPage.lb-s2 .lb-set-sites > summary { cursor: pointer; list-style: none; }
+#settingsPage.lb-s2 .lb-set-sites > summary::-webkit-details-marker { display: none; }
+#settingsPage.lb-s2 .lb-set-sites .settings-switch-label { font-weight: 600; font-size: 13.5px; }
+#settingsPage.lb-s2 .lb-set-edit { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bd); color: var(--tx); font-size: 13px; }
+#settingsPage.lb-s2 .lb-set-sites[open] .lb-set-edit .lb-i { transform: rotate(90deg); }
+#settingsPage.lb-s2 .lb-set-edit .lb-i { width: 14px; height: 14px; }
+#settingsPage.lb-s2 .lb-set-field { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--ac); color: var(--tx3); }
+#settingsPage.lb-s2 .lb-set-field .lb-i { width: 18px; height: 18px; flex: none; }
+#settingsPage.lb-s2 .lb-set-field input { flex: 1; min-width: 0; background: none; border: 0; font: 15px var(--ui); color: var(--tx); }
+#settingsPage.lb-s2 .lb-set-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#settingsPage.lb-s2 .lb-set-status.lb-set-none { position: static; width: auto; height: auto; clip: auto; white-space: normal; padding: 16px 0; color: var(--tx2); }
+#settingsPage.lb-s2 .lb-set-results { list-style: none; margin: 0; padding: 0; }
+#settingsPage.lb-s2 .lb-set-hit { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; width: 100%; min-height: 44px; padding: 10px 0; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--bd); color: var(--tx); font: 14px var(--ui); cursor: pointer; }
+#settingsPage.lb-s2 .lb-set-hit-l { font-weight: 500; }
+#settingsPage.lb-s2 .lb-set-hit-g, #settingsPage.lb-s2 .lb-set-hit-h { color: var(--tx3); font-size: 13px; }
+#settingsPage.lb-s2 .lb-set-hit-h { grid-column: 1 / -1; }
+#settingsPage.lb-s2 .lb-set-main.lb-set-searching > .settings-section { display: none !important; }
+#settingsPage.lb-s2 :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible, #settingsPage.lb-s2 [data-lb-found] { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media (max-width: 600px) {
+  #settingsPage.lb-s2 .lb-set-title { display: none; }
+  #settingsPage.lb-s2 .lb-set-main { padding: 20px 14px !important; }
+  #settingsPage.lb-s2 .lb-set-main .settings-switch-row { gap: 10px; }
+}
+@media (min-width: 601px) { #settingsPage.lb-s2 .lb-set-side { width: 250px !important; min-width: 250px !important; } }
