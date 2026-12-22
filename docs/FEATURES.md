@@ -396,3 +396,11 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Stuck = 60 s visible without an answer, or the same check three times. hCaptcha and reCAPTCHA count only after the member clicked into a widget; an untouched login form is not stuck.
 - "Share device details" (`limitless:devicedetail:v1`, off) adds typed model, cores, memory class, graphics chip and Chrome major to load samples. The gate stores that apart from the site names.
 - The gate must be on the version with the health tables first: the old one rejects the new body. Before turn-on: privacy text on HALL, the hint of the automatic reports switch, and the Lighthouse watch on `extra.health_day`.
+
+
+## Workers and nested frames through the proxy (`features.frameNet`, build `LB_FEATURE_FRAMENET`, default FALSE; branch `item/113-lockdown`)
+- Why: the 1.12.0 try of strict protection (`lockdown`) broke reCAPTCHA (a nested frame kept the real address of its scripts and styles) and sites with workers. `lockdown` must not go on without `frameNet`.
+- Nested frames (`lbFrameSubs` in `app/main.js`): scripts become data: addresses in place, so order and `defer` hold; modules go through `proxyEsmModule`; stylesheets load through `_proxyStylesheetLink` after DOMContentLoaded; inline `<style>` shows at once without its files and gets the full text back with every file proxied, font subsets the page does not need are dropped; preload and icon links are removed. A script slower than 12 s fails that script only.
+- Workers and shared workers (`lbWkStart`, `lbWkPort`, `lbWkIn`): importScripts, fetch, XHR and WebSocket go over a private port to the page. Literal importScripts addresses are fetched first; a computed one restarts the worker with that file while it has not spoken yet (at most 8 starts).
+- Not covered: imports of a module worker, workers made inside a worker.
+- Tests: `tests/e2e/framenet.spec.js`; real sites with pictures: `tests/stack/lockdown-shots.spec.js` (`LB_SHOTS=1`). Look at the pictures before a turn-on: the first round had every check green and an unstyled reCAPTCHA.

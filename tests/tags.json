@@ -28,6 +28,10 @@
   "bf1-cmdbar.spec.js": [
    "ui"
   ],
+  "framenet.spec.js": [
+   "router",
+   "botcheck"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
