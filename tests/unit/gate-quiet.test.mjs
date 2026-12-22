@@ -20,6 +20,8 @@ test('rep noise: CPU busy above 35 percent waits up to 60 s, then runs flagged n
   assert.deepEqual(repNoise(0.1, 0), { wait: false, noisy: false });
   assert.deepEqual(repNoise(0.5, 10), { wait: true, noisy: false });
   assert.deepEqual(repNoise(0.5, 60), { wait: false, noisy: true });
+  assert.deepEqual(repNoise(0.5, 10, 4), { wait: false, noisy: false });   // our own lanes are not noise
+  assert.deepEqual(repNoise(0.8, 10, 4), { wait: true, noisy: false });
 });
 
 test('cpuBusy from two /proc/stat samples (idle + iowait count as idle)', () => {

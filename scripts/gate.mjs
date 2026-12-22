@@ -138,7 +138,7 @@ const STEP = {
   // TS-4 (default): base (A) and candidate (B) interleaved in one stack, verdict per row from scripts/lib/abstat.mjs. Never reuses an old base run.
   speedab: (wt) => quiet(() => {
     const rc = args.tier === 'rc', projects = rc ? ['chromium', 'chromebook'] : ['chromebook'];
-    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0', LB_SPEED_MAX_PAIRS: String(ITEM_MAX_PAIRS) }) };
+    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0', LB_SPEED_MAX_PAIRS: String(ITEM_MAX_PAIRS), LB_SPEED_LANES: process.env.LB_SPEED_LANES || '4' }) };
     const r = sh(`deploy/rehearsal/run.sh ${rc ? '' : '--project=chromebook '}tests/stack/speed.spec.js`, { cwd: wt, env, log: 'speed-ab.log' });
     const sums = projects.map((p) => {
       const f = path.join(wt, `test-results/abtest-${baseSha}-${sha}-${p}.json`);

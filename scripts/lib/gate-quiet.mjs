@@ -15,7 +15,8 @@ export function inQuietWindow(d = new Date()) {
 // A rep that starts while other jobs keep the CPU more than 35 percent busy waits up to 60 s, then runs flagged noisy.
 // (The spec said load1 above 2.0; load1 lags and still holds the previous rep's own work, so every rep waited the full 60 s in the
 // first run on 2026-11-19. load1 is still recorded per rep.) busy = 0..1 over a short sample.
-export const repNoise = (busy, waitedS) => (busy <= 0.35 ? { wait: false, noisy: false } : waitedS < 60 ? { wait: true, noisy: false } : { wait: false, noisy: true });
+// lanes: the other lanes of the same run are expected load, so each adds its share to the limit.
+export const repNoise = (busy, waitedS, lanes = 1) => (busy <= 0.35 + 0.12 * (lanes - 1) ? { wait: false, noisy: false } : waitedS < 60 ? { wait: true, noisy: false } : { wait: false, noisy: true });
 
 // Busy fraction between two /proc/stat texts (first line "cpu user nice system idle iowait ...").
 export function cpuBusy(a, b) {
