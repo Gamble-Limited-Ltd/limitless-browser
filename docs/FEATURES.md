@@ -404,3 +404,8 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Workers and shared workers (`lbWkStart`, `lbWkPort`, `lbWkIn`): importScripts, fetch, XHR and WebSocket go over a private port to the page. Literal importScripts addresses are fetched first; a computed one restarts the worker with that file while it has not spoken yet (at most 8 starts).
 - Not covered: imports of a module worker, workers made inside a worker.
 - Tests: `tests/e2e/framenet.spec.js`; real sites with pictures: `tests/stack/lockdown-shots.spec.js` (`LB_SHOTS=1`). Look at the pictures before a turn-on: the first round had every check green and an unstyled reCAPTCHA.
+
+## Ad box hiding and own hide filters (`features.adHide`, build `LB_FEATURE_ADHIDE`, default FALSE; branch `item/113-adhide`)
+- Hide rules never worked before: they were written to a document that had no view, so every one was lost. They are now a `<style data-lb-adhide>` in the page, on both page paths (streamed and whole). `lbAdHideCss` in `app/main.js`.
+- A member's own filters (Settings, custom filters) always apply while ad block is on: `##.box`, `example.com##.box`, or a plain selector. A bad line is skipped alone. A site on the allowlist hides nothing.
+- `adHide` adds our own list of ad box names. The old list also matched `keypad-`, `thread-` and `download-`, so it was cut to whole ad names. Test `tests/e2e/adhide.spec.js`.

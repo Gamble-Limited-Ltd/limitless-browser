@@ -32,6 +32,9 @@
    "router",
    "botcheck"
   ],
+  "adhide.spec.js": [
+   "router"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
