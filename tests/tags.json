@@ -66,6 +66,9 @@
   "bx5-retry.spec.js": [
    "botcheck"
   ],
+  "en7-h3relay.spec.js": [
+   "net"
+  ],
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
