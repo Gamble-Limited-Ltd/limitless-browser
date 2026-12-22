@@ -55,6 +55,14 @@
    "core",
    "ui"
   ],
+  "screens2-site.spec.js": [
+   "core",
+   "ui"
+  ],
+  "adblock-allow-site.spec.js": [
+   "core",
+   "router"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
