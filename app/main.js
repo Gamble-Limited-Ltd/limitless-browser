@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
+            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -3523,12 +3523,10 @@ ${rpBtn}
                 'pagead', 'adsystem', 'ads.', 'adservice.',
             ];
 
+            // whole names only: 'div[class*="ad-"]' also matches keypad-, thread- and download- (it hid Desmos's keypad)
             const DEFAULT_BLOCKED_SELECTORS = [
-                'iframe[src*="ads"]', 'iframe[src*="googleads"]', 'iframe[src*="doubleclick"]',
-                'div[id*="ad-"]', 'div[class*="ad-"]', 'div[class*="ads-"]',
-                '.ad-banner', '.ad-box', '.ad-container', '.advertisement',
-                '#ads', '#google_ads_frame', '#carbonads',
-                'ins.adsbygoogle', 'div[data-ad-slot]', 'div[data-ad-unit]'
+                'ins.adsbygoogle', '[id^="google_ads_iframe"]', '[id^="div-gpt-ad"]', '#google_ads_frame', '#carbonads',
+                'div[data-ad-slot]', 'div[data-ad-unit]', '.ad-banner', '.ad-container', '.advertisement'
             ];
 
             const FILTER_KEY = "limitless:custom-filters:v1";
@@ -3553,11 +3551,13 @@ ${rpBtn}
                     const network = [];
                     const cosmetic = [];
                     lines.forEach(l => {
+                        const hide = l.indexOf('##');   // "##.box" everywhere, "example.com##.box" on one site
+                        if (hide > -1) { cosmetic.push({ hosts: l.slice(0, hide).toLowerCase().split(',').map(h => h.trim()).filter(Boolean), sel: l.slice(hide + 2).trim() }); return; }
                         if (l.startsWith('||') || l.startsWith('/') || !/[#.\[:]/.test(l) || l.includes('^')) {
                             let cleaned = l.replace(/^\|\|/, '').replace(/\^$/, '').replace(/^\//, '').replace(/\/$/, '');
                             if (cleaned) network.push(cleaned.toLowerCase());
                         } else {
-                            cosmetic.push(l);
+                            cosmetic.push({ hosts: [], sel: l });
                         }
                     });
                     return cachedCustomFilters = { network, cosmetic };
@@ -3566,8 +3566,12 @@ ${rpBtn}
                 }
             }
 
-            function getBlockedSelectors() {
-                return [...DEFAULT_BLOCKED_SELECTORS, ...getCustomFilters().cosmetic];
+            // CSS text that hides ad boxes on `host`: the member's own filters always, our list with features.adHide. Text, because a rule added through
+            // .sheet is lost: the page is still a parsed document without a view. One rule per selector, so a bad one cannot take the others down.
+            function lbAdHideCss(host) {
+                const probe = document.createDocumentFragment(), own = getCustomFilters().cosmetic.filter(c => !c.hosts.length || c.hosts.some(h => host === h || host.endsWith('.' + h))).map(c => c.sel);
+                return [...(window.LB_features.adHide === true ? DEFAULT_BLOCKED_SELECTORS : []), ...own].filter(sel => { if (!sel || /[{}<]/.test(sel)) return false; try { probe.querySelector(sel); return true; } catch (e) { return false; } })
+                    .map(sel => sel + '{display:none!important}').join('\n');
             }
 
             // SPEED 4.7: host-suffix blocklist (Set, one lookup per label). Until vendor/blocklist loads, SKIP_DOMAINS (substring) is the fallback.
@@ -13316,7 +13320,7 @@ _VIEWER_DL_JS +
                             if ((window.LB_botKind && window.LB_botKind(r.status, txt, r.headers)) || (window.LB_botCheck && window.LB_botCheck(r.status, txt, r.headers))) fb('check page');
                             const scratch = document.implementation.createHTMLDocument();
                             try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(scratch, url); } catch (e) { console.warn('[lbext] cs inject', e); }
-                            try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(scratch, h); } catch (e) { }
+                            try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) { LB_cookies.apply(scratch, h); const css = blockEnabled ? lbAdHideCss(h) : ''; if (css) { const st = scratch.createElement('style'); st.setAttribute('data-lb-adhide', ''); st.textContent = css; scratch.head.appendChild(st); } } } catch (e) { }
                             const sc = (code) => '<script data-lb-injected="1">' + code + '</script>';
                             const pxy = makeProxyScript(url, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); const h = new URL(url).hostname; return al.includes(h); } catch (e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                             const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
@@ -13685,24 +13689,7 @@ _VIEWER_DL_JS +
                     clickRouterScript.insertAdjacentElement('afterend', base);
                     // ─────────────────────────────────────────────────────────────────
 
-                    if (blockEnabled) {
-                        const adStyle = doc.createElement("style");
-                        doc.head.appendChild(adStyle);
-                        const selectors = getBlockedSelectors();
-                        try {
-                            let cosmeticCount = 0;
-                            selectors.forEach(sel => {
-                                try {
-                                    adStyle.sheet.insertRule(`${sel} { display: none !important; }`);
-                                    cosmeticCount += doc.querySelectorAll(sel).length;
-                                } catch (e) {
-                                }
-                            });
-                            if (cosmeticCount > 0) log(`<i class="fas fa-eye-slash" style="color:var(--err)"></i><span style="color:var(--tx2)">Cosmetic filter:</span> hid <strong>${cosmeticCount}</strong> ad element${cosmeticCount !== 1 ? 's' : ''} on page`, "skip");
-                        } catch (e) { }
-                    }
-
-                    try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(doc, h); } catch (e) { }
+                    try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) { LB_cookies.apply(doc, h); const css = blockEnabled ? lbAdHideCss(h) : ''; if (css) { const st = doc.createElement('style'); st.setAttribute('data-lb-adhide', ''); st.textContent = css; doc.head.appendChild(st); } } } catch (e) { }
 
                     const cssLinks = [...doc.querySelectorAll('link[rel="stylesheet"]')];
 
