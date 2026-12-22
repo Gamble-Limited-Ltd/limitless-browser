@@ -50,7 +50,7 @@ async function signIn(page, site) {
     await page.goto('/');
     await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
     await page.waitForURL(`${MOCK}/oidc/authorize**`);
-    await page.locator('input[name=user][value=alice]').check();
+    await page.locator('input[name=user][value=owner]').check();   // the shards share one account: alice's 8 sockets fail about 20 sites as "connect"
     await page.locator('#continue').click();
     await page.waitForLoadState('load');
   }

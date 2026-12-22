@@ -31,6 +31,7 @@ services:
       PORT: "8080"
       RELAY_URL: ws://relay:4000/
       BUILD_SHA: rehearsal
+      OWNER_PREVIEW: ""   # the speed and site runs sign in as the owner: no owner-only previews in a comparison
     volumes:
       - gate-data:/data
     networks: [lb_internal, lb_relay, lb_gate_out]
