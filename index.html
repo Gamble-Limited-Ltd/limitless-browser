@@ -8,7 +8,7 @@
        (never cookies, history, page data or favourites) are copied in once, read only. Must run before every other script. */
     (function () {
         if (window !== window.top || String(window.name).indexOf('lb-private') !== 0) return;
-        var PREF = /^limitless:(theme|lastfree|inst|engine|custom-search|block|adblock:(allowlist|cookies)|wisp:(v1|poolmode|fastest|last-working)|fallback:|datasaver|language|fontsize|skin|plus|spellcheck|shortcutsEnabled|sc:|ua:|initialized|tour|24hrclock|showclock|bookmarksbar|relay-fallback|multirelay|ownsockets|notice-publicrelays|busynote|install-note|panelsleft|tabMute|dlcount)/;
+        var PREF = /^limitless:(theme|lastfree|inst|engine|custom-search|block|adblock:(allowlist|cookies)|wisp:(v1|poolmode|fastest|last-working)|fallback:|datasaver|language|fontsize|skin|plus|spellcheck|shortcutsEnabled|sc:|ua:|initialized|tour|24hrclock|showclock|bookmarksbar|relay-fallback|multirelay|ownsockets|notice-publicrelays|busynote|install-note|panelsleft|tabMute|dlcount|labs)/;
         function mem() {
             var m = new Map();
             return { getItem: function (k) { return m.has(String(k)) ? m.get(String(k)) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); },

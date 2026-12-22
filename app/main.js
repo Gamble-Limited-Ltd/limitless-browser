@@ -824,7 +824,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -880,7 +880,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -5605,7 +5605,9 @@ ${rpBtn}
                     const tier = memTier(me), out = [];
                     if (!labsOn()) return out;
                     for (const k of Object.keys(window.LB_labsList)) {
-                        const l = window.LB_labsList[k]; if (!l || typeof l !== 'object') continue;
+                        const l = window.LB_labsList[k]; if (!l || typeof l !== 'object' || l.soon === true) continue;
+                        // nothing to try when it is already on for everyone; strict protection needs frameNet
+                        if ((window.LB_labsFixed || []).indexOf(k) >= 0 || (k === 'lockdown' && window.LB_features.frameNet !== true)) continue;
                         if (!((RANK[tier] || 0) >= (RANK[l.minTier] == null ? 3 : RANK[l.minTier]))) continue;
                         if (l.execOnlyUntil && tier !== 'executive' && Date.parse(l.execOnlyUntil) > Date.now()) continue;
                         out.push([k, l]);
@@ -5614,8 +5616,11 @@ ${rpBtn}
                 };
                 const labsApply = (me) => {
                     if (!labsOn()) return;
-                    const fixed = window.LB_labsFixed || [], sel = jget(LKEY), seen = new Set(labsSeen(me).map((x) => x[0]));
-                    for (const k of Object.keys(window.LB_labsList)) if (fixed.indexOf(k) < 0) window.LB_features[k] = sel[k] === true && seen.has(k);
+                    const f = window.LB_features, list = window.LB_labsList, fixed = window.LB_labsFixed || [], sel = jget(LKEY);
+                    // /_lb/me answers after the first page may already have loaded, so until it does the stored choices stand; lb-member corrects them.
+                    const seen = me && new Set(labsSeen(me).map((x) => x[0]));
+                    for (const k of Object.keys(list)) if (fixed.indexOf(k) < 0 && !(list[k] && list[k].soon === true)) f[k] = sel[k] === true && (!seen || seen.has(k));
+                    if ('lockdown' in list && f.frameNet !== true) f.lockdown = false;
                 };
                 window.LB_featuresReady.then(() => {
                     labsApply(window.LB_member);
@@ -5633,21 +5638,30 @@ ${rpBtn}
                     return t;
                 };
                 const labsRender = (root, me) => {
-                    const inner = el('div', 'lb-wn-in lb-ac-in'); inner.appendChild(el('h1', '', 'Labs'));
-                    const tier = memTier(me);
-                    inner.appendChild(el('p', 'lb-ac-note', 'New features you can try. Each switch applies to this device only.'));
-                    const list = (tier === 'prime' || tier === 'executive') ? labsSeen(me) : [], ul = el('ul', 'lb-ac-list'); ul.id = 'lbLabsList';
-                    const msg = el('p', 'lb-ac-msg'); msg.id = 'lbLabsMsg'; msg.setAttribute('role', 'status');
-                    if (tier !== 'prime' && tier !== 'executive') ul.appendChild(el('li', 'lb-ac-note', 'Labs come with Prime and up.'));
-                    else if (!list.length) ul.appendChild(el('li', 'lb-ac-note', 'Nothing to try right now.'));
+                    const inner = el('div', 'lb-wn-in lb-labs'); inner.append(el('h1', '', 'Labs'), el('p', 'lb-labs-sub', 'New features, early. Turn one off any time.'));
+                    const tier = memTier(me), may = tier === 'prime' || tier === 'executive';
+                    const list = may ? labsSeen(me) : [], next = may ? Object.values(window.LB_labsList).filter((l) => l && l.soon === true) : [];
+                    const ul = el('ul', 'lb-labs-list'); ul.id = 'lbLabsList';
+                    const msg = el('p', 'lb-labs-msg'); msg.id = 'lbLabsMsg'; msg.setAttribute('role', 'status');
+                    if (!may) ul.appendChild(el('li', 'lb-labs-note', 'Labs come with Prime and up.'));
+                    else if (!list.length) ul.appendChild(el('li', 'lb-labs-note', 'Nothing to try right now.'));
+                    else inner.appendChild(el('h2', 'lb-labs-h lb-labs-ready', 'Ready to try'));
                     const sel = jget(LKEY);
                     list.forEach(([k, l]) => {
-                        const li = el('li'), lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.id = 'lbLab_' + k; cb.checked = sel[k] === true; cb.setAttribute('role', 'switch');
-                        lab.append(cb, el('b', '', ' ' + (l.name || k)), el('span', 'lb-ac-note', ' ' + (l.text || '')));
+                        const li = el('li', 'lb-labs-row'), what = el('div', 'lb-labs-what'), text = el('span', 'lb-labs-note', l.text || ''), sw = el('label', 'lb-labs-sw'), cb = el('input');
+                        text.id = 'lbLabT_' + k; what.append(el('b', '', l.name || k), text);
+                        cb.type = 'checkbox'; cb.id = 'lbLab_' + k; cb.checked = sel[k] === true; cb.setAttribute('role', 'switch'); cb.setAttribute('aria-label', l.name || k); cb.setAttribute('aria-describedby', text.id);
                         cb.onchange = () => { const s = jget(LKEY); if (cb.checked) s[k] = true; else delete s[k]; ls.setItem(LKEY, JSON.stringify(s)); labsApply(me); msg.textContent = (l.name || k) + (cb.checked ? ' is on' : ' is off') + ' for this device.'; };
-                        li.appendChild(lab); ul.appendChild(li);
+                        sw.appendChild(cb); li.append(what, el('span', 'lb-labs-note lb-labs-later', l.later ? 'Later: ' + l.later : ''), sw); ul.appendChild(li);
                     });
-                    inner.append(ul, msg); root.replaceChildren(inner);
+                    inner.append(ul, msg);
+                    if (next.length) {
+                        const grid = el('div', 'lb-labs-next'); grid.id = 'lbLabsNext';
+                        next.forEach((l) => { const d = el('div', 'lb-labs-card'); d.append(el('b', '', l.name || ''), el('span', 'lb-labs-note', [l.text, l.note].filter(Boolean).join(' '))); grid.appendChild(d); });
+                        inner.append(el('h2', 'lb-labs-h', 'Next in line'), grid);
+                    }
+                    if (list.length) inner.appendChild(el('p', 'lb-labs-note lb-labs-off', 'Something off? Turn it off here, and tell us with Report a problem.'));
+                    root.replaceChildren(inner);
                 };
                 async function labsOpen(root) {
                     if (window.LB_member) { labsRender(root, window.LB_member); return; }
@@ -12492,7 +12506,7 @@ _VIEWER_DL_JS +
                 try {
                     return lbRwHash([blockEnabled, ls.getItem('limitless:adblock:allowlist:v1'), ls.getItem('limitless:adblock:cookies:v1'), mediaPref('limitless:webrtc:block:v1'), ls.getItem('limitless:ua:page:v1'),
                         ls.getItem('limitless:spellcheck:v1'), ls.getItem('limitless:datasaver:v1'), JSON.stringify(getCustomFilters()), window.LB_BUILD_SHA,
-                        window.LB_features.lazyImg, window.LB_features.fontSwap, window.LB_features.lazyFrames, window.LB_features.cmdBar, ls.getItem('limitless:render:imglimit')].join('|'));
+                        window.LB_features.lazyImg, window.LB_features.fontSwap, window.LB_features.lazyFrames, window.LB_features.cmdBar, window.LB_features.lockdown, ls.getItem('limitless:render:imglimit')].join('|'));
                 } catch (_) { return 'x'; }
             }
             function lbPcWatch(pc) {   // note the first touch of the page by the member
