@@ -447,3 +447,18 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Main menu A (`app/ui.js`, `arrange2`): the same buttons as the old menu, moved into tiles, rows and More. A new menu item goes in `ITEMS` and in one of those lists, or it is lost with the switch on.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
 - When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, and add the Labs row to the Plans page (HALL hides it while Labs is empty).
+
+## SY-3 cloud game saves (`features.cloudSaves`, build `LB_FEATURE_CLOUDSAVES`, default false, 1.15.0)
+
+- Code `app/saves.js`, loaded only when the switch is on and `/_lb/me` says the member's plan has `cloudSaves` (gate setting
+  `cloud_saves_on`). Where the data lives and what is left out: `docs/2.0/specs/14-sync-and-saves.md` SY-3 step 1.
+- Games: hosts in `game-hosts.json` back up by themselves; any other site after "Back up this game's progress" (site menu, needs
+  `screens2`). A listed tab covers every listed host (Poki keeps saves on `poki-gdn.com`).
+- When: every 5 minutes on a visible game tab, when the tab is hidden or left, only if the data changed. State
+  `limitless:cloudsaves:v1`.
+- Restore: silent only when the device has no data for the game and database versions match; otherwise one question per load
+  with device and time. Unanswered means nothing is uploaded or replaced. 3 snapshots per game, restore and delete on the account page.
+- A save from the server is checked whole and written only under that site's own prefixes. A deleted save, or an account change
+  on the device, stops automatic upload until the member asks.
+- nginx `location ~ ^/_lb/saves(/data)?$`. Tests `tests/e2e/sy3-saves.spec.js`.
+

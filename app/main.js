@@ -824,7 +824,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, cloudSaves: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -880,7 +880,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['cloudSaves', 'adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -891,7 +891,7 @@ function lbPrivGuard(g, top) {
             })();
             // BF-5: in the private window everything that writes to the device, reports to the server or loads around the proxy is off.
             window.LB_featuresReady = lbFeaturesLoad.then((f) => {
-                if (window.LB_PRIVATE) Object.assign(f, { sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
+                if (window.LB_PRIVATE) Object.assign(f, { cloudSaves: false, sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
                 return f;
             });
 
@@ -5696,6 +5696,16 @@ ${rpBtn}
                     if (me.devices) grid.appendChild(devicesTile(me, rerender));
                     grid.appendChild(usageTile(me));
                     grid.appendChild(receiptTile());
+                    if (window.LB_features.cloudSaves === true && me.cloudSaves) {   // SY-3
+                        const had = String(ls.getItem('limitless:cloudsaves:v1') || '').includes('"who":' + JSON.stringify(me.number));
+                        if (me.cloudSaves.allowed === true || had) {
+                            const slot = el('div'); slot.style.display = 'contents'; grid.appendChild(slot);
+                            window.LB_savesLoad().then((api) => slot.appendChild(api.tile(me)), () => slot.appendChild(lock('lbAcSaves', 'Game saves', 'Your saves could not be loaded.')));
+                        } else {
+                            const t = lock('lbAcSaves', 'Game saves', 'Game saves start at Cardinal.'), b = btn('See the plans');
+                            b.onclick = () => go('limitless://plans', true); t.appendChild(b); grid.appendChild(t);
+                        }
+                    }
                     if (me.siteRequests) grid.appendChild(siteTile(me));
                     { const lt = labsTile(); if (lt) grid.appendChild(lt); }
                     root.replaceChildren(inner);
@@ -6016,6 +6026,29 @@ ${rpBtn}
                     }
                 });
                 window.LB_sync = { run };
+            // ===== SY-3 cloud game saves (features.cloudSaves, off): the code is app/saves.js, fetched only for a member whose gate switch is on.
+            {
+                let lib = null;
+                window.LB_savesLoad = () => lib || (lib = new Promise((res, rej) => {
+                    const ms = document.querySelector('script[src$="main.js"][src*="app/"]'), s = document.createElement('script');
+                    s.src = ms ? ms.src.replace(/main\.js$/, 'saves.js') : new URL('app/saves.js', document.baseURI).href;
+                    s.onload = () => {
+                        window.LB_saves = window.LBSaves({
+                            ls, pageLS: () => pageLS, savePageLS, url: () => pageUrl, go: (u) => go(u, true),
+                            visiblePage: () => /^https?:/i.test(pageUrl || '') && !newtab.classList.contains('active'),
+                            blank: () => { frame.src = 'about:blank'; }, reload: () => go(pageUrl, false),
+                        });
+                        res(window.LB_saves);
+                    };
+                    s.onerror = () => { lib = null; s.remove(); rej(new Error('saves.js')); };
+                    document.head.appendChild(s);
+                }));
+                document.addEventListener('lb-member', async (e) => {
+                    await window.LB_featuresReady;
+                    if (window.LB_features.cloudSaves !== true || !e.detail.cloudSaves || e.detail.cloudSaves.allowed !== true) { if (window.LB_saves) window.LB_saves.member(e.detail); return; }
+                    window.LB_savesLoad().then((api) => api.member(e.detail), () => {});
+                });
+            }
             }
             // Hooks for self-contained internal pages that live in their own script (the owner admin panel).
             // ===== LD-8 Lite view (features.liteView, build LB_FEATURE_LITEVIEW): Mozilla Readability (vendor/readability/0.6.0, Apache-2.0,
@@ -13234,6 +13267,7 @@ _VIEWER_DL_JS +
                 }
                 // BF-12: the first page after boot waits at most 300 ms for the cookie list (kicks the load), then goes on without it
                 if (window.LB_features.cookieHide === true && !LB_cookies.loaded()) await Promise.race([LB_cookies.load(), new Promise(r => setTimeout(r, 300))]);
+                if (window.LB_saves && !(await window.LB_saves.beforeOpen(url, initiatorTabId))) return;   // SY-3: a game's save goes in before the game starts
                 // chrome-extension:// pages live in Limitless's IndexedDB, never on the
                 // network — routing one to WISP fails with "Unsupported protocol"
                 // and triggers a pointless relay-switching storm.
@@ -15830,6 +15864,13 @@ _VIEWER_DL_JS +
                     ui.tiles.append(ui.game.b, ui.lite.b);
                     ui.report = btn('lbSpReport', 'lb-sp-main', 'Site not working? Report it', () => { const h = site.host; close(true); if (window.LBReport) window.LBReport.open('broken', h); });
                     ui.cookies = btn('lbSpCookies', '', "Clear this site's cookies", () => { ask(true); ui.no.focus(); });
+                    ui.save = btn('lbSpSave', '', '', () => {   // SY-3
+                        if (!same()) return;
+                        const h = site.host, cs = (window.LB_member || {}).cloudSaves;
+                        close(true);
+                        if (!cs || cs.allowed !== true) go('limitless://plans', true);
+                        else window.LB_savesLoad().then((api) => api.backup(h), () => {});
+                    });
                     ui.confirm = mk('div', 'lb-sp-confirm'); ui.confirm.setAttribute('role', 'group'); ui.confirm.setAttribute('aria-labelledby', 'lbSpAsk');
                     const q = mk('p', null, 'This signs you out of this site.'); q.id = 'lbSpAsk';
                     ui.no = btn('lbSpNo', '', 'Cancel', () => { ask(false); ui.cookies.focus(); });
@@ -15850,7 +15891,7 @@ _VIEWER_DL_JS +
                     ui.all = btn('lbSpAll', '', '', () => { setBlockEnabled(!blockEnabled); updatePauseSiteBtn(); const sw = $('settingsBlockSwitch'); if (sw) sw.classList.toggle('on', blockEnabled); reload(); render(); });
                     ui.settings = btn('lbSpSettings', '', 'Ad block settings', () => { close(); showSettingsPage(true, 'privacy'); });
                     ui.details.append(ui.list, ui.copy, ui.all, ui.settings);
-                    box.append(ui.site, ui.card, ui.tiles, ui.report, ui.cookies, ui.confirm, ui.done, ui.more, ui.details);
+                    box.append(ui.site, ui.card, ui.tiles, ui.report, ui.save, ui.cookies, ui.confirm, ui.done, ui.more, ui.details);
                     box.addEventListener('click', (e) => e.stopPropagation());
                     document.body.appendChild(box);
                     // isTrusted: the panel clicks other buttons itself, and those clicks must not close it.
@@ -15884,6 +15925,9 @@ _VIEWER_DL_JS +
                     ui.lite.b.hidden = !canLite; ui.lite.b.setAttribute('aria-pressed', String(lite)); ui.lite.t.textContent = 'Lite view ' + (lite ? 'on' : 'off');
                     ui.tiles.hidden = !game && !canLite;
                     ui.report.hidden = !host;
+                    const cs = window.LB_features.cloudSaves === true && (window.LB_member || {}).cloudSaves;
+                    ui.save.hidden = !host || lite || !cs;
+                    ui.save.textContent = "Back up this game's progress" + (cs && cs.allowed !== true ? ' (Cardinal)' : '');
                     ui.cookies.hidden = !host || !ui.confirm.hidden;
                     ui.copy.hidden = !host;
                     ui.all.textContent = 'Ad blocking on all sites: ' + (blockEnabled ? 'on' : 'off');
