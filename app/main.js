@@ -13012,6 +13012,7 @@ _VIEWER_DL_JS +
             // body of script/style/textarea/title. What is not complete yet is left in the rest (index returned), so a tag split across
             // chunks is never rewritten or written half done. At the end of the stream (last) the rest goes out as it is.
             const LB_TNAME = /<(\/?)([a-zA-Z][^\s/>]*)/y, LB_TEND = /(?:"[^"]*"|'[^']*'|[^'">])*>/y;
+            let lbStreamKept = null;   // { url, r }: the whole answer a fallen-back stream already downloaded, for that one next navigation
             let lbStreamOff = '';   // the url whose next navigation must not stream (set by a fallback, once)
             const lbStreamSeen = new Set();   // urls already loaded this session: their files are local, so the complete-document path is faster than streaming
             function lbStreamTok(s, last) {
@@ -13595,7 +13596,9 @@ _VIEWER_DL_JS +
                     const _cmH = (() => { try { return new URL(url).hostname.toLowerCase(); } catch (_) { return ''; } })(), _cm = window.LB_chromeMatch, _cmUse = _cm.useFor(_cmH);
                     if (_cm.on()) _cm.note(_cmH);
                     let r;
-                    try { r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
+                    const _kept = method === "GET" && lbStreamKept && lbStreamKept.url === url ? lbStreamKept.r : null;
+                    lbStreamKept = null;
+                    try { r = _kept || (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
                     catch (e) { if (!_cmUse || !_cm.failed(_cmH, e)) throw e; r = await queueFetch(url, opts, PRIORITY.html); _cm.retried(_cmH); }   // BX-4: one automatic retry on the old path
                     _docIn = true;
                     window.__lbPerf.mark('firstBytes');
@@ -13900,7 +13903,6 @@ _VIEWER_DL_JS +
                             kick();
                         };
                         const feed = async (bytes, last) => {
-                            if (bytes) st.bytes.push(bytes);
                             text += bytes ? dec.decode(bytes, { stream: !last }) : (last ? dec.decode() : '');
                             const [toks, at] = lbStreamTok(text, last);
                             st.raw.push(text.slice(0, at)); text = text.slice(at);
@@ -13911,7 +13913,7 @@ _VIEWER_DL_JS +
                             const mk = (l) => { try { return new TextDecoder(l || 'utf-8'); } catch { return new TextDecoder(); } }, lat = new TextDecoder('latin1');
                             while (!dec) {
                                 const { done: dn, value } = await rd.read();
-                                if (value) { held.push(value); heldLen += value.length; total += value.length; sn += lat.decode(value, { stream: true }); }
+                                if (value) { held.push(value); st.bytes.push(value); heldLen += value.length; total += value.length; sn += lat.decode(value, { stream: true }); }
                                 done = dn;
                                 gone();
                                 if (label || done || heldLen >= 1024 || /<\/head\s*>|<body/i.test(sn)) {
@@ -13923,7 +13925,7 @@ _VIEWER_DL_JS +
                             while (!done && !fail) {
                                 const { done: dn, value } = await rd.read();
                                 gone();
-                                if (value) { total += value.length; await feed(value, false); }
+                                if (value) { total += value.length; st.bytes.push(value); await feed(value, false); }
                                 done = dn;
                             }
                             const cl = parseInt(r.headers['content-length'] || '', 10);
@@ -13933,13 +13935,22 @@ _VIEWER_DL_JS +
                             if (fail) throw fail;
                             gone();
                         } catch (e) {
-                            try { rd.cancel().catch(() => { }); } catch { }
                             dropped = true;
                             if (d) { try { d.close(); } catch { } }
+                            // the page only cannot be written as it arrives: finish this download instead of asking the site a second time.
+                            // Not for a check page or a body that broke off: those need a fresh answer.
+                            if (/^streamDoc: (?!check page|short body|tab moved)/.test((e && e.message) || '')) {
+                                try {
+                                    for (;;) { const { done: dn, value } = await rd.read(); gone(); if (value) { total += value.length; st.bytes.push(value); } if (dn) break; }
+                                    const cl = parseInt(r.headers['content-length'] || '', 10);
+                                    if (!(cl > 0 && !r.headers['content-encoding'] && total < cl)) lbStreamKept = { url, r: { status: 200, mime: r.mime, buf: await new Blob(st.bytes).arrayBuffer(), headers: r.headers, finalUrl: url } };
+                                } catch (e2) { if (e2 && e2.name === 'AbortError') e = e2; }
+                            }
+                            try { rd.cancel().catch(() => { }); } catch { }
                             if (e && e.name === 'AbortError') return;
                             log('Stream fallback: ' + ((e && e.message) || e), 'warn');
                             lbStreamOff = url;
-                            try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; }
+                            try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; lbStreamKept = null; }
                             return;
                         }
                         d.close();
