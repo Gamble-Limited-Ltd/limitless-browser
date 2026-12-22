@@ -43,6 +43,10 @@
    "ui",
    "core"
   ],
+  "page-text-is-text.spec.js": [
+   "core",
+   "ui"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],

@@ -425,3 +425,7 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - First turn-on with different values on both sides asks "This device" or "Synced" before anything changes. Another GLL ID turns sync off here. A member whose plan lapsed keeps the delete button.
 - Limits: a second open tab updates on reload; after "Synced", local-only items stay until that key is next edited. The tour still says start page shortcuts stay on this device: change that line when sync turns on.
 - nginx: `location = /_lb/sync` (GET, PUT, DELETE, 2 MB). Tests `tests/e2e/sy1-sync.spec.js` (mocked gate).
+
+## Page text is never markup (2026-12-22, no switch)
+- A page's title could run code in the app when bookmarked or when its tab was dragged; the log panel and the extension search had the same gap. Names go in with `textContent` or `escapeHtml`; log lines go through `lbLogMarkup`, which keeps only `i`, `span` and `strong` with a class and a url-free style.
+- `escapeHtml` does not escape quotes: never use it inside an attribute. Test `tests/e2e/page-text-is-text.spec.js`.

@@ -3077,7 +3077,7 @@ ${rpBtn}
                     const title = tabEl.querySelector('.tab-title')?.textContent || '';
                     ghostEl.innerHTML =
                         `<span style="font-size:14px;color:var(--ac);flex-shrink:0;display:flex;align-items:center;">${icon}</span>` +
-                        `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${title}</span>`;
+                        `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(title)}</span>`;
                     ghostEl.style.left = (cursorX - cursorOffX) + 'px';
                     ghostEl.style.top  = ghostY + 'px';
                     document.body.appendChild(ghostEl);
@@ -6388,7 +6388,7 @@ ${rpBtn}
                     elementsTree.innerHTML = '';
                     renderElementNode(liveDoc.documentElement, elementsTree, 0);
                 } catch (e) {
-                    elementsTree.innerHTML = '<li style="color: var(--err); padding: 8px;">Cannot inspect: ' + e.message + '</li>';
+                    elementsTree.innerHTML = '<li style="color: var(--err); padding: 8px;">Cannot inspect: ' + escapeHtml(e.message) + '</li>';
                 }
             }
 
@@ -6962,20 +6962,30 @@ ${rpBtn}
             const logRing = [];
             const LOG_RING_MAX = 500;
             const logPanelOpen = () => !!logsEl && !logsEl.classList.contains('hidden');
+            // Log lines are our own markup around addresses and messages that pages control: parsed in a document that runs nothing, and only
+            // plain i, span and strong with class and a url-free style come through.
+            function lbLogMarkup(msg) {
+                const body = new DOMParser().parseFromString(msg, 'text/html').body, out = document.createDocumentFragment();
+                body.querySelectorAll('*').forEach(e => {
+                    if (!/^(I|SPAN|STRONG)$/.test(e.tagName)) { e.replaceWith(e.textContent); return; }
+                    for (const a of [...e.attributes]) if (a.name !== 'class' && !(a.name === 'style' && /^[\w\s:;#,.()%-]*$/.test(a.value) && !/url/i.test(a.value))) e.removeAttribute(a.name);
+                });
+                out.append(...body.childNodes);
+                return out;
+            }
             function renderLogEntry(en) {
                 if (en.el) return;
                 const d = document.createElement("div");
                 d.className = `log-entry ${en.type}`.trim();
                 d.dataset.type = en.type || 'default';
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = en.msg;
-                d.dataset.text = (tempDiv.textContent || en.msg).toLowerCase();
+                const line = lbLogMarkup(en.msg);
+                d.dataset.text = (line.textContent || en.msg).toLowerCase();
                 const tsSpan = document.createElement('span');
                 tsSpan.className = 'log-ts';
                 tsSpan.textContent = new Date(en.t).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 const msgSpan = document.createElement('span');
                 msgSpan.className = 'log-msg';
-                msgSpan.innerHTML = en.msg;
+                msgSpan.appendChild(line);
                 d.appendChild(tsSpan);
                 d.appendChild(msgSpan);
                 if (en.count > 1) {
@@ -7033,6 +7043,7 @@ ${rpBtn}
                 if (logPanelOpen()) renderLogEntry(en);
             }
             window.LB_log = log;   // test hooks
+            window.LB_logRender = (msg) => { const en = { msg, type: '', t: Date.now(), count: 1, el: null }; renderLogEntry(en); return en.el; };
             window.LB_logState = () => ({ ring: logRing.length });
             // MS-2 bench: the log lines of one stalled load (tags stripped, last 20)
             window.LB_logSince = (t) => logRing.filter((e) => e.t >= t).slice(-20).map((e) => ({ t: e.t - t, type: e.type, msg: String(e.msg).replace(/<[^>]*>/g, '').slice(0, 200), n: e.count }));
@@ -16550,7 +16561,7 @@ _VIEWER_DL_JS +
                 list.forEach(e => {
                     const row = document.createElement('div'); row.className = 'xs-inst-row';
                     row.innerHTML = '<div class="xs-ico">' + (e.iconUrl ? '<img src="' + e.iconUrl + '">' : (e.name || '?').charAt(0).toUpperCase()) + '</div>' +
-                        '<div style="flex:1;min-width:0"><div class="xs-cname" style="-webkit-line-clamp:1"></div><div class="xs-cmeta">v' + (e.version || '?') + '</div></div>' +
+                        '<div style="flex:1;min-width:0"><div class="xs-cname" style="-webkit-line-clamp:1"></div><div class="xs-cmeta">v' + escapeHtml(e.version || '?') + '</div></div>' +
                         '<button class="xs-open xs-inst-remove">Remove</button>';
                     row.querySelector('.xs-cname').textContent = e.name;
                     row.querySelector('.xs-inst-remove').addEventListener('click', async () => { if (confirm('Remove ' + e.name + '?')) { await LimitlessExt.uninstall(e.id); extStoreRefreshInstalled(); renderStoreGrid(_xsLastItems); } });
@@ -16586,7 +16597,7 @@ _VIEWER_DL_JS +
                     const html = (r && r.buf && r.buf.byteLength) ? new TextDecoder('utf-8').decode(new Uint8Array(r.buf)) : '';
                     const items = parseStoreHtml(html);
                     if (items.length) renderStoreGrid(items);
-                    else if (query) grid.innerHTML = '<div class="xs-empty">No results parsed for "' + query + '".<br>The store may have withheld data: paste the extension\'s URL / ID above to install it directly.</div>';
+                    else if (query) grid.innerHTML = '<div class="xs-empty">No results parsed for "' + escapeHtml(query) + '".<br>The store may have withheld data: paste the extension\'s URL / ID above to install it directly.</div>';
                     // no query + parse empty → keep the seed grid already shown
                 } catch (e) {
                     if (token !== _xsLoadToken) return;
