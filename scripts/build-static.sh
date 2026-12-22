@@ -105,8 +105,8 @@ FEAT_YTBLOCK="${LB_FEATURE_YTBLOCK:-true}"   # K2: YouTube blocked for every tie
 FEAT_SCRIPTDEDUP="${LB_FEATURE_SCRIPTDEDUP:-true}"
 # 1.2 (docs/1.2/SWCURL-DESIGN.md): off by default until measured on a real Chromebook.
 FEAT_CURLWORKER="${LB_FEATURE_CURLWORKER:-true}"   # CL-8: on since 1.7.0 (Boss 2026-12-12)
-FEAT_SWDOC="${LB_FEATURE_SWDOC:-false}"
-FEAT_CODECACHE="${LB_FEATURE_CODECACHE:-false}"   # CL-6 B: only takes effect with swDoc
+FEAT_SWDOC="${LB_FEATURE_SWDOC:-true}"
+FEAT_CODECACHE="${LB_FEATURE_CODECACHE:-true}"   # CL-6 B: only takes effect with swDoc
 FEAT_AUTOSAVER="${LB_FEATURE_AUTOSAVER:-true}"
 FEAT_DATAMETER="${LB_FEATURE_DATAMETER:-true}"
 FEAT_SITEREPORT="${LB_FEATURE_SITEREPORT:-true}"
@@ -120,9 +120,9 @@ FEAT_COOKIEHIDE="${LB_FEATURE_COOKIEHIDE:-true}"   # BF-12: hide cookie banners 
 FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-true}"   # SP-10: awake tab count by plan; on since 1.5.0
 FEAT_UPFIXES="${LB_FEATURE_UPFIXES:-true}"   # EN-5: small GUST ports (sendBeacon body and type, early postMessage to proxied iframes); on since 1.11.8
 FEAT_H3RELAY="${LB_FEATURE_H3RELAY:-true}"   # EN-7: the HTTP/3 connection card in Settings; the member switch itself is off by default
-FEAT_UPFIXES2="${LB_FEATURE_UPFIXES2:-false}"   # second GUST batch (13d8cd1): late type=module, ESM imports after redirects, widget top loop
+FEAT_UPFIXES2="${LB_FEATURE_UPFIXES2:-true}"   # second GUST batch (13d8cd1): late type=module, ESM imports after redirects, widget top loop
 FEAT_MEDIASTREAM="${LB_FEATURE_MEDIASTREAM:-true}"   # VD-1: media and Range bodies stream to the page in 64 KB chunks; on since 1.7.0 (Boss 2026-12-12)
-FEAT_STREAMDOC="${LB_FEATURE_STREAMDOC:-false}"   # LD-3b: stream the page document into the frame while it arrives; off in 1.7.0: warm revisit of fx-news-fresh 218 -> 590 ms (A/B 2026-12-14), cold shown 2875 -> 975 ms
+FEAT_STREAMDOC="${LB_FEATURE_STREAMDOC:-true}"   # LD-3b: stream the page document into the frame while it arrives; off in 1.7.0: warm revisit of fx-news-fresh 218 -> 590 ms (A/B 2026-12-14), cold shown 2875 -> 975 ms
 FEAT_INSTANTSTART="${LB_FEATURE_INSTANTSTART:-true}"   # SP-9: static copy of a start page favourite shown at once (Prime+); on since 1.11.9
 FEAT_LIVEBACK="${LB_FEATURE_LIVEBACK:-true}"   # SP-7: instant back/forward keeps the previous pages alive by plan; on since 1.11.1
 FEAT_GAMECACHE="${LB_FEATURE_GAMECACHE:-true}"   # SP-5: game files weigh 5 in the device cache and game hosts use the public lane; on since 1.11.1
@@ -132,7 +132,7 @@ FEAT_SOLVABLECHECKS="${LB_FEATURE_SOLVABLECHECKS:-true}"   # BX-1: bot-check wid
 FEAT_CHROMEMATCH="${LB_FEATURE_CHROMEMATCH:-false}"   # BX-3/BX-4: Chrome-matching connections and per-site fallback; off
 FEAT_MEMTRIM="${LB_FEATURE_MEMTRIM:-true}"   # EN-9: stale blob URLs revoked; on since 1.11.2
 FEAT_HTTPCACHE2="${LB_FEATURE_HTTPCACHE2:-true}"   # EN-10 rule 1: RFC 9111 gaps in the response cache (stale-while-revalidate, Vary, invalidation, batched writes); on since 1.11.3
-FEAT_STALLRESCUE="${LB_FEATURE_STALLRESCUE:-false}"   # second try for a stalled page, wedged-Worker restart, reconnect cap; off
+FEAT_STALLRESCUE="${LB_FEATURE_STALLRESCUE:-true}"   # second try for a stalled page, wedged-Worker restart, reconnect cap; on since 1.12.0
 FEAT_OFFLINEHOME="${LB_FEATURE_OFFLINEHOME:-true}"   # EN-11: local home (bookmarks, history, Retry) when the boot check cannot reach us; on since 1.11.4
 FEAT_FIXPACKS="${LB_FEATURE_FIXPACKS:-true}"   # BF-10: site fix packs (/fixes/fixes.json); on since 1.11.6
 FEAT_ACCOUNTPAGE="${LB_FEATURE_ACCOUNTPAGE:-false}"   # MB-6 (S5): limitless://account member page; off
