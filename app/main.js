@@ -824,7 +824,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
+            window.LB_features = { screens2: false, privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -880,7 +880,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -3319,6 +3319,18 @@ ${rpBtn}
                 }, 300);
             }
 
+            // Screens 2 site menu: drop one site's cookies (the host without www, its subdomains, and parent-domain cookies it is sent).
+            // shortcut: no public suffix list and other open windows keep their own copy of the jar; add one if a shared-suffix or two-window case shows up.
+            function clearSiteCookies(host) {
+                const site = host.replace(/^www\./, '');
+                const mine = (c) => {
+                    const d = String(c.d).replace(/^\./, '').toLowerCase();
+                    return d === site || d.endsWith('.' + site) || (!c.ho && host.endsWith('.' + d) && !/^([^.]+|(co|com|net|org|gov|ac|edu)\.[a-z]{2})$/.test(d));
+                };
+                cookieList = cookieList.filter(c => !mine(c));
+                saveCookieJar();
+            }
+
             // ── Per-origin page localStorage ────────────────────────────────────
             // The proxied page runs in an opaque blob:null frame whose real
             // localStorage throws, so the child shim keeps it in memory — which is
@@ -3810,12 +3822,15 @@ ${rpBtn}
                         // host labels only: 'ads.' against the whole URL dropped Twitch's app chunk and every uploads. host
                         : SKIP_DOMAINS.some(d => d.endsWith('.') ? host.startsWith(d) || host.includes('.' + d)
                             : d.includes('.') ? host === d || host.endsWith('.' + d) : host.includes(d));
+                    if (hit && lbAdsAllowedHere()) return false;
                     if (hit) LB_adstats.hit(url);
                     return hit;
                 } catch {
                     return false;
                 }
             }
+            // The member allowed ads on the open site: the page's own check knows, this side loads what the page asks for.
+            function lbAdsAllowedHere() { try { return getAllowlist().includes(new URL(pageUrl).hostname); } catch { return false; } }
             window.LB_shouldSkip = shouldSkip;
             window.LB_setBlock = (on) => setBlockEnabled(on);
 
@@ -15397,6 +15412,7 @@ _VIEWER_DL_JS +
 
             blockToggle.onclick = (e) => {
                 e.stopPropagation();
+                if (window.LB_features.screens2 === true) { sitePanel.toggle(blockToggle); return; }
                 if (adblockModal.classList.contains("open")) {
                     hideAdblockPopup();
                 } else {
@@ -15597,9 +15613,7 @@ _VIEWER_DL_JS +
             // ── end Pause for this site ──────────────────────────────────────
             const siteInfoPopup = $("siteInfoPopup");
 
-            function showSiteInfo() {
-                hideAdblockPopup(); hideHistoryPopup();
-                const url = pageUrl;
+            function fillSiteInfo(url) {
                 const iconEl = $("siteInfoIcon");
                 const iconI = $("siteInfoIconI");
                 const title = $("siteInfoTitle");
@@ -15689,6 +15703,11 @@ _VIEWER_DL_JS +
                     cacheEl.innerHTML = ch > 0 ? `<span class="ok">${ch} item${ch !== 1 ? 's' : ''}</span>` : `<span style="color:var(--tx3)">Empty</span>`;
                 }
 
+            }
+
+            function showSiteInfo() {
+                hideAdblockPopup(); hideHistoryPopup();
+                fillSiteInfo(pageUrl);
                 const chipRect = securityChip.getBoundingClientRect();
                 siteInfoPopup.style.left = chipRect.left + "px";
                 siteInfoPopup.style.top = (chipRect.bottom + 20) + "px";
@@ -15703,11 +15722,13 @@ _VIEWER_DL_JS +
             }
 
             function hideSiteInfo() {
+                sitePanel.close();
                 animateClose(siteInfoPopup, 200, () => siteInfoPopup.classList.remove("open"));
             }
 
             securityChip.addEventListener("click", (e) => {
                 e.stopPropagation();
+                if (window.LB_features.screens2 === true) { sitePanel.toggle(securityChip); return; }
                 if (siteInfoPopup.classList.contains("open")) {
                     hideSiteInfo();
                 } else {
@@ -15732,6 +15753,154 @@ _VIEWER_DL_JS +
                     } catch (e) { }
                 }
             };
+
+            // ===== Site menu "one big answer" (features.screens2): one panel per site, opened by the address bar chip and the shield. =====
+            // Built on first open. Every action is the existing one; the site name is page controlled, so textContent only.
+            const sitePanel = (() => {
+                const LITE = 'limitless://lite?u=';
+                let box = null, ui = null, anchor = null, site = null;
+                const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+                const btn = (id, cls, text, fn) => { const b = mk('button', 'lb-sp-btn ' + cls, text); b.type = 'button'; b.id = id; b.addEventListener('click', fn); return b; };
+                const icon = (name) => { const i = mk('i', 'fas fa-' + name); i.setAttribute('aria-hidden', 'true'); return i; };
+                const isOpen = () => !!box && box.classList.contains('open');
+                // What the panel is about: the page's address (the article's, in Lite view) and its host, or neither on a Limitless page.
+                function current() {
+                    const lite = String(pageUrl || '').startsWith(LITE);
+                    let url = pageUrl;
+                    try { if (lite) url = decodeURIComponent(pageUrl.slice(LITE.length)); } catch (_) {}
+                    const web = /^https?:\/\//i.test(url || '') && !newtab.classList.contains('active');
+                    let host = ''; if (web) try { host = new URL(url).hostname.toLowerCase(); } catch (_) {}
+                    return { url: web ? url : pageUrl, host, lite: lite && web };
+                }
+                const same = () => { if (current().url === site.url) return true; render(); return false; };
+                const reload = () => { if (pageUrl && pageUrl !== HOME_INTERNAL && !isSettingsPage(pageUrl)) go(pageUrl, false); };
+                function build() {
+                    box = mk('div', 'lb-sp'); box.id = 'lbSitePanel'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'lbSpSite'); box.tabIndex = -1;
+                    ui = {};
+                    ui.site = mk('div', 'lb-sp-site'); ui.site.id = 'lbSpSite';
+                    ui.card = mk('div', 'lb-sp-card');
+                    ui.icon = icon('shield-halved'); ui.head = mk('h2', 'lb-sp-head'); ui.head.id = 'lbSpHead'; ui.sub = mk('div', 'lb-sp-sub'); ui.sub.id = 'lbSpSub';
+                    ui.warn = mk('div', 'lb-sp-warn'); ui.warn.id = 'lbSpWarn';
+                    ui.ads = btn('lbSpAds', '', '', () => {
+                        if (!same()) return;
+                        if (!blockEnabled) {
+                            setBlockEnabled(true); updatePauseSiteBtn();
+                            const sw = $('settingsBlockSwitch'); if (sw) sw.classList.add('on');
+                            reload();
+                        } else $('adblockPauseSiteBtn').click();
+                        render();
+                    });
+                    ui.card.append(ui.icon, ui.head, ui.sub, ui.warn, ui.ads);
+                    ui.tiles = mk('div', 'lb-sp-tiles');
+                    const tile = (id, ic, fn) => { const b = btn(id, 'lb-sp-tile', null, fn); const t = mk('span'); b.append(icon(ic), t); return { b, t }; };
+                    ui.game = tile('lbSpGame', 'gamepad', () => { if (!same()) return; $('gameModeBtn').click(); render(); });
+                    ui.lite = tile('lbSpLite', 'bookmark', () => {
+                        if (!same()) return;
+                        const s = site; close(true);
+                        if (s.lite) go(s.url, true); else $('lbLiteBtn').click();
+                    });
+                    ui.tiles.append(ui.game.b, ui.lite.b);
+                    ui.report = btn('lbSpReport', 'lb-sp-main', 'Site not working? Report it', () => { const h = site.host; close(true); if (window.LBReport) window.LBReport.open('broken', h); });
+                    ui.cookies = btn('lbSpCookies', '', "Clear this site's cookies", () => { ask(true); ui.no.focus(); });
+                    ui.confirm = mk('div', 'lb-sp-confirm'); ui.confirm.setAttribute('role', 'group'); ui.confirm.setAttribute('aria-labelledby', 'lbSpAsk');
+                    const q = mk('p', null, 'This signs you out of this site.'); q.id = 'lbSpAsk';
+                    ui.no = btn('lbSpNo', '', 'Cancel', () => { ask(false); ui.cookies.focus(); });
+                    ui.yes = btn('lbSpYes', 'lb-sp-main', 'Clear cookies', () => {
+                        if (!same()) return;
+                        clearSiteCookies(site.host);
+                        try { lbBF.map.forEach((l, id) => lbBF.drop(id)); lbPageKV.clear(); } catch (_) {}   // no signed-in copy from a cache
+                        $('reload').click();
+                        ask(false); ui.done.textContent = 'Cookies cleared for this site.'; render(); ui.cookies.focus();
+                    });
+                    ui.confirm.append(q, ui.no, ui.yes);
+                    ui.done = mk('div', 'lb-sp-sub'); ui.done.id = 'lbSpDone'; ui.done.setAttribute('role', 'status');
+                    ui.more = btn('lbSpMore', 'lb-sp-more', 'Details', () => { const open = ui.details.hidden; ui.details.hidden = !open; ui.more.setAttribute('aria-expanded', String(open)); place(); });
+                    ui.more.setAttribute('aria-controls', 'lbSpDetails');
+                    ui.details = mk('div', 'lb-sp-details'); ui.details.id = 'lbSpDetails';
+                    ui.list = mk('dl', 'lb-sp-list');
+                    ui.copy = btn('lbSpCopy', '', 'Copy address', async () => { try { await navigator.clipboard.writeText(site.url); ui.copy.textContent = 'Copied'; setTimeout(() => { ui.copy.textContent = 'Copy address'; }, 1500); } catch (_) {} });
+                    ui.all = btn('lbSpAll', '', '', () => { setBlockEnabled(!blockEnabled); updatePauseSiteBtn(); const sw = $('settingsBlockSwitch'); if (sw) sw.classList.toggle('on', blockEnabled); reload(); render(); });
+                    ui.settings = btn('lbSpSettings', '', 'Ad block settings', () => { close(); showSettingsPage(true, 'privacy'); });
+                    ui.details.append(ui.list, ui.copy, ui.all, ui.settings);
+                    box.append(ui.site, ui.card, ui.tiles, ui.report, ui.cookies, ui.confirm, ui.done, ui.more, ui.details);
+                    box.addEventListener('click', (e) => e.stopPropagation());
+                    document.body.appendChild(box);
+                    // isTrusted: the panel clicks other buttons itself, and those clicks must not close it.
+                    document.addEventListener('click', (e) => { if (e.isTrusted && isOpen() && !box.contains(e.target)) close(); });
+                    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(true); } }, true);
+                }
+                function ask(on) { ui.confirm.hidden = !on; ui.cookies.hidden = on || !site.host; if (on) ui.done.textContent = ''; place(); }
+                function render() {
+                    site = current();
+                    const { host, url, lite } = site, paused = !!host && !lite && getAllowlist().includes(new URL(url).hostname);
+                    const failed = !!host && !!$('securityIcon')?.className.includes('circle-xmark');
+                    const state = !host ? 'page' : lite ? 'lite' : !blockEnabled ? 'off' : paused ? 'allowed' : failed ? 'failed' : 'on';
+                    box.dataset.state = state;
+                    ui.site.textContent = host ? host.replace(/^www\./, '') : 'Limitless';
+                    [ui.head.textContent, ui.sub.textContent] = {
+                        page: ['Limitless page', 'This page is part of Limitless'],
+                        lite: ['Lite view', 'Text only, no site scripts run'],
+                        off: ['Not protected', 'Ad blocking is off on every site'],
+                        allowed: ['Ads allowed', 'You turned ad blocking off for this site'],
+                        failed: ['Not loaded', 'This page failed to load'],
+                        on: ['Protected', 'Ads and trackers are blocked here'],
+                    }[state];
+                    ui.icon.className = 'fas fa-' + { page: 'circle-info', lite: 'bookmark', off: 'xmark', allowed: 'pause', failed: 'circle-xmark', on: 'shield-halved' }[state];
+                    ui.warn.textContent = host && /^http:/i.test(url) ? 'Connection not secure (HTTP)' : '';
+                    ui.warn.hidden = !ui.warn.textContent;
+                    ui.ads.hidden = !host || lite;
+                    ui.ads.textContent = !blockEnabled ? 'Turn on ad blocking' : paused ? 'Block ads on this site' : 'Allow ads on this site';
+                    const game = !!host && !lite && window.LB_features.gameMode === true, liteBtn = $('lbLiteBtn');
+                    const canLite = !!host && window.LB_features.liteView === true && (lite || (!!liteBtn && !liteBtn.classList.contains('hidden')));
+                    ui.game.b.hidden = !game; ui.game.b.setAttribute('aria-pressed', String(LB_game.on())); ui.game.t.textContent = 'Game mode ' + (LB_game.on() ? 'on' : 'off');
+                    ui.lite.b.hidden = !canLite; ui.lite.b.setAttribute('aria-pressed', String(lite)); ui.lite.t.textContent = 'Lite view ' + (lite ? 'on' : 'off');
+                    ui.tiles.hidden = !game && !canLite;
+                    ui.report.hidden = !host;
+                    ui.cookies.hidden = !host || !ui.confirm.hidden;
+                    ui.copy.hidden = !host;
+                    ui.all.textContent = 'Ad blocking on all sites: ' + (blockEnabled ? 'on' : 'off');
+                    ui.all.setAttribute('aria-pressed', String(blockEnabled));
+                    fillSiteInfo(url);   // the old popup's own wording and counts, copied from its (closed) fields
+                    const t = (id) => $(id).textContent;
+                    const rows = [['Connection', [t('siteInfoTitle'), t('siteInfoSubtitle')].filter(Boolean).join('. ')], ['Host', t('siteInfoHost')], ['Protocol', t('siteInfoProtocol')], ['Cookies', t('siteInfoCookies')], ['Cache', t('siteInfoCache')]];
+                    if (host) rows.push(['Blocked on this page', t('adblockStatsCount')]);
+                    rows.push(['Savings', LB_adstats.text()]);
+                    ui.list.replaceChildren(...rows.filter(r => r[1]).flatMap(([k, v]) => [mk('dt', null, k), mk('dd', null, v)]));
+                }
+                function place() {
+                    if (!isOpen()) return;
+                    const a = anchor.getBoundingClientRect(), w = box.offsetWidth;
+                    const top = Math.max(8, Math.min(a.bottom + 8, innerHeight - 200));
+                    box.style.left = Math.max(8, Math.min(a.left, innerWidth - w - 8)) + 'px';
+                    box.style.top = top + 'px';
+                    box.style.maxHeight = (innerHeight - top - 8) + 'px';
+                }
+                function close(back) {
+                    if (!isOpen()) return;
+                    box.classList.remove('open');
+                    anchor.setAttribute('aria-expanded', 'false');
+                    if (back) anchor.focus();
+                }
+                function open(from) {
+                    hideAdblockPopup(); hideHistoryPopup(); hideSiteInfo();
+                    if (!box) build();
+                    anchor = from || securityChip;
+                    ui.confirm.hidden = true; ui.details.hidden = true; ui.done.textContent = ''; ui.more.setAttribute('aria-expanded', 'false');
+                    render();
+                    box.classList.add('open');
+                    anchor.setAttribute('aria-expanded', 'true');
+                    place();
+                    (ui.ads.hidden ? ui.more : ui.ads).focus();
+                }
+                return { close, toggle: (from) => (isOpen() ? close(true) : open(from)) };
+            })();
+            window.LB_sitePanel = sitePanel;
+            window.LB_featuresReady.then(() => {
+                if (window.LB_features.screens2 !== true) return;
+                securityChip.tabIndex = 0;   // the chip is a div: give it the keyboard the button already has
+                securityChip.setAttribute('role', 'button'); securityChip.setAttribute('aria-label', 'Site menu'); securityChip.setAttribute('aria-haspopup', 'dialog');
+                securityChip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); securityChip.click(); } });
+            });
 
             const historyPopup = $("historyPopup");
 
@@ -18219,6 +18388,7 @@ _VIEWER_DL_JS +
                 function openShieldsAt(anchor) {
                     const m = $('adblockModal');
                     if (!m) return;
+                    if (window.LB_features.screens2 === true) { window.LB_sitePanel.toggle(anchor); return; }
                     if (m.classList.contains('open')) { $('blockToggle').click(); return; }
                     $('blockToggle').click();
                     requestAnimationFrame(() => {
@@ -20283,7 +20453,7 @@ _VIEWER_DL_JS +
                     const adSw = gxControl.querySelector('#gxcAdSw');
                     adSw.addEventListener('click', () => {
                         $('blockToggle').click();
-                        setTimeout(() => { const m = $('adblockModal'); if (m && m.classList.contains('open')) $('blockToggle').click(); adSw.classList.toggle('on', $('blockToggle').classList.contains('on')); }, 80);
+                        setTimeout(() => { const m = $('adblockModal'); if (m && m.classList.contains('open')) $('blockToggle').click(); if (window.LB_sitePanel) window.LB_sitePanel.close(); adSw.classList.toggle('on', $('blockToggle').classList.contains('on')); }, 80);
                     });
                     // ── Multi-WISP pool card ──
                     // Reachable from benchmarkWispPool via window.* (that lives in the
@@ -22125,6 +22295,7 @@ _VIEWER_DL_JS +
                     setTimeout(() => panel.classList.remove('closing'), 180);
                 }
                 function closeOtherPopups() {
+                    if (window.LB_sitePanel) window.LB_sitePanel.close();
                     ['historyPopup', 'siteInfoPopup', 'adblockModal'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el && el.classList.contains('open')) {
