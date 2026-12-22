@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.12.0 (Minor)
-- **Live:** (time and sha after the deploy)
+- **Live:** 2026-12-22 3:55 AM Central home, 3:58 AM VPS, `a1e71db`, gate `eb36053`
 - **Changed:** streamed first visits (`streamDoc`), second try for quiet sites (`stallRescue`), `upFixes2`, `rwGaps` (direct loads 536 to 179 over 47 sites), HTTP/3 relay as a member switch, libcurl close and abort crash, Gimkit, routes that never reached the gate, speed test fixes, plans work (closed), `chromeMatch` for the owner. Record `docs/releases/1.12.0.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh a890f04` (gate stays)
 
