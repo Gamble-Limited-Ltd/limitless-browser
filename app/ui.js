@@ -431,7 +431,10 @@
         }
     };
     // The "Share device details" rows show only once the server turns the feature on.
-    if (window.LB_featuresReady) window.LB_featuresReady.then(function () { var row = $('lbDeviceDetail'); if (row && window.LB_features.healthReports === true) row.hidden = false; });
+    if (window.LB_featuresReady) window.LB_featuresReady.then(function () { var row = $('lbDeviceDetail'); if (!row || window.LB_features.healthReports !== true) return;
+        row.hidden = false;
+        var hint = $('lbAutoReportsHint'); if (hint) hint.textContent = 'Tells us when a site fails to load or gets stuck on a bot check, and roughly how long pages take to show: only the site\'s main domain, never the page, your typing or who you are.';
+    });
 
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;

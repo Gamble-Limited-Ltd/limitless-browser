@@ -132,4 +132,5 @@ test('the device details rows are hidden until the server turns the feature on',
   await expect(page.locator('#lbDeviceDetail')).toHaveAttribute('hidden', '');
   await boot(page, { features: { healthReports: true } });
   await expect(page.locator('#lbDeviceDetail')).not.toHaveAttribute('hidden', '');
+  await expect(page.locator('#lbAutoReportsHint')).toContainText('gets stuck on a bot check');
 });
