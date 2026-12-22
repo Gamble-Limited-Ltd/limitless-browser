@@ -74,9 +74,10 @@ test.describe('plans page', () => {
     await expect(page.locator('#lbPlansSummary')).toContainText('Cardinal, 1 year');
     await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
     await page.locator('#lbPlansAllowed').check();
+    await page.locator('#lbPlansRules').check();
     await page.locator('#lbPlansRequest button[type=submit]').click();
     await expect.poll(() => posts.length).toBe(1);
-    expect(posts[0]).toEqual({ tier: 'cardinal', months: 12, meet: { kind: 'after_school' }, email: null, allowed: true });
+    expect(posts[0]).toEqual({ tier: 'cardinal', months: 12, meet: { kind: 'after_school' }, email: null, allowed: true, paidRules: true });
   });
 
   for (const [status, now, done, label] of [

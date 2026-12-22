@@ -135,3 +135,40 @@ test('devices: unlimited cap shows no total', async ({ page }) => {
   await expect(page.locator('#lbAcDevices')).toContainText('2 devices');
   await expect(page.locator('#lbAcDevices')).not.toContainText(' of ');
 });
+
+test('a running trial shows its end, not "No end date"', async ({ page }) => {
+  await mock(page, () => { const m = me('cardinal'); m.plan.paidUntil = null; m.plan.trial = { tier: 'cardinal', endsAt: Date.now() + 3600000 }; return m; });
+  await bootOn(page);
+  await open(page);
+  await expect(page.locator('#lbAcPlan')).toContainText('Trial ends');
+  await expect(page.locator('#lbAccount')).not.toContainText('No end date');
+});
+
+test('gifts: void and expired codes cannot be copied, data gifts say what they are, notices show', async ({ page }) => {
+  await mock(page, () => me('cardinal', { codes: { notices: [{ text: 'No. 0047 gave you Cardinal for a year', at: Date.now() }] } }));
+  const g = (id, extra) => ({ id, code: 'GIFT-' + id, kind: 'plan', tier: 'cardinal', days: 365, gb: null, status: 'active', usedBy: [], ...extra });
+  await page.route('**/_lb/codes/gifts', (route) => route.fulfill({ json: { gifts: [g(1, { status: 'void' }), g(2, { status: 'expired' }), g(3, { kind: 'data', tier: null, days: null, gb: 10 })] } }));
+  await bootOn(page);
+  await open(page);
+  const gifts = page.locator('#lbAcGifts');
+  await expect(gifts).toContainText('10 GB of extra data: GIFT-3');
+  await expect(gifts).toContainText('(cancelled)');
+  await expect(gifts).toContainText('(expired)');
+  await expect(gifts).not.toContainText('GIFT-1');
+  await expect(page.getByRole('button', { name: /Copy code for/ })).toHaveCount(1);
+  await expect(page.locator('#lbAcCodes')).toContainText('No. 0047 gave you Cardinal for a year');
+});
+
+test('redeem: too many tries and offline say so instead of "did not work"', async ({ page }) => {
+  await mock(page, () => me('cardinal', { codes: {} }));
+  let limited = true;
+  await page.route('**/_lb/codes/preview', (route) => (limited ? route.fulfill({ status: 429, json: { error: 'rate_limited' } }) : route.abort()));
+  await bootOn(page);
+  await open(page);
+  await page.getByLabel('Code', { exact: true }).fill('ABC');
+  await page.locator('#lbAcCheck').click();
+  await expect(page.locator('#lbAcMsg')).toContainText('Too many tries');
+  limited = false;
+  await page.locator('#lbAcCheck').click();
+  await expect(page.locator('#lbAcMsg')).toContainText('offline');
+});

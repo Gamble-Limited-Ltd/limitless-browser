@@ -114,8 +114,8 @@ function s7(path, method, req, st, over) {
     if (over.oldGate) return json({ member: {}, certificateCode: 'LMT-0102-ABCD' });
     return json({ member: {}, certificateCode: 'LMT-0102-ABCD', purchaseId: 42, receipt: { number: 'LB-2026-00042', text: 'Limitless receipt LB-2026-00042\nPlan: Limitless ' + body.tier + '\nPaid: $' + body.amount + '\n' } });
   }
-  if (path === 'membership/plans' && method === 'GET') return json({ plans: { ordinal: PLAN({ relay: false, tabs: 4, priceUsdYear: 0, weight: 0 }), cardinal: PLAN({}), prime: PLAN({ tabs: 25, priceUsdYear: 35 }), executive: PLAN({ priceUsdYear: null }) }, limitsVersion: 3, plansOpen: !!st.plansOpen, execBlock: '0010-0099', knobs: { slowStageMbps: 2, primeSeats: 10, execReservePct: 20 }, reserved: [] });
-  if (path === 'membership/settings') { if (body.plansOpen !== undefined) st.plansOpen = body.plansOpen; return json({ ok: true }); }
+  if (path === 'membership/plans' && method === 'GET') return json({ plans: { ordinal: PLAN({ relay: false, tabs: 4, priceUsdYear: 0, weight: 0 }), cardinal: PLAN({}), prime: PLAN({ tabs: 25, priceUsdYear: 35 }), executive: PLAN({ priceUsdYear: null }) }, limitsVersion: 3, plansOpen: !!st.plansOpen, execBlock: '0010-0099', knobs: { slowStageMbps: 2, primeSeats: 10, execReservePct: 20 }, reserved: [], codes: !!st.codes, devices: !!st.devices, siteRequests: !!st.siteRequests, launchUntil: st.launchUntil || null });
+  if (path === 'membership/settings') { Object.assign(st, body); return json({ ok: true }); }
   if (path === 'membership/requests' && method === 'GET') return json({ primeSeatsLeft: 3, requests: [{ id: 7, tier: 'prime', number: '0102', note: 'Paid <b>cash</b>', createdAt: Date.now() - 3600000 }] });
   if (path === 'membership/outbox' && method === 'GET') return json({ mail: [{ id: 4, to: 'a@kmlhs.org', subject: 'Welcome <i>Prime</i>', body: 'Line one\nLine two', createdAt: Date.now() - 60000, sentAt: null }, { id: 3, to: 'old@kmlhs.org', subject: 'Old', body: 'x', createdAt: Date.now() - 9e6, sentAt: Date.now() - 8e6 }] });
   if (path === 'membership/transfer') return json({ stage: 'warn', fraction: 0.42 * 1.7, usedMeterGb: 3570, meterGb: 5000 });
@@ -451,6 +451,35 @@ test.describe('admin panel S7', () => {
     await expect(h).toContainText('100 ms');
     await expect(h.locator('svg.lb-adm-svg')).toHaveCount(1);
     await expect(page.locator('#lbAdmin')).not.toContainText('example.com/');
+  });
+
+  test('plans: codes, devices, site requests and the launch date can be turned on and off', async ({ page }) => {
+    const st = mockApi(page);
+    await boot(page);
+    await openAdmin(page);
+    const pl = sec(page, 'Plans');
+    await pl.locator('#lbAdmSw_codes').click();
+    expect(st.calls).not.toContain('POST membership/settings');
+    await pl.getByRole('button', { name: 'Confirm turn on' }).click();
+    await page.locator('#lbAdmStepup input[name=login]').fill('boss');
+    await page.locator('#lbAdmStepup input[name=password]').fill('right');
+    await page.locator('#lbAdmStepup button[type=submit]').click();
+    await expect(pl.locator('#lbAdmSw_codes')).toHaveText('Turn off');
+    for (const k of ['devices', 'siteRequests']) {
+      await pl.locator('#lbAdmSw_' + k).click();
+      await pl.getByRole('button', { name: 'Confirm turn on' }).click();
+      await expect(pl.locator('#lbAdmSw_' + k)).toHaveText('Turn off');
+    }
+    await pl.locator('#lbAdmSw_devices').click();
+    await expect(pl.locator('#lbAdmSw_devices')).toHaveText('Turn on');
+    await pl.locator('#lbAdmLaunch input[name=day]').fill('2027-02-15');
+    await pl.locator('#lbAdmLaunch button[type=submit]').click();
+    await expect(pl.locator('#lbAdmLaunch')).toContainText('runs until');
+    await pl.getByRole('button', { name: 'End it now' }).click();
+    await expect(pl.locator('#lbAdmLaunch')).toContainText('Launch price is off');
+    const sent = st.bodies.filter((b) => ['codes', 'devices', 'siteRequests', 'launchUntil'].some((k) => k in b));
+    expect(sent[0]).toEqual({ codes: true });
+    expect(sent.at(-1)).toEqual({ launchUntil: null });
   });
 
   test('plans: knobs, price and cap table save through step-up; "Plans open for sale" ships off and needs a confirm', async ({ page }) => {
