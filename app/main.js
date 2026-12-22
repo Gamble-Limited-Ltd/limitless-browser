@@ -12498,6 +12498,7 @@ _VIEWER_DL_JS +
             })();
             window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
+                if (typeof url === 'string' && url.indexOf('/~lb/doc/') > 0) { try { window.LB_swDoc.log('DIAG go(lane) ' + new Error().stack.replace(/\s+at /g, ' < ').slice(0, 900)); } catch (_) {} }   // DIAG
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
                 // 1.0 S1: features.pipeline=false is the kill switch back to the serial stages, overlay and image wait.
