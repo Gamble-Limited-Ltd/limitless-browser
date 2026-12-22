@@ -121,9 +121,9 @@ FEAT_AWAKETABS="${LB_FEATURE_AWAKETABS:-true}"   # SP-10: awake tab count by pla
 FEAT_UPFIXES="${LB_FEATURE_UPFIXES:-true}"   # EN-5: small GUST ports (sendBeacon body and type, early postMessage to proxied iframes); on since 1.11.8
 FEAT_H3RELAY="${LB_FEATURE_H3RELAY:-true}"   # EN-7: the HTTP/3 connection card in Settings; the member switch itself is off by default
 FEAT_UPFIXES2="${LB_FEATURE_UPFIXES2:-true}"   # second GUST batch (13d8cd1): late type=module, ESM imports after redirects, widget top loop
-FEAT_ADHIDE="${LB_FEATURE_ADHIDE:-false}"   # BF-12: hide empty ad boxes with our own selector list (a member's own filters always apply)
-FEAT_FRAMENET="${LB_FEATURE_FRAMENET:-false}"   # workers and nested frames load through the proxy; lockdown needs it on
-FEAT_UPLOADFIX="${LB_FEATURE_UPLOADFIX:-false}"   # BF-8: upload bodies and Content-Type as Chrome sends them (URLSearchParams, text-only FormData, form enctypes)
+FEAT_ADHIDE="${LB_FEATURE_ADHIDE:-true}"   # BF-12: hide empty ad boxes with our own selector list (a member's own filters always apply)
+FEAT_FRAMENET="${LB_FEATURE_FRAMENET:-true}"   # workers and nested frames load through the proxy; lockdown needs it on
+FEAT_UPLOADFIX="${LB_FEATURE_UPLOADFIX:-true}"   # BF-8: upload bodies and Content-Type as Chrome sends them (URLSearchParams, text-only FormData, form enctypes)
 FEAT_MEDIASTREAM="${LB_FEATURE_MEDIASTREAM:-true}"   # VD-1: media and Range bodies stream to the page in 64 KB chunks; on since 1.7.0 (Boss 2026-12-12)
 FEAT_STREAMDOC="${LB_FEATURE_STREAMDOC:-true}"   # LD-3b: stream the page document into the frame while it arrives; off in 1.7.0: warm revisit of fx-news-fresh 218 -> 590 ms (A/B 2026-12-14), cold shown 2875 -> 975 ms
 FEAT_INSTANTSTART="${LB_FEATURE_INSTANTSTART:-true}"   # SP-9: static copy of a start page favourite shown at once (Prime+); on since 1.11.9
@@ -138,7 +138,7 @@ FEAT_HTTPCACHE2="${LB_FEATURE_HTTPCACHE2:-true}"   # EN-10 rule 1: RFC 9111 gaps
 FEAT_STALLRESCUE="${LB_FEATURE_STALLRESCUE:-true}"   # second try for a stalled page, wedged-Worker restart, reconnect cap; on since 1.12.0
 FEAT_OFFLINEHOME="${LB_FEATURE_OFFLINEHOME:-true}"   # EN-11: local home (bookmarks, history, Retry) when the boot check cannot reach us; on since 1.11.4
 FEAT_FIXPACKS="${LB_FEATURE_FIXPACKS:-true}"   # BF-10: site fix packs (/fixes/fixes.json); on since 1.11.6
-FEAT_ACCOUNTPAGE="${LB_FEATURE_ACCOUNTPAGE:-false}"   # MB-6 (S5): limitless://account member page; off
+FEAT_ACCOUNTPAGE="${LB_FEATURE_ACCOUNTPAGE:-true}"   # MB-6 (S5): limitless://account member page; on since 1.13.0
 FEAT_SYNC="${LB_FEATURE_SYNC:-false}"   # SY-1: Settings > Sync (bookmarks and settings, paid, opt-in); off
 FEAT_LABS="${LB_FEATURE_LABS:-false}"   # MB-8 (S7): limitless://labs, features a member may try; off
 FEAT_CMDBAR="${LB_FEATURE_CMDBAR:-false}"   # BF-1: command bar (Ctrl+K); off
@@ -156,7 +156,7 @@ FEAT_VISIBLEFIRST="${LB_FEATURE_VISIBLEFIRST:-false}"   # 1.2 G1: opt-in until m
 FEAT_GOOGLESIGNIN="${LB_FEATURE_GOOGLESIGNIN:-true}"   # J5: on from 1.2.2 (Boss 2026-11-19); rollback LB_FEATURE_GOOGLESIGNIN=false
 FEAT_CHALLENGECARDS="${LB_FEATURE_CHALLENGECARDS:-true}"   # BC-4 per-kind human-check cards: on since 1.3.4 (fixture run 2026-12-06, docs/1.3/BOTCHECK-RESULTS.md)
 FEAT_RWGAPS="${LB_FEATURE_RWGAPS:-true}"   # rwGaps
-FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-false}"   # lockdown
+FEAT_LOCKDOWN="${LB_FEATURE_LOCKDOWN:-true}"   # strict protection: a page cannot load anything past the proxy; needs frameNet, on since 1.13.0
 FEAT_MERIYAH="${LB_FEATURE_MERIYAH:-true}"   # 1.2 N4
 FEAT_TOKREWRITE="${LB_FEATURE_TOKREWRITE:-true}"   # CL-15 token rewriter: on since 1.2.9, rollback LB_FEATURE_TOKREWRITE=false
 FEAT_SRVREWRITE="${LB_FEATURE_SRVREWRITE:-true}"   # SV-4 shared script cache client, on from 1.3.0 (HALL line live); rollback = false
