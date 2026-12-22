@@ -2065,7 +2065,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin-top:10
 dt{color:var(--mut)}dd{word-break:break-all;font-family:var(--fm)}
 @media (max-width:480px){.card{grid-template-columns:1fr;padding:28px 20px}.big{font-size:44px}}
 </style></head><body>
-<main class="card" role="alert">
+<main class="card" role="alert" data-lb-card="${_esc(errorCode || errorType)}" data-lb-at="${Date.now()}">
 <span class="big" aria-hidden="true">!</span>
 <div class="body">
 <h1>${_esc(calm[0])}</h1>
@@ -5855,10 +5855,14 @@ ${rpBtn}
                 open(url) { const n = tabs.length; createTab(url); return tabs.length > n ? tabs[tabs.length - 1].id : 0; }, close: (id) => closeTab(id),
                 // bench only: a new libcurl session after the bench flipped features.curlWorker; what the tab strip and the shown page look like now
                 resession: () => LB_swapSession(WISP),
+                // the error card the shown page is, if it is one (read from the card itself, so a retry that replaces it clears this)
+                card() {
+                    try { const c = frame.contentDocument.querySelector('[data-lb-card]'); return c ? { title: String(c.querySelector('h1').textContent).slice(0, 120), code: String(c.dataset.lbCard).slice(0, 80), at: Number(c.dataset.lbAt) } : null; } catch (_) { return null; }
+                },
                 info() {
                     let title = '', text = '';
                     try { const d = frame.contentDocument; title = String(d.title || '').slice(0, 120); text = String(d.body ? d.body.innerText : '').replace(/\s+/g, ' ').slice(0, 240); } catch (_) {}
-                    return { active: activeTabId, total: tabs.length, sleeping: tabs.filter((t) => t.sleeping).length, awakeLimit: lbAwakeTabs(), title, text };
+                    return { active: activeTabId, total: tabs.length, sleeping: tabs.filter((t) => t.sleeping).length, awakeLimit: lbAwakeTabs(), title, text, card: this.card() };
                 },
             };
             // Leave an overlay page the way it was entered: back to the previous page of this tab, or the start page.
