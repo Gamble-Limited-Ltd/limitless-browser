@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
+            window.LB_features = { uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -7207,7 +7207,9 @@ ${rpBtn}
                     return Promise.reject(new Error('Offline'));
                 }
 
-                if (inFlight.has(url) && opts.method !== "POST" && !opts.__lbStream) {
+                // BF-8: only reads are shared. A PUT or PATCH to a URL already in flight used to get the other answer and was never sent.
+                const _read = /^(GET|HEAD)?$/i.test(opts.method || '');
+                if (inFlight.has(url) && _read && !opts.__lbStream) {
                     const entry = inFlight.get(url);
                     // stallRescue: an aborted entry that has not settled yet is dead, start a new request
                     if (entry && !(window.LB_features.stallRescue === true && entry.controller.signal.aborted)) {
@@ -7240,7 +7242,7 @@ ${rpBtn}
 
                 // 1.2 M (features.scriptDedup): the same script URL asked for again during one page load is answered from this memo (uncacheable
                 // scripts were fetched up to four times: Gemini 58 MB for 15 MB unique). Per navigation, bounded by bytes, GET 200 without Range.
-                const _sd = window.LB_features.scriptDedup !== false && priority === PRIORITY.js && opts.method !== "POST" && !(opts.headers && (opts.headers.Range || opts.headers.range));
+                const _sd = window.LB_features.scriptDedup !== false && priority === PRIORITY.js && _read && !(opts.headers && (opts.headers.Range || opts.headers.range));
                 if (_sd) {
                     const nav = window.__lbPerf && window.__lbPerf.cur;
                     if (lbScriptMemo.nav !== nav) { lbScriptMemo.nav = nav; lbScriptMemo.map.clear(); lbScriptMemo.bytes = 0; }
@@ -7300,7 +7302,7 @@ ${rpBtn}
                     if (r && r.status === 200 && r.buf && r.buf.byteLength && !lbScriptMemo.map.has(url) && lbScriptMemo.nav === (window.__lbPerf && window.__lbPerf.cur)
                         && lbScriptMemo.bytes + r.buf.byteLength <= window.LB_memBudget().memCacheBytes / 2) { lbScriptMemo.map.set(url, r); lbScriptMemo.bytes += r.buf.byteLength; }
                 }, () => {});
-                if (opts.method !== "POST" && !opts.__lbStream) {
+                if (_read && !opts.__lbStream) {
                     promise._tabId = activeTabId;
                     inFlight.set(url, {
                         promise,
@@ -7353,7 +7355,8 @@ ${rpBtn}
                     const arm = (ms, what) => { clearTimeout(dlTimer); if (dlOn) dlTimer = setTimeout(() => { timedOut = what; jc.abort(); }, ms); };
                     const hh = job.opts.headers || {};
                     const noBodyCap = !!(hh.Range || hh.range) || /\.(mp4|webm|m4s|m4v|mp3|m4a|ogg|ogv|ts|mov|mkv)(\?|$)/i.test(job.url);
-                    const jopts = { ...job.opts, signal: jc.signal, __lbStage: (st) => { if (st === 'connect') arm(window.LB_deadlines.connect, 'waiting for the first byte'); else if (noBodyCap) clearTimeout(dlTimer); else arm(window.LB_deadlines.body, 'receiving the body'); } };
+                    const _ub = job.opts.body, _upMs = ((_ub && (_ub.size || _ub.byteLength || _ub.length)) || 0) / 32;   // BF-8: time to send an upload (32 KB/s)
+                    const jopts = { ...job.opts, signal: jc.signal, __lbStage: (st) => { if (st === 'connect') arm(window.LB_deadlines.connect + _upMs, 'waiting for the first byte'); else if (noBodyCap) clearTimeout(dlTimer); else arm(window.LB_deadlines.body, 'receiving the body'); } };
 
                     try {
                         let run = doFetchWithPoolRetry(job.url, jopts);
@@ -7692,7 +7695,7 @@ ${rpBtn}
                     } else {
                     // Expanded kill-pattern list — catches Lightspeed mid-stream resets,
                     // RST packets, TLS termination, and generic WebSocket drops
-                    const isWispDrop = !isAborted && (
+                    const isWispDrop = !isAborted && /^(GET|HEAD|OPTIONS)$/i.test(method) && (   // never replay a POST
                         msg.includes('aborted') || msg.includes('operation') ||
                         msg.includes('network') || msg.includes('wisp') ||
                         msg.includes('socket') || msg.includes('closed') ||
@@ -7909,7 +7912,8 @@ ${rpBtn}
             }
             async function doFetchWithPoolRetry(url, opts = {}) {
                 let r = await doFetch(url, opts);
-                if (r.status !== 404 || opts.signal?.aborted || opts.__lbStream) return r;
+                // BF-8: a POST that got a 404 reached a server; never send it again through another relay
+                if (r.status !== 404 || opts.signal?.aborted || opts.__lbStream || !/^(GET|HEAD|OPTIONS)?$/i.test(opts.method || '')) return r;
                 let host;
                 try { host = new URL(url).hostname; } catch { return r; }
                 const poolOn = poolModeOn();
@@ -8087,6 +8091,7 @@ ${rpBtn}
             // cap) with its body handed over in 64 KB chunks. 'streamCancel' (the player cancelled) aborts it: the read stops, the libcurl
             // request is aborted and the slot is freed.
             const lbMediaAborts = new Map();
+            const lbQAborts = new Map();   // BF-8: uploads the page may still abort, by request id
             async function lbMediaStream(id, url, opts, tabSignal) {
                 const ac = new AbortController(); lbMediaAborts.set(id, ac);
                 if (tabSignal) { if (tabSignal.aborted) ac.abort(); else tabSignal.addEventListener('abort', () => ac.abort(), { once: true }); }
@@ -8114,10 +8119,12 @@ ${rpBtn}
                     const _stHeaders = { ...(opts.headers || {}) };
                     const _stCookie = getCookieHeader(url);
                     if (_stCookie && !_stHeaders.Cookie && !_stHeaders.cookie) _stHeaders.Cookie = _stCookie;
+                    const _stB64 = _stHeaders.__body_b64__ === '1';
+                    delete _stHeaders.__body_b64__;
                     const resp = await curl.fetch(url, {
                         method: opts.method || "GET",
                         headers: _stHeaders,
-                        body: opts.body,
+                        body: _stB64 ? Base64.decode(opts.body || '') : opts.body,
                         signal: tabSignal || abortCtrl?.signal
                     });
                     const hdrs = {};
@@ -8215,6 +8222,7 @@ const LB_FRAMENET = ${JSON.stringify(LBF.frameNet === true)};   // workers and n
 const LB_UPFIX = ${JSON.stringify(LBF.upFixes === true)};   // EN-5: small GUST ports (off by default)
 const LB_UPFIX2 = ${JSON.stringify(LBF.upFixes2 === true)};   // second GUST batch, 13d8cd1 (off by default)
 const LB_CMDBAR = ${JSON.stringify(LBF.cmdBar === true && !document.documentElement.hasAttribute('data-skin'))};   // BF-1: forward an unhandled Ctrl/Cmd+K to the command bar
+const LB_UPLOADFIX = ${JSON.stringify(LBF.uploadFix === true)};   // BF-8 (off by default): upload bodies and types as Chrome sends them
 const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
 const LB_CSSLATE = ${JSON.stringify(LBF.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
@@ -8715,14 +8723,16 @@ if (LB_CMDBAR) {
   }, true);
 }
 
-function req(url, opts = {}) {
+function req(url, opts = {}, signal) {
   if (shouldSkip(url)) return Promise.resolve({ d: '', s: 200, h: {}, m: 'text/plain' });
   return new Promise((rs, rj) => {
     const i = ++rid;
     // 45s timeout — 120s was too long on filtered networks (Lightspeed etc.), causing
     // the pending map to accumulate zombie entries that never resolve or reject.
-    const tm = setTimeout(() => { pending.delete(i); rj(new Error('Timeout')); }, 45000);
+    const b = opts.body, up = (b && (b.size || b.byteLength || b.length)) || 0;   // BF-8: an upload gets time to be sent (32 KB/s)
+    const tm = setTimeout(() => { pending.delete(i); rj(new Error('Timeout')); }, 45000 + up / 32);
     pending.set(i, { rs, rj, tm });
+    if (signal) signal.addEventListener('abort', () => { if (!pending.delete(i)) return; clearTimeout(tm); parent.postMessage({ t: 'qAbort', i }, '*'); rj(new DOMException('Aborted', 'AbortError')); }, { once: true });
     parent.postMessage({ t: 'q', i, url, opts, fu: LB_SOLV && typeof window.__lbPO === 'string' ? BASE : undefined }, '*');   /* BX-1: a widget's requests carry the widget's own origin and URL, not the page's */
   });
 }
@@ -8794,6 +8804,27 @@ function b64FromArray(arr) {
   return Base64.encode(arr);
 }
 
+// BF-8: upload bodies. A File or Blob inside FormData used to become the text "[object File]", so those are now encoded by the browser
+// itself (Response), for everyone. Bodies that already worked change only with features.uploadFix.
+function lbHasFile(fd) { for (const v of fd.values()) if (typeof v !== 'string' && (v.size || v.name)) return true; return false; }
+async function lbEncodeBody(body, headers) {
+  const fd = body instanceof FormData;
+  if (!fd && !(body instanceof URLSearchParams)) return body;
+  if (!LB_UPLOADFIX && !(fd && lbHasFile(body))) return new URLSearchParams(body).toString();
+  const r = new Response(body);
+  if (!Object.keys(headers).some(k => k.toLowerCase() === 'content-type')) headers['Content-Type'] = r.headers.get('content-type');
+  return r.arrayBuffer();
+}
+async function lbPostForm(action, fd, enctype, extra) {
+  const type = String(enctype || '').toLowerCase();
+  const pairs = () => Array.from(fd, ([k, v]) => [k, typeof v === 'string' ? v : v.name]);
+  let b;
+  if (type === 'multipart/form-data' && (LB_UPLOADFIX || lbHasFile(fd))) { const r = new Response(fd); b = { type: r.headers.get('content-type'), bytes: await r.arrayBuffer() }; }
+  else if (type === 'text/plain' && LB_UPLOADFIX) b = { type: 'text/plain', bytes: new TextEncoder().encode(pairs().map(([k, v]) => k + '=' + v + '\\r\\n').join('')).buffer };
+  else b = new URLSearchParams(pairs()).toString();
+  parent.postMessage({ t: 'n', u: action, m: 'POST', b, ...extra }, '*');
+}
+
 // 1.2 G1 (features.visibleFirst, top window): an image that is in the real viewport when its fetch starts is marked, the top window queues it ahead of
 // the images the frame promoted from the lazy margin. Off: false, the request is byte for byte what it was.
 function _lbInView(el) {
@@ -8840,8 +8871,7 @@ window.fetch = async function(input, init = {}) {
   const headers = {};
   if (isRequest) { try { input.headers.forEach((v, k) => { headers[k] = v; }); } catch(e) {} }
   if (init.headers) { if (init.headers instanceof Headers) init.headers.forEach((v,k) => headers[k] = v); else if (typeof init.headers === 'object') Object.assign(headers, init.headers); }
-  if (body instanceof FormData) body = new URLSearchParams(body).toString();
-  else if (body instanceof URLSearchParams) body = body.toString();
+  if (body instanceof FormData || body instanceof URLSearchParams) body = await lbEncodeBody(body, headers);
   else if (body instanceof ReadableStream) { const reader = body.getReader(); const chunks = []; while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); } const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0); const result = new Uint8Array(totalLength); let offset = 0; for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; } body = Base64.encode(result); headers['__body_b64__'] = '1'; }
   if (LB_MEDIASTREAM && /^GET$/i.test(method) && body == null && (headers.Range || headers.range || /\\.(mp4|webm|m4s|m4v|mp3|m4a|ogg|ogv|ts|mov|mkv)(\\?|$)/i.test(url))) {
     const msig = init.signal || (isRequest ? input.signal : null);
@@ -8876,7 +8906,7 @@ window.fetch = async function(input, init = {}) {
   // fetches don't hang on a promise that only settles after the 45s req() timeout.
   const signal = init.signal || (isRequest ? input.signal : null);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const reqPromise = req(url, { method, headers, body });
+  const reqPromise = req(url, { method, headers, body }, body != null ? signal : null);   // BF-8: an aborted upload stops on the network too
   const r = await (signal
     ? Promise.race([reqPromise, new Promise((_, rj) => signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')), { once: true }))])
     : reqPromise);
@@ -8960,15 +8990,20 @@ window.XMLHttpRequest = function() {
   xhr.setRequestHeader = (k, v) => { reqH[k] = v; };
   xhr.getResponseHeader = k => respH[k.toLowerCase()] || null;
   xhr.getAllResponseHeaders = () => Object.entries(respH).map(([k,v]) => k + ': ' + v).join('\\r\\n');
-  xhr.overrideMimeType = () => {}; xhr.abort = () => fire('abort');
+  let abortUpload = null;
+  const up = (t, total, loaded) => { const e = { type: t, lengthComputable: true, loaded, total }; if (xhr.upload['on' + t]) try { xhr.upload['on' + t](e); } catch {} (uploadListeners[t] || []).forEach(fn => { try { fn.call(xhr.upload, e); } catch {} }); };
+  xhr.overrideMimeType = () => {}; xhr.abort = () => { if (abortUpload) abortUpload(); else fire('abort'); };
   xhr.send = async function(body) {
     if (/^blob:/i.test(url)) { const native = new _XHR(); native.open(method, url, async); const syncRt = LB_SOLV && !async && respType; if (syncRt) native.overrideMimeType('text/plain; charset=x-user-defined'); else if (!(LB_SOLV && !async)) native.responseType = respType; /* BX-1: a window cannot set responseType on a sync XHR (hCaptcha does): read bytes as text and convert */ Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = syncRt ? null : native.response; try { responseText = native.responseText; } catch {} if (syncRt && state === 4) { const by = Uint8Array.from(native.responseText, c => c.charCodeAt(0) & 255); response = respType === 'arraybuffer' ? by.buffer : respType === 'blob' ? new Blob([by]) : respType === 'json' ? (() => { try { return JSON.parse(new TextDecoder().decode(by)); } catch { return null; } })() : responseText; } fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
     if (shouldSkip(url)) { status = 200; response = responseText = ''; setReady(4); fire('load'); fire('loadend'); return; }
-    if (body) { const total = body.length || body.size || 1000; (uploadListeners['loadstart'] || []).forEach(fn => fn({ lengthComputable: true, loaded: 0, total })); (uploadListeners['progress'] || []).forEach(fn => fn({ lengthComputable: true, loaded: total, total })); (uploadListeners['load'] || []).forEach(fn => fn({ lengthComputable: true, loaded: total, total })); }
-    if (body instanceof FormData) body = new URLSearchParams(body).toString();
+    const ac = body != null ? new AbortController() : null;
+    if (ac) abortUpload = () => { abortUpload = null; ac.abort(); status = 0; setReady(4); up('abort', 0, 0); up('loadend', 0, 0); fire('abort'); fire('loadend'); state = 0; };
+    if (body instanceof FormData || body instanceof URLSearchParams) body = await lbEncodeBody(body, reqH);
+    if (ac && ac.signal.aborted) return;
+    if (body) { const total = body.size || body.byteLength || body.length || 1000; up('loadstart', total, 0); up('progress', total, total); up('load', total, total); up('loadend', total, total); }
     setReady(1);
     try {
-      const r = await req(url, { method, headers: reqH, body }); status = r.s || 200; respH = r.h || {};
+      const r = await req(url, { method, headers: reqH, body }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {};
       setReady(2); setReady(3);
       const arr = Base64.decode(r.d || '');
       fire('progress', { lengthComputable: true, loaded: arr.length, total: arr.length });
@@ -8978,7 +9013,7 @@ window.XMLHttpRequest = function() {
       else if (respType === 'document') { responseText = new TextDecoder().decode(arr); try { response = new DOMParser().parseFromString(responseText, 'text/html'); } catch { response = null; } }
       else { responseText = new TextDecoder().decode(arr); response = responseText; }
       setReady(4); fire('load'); fire('loadend');
-    } catch (e) { status = 0; setReady(4); fire('error'); fire('loadend'); }
+    } catch (e) { if (ac && ac.signal.aborted) return; abortUpload = null; status = 0; setReady(4); fire('error'); fire('loadend'); }
   };
   xhr.addEventListener = (t, fn) => { if (!listeners[t]) listeners[t] = []; listeners[t].push(fn); };
   xhr.removeEventListener = (t, fn) => { if (listeners[t]) listeners[t] = listeners[t].filter(f => f !== fn); };
@@ -10169,7 +10204,7 @@ if (fakeLoc.hostname === 'chromewebstore.google.com') {
 // Bubble phase + defaultPrevented check: a SPA's own submit handler (search
 // boxes, JS-validated logins) runs first and its preventDefault wins — we only
 // proxy-navigate forms the page left to native submission.
-document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = resolve(form.action || BASE); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { parent.postMessage({ t: 'n', u: action, m: 'POST', b: new URLSearchParams(fd).toString(), form: 1 }, '*'); } }, false);
+document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = resolve(form.action || BASE); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { lbPostForm(action, fd, e.submitter?.getAttribute('formenctype') || form.getAttribute('enctype'), { form: 1 }); } }, false);
 
 // 1.2 Trusted Types: the app never applies the site's CSP (headers do not reach this document, parse-time meta CSPs are stripped), so a CSP
 // meta that the page's own script adds stays inert here; with require-trusted-types-for it made the next innerHTML or script write throw.
@@ -10285,7 +10320,7 @@ HTMLFormElement.prototype.submit = function() {
     const method = (form.getAttribute('method') || 'GET').toUpperCase();
     const fd = new FormData(form);
     if (method === 'POST') {
-      parent.postMessage({ t: 'n', u: action, m: 'POST', b: new URLSearchParams(fd).toString() }, '*');
+      lbPostForm(action, fd, form.getAttribute('enctype'));
     } else {
       const qs = new URLSearchParams(fd).toString();
       parent.postMessage({ t: 'n', u: action.split('?')[0] + (qs ? '?' + qs : '') }, '*');
@@ -10513,7 +10548,7 @@ try {
         const headers = {}; let body = '';
         if (typeof data === 'string') { body = data; headers['Content-Type'] = 'text/plain;charset=UTF-8'; }
         else if (data instanceof URLSearchParams) { body = data.toString(); headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8'; }
-        else if (data instanceof FormData) body = new URLSearchParams(data).toString();
+        else if (data instanceof FormData) body = await lbEncodeBody(data, headers);
         else if (data instanceof Blob || data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
           if (data instanceof Blob && data.type) headers['Content-Type'] = data.type;
           const u8 = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
@@ -11072,6 +11107,12 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
 
+                if (d.t === "qAbort") {
+                    const a = lbQAborts.get(d.i);
+                    if (a && a.src === _replyTo) a.ac.abort();
+                    return;
+                }
+
                 if (d.t === "q") {
                     const {
                         i,
@@ -11081,7 +11122,14 @@ parent.postMessage({ t: 'ready' }, '*');
                     const priority = (opts?.method === 'POST') ? PRIORITY.html : getPriority(url, opts?.headers?.['Accept'] || opts?.headers?.['accept']);
                     const msgTabId = activeTabId;
                     if (closedTabIds.has(msgTabId)) return;
-                    const msgSignal = tabAbortControllers.get(msgTabId)?.signal || abortCtrl?.signal;
+                    let msgSignal = tabAbortControllers.get(msgTabId)?.signal || abortCtrl?.signal;
+                    if (opts?.body != null) {   // BF-8: the page can abort its own upload
+                        const ac = new AbortController();
+                        msgSignal?.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal });
+                        if (msgSignal?.aborted) ac.abort();
+                        lbQAborts.set(i, { ac, src: _replyTo });
+                        msgSignal = ac.signal;
+                    }
                     try {
                         let r = await lbPrewarmTake(url, opts);
                         if (!r) r = await queueFetch(url, {
@@ -11128,7 +11176,7 @@ parent.postMessage({ t: 'ready' }, '*');
                             i,
                             e: e.message
                         }, '*');
-                    }
+                    } finally { if (lbQAborts.get(i)?.src === _replyTo) lbQAborts.delete(i); }
                     return;
                 }
                 if (d.t === "qmod") {
@@ -13121,9 +13169,10 @@ _VIEWER_DL_JS +
                     if (method === "GET") { lbStreamSeen.delete(url); lbStreamSeen.add(url); if (lbStreamSeen.size > 200) lbStreamSeen.delete(lbStreamSeen.values().next().value); }
                     if (method === "POST" && body) {
                         opts.method = "POST";
-                        opts.body = body;
+                        // BF-8: a form with files arrives as { type, bytes }
+                        opts.body = typeof body === 'string' ? body : body.bytes;
                         opts.headers = {
-                            "Content-Type": "application/x-www-form-urlencoded"
+                            "Content-Type": typeof body === 'string' ? "application/x-www-form-urlencoded" : body.type
                         };
                     }
 
@@ -14510,8 +14559,8 @@ _VIEWER_DL_JS +
                     // A first-byte timeout on a GET is retried once too, on a fresh relay connection: a socket left half-open by an idle
                     // network (school Wi-Fi, a sleeping Chromebook) swallows the request and only shows up as a timeout (search pages, 2026-12-05).
                     const _ecTimeout = _ec && _idemNav && !e.lbDrop && e.lbCat === 'timeout';
-                    const _triggerMatches = _ec ? ((!!e.lbDrop || _ecTimeout) && _idemNav) : ((_isDns && _fbDns) || (_isTimeout && _fbTimeout) || (_is5xx && _fb5xx)
-                        || (!_isDns && !_isTimeout && !_is5xx)); // generic errors always eligible
+                    const _triggerMatches = _ec ? ((!!e.lbDrop || _ecTimeout) && _idemNav) : (_idemNav && ((_isDns && _fbDns) || (_isTimeout && _fbTimeout) || (_is5xx && _fb5xx)
+                        || (!_isDns && !_isTimeout && !_is5xx))); // generic errors always eligible, never for a POST
 
                     const _mainRetries = _ec ? 1 : (() => { try { return parseInt(ls.getItem('limitless:main:retries'), 10) || 3; } catch { return 3; } })();
                     const _primaryHost = WISP.replace(/^wss?:\/\//, '').split('/')[0];

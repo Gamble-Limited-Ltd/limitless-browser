@@ -409,3 +409,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Hide rules never worked before: they were written to a document that had no view, so every one was lost. They are now a `<style data-lb-adhide>` in the page, on both page paths (streamed and whole). `lbAdHideCss` in `app/main.js`.
 - A member's own filters (Settings, custom filters) always apply while ad block is on: `##.box`, `example.com##.box`, or a plain selector. A bad line is skipped alone. A site on the allowlist hides nothing.
 - `adHide` adds our own list of ad box names. The old list also matched `keypad-`, `thread-` and `download-`, so it was cut to whole ad names. Test `tests/e2e/adhide.spec.js`.
+
+
+## Uploads and forms (BF-8; fixes without a switch, plus `features.uploadFix`, build `LB_FEATURE_UPLOADFIX`, default FALSE; branch `item/113-uploads`)
+- Nothing is sent twice or dropped: only GET, HEAD and OPTIONS are retried, replayed on another relay or shared with a request already in flight. Before, a POST with a 404 answer was sent again and a second PUT to the same address was never sent.
+- Files inside FormData (fetch, XHR, form post, sendBeacon) go out as real multipart (`lbEncodeBody`, `lbPostForm`); they used to become the text "[object File]". Upload time limits grow with the size (32 KB/s). `xhr.upload` events fire and abort stops the request (`qAbort`, `lbQAborts`).
+- `uploadFix` also changes bodies that already worked to what Chrome sends: URLSearchParams with its charset, FormData without files as multipart, text/plain forms.
+- Not covered: submit button name and `formaction`, real upload progress (it jumps to 100%), files in a form sent through `LB_CLICK_ROUTER`. Tests `tests/e2e/bf8-uploads.spec.js` (stubbed network).

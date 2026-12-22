@@ -35,6 +35,10 @@
   "adhide.spec.js": [
    "router"
   ],
+  "bf8-uploads.spec.js": [
+   "router",
+   "core"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
