@@ -29,13 +29,13 @@ function gate() {
 }
 const member = () => ({ number: '0102', sync: { allowed: true } });
 
-async function device(browser, g, { who = member(), on = true, local = {} } = {}) {
+async function device(browser, g, { who = member(), on = true, local = {}, features = {} } = {}) {
   const context = await browser.newContext();
   await g.attach(context, who);
   const page = await context.newPage();
   // Seed once, under this device's instance prefix (the app namespaces its storage).
   const errors = await boot(page, {
-    features: { ...LEGACY_FEATURES, sync: on }, arg: local,
+    features: { ...LEGACY_FEATURES, sync: on, ...features }, arg: local,
     init: (vals) => {
       if (window !== window.top || sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
@@ -266,3 +266,28 @@ test('404 hides the section; 409 gets a plain line', async ({ browser }) => {
   await expect(a.page.locator('.settings-nav-item[data-section="sync"]')).toBeHidden();
   await a.context.close();
 });
+
+test('workspaces sync names and addresses only; a pulled value never touches the open tabs', async ({ browser }) => {
+  const WS = 'limitless:workspaces:v1';
+  const tab = (u) => ({ title: u, url: `https://${u}.example/`, history: ['https://secret.example/', `https://${u}.example/`], historyIndex: 1 });
+  const g = gate(), a = await device(browser, g, { features: { workspaces: true }, local: { [WS]: { list: [{ id: 'w1', name: 'Main', tabs: [], active: 0 }, { id: 'wg', name: 'Games', tabs: [tab('game')], active: 0 }] } } });
+  await turnOn(a.page); await isOn(a.page);
+  await expect.poll(() => g.items.has('workspaces'), { timeout: 15000 }).toBe(true);
+  expect(g.items.get('workspaces').value).toContain('game.example');
+  expect(g.items.get('workspaces').value).not.toContain('secret.example');
+  await expect(a.page.locator('#lbSyncPage')).toContainText('Workspaces sync too');
+  const open = () => a.page.evaluate(() => LB_cmd.tabs().map((t) => t.url));
+  const before = await open();
+  g.seed('workspaces', { list: [{ id: 'w1', name: 'Renamed', tabs: [{ title: 'x', url: 'https://far.example/' }] }, { id: 'wz', name: 'bad', tabs: [{ url: 'javascript:alert(1)' }] }] });
+  await pull(a.page);
+  expect(await open()).toEqual(before);
+  const names = await a.page.evaluate(() => LB_ws.list().map((w) => w.name + ':' + w.count));
+  expect(names[0]).toMatch(/^Renamed:/);
+  expect(await get(a.page, WS)).not.toContain('javascript:');
+  g.items.set('workspaces', { key: 'workspaces', value: null, updatedAt: ++g.seq, deviceId: 'seed' });   // deleted elsewhere
+  await pull(a.page);
+  expect(JSON.parse(await get(a.page, WS)).list.length).toBeGreaterThan(0);
+  expect(a.errors).toEqual([]);
+  await a.context.close();
+});
+

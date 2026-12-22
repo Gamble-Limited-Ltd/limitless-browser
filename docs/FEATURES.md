@@ -447,3 +447,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Main menu A (`app/ui.js`, `arrange2`): the same buttons as the old menu, moved into tiles, rows and More. A new menu item goes in `ITEMS` and in one of those lists, or it is lost with the switch on.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
 - When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, and add the Labs row to the Plans page (HALL hides it while Labs is empty).
+
+## Workspaces (BF-4, `features.workspaces`, build `LB_FEATURE_WORKSPACES`, default FALSE; 1.15.0)
+- A workspace is a named set of tabs. Button by the tab strip (`#lbWsBtn`, both layouts) opens the list: switch, new, rename, delete; command bar entries too. Data and switching: `LB_ws` in `app/main.js`; UI: `app/ui.js`. Hidden under a skin (the Zen skin's own "spaces" are a separate upstream thing) and in private windows, which a switch never touches.
+- Stored in `limitless:workspaces:v1` `{list:[{id,name,tabs,active}]}`, written only after a second workspace is asked for. Each window mirrors its tabs into its workspace on every tab save and keeps stored tabs it never saw (second window, sync). The open workspace's id is `ws` inside `limitless:tabs:v1`, so tabs and id change in one write. An unreadable value is copied to `...:bad`.
+- Switch: the set being left is saved first; if either write fails (full storage) nothing changes. Tabs come back asleep except the active one; media stops; downloads go on. Asks first if a tab has typed text.
+- Limit: `plan.limits.workspaces` from `/_lb/me` (-1 unlimited, fallback 1); over it "New workspace" opens Plans. After a lapse, workspaces past the limit (list order) open but are not renamed or written; leaving one with changed tabs asks first.
+- Sync (SY-1 key `workspaces`): names, tab titles and addresses, never history. A pull changes stored sets only, never open tabs; a deleted key wipes nothing. Test `tests/e2e/bf4-workspaces.spec.js`, `sy1-sync.spec.js`.

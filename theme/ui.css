@@ -438,3 +438,17 @@ html[data-skin] .lb-sp-main { color: var(--bg0); }   /* skins do not set --lb-on
 .lb-labs-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 14px; }
 .lb-labs-card { display: grid; gap: 6px; align-content: start; padding: 18px; border: 1px solid var(--bd); }
 .lb-labs-off { margin: 22px 0 0; }
+
+/* BF-4 workspaces: the button by the tabs and its list */
+#lbWsBtn { flex: none; display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 150px; padding: 0 9px; color: var(--tx2); }
+#lbWsBtn[hidden] { display: none; }
+.lb-ws-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+html[data-lb-tabs="side"][data-lb-theme]:not([data-skin]) #lbWsBtn { max-width: none; align-self: stretch; justify-content: center; min-height: 30px; }
+html[data-lb-tabs="side"][data-lb-rail-min][data-lb-theme]:not([data-skin]) #lbWsBtn .lb-ws-cur { display: none; }
+.lb-ws-card { width: min(520px, 92vw); max-height: 80vh; grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+.lb-ws-list { display: grid; gap: 6px; }
+.lb-ws-row { display: flex; gap: 8px; align-items: stretch; }
+.lb-ws-go { flex: 1; min-width: 0; display: grid; text-align: left; padding: 7px 10px; background: var(--bg0); color: var(--tx); border: 1px solid var(--bd); border-radius: var(--radius-sm); font: inherit; font-size: 13px; cursor: pointer; }
+.lb-ws-go[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--ac); }
+.lb-ws-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-ws-s { font-size: 11.5px; color: var(--tx2); }
