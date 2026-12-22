@@ -5060,6 +5060,7 @@ ${rpBtn}
                         const grid = el('div', 'lb-pl-grid');
                         for (const t of LB_TIERS) {
                             const c = cat[t]; if (!c) continue;
+                            const held = p.paidTier || p.tier; // a trial raises p.tier but is not a plan
                             const card = el('div', 'lb-pl-card' + (p.tier === t ? ' now' : '') + (t === 'prime' ? ' feat' : '')); card.dataset.tier = t;
                             if (t === 'prime') card.appendChild(el('span', 'lb-pl-flag', 'Best for most'));
                             const hd = el('div', 'lb-pl-hd'); hd.append(plMark(t), el('h3', '', TIER_NAME[t]));
@@ -5074,8 +5075,8 @@ ${rpBtn}
                             if (c.videoMaxP > 0) add('Video up to ' + c.videoMaxP + 'p');
                             if (c.devices > 0) add(c.devices + (c.devices === 1 ? ' device' : ' devices'));
                             const go = el('button', 'lb-pl-btn lb-pl-go', ''); go.type = 'button';
-                            if (p.tier === t) { go.textContent = 'Your plan'; go.disabled = true; }
-                            else if (rank[t] < rank[p.tier || 'ordinal']) { go.textContent = 'Included'; go.disabled = true; }
+                            if (held === t) { go.textContent = 'Your plan'; go.disabled = true; }
+                            else if (rank[t] < rank[held || 'ordinal']) { go.textContent = 'Included'; go.disabled = true; }
                             else if (!p.plansOpen) { go.textContent = 'Not open yet'; go.disabled = true; }
                             else { const on = S.tier === t; go.textContent = on ? 'Picked' : 'Pick ' + TIER_NAME[t]; go.setAttribute('aria-pressed', String(on)); go.onclick = () => { set({ tier: t }); const f = document.getElementById('lbPlansRequest'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
                             const pr = el('div', 'lb-pl-pr'), ln = plLaunch(me, t, S.months);
@@ -5092,6 +5093,14 @@ ${rpBtn}
                     return wrap;
                 }
                 // Values the catalog lacks are shown as "Varies, not promised" (neutral), never invented.
+                // Opening day: a Labs row only once plans are open and labs.json holds something a listed plan may try today.
+                function labsRow(me) {
+                    const f = window.LB_features, list = window.LB_labsList || {}, fixed = window.LB_labsFixed || [], rank = { ordinal: 0, cardinal: 1, prime: 2, executive: 3 };
+                    if (!(me.plan || {}).plansOpen || f.labs !== true) return [];
+                    const open = Object.keys(list).filter((k) => { const l = list[k]; return l && l.soon !== true && fixed.indexOf(k) < 0 && (k !== 'lockdown' || f.frameNet === true) && !(Date.parse(l.execOnlyUntil) > Date.now()); });
+                    const has = (t) => open.some((k) => rank[t] >= (rank[list[k].minTier] ?? 3));
+                    return has('prime') ? [['Labs', (t) => (has(t) ? 'New features, early' : 'Not included')]] : [];
+                }
                 function lbPlansTable(me) {
                     const cat = (me.plan || {}).catalog || {}, V = 'Varies, not promised';
                     const T = LB_TIERS.filter((t) => cat[t]);
@@ -5111,6 +5120,7 @@ ${rpBtn}
                         ['Membership'],
                         ['Certificate', (t) => (t === 'ordinal' ? 'Member card only' : 'Certificate of membership')],
                         ['Themes', (t) => (t === 'ordinal' ? 'Free themes' : t === 'cardinal' ? 'Plus Ink blue and Silver' : 'Plus Garnet and Crimson and platinum')],
+                        ...labsRow(me),
                         ['Trial', (t) => (t === 'ordinal' ? 'Try Cardinal for 24 hours' : t === 'cardinal' ? 'Try Prime for 24 hours' : 'Not needed')]
                     ];
                     const wrap = el('div', 'lb-pl-tw'); wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', 'Plan comparison');
@@ -5242,7 +5252,7 @@ ${rpBtn}
                     const form = el('form', 'lb-pl-form'); form.id = 'lbPlansRequest';
                     form.appendChild(el('h2', '', 'Ask for a plan'));
                     const order = ['ordinal', 'cardinal', 'prime', 'executive'];
-                    const higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.tier));
+                    const higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.paidTier || p.tier)); // a trial is not a plan
                     if (!p.plansOpen) { form.appendChild(el('p', 'lb-wn-state', 'Plans are not open for requests yet.')); return form; }
                     if (!higher.length) { form.appendChild(el('p', 'lb-wn-state', 'You already have the highest plan you can ask for.')); return form; }
                     if (open && !plEditing) { form.appendChild(el('p', 'lb-wn-state', 'You have a request open. Change or cancel it in the card above to send a new one.')); return form; }
@@ -5311,7 +5321,7 @@ ${rpBtn}
                 }
                 function lbPlansRender(root, me, rerender) {
                     const inner = el('div', 'lb-wn-in lb-pl-wide'), open = me.plan && me.plan.plansOpen, p = me.plan || {}, r = p.request;
-                    const order = ['ordinal', 'cardinal', 'prime', 'executive'], higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.tier));
+                    const order = ['ordinal', 'cardinal', 'prime', 'executive'], higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.paidTier || p.tier)); // a trial is not a plan
                     const S = { tier: plEditing && r && higher.includes(r.tier) ? r.tier : higher.includes('prime') ? 'prime' : higher[0], months: plEditing && r && r.months ? r.months : 12 }, subs = [];
                     const set = (patch) => { Object.assign(S, patch); subs.forEach((f) => f()); };
                     const hero = el('div', 'lb-pl-hero');
