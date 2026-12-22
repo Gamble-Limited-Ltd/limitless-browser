@@ -84,7 +84,7 @@
     ];
     var openDownloads = function () { if (!(window.LB_downloads && window.LB_downloads.open())) openSettings('privacy'); };
     /* screens2 (features.screens2, off): quick tiles, rows, and everything else behind More. Same buttons and handlers, rearranged. */
-    function s2() { return !!(window.LB_features && window.LB_features.screens2 === true); }
+    function screensOn() { return !!(window.LB_features && window.LB_features.screens2 === true); }
     var EXTRA2 = [
         ['downloads', 'download', 'Downloads', '', openDownloads],
         ['account', 'card', 'Account', '', function () { openSettings('membership'); }],
@@ -142,7 +142,7 @@
         menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (refocus) menuBtn.focus();
     }
     function openMenu() {
-        if (s2()) {
+        if (screensOn()) {
             arrange2();
             var f2 = window.LB_features, show = function (id, on) { menu.querySelector('[data-id="' + id + '"]').style.display = on ? '' : 'none'; };
             show('downloads', f2.downloads !== false); show('account', !!window.LB_accountUrl); show('membership', !window.LB_accountUrl); show('labs', f2.labs === true && !!window.LB_labsList);
