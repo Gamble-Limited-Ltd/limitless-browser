@@ -1187,7 +1187,7 @@
                     mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown] };
             }
             const lbRouterSync = (reset) => { const W = window.LB_CurlWorker; if (W && window.LB_features.curlWorker === true) W.sync(lbRouterCfg(), reset); };
-            async function lbWorkerSession(url) {
+            async function lbWorkerSession(url, matched) {
                 if (window.LB_features.curlWorker !== true) return null;
                 // app/curlproxy.js loads right after this script (the patcher inlines only the first app/ script, so main.js must stay first)
                 if (!window.LB_CurlWorker && document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
@@ -1198,7 +1198,7 @@
                 if (LB_OUR_WISP) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (t) W.token(LB_OUR_WISP, t); else if (url.startsWith(LB_OUR_WISP)) return null; }
                 W.hooks.drop = (b) => LB_router.noteDrop(b);
                 W.hooks.fail = (b, h) => markWispFailed(b, h);
-                try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE))), { src: lbRouterSrc(), cfg: lbRouterCfg() }); }
+                try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE))), { src: lbRouterSrc(), cfg: lbRouterCfg() }, matched); }
                 catch (e) { log('libcurl worker unavailable, using the main thread: ' + (e && e.message), 'warn'); return null; }
             }
             async function LB_swapSession(url, opts) {
@@ -1210,7 +1210,7 @@
                 const next = (await lbWorkerSession(url)) || new libcurl.HTTPSession();
                 lbApplyConnections(next);
                 curl = next;
-                if (window.LB_chromeMatch && window.LB_chromeMatch.on()) window.LB_chromeMatch.swap(url).catch((e) => log('chromeMatch session unavailable, old path: ' + (e && e.message), 'warn'));
+                if (window.LB_chromeMatch && window.LB_chromeMatch.on()) window.LB_chromeMatch.swap(url, lbWorkerSession).catch((e) => log('chromeMatch session unavailable, old path: ' + (e && e.message), 'warn'));
                 if (old && old !== next) {
                     const t0 = Date.now();
                     (function retire() {
@@ -12417,13 +12417,24 @@ _VIEWER_DL_JS +
                         lib.transport = class { constructor(u, pr) { return R.open(u, pr); } };
                         return lib;
                     },
-                    async swap(url) {   // called by LB_swapSession: a matched session on the same relay, or null (old path everywhere)
+                    // `viaWorker` (lbWorkerSession): with features.curlWorker the matched engine runs in app/curl-worker.js with the same profile; a Worker
+                    // that is down or fails the matched start falls back to the main-thread engine below, which falls back to the old path (BX-4).
+                    async swap(url, viaWorker) {   // called by LB_swapSession: a matched session on the same relay, or null (old path everywhere)
                         if (!cm.on()) return null;
                         await (cm.ready || cm.load());
                         const p = cm.profileFor(); if (!p || !p.curl || !cm.engine) return null;
-                        const lib = await (cm._lib || (cm._lib = cm._boot()));
-                        lib.set_websocket(url);
-                        const next = new lib.HTTPSession(); next.set_profile(p.curl); lbApplyConnections(next);
+                        let next = null;
+                        if (viaWorker) {
+                            const b = 'vendor/libcurl/' + cm.engine + '/';
+                            try { next = await viaWorker(url, { src: new URL(b + 'libcurl.js', document.baseURI).href, wasm: new URL(b + 'libcurl.wasm', document.baseURI).href, curl: p.curl }); }
+                            catch (e) { log('chromeMatch worker session failed, main thread: ' + (e && e.message), 'warn'); }
+                        }
+                        if (!next) {
+                            const lib = await (cm._lib || (cm._lib = cm._boot()));
+                            lib.set_websocket(url);
+                            next = new lib.HTTPSession(); next.set_profile(p.curl);
+                        }
+                        lbApplyConnections(next);
                         const old = cm.session; cm.session = next;
                         if (old) setTimeout(function retire() { if (!old.active_requests) { try { old.close(); } catch (_) {} } else setTimeout(retire, 500); }, 500);
                         return next;

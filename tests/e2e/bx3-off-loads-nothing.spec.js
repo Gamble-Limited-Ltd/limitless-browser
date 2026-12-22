@@ -1,6 +1,7 @@
 // BX-3 (features.chromeMatch off, the default): nothing of the matched engine is fetched, so the boot size gate is untouched.
 const { test, expect } = require('@playwright/test');
 const { boot } = require('./helpers');
+const { startWisp } = require('./wispserver');
 
 test('switch off: no matched wasm, no profiles.json, no session', async ({ page }) => {
   const urls = [];
@@ -35,4 +36,20 @@ test('switch on with a real profile: the matched engine loads lazily and carries
   });
   expect(r.has).toBe(true); expect(r.prof).toBe(true); expect(r.major).toBeGreaterThanOrEqual(153);
   expect(urls.some((u) => /vendor\/libcurl\/0\.7\.5-bssl1\/libcurl\.wasm/.test(u))).toBe(true);
+});
+
+// EN-1 rule 6 with the Worker: curlWorker on, chromeMatch off: the Worker runs the old engine only and never fetches the matched one.
+test('switch off with curlWorker on: the Worker loads nothing of the matched engine', async ({ page }) => {
+  const wisp = await startWisp();
+  const urls = [];
+  page.context().on('request', (r) => urls.push(new URL(r.url()).pathname));   // context level: Worker requests included
+  try {
+    await boot(page, { features: { ownRelay: true, ownSockets: 4, curlWorker: true } });
+    await page.evaluate(() => window.LB_featuresReady);
+    await page.evaluate((u) => window.LB_swapSession(u), wisp.url);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [LB_CurlWorker.stats.created > 0, LB_chromeMatch.session])).toEqual([true, null]);
+    expect(urls.some((u) => /curl-worker\.js/.test(u))).toBe(true);
+    expect(urls.filter((u) => /bssl|vendor\/chromematch/.test(u))).toEqual([]);
+  } finally { await wisp.close(); }
 });

@@ -54,6 +54,12 @@
   "bx3-off-loads-nothing.spec.js": [
    "botcheck"
   ],
+  "en1-measure.spec.js": [
+   "botcheck"
+  ],
+  "en1-worker-chromematch.spec.js": [
+   "botcheck"
+  ],
   "bx4-fallback.spec.js": [
    "botcheck"
   ],

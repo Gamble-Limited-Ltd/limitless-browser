@@ -96,15 +96,15 @@
   }
 
   // Resolves with a session bound to `wisp`, or rejects (no Worker, worker script failed, wasm failed): the caller then uses the main thread.
-  // `router` = {src, cfg}: the page's LB_makeRouter source (sent once per Worker) and its settings snapshot (CL-8 slice 3, the router runs in the Worker).
-  api.session = async function (wisp, conns, router) {
+  // `matched` = {src, wasm, curl} (features.chromeMatch, EN-1): the Worker starts the BoringSSL engine from src/wasm with that profile instead of the old one. `router` = {src, cfg}: the page's LB_makeRouter source (sent once per Worker) and its settings snapshot (CL-8 slice 3, the router runs in the Worker).
+  api.session = async function (wisp, conns, router, matched) {
     const w = start();
     if (tok) w.postMessage(tok);
     if (router) { if (!routerSent) { routerSent = true; w.postMessage({ t: 'router', src: router.src }); } w.postMessage({ t: 'rcfg', cfg: router.cfg }); }
     const sid = ++nextSid;
     const ready = new Promise((ok, ko) => waiting.set(sid, { ok, ko }));
     const timer = setTimeout(() => { const x = waiting.get(sid); if (x) { waiting.delete(sid); x.ko(new Error('libcurl worker start timed out')); } }, 30000);
-    w.postMessage({ t: 'session', sid, wisp, conns });
+    w.postMessage({ t: 'session', sid, wisp, conns, matched });
     try { await ready; } finally { clearTimeout(timer); }
     api.stats.created++;
     return new Session(sid);
