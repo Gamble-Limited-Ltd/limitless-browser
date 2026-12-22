@@ -153,10 +153,10 @@ test.describe('prefetch hints', () => {
     await pageWith(page, `<html><head><title>t</title>${HEAD}</head><body>x</body></html>`, { '/a.css': { headers: { 'content-type': 'text/css' }, body: 'x{}' } });
     return page.evaluate(() => {
       const f = [...document.querySelectorAll('iframe')].map((x) => { try { return x.contentDocument.documentElement.outerHTML; } catch (e) { return ''; } }).join('');
-      return { prefetch: /rel="prefetch"/.test(f), prerender: /rel="prerender"/.test(f), doc: /as="document"/.test(f), spec: /speculationrules/.test(f), style: /as="style"/.test(f) };
+      return { prefetch: /rel="prefetch"/.test(f), prerender: /rel="prerender"/.test(f), doc: /rel="preload" as="document"/.test(f), spec: /speculationrules/.test(f), style: /rel="preload" as="style"/.test(f) };
     });
   }
-  // audit 2026-11-17 item D: a preload is fetched by the browser from the real URL (outside the relay), so a plain style preload goes too
+  // audit 2026-11-17 item D: a preload is fetched by the browser from the real URL (outside the relay), so a plain style preload is disarmed too (rel dropped)
   test('prefetch, prerender, document and style preloads and speculation rules are removed', async ({ page }) => {
     const h = await hints(page);
     expect(h).toMatchObject({ prefetch: false, prerender: false, doc: false, spec: false, style: false });

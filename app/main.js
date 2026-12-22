@@ -8675,6 +8675,7 @@ try {
   _LbURL.revokeObjectURL = _OrigURL.revokeObjectURL.bind(_OrigURL);
   _LbURL.canParse       = _OrigURL.canParse ? _OrigURL.canParse.bind(_OrigURL) : undefined;
   Object.setPrototypeOf(_LbURL, _OrigURL);
+  _LbURL.prototype = _OrigURL.prototype;   // else new URL(x) instanceof URL is false and polyfills replace URL
   try { window.URL = _LbURL; } catch {}
 } catch {}
 // ───────────────────────────────────────────────────────────────────────────
@@ -9315,6 +9316,7 @@ SafeURL.createObjectURL = OrigURL.createObjectURL.bind(OrigURL);
 SafeURL.revokeObjectURL = OrigURL.revokeObjectURL.bind(OrigURL);
 SafeURL.prototype = OrigURL.prototype;
 SafeURL.toString = OrigURL.toString.bind(OrigURL);
+Object.setPrototypeOf(SafeURL, OrigURL);   // URL.canParse, URL.parse (GitHub, Spotify)
 window.URL = SafeURL;
 window.webkitURL = SafeURL;
 
@@ -14058,8 +14060,8 @@ _VIEWER_DL_JS +
                     if (window.LB_features.rwGaps === true) doc.querySelectorAll('link[rel~="icon" i], link[rel~="apple-touch-icon" i], link[rel~="apple-touch-icon-precomposed" i], link[rel~="apple-touch-startup-image" i], link[rel~="mask-icon" i], link[rel~="manifest" i], link[rel~="fluid-icon" i], link[rel~="image_src" i]').forEach(l => l.remove());
                     doc.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"], link[rel="prerender"], link[rel="prefetch"], link[rel="modulepreload"]').forEach(l => l.remove());
                     // Any other preload is fetched by the browser from the real URL, outside the relay (Coolmath: 23 images, 4 fonts;
-                    // measured with the profile spec's direct-load counter). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
-                    if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="preload"]').forEach(l => { if ((l.getAttribute('as') || '').toLowerCase() === 'style' && /stylesheet/.test(l.getAttribute('onload') || '')) { l.setAttribute('rel', 'stylesheet'); l.removeAttribute('onload'); } else l.remove(); });
+                    // measured with the profile spec's direct-load counter). Without rel nothing is fetched; the element stays because page code reads it (Spotify: the translations URL). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
+                    if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="preload"]').forEach(l => { if ((l.getAttribute('as') || '').toLowerCase() === 'style' && /stylesheet/.test(l.getAttribute('onload') || '')) { l.setAttribute('rel', 'stylesheet'); l.removeAttribute('onload'); } else l.removeAttribute('rel'); });
                     // features.noPrefetch: also drop a preload of another page (as=document) and Speculation Rules (the browser would
                     // prefetch or prerender pages the member never opens). Preloads of css, font, script and image stay.
                     if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="prefetch"], link[rel~="prerender"], link[rel~="preload"][as="document"], script[type="speculationrules"]').forEach(l => l.remove());
