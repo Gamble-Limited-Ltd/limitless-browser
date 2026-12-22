@@ -8,7 +8,37 @@
   let worker = null, workerFail = null, tok = null, nextId = 0, nextSid = 0, routerSent = false;
   let rstat = null;
   const jobs = new Map(), waiting = new Map();   // id -> job, sid -> {ok, ko}
-  const api = { hooks: {}, stats: { created: 0, fetches: 0 } };
+  const api = { hooks: {}, stats: { created: 0, fetches: 0 }, restarts: 0 };
+  // features.stallRescue: a dead or silent Worker is replaced once per 5 minutes instead of being given up for good.
+  const rescue = () => !!(window.LB_features && window.LB_features.stallRescue === true);
+  let restartAt = -Infinity, downUntil = 0, watch = 0, quiet = 0;
+
+  function die(message) {
+    const err = new Error('libcurl worker failed: ' + message);
+    try { worker.terminate(); } catch (_) {}
+    worker = null; routerSent = false; clearInterval(watch); watch = 0;
+    if (rescue()) {
+      err.lbWorkerDead = true; api.restarts++;
+      if (Date.now() - restartAt >= 300000) restartAt = Date.now(); else downUntil = restartAt + 300000;
+    } else workerFail = err;
+    console.warn('[lb] ' + err.message + (workerFail || Date.now() < downUntil ? ': new sessions use the main thread' : ': a new Worker starts with the next session'));
+    for (const j of [...jobs.values()]) { j.ko(err); j.done(); }
+    for (const w of [...waiting.values()]) w.ko(err);
+    waiting.clear();
+  }
+
+  // Open requests and not one message for `ping` ms: ask. No answer within `pong` ms: the Worker is wedged. Counted in timer ticks, so a
+  // device that slept does not look like a silent Worker.
+  function watchdog() {
+    if (watch || !rescue()) return;
+    const d = window.LB_deadlines, tick = d.ping / 8;
+    quiet = 0;
+    watch = setInterval(() => {
+      if (!worker || !jobs.size) { clearInterval(watch); watch = 0; return; }
+      if (++quiet === 8) send({ t: 'ping' });
+      else if (quiet >= 8 + Math.ceil(d.pong / tick)) die('no answer');
+    }, tick);
+  }
 
   function rebuild(name, message) {
     const e = name === 'AbortError' ? new DOMException(message || 'Aborted', 'AbortError') : new Error(message);
@@ -18,8 +48,10 @@
 
   function onMessage(ev) {
     const m = ev.data;
+    quiet = 0;
     if (m.t === 'ready') { const w = waiting.get(m.sid); waiting.delete(m.sid); if (w) (m.message ? w.ko(rebuild(m.name, m.message)) : w.ok()); return; }
     if (m.t === 'drop') { try { api.hooks.drop && api.hooks.drop(m.base); } catch (_) {} return; }
+    if (m.t === 'h3') { try { api.hooks.h3 && api.hooks.h3(m); } catch (_) {} return; }
     if (m.t === 'dlrefused') { window.LB_dlRefusedAt = Date.now(); return; }
     if (m.t === 'fail') { try { api.hooks.fail && api.hooks.fail(m.base, m.host); } catch (_) {} return; }
     if (m.t === 'rstat') { const r = rstat; rstat = null; if (r) r(m); return; }
@@ -49,28 +81,23 @@
   function start() {
     if (worker) return worker;
     if (workerFail) throw workerFail;
+    if (Date.now() < downUntil) throw new Error('libcurl worker is down');
     if (typeof Worker === 'undefined') throw (workerFail = new Error('no Worker'));
     // The script URL comes from the main script's own src, so a built tree (app/<sha>/) and the source tree both resolve.
     const me = document.querySelector('script[src*="curlproxy.js"]');
     const base = me ? me.src.replace(/curlproxy\.js[^/]*$/, '') : new URL('app/', document.baseURI).href;
-    const glue = new URL('vendor/libcurl/0.7.5/libcurl-glue.js', document.baseURI).href;
+    const glue = new URL('vendor/libcurl/0.7.5/libcurl-glue.js?c=2', document.baseURI).href;
     const wasm = new URL('vendor/libcurl/0.7.5/libcurl.wasm', document.baseURI).href;
     try {
       worker = new Worker(base + 'curl-worker.js?g=' + encodeURIComponent(glue) + '&w=' + encodeURIComponent(wasm));
     } catch (e) { throw (workerFail = e); }
     worker.onmessage = onMessage;
-    worker.onerror = (e) => {   // a dead worker fails every job and every later session: the caller falls back to the main thread
-      workerFail = new Error('libcurl worker failed: ' + (e && e.message || 'error')); try { worker.terminate(); } catch (_) {} worker = null; routerSent = false;
-      console.warn('[lb] ' + workerFail.message + ': new sessions use the main thread');
-      for (const j of [...jobs.values()]) { j.ko(workerFail); j.done(); }
-      for (const w of [...waiting.values()]) w.ko(workerFail);
-      waiting.clear();
-    };
+    worker.onerror = (e) => die((e && e.message) || 'error');   // a dead worker fails every job; see die() for what comes next
     return worker;
   }
 
   class Session {
-    constructor(sid) { this.sid = sid; this.n = 0; this.closed = false; }
+    constructor(sid, w) { this.sid = sid; this.w = w; this.n = 0; this.closed = false; }
     get active_requests() { return this.n; }
     set_connections(a, b, host) { send({ t: 'conns', sid: this.sid, n: Math.max(a, b), host }); }
     close() { if (this.closed) return; this.closed = true; send({ t: 'close', sid: this.sid }); }
@@ -78,6 +105,7 @@
       opts = opts || {};
       const signal = opts.signal;
       if (signal && signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+      if (rescue() && this.w !== worker) return Promise.reject(Object.assign(new Error('libcurl worker failed: restarted'), { lbWorkerDead: true }));
       const id = ++nextId;
       api.stats.fetches++;
       this.n++;
@@ -91,6 +119,7 @@
         }
         const o = { method: opts.method, headers: opts.headers instanceof Headers ? Object.fromEntries(opts.headers) : opts.headers, body: opts.body };
         send({ t: 'fetch', id, sid: this.sid, url, opts: o });
+        watchdog();
       });
     }
   }
@@ -103,11 +132,11 @@
     if (router) { if (!routerSent) { routerSent = true; w.postMessage({ t: 'router', src: router.src }); } w.postMessage({ t: 'rcfg', cfg: router.cfg }); }
     const sid = ++nextSid;
     const ready = new Promise((ok, ko) => waiting.set(sid, { ok, ko }));
-    const timer = setTimeout(() => { const x = waiting.get(sid); if (x) { waiting.delete(sid); x.ko(new Error('libcurl worker start timed out')); } }, 30000);
+    const timer = setTimeout(() => { const x = waiting.get(sid); if (x) { waiting.delete(sid); x.ko(new Error('libcurl worker start timed out')); } }, rescue() ? 12000 : 30000);
     w.postMessage({ t: 'session', sid, wisp, conns, matched });
     try { await ready; } finally { clearTimeout(timer); }
     api.stats.created++;
-    return new Session(sid);
+    return new Session(sid, w);
   };
   // The page's relay token (own = our relay base, t = LB_relayTok.cur): the Worker opens our relay sockets with `lb.v1, lbt.<token>`.
   // Sent at session start and again on every renewal (LB_relayTok.get); a Worker that is not running yet gets it with its first session.
@@ -118,6 +147,6 @@
   api.routerStats = () => new Promise((ok) => { if (!worker) return ok(null); rstat = ok; worker.postMessage({ t: 'rstat' }); });
   api._kill = () => { if (worker) worker.dispatchEvent(new ErrorEvent('error', { message: 'killed' })); };   // test hook: same path as a dying Worker
   api.open = () => jobs.size;   // MS-2 bench diagnostics: requests still waiting on the Worker
-  api.available = () => !workerFail && typeof Worker !== 'undefined';
+  api.available = () => !workerFail && Date.now() >= downUntil && typeof Worker !== 'undefined';
   window.LB_CurlWorker = api;
 })();

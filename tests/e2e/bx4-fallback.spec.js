@@ -55,3 +55,20 @@ test('off: matched path never used, no entry, no report', async ({ page }) => {
   await load(page, 'https://bad.test/page?b=2');
   expect(await page.evaluate(() => [__matched.length, __old.length, __reports.length, LB_ls.getItem('limitless:chromematch:fallback:v1')])).toEqual([0, 2, 0, null]);
 });
+
+test('owner preview: only an account named by the gate gets it, with a switch; losing the name turns it off', async ({ page }) => {
+  await boot(page);
+  const st = (detail) => page.evaluate(async (d) => {
+    if (d) { document.dispatchEvent(new CustomEvent('lb-member', { detail: d })); await new Promise((r) => setTimeout(r, 50)); }
+    return [LB_features.chromeMatch === true, document.getElementById('settingsCmCard').hidden];
+  }, detail);
+  expect(await st({ membership: 'on' })).toEqual([false, true]);
+  expect(await st({ membership: 'on', preview: ['swDoc'] })).toEqual([false, true]);
+  expect(await st({ membership: 'on', preview: ['chromeMatch'] })).toEqual([true, false]);
+  await page.evaluate(() => document.getElementById('settingsCmSwitch').click());
+  expect(await st()).toEqual([false, false]);
+  expect(await st({ membership: 'on', preview: ['chromeMatch'] })).toEqual([false, false]);
+  await page.evaluate(() => document.getElementById('settingsCmSwitch').click());
+  expect(await st()).toEqual([true, false]);
+  expect(await st({ membership: 'on' })).toEqual([false, true]);
+});

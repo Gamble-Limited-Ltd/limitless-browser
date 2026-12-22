@@ -20,5 +20,12 @@ sub(H, 'response_info.status === 204 || response_info.status === 205)', 'respons
 sub(H, 'let response = this.constructor.create_response(stream, JSON.parse(response_json));',
     'let response; try { response = this.constructor.create_response(stream, JSON.parse(response_json)); } catch (e) { reject(e); return; }   // Limitless: e.g. status 0')
 # Upstream closes a session while a request's deferred cleanup is still queued: _request_cleanup ran twice and the renderer crashed (EN-1 spike, closing right after a response)
-sub(H, "  remove_request_now(request_ptr) {\n    if (this.session_ptr) {", "  remove_request_now(request_ptr) {\n    if (this.requests_list.indexOf(request_ptr) === -1) return;   // Limitless: already cleaned up\n    if (this.session_ptr) {")
+sub('javascript/session.js', "  remove_request_now(request_ptr) {\n    if (this.session_ptr) {", "  remove_request_now(request_ptr) {\n    if (this.requests_list.indexOf(request_ptr) === -1) return;   // Limitless: already cleaned up\n    if (this.session_ptr) {")
+# Same close and abort fixes as the 0.7.5 glue in index.html (tests/e2e/libcurl-close.spec.js)
+sub('javascript/session.js', "      this.requests_list.splice(request_index, 1);\n    }\n",
+    "      this.requests_list.splice(request_index, 1);\n    }\n    this.active_requests = Math.min(this.active_requests, this.requests_list.length);   // Limitless: an aborted request never reaches end_callback\n")
+sub('javascript/session.js', "  remove_request(request_ptr) {\n    this.assert_ready();\n",
+    "  remove_request(request_ptr) {\n    if (!this.session_ptr) return;   // Limitless: abort after close()\n")
+sub('javascript/session.js', "  close_now() {\n    for (let request_ptr of this.requests_list) {\n",
+    "  close_now() {\n    if (!this.session_ptr) return;   // Limitless: closed twice\n    clearInterval(this.event_loop);   // Limitless: or it polls the freed session\n    this.event_loop = null;\n    for (let request_ptr of [...this.requests_list]) {   // Limitless: a copy, remove_request_now changes the list\n")
 PY

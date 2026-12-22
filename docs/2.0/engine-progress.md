@@ -13,11 +13,13 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 ## Turn-on table (EN-2)
 | Switch | Item | Blocker | Next step | Who | Last checked |
 |---|---|---|---|---|---|
-| `streamDoc` | LD-3b | built on `item/cold-regress` (read-ahead, small docs take the complete path); item gate with it on 2026-12-21 (0c43a91): e2e 0 fail, speed 0 fail, sites only connect/script swaps; cold shown fx-news 1640 to 1001 ms, fx-slow 2841 to 768 ms. Open: cold load B ~116 ms on fx-app/fx-frames looks like a load-metric artifact under streaming, not confirmed | confirm the load metric, merge, turn-on Patch | Claude | 2026-12-21 |
+| `streamDoc` | LD-3b | ON in 1.12.0. Three bugs found by the batch gates and fixed (load event, document.write with `rwGaps`, ad selectors as live CSS) | watch member reports | Claude | 2026-12-22 |
+| `rwGaps`, `stallRescue`, `upFixes2` | L3, 1.12.0 | ON in 1.12.0 (direct loads 536 to 179 over 47 sites) | `lockdown` table on the official sites before plans open | Claude | 2026-12-22 |
+| `h3Relay` | EN-7 | member switch, off by default, 1.12.0 | Boss tries it on the Chromebook | Boss | 2026-12-22 |
 | `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
 | `liveBack` | SP-7 | ON since 1.11.1 (idle until membership is on) | none | Claude | 2026-12-20 |
-| `swDoc` + `codeCache` | TL-3, CL-6 B | on `item/cold-regress`: first visit registers the worker after load (8d5fc3d, speed-only gate pass); error cards in reps traced to a lane document URL treated as a page navigation, fixed in e7676ea. Full item gate of e7676ea was started 2026-12-21 7:36 PM and cancelled at session end (not run) | full item gate of e7676ea with `--features swDoc=true,codeCache=true` | Claude | 2026-12-21 |
+| `swDoc` + `codeCache` | TL-3, CL-6 B | stay off: repeat visits get slower (fx-news-fresh warm 251 to 660 ms, 0 fail without them) | needs a new design, not a turn-on | Claude | 2026-12-22 |
 | `chromeMatch` | EN-1 / BX-3 | worker path built and shipped dark in 1.11.11 (item gate pass, `docs/2.0/results/EN-1-spike.md`); Chromebook numbers and a challenged-address A/B missing; build decision is Boss's (N82) | Chromebook run, challenge A/B from the VPS | Boss, Claude | 2026-12-21 |
 | `instantStart` | SP-9 | ON since 1.11.9 (Prime and Executive) | none | Claude | 2026-12-21 |
 | `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
@@ -26,7 +28,6 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `fixPacks` | BF-10 | ON since 1.11.6; first entry 1.11.10 (Tumblr human-check hint); Steam is an empty frame after shown, not fonts (CL-11) | log Steam frame navigations, more entries from CL-11 | Claude | 2026-12-21 |
 | `dailyLists` | BF-12 | ON since 1.11.5; `limitless-lists.timer` installed and running nightly | none | Claude | 2026-12-21 |
 | `visibleFirst` | LD-1 | best result -12 percent, not on | re-measure on current main | Claude | 2026-12-19 |
-| `swDoc` | TL-3 | SW document lane gaps | re-measure, check TL-3 status | Claude | 2026-12-19 |
 | `warmSites` | SP-4 | privacy line live on HALL since 2026-12-13; the gate's `warm_sites` setting has no admin route, and the switch does nothing until paid members and `PREP_ON` exist | add the setting to the gate admin route (a gate Minor, home and VPS) with the paid-plans work | Claude | 2026-12-21 |
 | `POPULAR_COUNTS` (gate) | SP-1 | privacy line live on HALL since 2026-12-13; needs a writable `POPULAR_DIR` and env on the VPS, and only feeds switches that are off | set up with `warmSites` | Claude | 2026-12-21 |
 | `PREP_ON` (gate) | SP-2 | /p/ warm waits for a token source | see rwcache README | Claude | 2026-12-19 |

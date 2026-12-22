@@ -691,11 +691,12 @@ Several C libraries are used, and their licenses are listed below:
     if (request_index !== -1) {
       this.requests_list.splice(request_index, 1);
     }
+    this.active_requests = Math.min(this.active_requests, this.requests_list.length);   // Limitless: an aborted request never reaches end_callback
   }
 
   //remove the request on the next iteration of the loop
   remove_request(request_ptr) {
-    this.assert_ready();
+    if (!this.session_ptr) return;   // Limitless: abort after close()
     setTimeout(() => {
       this.remove_request_now(request_ptr);
     }, 1)
@@ -730,7 +731,10 @@ Several C libraries are used, and their licenses are listed below:
   }
 
   close_now() {
-    for (let request_ptr of this.requests_list) {
+    if (!this.session_ptr) return;   // Limitless: closed twice
+    clearInterval(this.event_loop);   // Limitless: or it polls the freed session
+    this.event_loop = null;
+    for (let request_ptr of [...this.requests_list]) {   // Limitless: a copy, remove_request_now changes the list
       this.remove_request_now(request_ptr);
     }
     _session_cleanup(this.session_ptr);

@@ -15,6 +15,7 @@ export const SEED = [
   { site: 'youtube.com', status: 'cannot-work-here', reason: 'YouTube is not available in Limitless' },
   { site: 'youtu.be', status: 'cannot-work-here', reason: 'YouTube is not available in Limitless' },
   { site: 'tumblr.com', status: 'human-check', reason: 'Tumblr checks our server before it loads and may not open here' },
+  { site: 'fortnite.com', status: 'human-check', reason: 'Fortnite checks that you are a person before it loads and may not open here' },
 ];
 
 // shortcut: registrable domain by a short ccSLD rule, not the public suffix list; upgrade when a listed site sits under an odd suffix.

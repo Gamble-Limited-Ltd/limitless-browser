@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { applyProfile } = require('../lib/profile');
-const { selectSites, shardSites, repOrder } = require('../../scripts/lib/gate-sites.mjs');
+const { selectSites, shardSites, repOrder, errorPage } = require('../../scripts/lib/gate-sites.mjs');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
@@ -50,7 +50,7 @@ async function signIn(page, site) {
     await page.goto('/');
     await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
     await page.waitForURL(`${MOCK}/oidc/authorize**`);
-    await page.locator('input[name=user][value=alice]').check();
+    await page.locator('input[name=user][value=owner]').check();   // the shards share one account: alice's 8 sockets fail about 20 sites as "connect"
     await page.locator('#continue').click();
     await page.waitForLoadState('load');
   }
@@ -136,6 +136,8 @@ async function tryOnceInner(browser, testInfo, site, st) {
     try { await frame.waitForSelector(site.sel, { timeout: SEL_TIMEOUT, state: 'attached' }); found = true; } catch (_) {}
     // wait a little for load mark (not required)
     try { await page.waitForFunction(() => { const r = window.__lbPerf.runs; return r[r.length - 1].marks.load != null; }, null, { timeout: 15000 }); } catch (_) {}
+    // the wait above starts at "shown", which streaming made seconds earlier (Desmos 7.2 s to 1.4 s): look again once the page has loaded
+    if (!found) found = !!(await frame.$(site.sel).catch(() => null));
     const marks = await page.evaluate(() => ({ ...window.__lbPerf.runs[window.__lbPerf.runs.length - 1].marks }));
     res.shown = marks.shown ?? null; res.load = marks.load ?? null;
     const perr = await frame.evaluate(() => (window.__perr || []).slice(0, 6)).catch(() => []);
@@ -144,11 +146,14 @@ async function tryOnceInner(browser, testInfo, site, st) {
     const probe = await frame.evaluate(() => ({ len: (document.body ? document.body.innerText : '').trim().length, head: (document.title + ' | ' + (document.body ? document.body.innerText : '')).replace(/\s+/g, ' ').slice(0, 200) })).catch(() => ({ len: 0, head: null }));
     const BLOCKED = /just a moment|access denied|captcha|verify you are (a )?human|unusual traffic|request blocked|attention required|are you a robot|pardon our interruption|enable javascript|forbidden/i;
     if (!found && probe.len >= 400 && !BLOCKED.test(probe.head || '')) { found = true; via = 'text'; }
+    const bad = errorPage(await frame.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => ''));
+    if (bad) found = false;
     res.loaded = found; res.via = via; res.textLen = probe.len;
     if (!found) res.snippet = probe.head;
     if (!found && BLOCKED.test(probe.head || '')) res.challenge = 'vendor';
     if (!found) {
-      if (cons.length) { res.category = 'csp'; res.detail = cons[0]; }
+      if (bad) { res.category = 'script'; res.detail = 'error page: ' + bad; }
+      else if (cons.length) { res.category = 'csp'; res.detail = cons[0]; }
       else if (perr.length) { res.category = 'script'; res.detail = perr.slice(0, 3).join(' | ').slice(0, 200); }
       else { res.category = 'render'; res.detail = 'selector not found'; }
     }

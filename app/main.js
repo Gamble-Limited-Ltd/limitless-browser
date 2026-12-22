@@ -546,7 +546,7 @@
             // LB_relayStatus(): { ours: 'ok' | 'down' | 'unknown', fallbackAllowed }.
             // 'unknown' until the startup probe of our own relay finishes (and always on file://).
             let _lbRelayOurs = 'unknown';
-            window.LB_relayStatus = function () { return { ours: _lbRelayOurs, fallbackAllowed: LB_fallbackAllowed, ownRelay: LB_ownRelay }; };
+            window.LB_relayStatus = function () { return { ours: _lbRelayOurs, fallbackAllowed: LB_fallbackAllowed, ownRelay: LB_ownRelay, h3: LB_H3.want() ? LB_H3.state || (LB_H3.blocked() ? 'blocked' : 'waiting') : 'off' }; };
             // Themed relay notice (docs/DESIGN.md section 4). Enabling is remembered per device; undo it in Settings > Connection.
             function LB_showRelayNotice() {
                 if (document.getElementById('lbRelayNotice') || !document.body) return;
@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false };
+            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1179,12 +1179,22 @@
             // sockets and multi-relay need the router, which stays on this thread). null = use the main-thread HTTPSession.
             // CL-8 slice 3: the Worker runs the same LB_makeRouter from this source and a snapshot of what the router reads on the page.
             const lbRouterSrc = () => 'const LB_VIDEO_SUFFIXES=' + JSON.stringify(LB_VIDEO_SUFFIXES) + ';const LB_isVideoHost=' + LB_isVideoHost + ';' + LB_makeRouter + ';' + LBRaceSocket + ';return LB_makeRouter;';
+            // EN-7 (features.h3Relay): the member's switch limitless:h3relay:v1 ('1' = on, default off) puts the relay sockets on HTTP/3 (app/curl-worker.js
+            // H3Socket; Worker sessions only). A network that blocks it is remembered for a day; switching off and on tries again.
+            const LB_H3 = window.LB_h3 = {
+                KEY: 'limitless:h3relay:v1', FAIL: 'limitless:h3relay-fail:v1', state: null, ms: null,
+                want() { try { return window.LB_features.h3Relay === true && ls.getItem(this.KEY) === '1'; } catch (_) { return false; } },
+                blocked() { try { return Date.now() - (+ls.getItem(this.FAIL) || 0) < 86400000; } catch (_) { return false; } },
+                cfg() { return this.want() && !this.blocked() ? (window.LB_h3Test || {}) : null; },
+                seen(m) { this.state = m.ok ? 'on' : 'blocked'; this.ms = m.ok ? m.ms : null; if (!m.ok) { try { ls.setItem(this.FAIL, String(Date.now())); } catch (_) {} } document.dispatchEvent(new Event('lb-h3')); },
+                set(on) { try { ls.setItem(this.KEY, on ? '1' : '0'); ls.removeItem(this.FAIL); } catch (_) {} this.state = this.ms = null; document.dispatchEvent(new Event('lb-h3')); return LB_swapSession(WISP); },
+            };
             function lbRouterCfg() {
                 const pub = [...new Set([...WISP_POOL_DEFAULTS, (() => { try { return ls.getItem('limitless:fallback:wisp') || DEFAULT_FALLBACK_WISP; } catch { return DEFAULT_FALLBACK_WISP; } })()].filter(u => u && u !== LB_OUR_WISP))];
                 const pool = getWispPool(), health = {};
                 for (const u of [...pool, ...pub]) health[u] = [wispHealth[u]?.healthy, wispHealth[u]?.latency];
                 return { ownBase: LB_OUR_WISP, videoSock: window.LB_features.videoSock !== false, ownSockets: LB_router.ownCount(), multiOn: LB_router.multiActive(),
-                    mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown] };
+                    mode: lbMultiMode(), pinned: LB_router.pinned, pool, pub, health, cd: [...wispHostCooldown], h3: LB_H3.cfg() };
             }
             const lbRouterSync = (reset) => { const W = window.LB_CurlWorker; if (W && window.LB_features.curlWorker === true) W.sync(lbRouterCfg(), reset); };
             async function lbWorkerSession(url, matched) {
@@ -1197,6 +1207,7 @@
                 // Our relay: the Worker opens its sockets with `lb.v1, lbt.<token>` like LBRelaySocket; no token = the main thread (its own fallback path).
                 if (LB_OUR_WISP) { let t = null; try { t = await LB_relayTok.get(); } catch (_) {} if (t) W.token(LB_OUR_WISP, t); else if (url.startsWith(LB_OUR_WISP)) return null; }
                 W.hooks.drop = (b) => LB_router.noteDrop(b);
+                W.hooks.h3 = (m) => LB_H3.seen(m);
                 W.hooks.fail = (b, h) => markWispFailed(b, h);
                 try { return await W.session(url, Math.max(1, Math.min(LB_CONN_MAX, Math.max(MAX_CONCURRENT, MAX_CONCURRENT_ACTIVE))), { src: lbRouterSrc(), cfg: lbRouterCfg() }, matched); }
                 catch (e) { log('libcurl worker unavailable, using the main thread: ' + (e && e.message), 'warn'); return null; }
@@ -1211,18 +1222,72 @@
                 lbApplyConnections(next);
                 curl = next;
                 if (window.LB_chromeMatch && window.LB_chromeMatch.on()) window.LB_chromeMatch.swap(url, lbWorkerSession).catch((e) => log('chromeMatch session unavailable, old path: ' + (e && e.message), 'warn'));
-                if (old && old !== next) {
-                    const t0 = Date.now();
-                    (function retire() {
-                        let idle = true;
-                        try { idle = !old.active_requests; } catch (_) {}
-                        if (idle || Date.now() - t0 > 60000) { try { old.close(); } catch (_) {} return; }
-                        setTimeout(retire, 500);
-                    })();
-                }
+                if (old && old !== next) lbRetire(old);
                 return next;
             }
             window.LB_swapSession = LB_swapSession;
+            // Close a session once its last request is done (60 s at most).
+            function lbRetire(s) {
+                const t0 = Date.now();
+                (function retire() {
+                    let idle = true;
+                    try { idle = !s.active_requests; } catch (_) {}
+                    if (idle || Date.now() - t0 > 60000) { try { s.close(); } catch (_) {} return; }
+                    setTimeout(retire, 500);
+                })();
+            }
+            // features.stallRescue: a page document (GET from go(), no body or Range) with no response head after LB_deadlines.second gets one
+            // identical request on a new session (own connection) on the same relay. First head wins, the other is aborted; one per navigation.
+            const LB_FILE_URL = /\.(zip|rar|7z|gz|tgz|xz|bz2|tar|exe|msi|dmg|pkg|iso|img|apk|crx|deb|rpm|bin|pdf|mp4|webm|mkv|mov|mp3|m4a)$/i;
+            let lbSecondStub = null;
+            async function lbSecondSession() {
+                if (lbSecondStub) return lbSecondStub();
+                const s = (await lbWorkerSession(WISP)) || new libcurl.HTTPSession();
+                lbApplyConnections(s);
+                return s;
+            }
+            function lbSecondOk(url, method, body, headers, opts) {
+                const nav = window.__lbPerf && window.__lbPerf.cur;
+                return window.LB_features.stallRescue === true && !!opts.__nav && !opts.__pf && !opts.__nocookie && !opts.__cm && !opts.__lbStream
+                    && method === 'GET' && body == null && !headers.Range && !headers.range && !!nav && !nav.second && !lbDataSaver() && !LB_FILE_URL.test(url.split(/[?#]/)[0]);
+            }
+            function lbHedgedFetch(url, init, up) {
+                const nav = window.__lbPerf.cur, first = curl;
+                return new Promise((ok, ko) => {
+                    const acs = [];
+                    let done = false, open = 0, firstErr = null, spare = null, timer = 0;
+                    const finish = () => { done = true; clearTimeout(timer); };
+                    const run = (sess, i) => {
+                        const ac = acs[i] = new AbortController();
+                        if (up) { if (up.aborted) ac.abort(); else up.addEventListener('abort', () => { clearTimeout(timer); ac.abort(); }, { once: true }); }
+                        open++;
+                        sess.fetch(url, { ...init, signal: ac.signal }).then((r) => {
+                            if (done) { try { r.body && r.body.cancel().catch(() => {}); } catch (_) {} return; }
+                            finish();
+                            if (acs[1 - i]) acs[1 - i].abort();
+                            if (spare) setTimeout(lbRetire, 500, spare);
+                            ok(r);
+                        }, (e) => {
+                            if (!i) firstErr = e;
+                            if (--open || done) return;
+                            finish();
+                            if (spare) lbRetire(spare);
+                            ko(firstErr || e);
+                        });
+                    };
+                    run(first, 0);
+                    timer = setTimeout(async () => {
+                        if (done || nav.second || navigator.onLine === false || (up && up.aborted)) return;
+                        nav.second = true;
+                        try {
+                            const s = await lbSecondSession();
+                            if (done || (up && up.aborted)) { try { s.close(); } catch (_) {} return; }
+                            spare = s;
+                            run(s, 1);
+                        } catch (e) { log('second try not started: ' + (e && e.message), 'warn'); }
+                    }, window.LB_deadlines.second);
+                });
+            }
             // The Downloads panel's own libcurl session (features.dlClass / big files over public relays): separate connections, so the
             // router can put them on the `dl/` socket. Null means "use the browsing session" (relay off, no token, switch off).
             let lbDlSess = null, lbDlStub = null;
@@ -1235,7 +1300,7 @@
             }
             function lbDlSessionReset() { const o = lbDlSess; lbDlSess = null; if (o) setTimeout(() => { try { o.close(); } catch (_) {} }, 60000); }
             window.LB_dl = { session: lbDlSession, reset: lbDlSessionReset, mark: (hp, k) => { LB_router.dlMark(hp, k); window.LB_CurlWorker && window.LB_CurlWorker.dl('mark', hp, k); }, unmark: (hp) => { LB_router.dlUnmark(hp); window.LB_CurlWorker && window.LB_CurlWorker.dl('unmark', hp); } };
-            window.LB_net = { get curl() { return curl; }, set curl(v) { curl = v; }, get dlCurl() { return lbDlStub; }, set dlCurl(v) { lbDlStub = v; } };   // test hook
+            window.LB_net = { get curl() { return curl; }, set curl(v) { curl = v; }, get dlCurl() { return lbDlStub; }, set dlCurl(v) { lbDlStub = v; }, set second(v) { lbSecondStub = v; } };   // test hook
 
             // Settings > Connection: sockets to our relay, multi-relay switch and mode.
             (function () {
@@ -1275,6 +1340,18 @@
                     isw.addEventListener('click', () => { try { ls.setItem('limitless:imglane:v1', iOn() ? '0' : '1'); } catch (_) {} iPaint(); });
                     document.addEventListener('lb-member', iPaint);
                     iPaint();
+                }
+
+                const h3sw = document.getElementById('settingsH3Switch'), h3card = document.getElementById('settingsH3Card'), h3note = document.getElementById('settingsH3State');
+                if (h3sw && h3card) {
+                    const hPaint = () => {
+                        h3card.hidden = window.LB_features.h3Relay !== true || typeof WebTransport !== 'function';
+                        const on = LB_H3.want(); h3sw.classList.toggle('on', on); h3sw.setAttribute('aria-checked', on ? 'true' : 'false');
+                        if (h3note) h3note.textContent = !on ? 'Off.' : LB_H3.blocked() ? 'This network does not allow it, so Limitless uses the normal connection.' : LB_H3.state === 'on' ? 'On and connected (' + LB_H3.ms + ' ms).' : 'On. It connects with your next page.';
+                    };
+                    h3sw.addEventListener('click', () => { LB_H3.set(!LB_H3.want()).catch(() => {}); hPaint(); });
+                    document.addEventListener('lb-h3', hPaint); window.LB_featuresReady.then(hPaint);
+                    hPaint();
                 }
 
                 const sw = document.getElementById('settingsMultiRelaySwitch');
@@ -1988,7 +2065,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin-top:10
 dt{color:var(--mut)}dd{word-break:break-all;font-family:var(--fm)}
 @media (max-width:480px){.card{grid-template-columns:1fr;padding:28px 20px}.big{font-size:44px}}
 </style></head><body>
-<main class="card" role="alert">
+<main class="card" role="alert" data-lb-card="${_esc(errorCode || errorType)}" data-lb-at="${Date.now()}">
 <span class="big" aria-hidden="true">!</span>
 <div class="body">
 <h1>${_esc(calm[0])}</h1>
@@ -4639,6 +4716,15 @@ ${rpBtn}
                 for (const k in f) if (typeof f[k] === 'number' && Number.isFinite(f[k])) b[k] = cap(f[k], max[k] || 120000);
                 return b;
             }
+            // stallRescue: a page shown after more than 5 s also names its slowest step, as one more number field (never the site).
+            // The gate drops fields it does not list, so this is harmless until it does.
+            function lbSlowStep(b) {
+                if (b.ms <= 5000 || window.LB_features.stallRescue !== true) return b;
+                const top = [['slowDocMs', b.docMs], ['slowRwMs', b.rwMs], ['slowLongMs', b.longMs], ['slowRestMs', b.docMs >= 0 ? b.ms - b.docMs - (b.rwMs || 0) : 0]]
+                    .filter((s) => s[1] > 0).sort((x, y) => y[1] - x[1])[0];
+                if (top) b[top[0]] = top[1];
+                return b;
+            }
             function lbPerfSample(ms, run) {
                 try {
                     if (!window.LB_member || window.LB_member.membership !== 'on' || window.LB_features.perf === false) return;
@@ -4646,7 +4732,7 @@ ${rpBtn}
                     const t = Date.now();
                     if (t - lbPerfLast < 10000 || Math.random() >= 0.2) return;
                     lbPerfLast = t;
-                    fetch('/_lb/perf', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(lbPerfBody(ms, run)) }).catch(() => {});
+                    fetch('/_lb/perf', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(lbSlowStep(lbPerfBody(ms, run))) }).catch(() => {});
                 } catch (_) {}
             }
             const LB_WHATS_NEW = 'limitless://whats-new';
@@ -5126,9 +5212,13 @@ ${rpBtn}
                     const frLab = el('label', 'lb-pl-lab'); frLab.append(el('span', '', 'Who told you about Limitless? (username)'), frIn);
                     const frHelp = el('span', 'lb-pl-lab', "If they're on a paid plan, you both get a free month when your plan starts.");
                     const lab = el('label', 'lb-pl-row'); const box = el('input'); box.type = 'checkbox'; box.id = 'lbPlansAllowed'; lab.append(box, el('span', '', 'I am allowed to do this'));
+                    // Plan 03 S3: the gate refuses a new request without this tick and stores the legal version; a change keeps that record.
+                    const rlab = el('label', 'lb-pl-row'); const rbox = el('input'); rbox.type = 'checkbox'; rbox.id = 'lbPlansRules';
+                    const rlink = el('a', '', 'Paid Plan rules'); rlink.id = 'lbPlansRulesLink'; rlink.href = 'https://hall.taps-holdings.org/legal/limitless-browser'; rlink.target = '_blank'; rlink.rel = 'noopener';
+                    const rtxt = el('span', '', 'I accept the '); rtxt.append(rlink, ': no reselling, renting, lending or sharing my plan, and no using Limitless to power, test or measure a rival service.'); rlab.append(rbox, rtxt);
                     const send = el('button', 'lb-pl-btn solid', editing ? 'Save changes' : 'Ask for this plan'); send.type = 'submit';
                     const msg = el('p', 'lb-pl-msg'); msg.id = 'lbPlansMsg'; msg.setAttribute('role', 'status');
-                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, send);
+                    form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, ...(editing ? [] : [rlab]), send);
                     if (editing) { const back = el('button', 'lb-pl-link', 'Keep my request as it is'); back.type = 'button'; back.onclick = () => { plEditing = false; rerender(true); }; form.appendChild(back); }
                     form.appendChild(msg);
                     const err = (t) => { msg.className = 'lb-pl-msg err'; msg.textContent = t; };
@@ -5140,9 +5230,10 @@ ${rpBtn}
                         if (!own && !typed) return err('Please give an email so James can reach you.');
                         if (typed && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(typed)) return err('That email does not look right.');
                         if (!box.checked) return err('Please tick the box to continue.');
+                        if (!editing && !rbox.checked) return err('Please accept the Paid Plan rules to continue.');
                         send.disabled = true; msg.textContent = 'Sending';
                         const x = termOf((p.catalog || {})[t], S.months);
-                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
+                        const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(editing ? {} : { paidRules: true }), ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
                         send.disabled = false;
                         if (res.status === 200) { plEditing = false; rerender(); return; }
                         if (res.json && (res.json.error === 'no_such_user' || res.json.error === 'friend_self')) { frErr.className = 'lb-pl-msg err'; frErr.textContent = PL_ERR[res.json.error]; return; }
@@ -5279,11 +5370,13 @@ ${rpBtn}
                 const kv = (rows) => { const dl = el('dl', 'lb-ac-kv'); for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.appendChild(d); } return dl; };
                 const btn = (label, id) => { const b = el('button', 'lb-ac-btn', label); b.type = 'button'; if (id) b.id = id; return b; };
                 const gb = (n) => String(+(+n).toFixed(1)) + ' GB';
+                const trialOf = (me) => { const t = me.plan && me.plan.trial; return t && t.endsAt > Date.now() ? t : null; };
                 const planTile = (me) => {
                     const p = me.plan || {}, t = tile('lbAcPlan', 'Plan'), rows = [['Plan', NAMES[p.tier] || 'Ordinal']];
                     if (p.paidUntil && p.tier !== 'ordinal') rows.push(['Paid until', date(p.paidUntil)]);
+                    const tr = trialOf(me); if (tr) rows.push(['Trial ends', new Date(tr.endsAt).toLocaleString()]);
                     t.appendChild(kv(rows));
-                    const q = p.queued || p.queue;
+                    const q = p.queued;
                     if (Array.isArray(q) && q.length) {
                         const l = el('ul', 'lb-ac-list'); l.id = 'lbAcQueue';
                         q.forEach((x) => l.appendChild(el('li', '', 'Next: ' + (NAMES[x.tier] || x.tier) + (x.days ? ' for ' + x.days + ' days' : '') + ', starts when this plan ends')));
@@ -5300,14 +5393,14 @@ ${rpBtn}
                     const msg = el('p', 'lb-ac-msg'); msg.id = 'lbAcMsg'; msg.setAttribute('role', 'status');
                     const confirm = el('div', 'lb-ac-row'); confirm.hidden = true;
                     const ok = btn('Redeem', 'lbAcRedeemGo'), no = btn('Cancel', 'lbAcRedeemNo'); confirm.append(ok, no);
-                    const fail = (j) => { msg.className = 'lb-ac-msg err'; msg.textContent = j && typeof j.message === 'string' && j.message ? j.message : 'That code did not work'; };
+                    const fail = (r) => { const j = r.json; msg.className = 'lb-ac-msg err'; msg.textContent = r.status === 0 ? 'You look to be offline. Try again when you are back.' : r.status === 429 ? 'Too many tries. Wait a minute and try again.' : j && typeof j.message === 'string' && j.message ? j.message : 'That code did not work'; };
                     let code = '';
                     const reset = () => { confirm.hidden = true; go.disabled = false; inp.disabled = false; };
                     form.onsubmit = async (e) => {
                         e.preventDefault(); code = inp.value.trim(); if (!code) return;
                         go.disabled = true; msg.className = 'lb-ac-msg'; msg.textContent = '';
                         const r = await post('/_lb/codes/preview', { code });
-                        if (r.status !== 200 || r.json.ok === false) { fail(r.json); go.disabled = false; return; }
+                        if (r.status !== 200 || r.json.ok === false) { fail(r); go.disabled = false; return; }
                         const j = r.json, line = ((j.kind === 'data' ? 'Extra data: ' + j.gb + ' GB' : (NAMES[j.tier] || 'Your code') + (j.days ? ' for ' + j.days + ' days' : '')) + (j.mode === 'queue' && j.startsAt ? '. It starts on ' + date(j.startsAt) : '') + (j.paidUntil ? '. Your plan will run until ' + date(j.paidUntil) + '.' : ''));
                         msg.textContent = String(line); inp.disabled = true; confirm.hidden = false; ok.focus();
                     };
@@ -5316,9 +5409,11 @@ ${rpBtn}
                         ok.disabled = true;
                         const r = await post('/_lb/codes/redeem', { code });
                         if (r.status === 200 && r.json.ok !== false) { msg.className = 'lb-ac-msg'; msg.textContent = 'Done. Your code was redeemed.'; inp.value = ''; reset(); ok.disabled = false; if (window.LB_meRefresh) { try { await window.LB_meRefresh(); } catch (_) {} } rerender(msg.textContent); }
-                        else { fail(r.json); ok.disabled = false; reset(); }
+                        else { fail(r); ok.disabled = false; reset(); }
                     };
                     t.append(form, msg, confirm);
+                    const got = (me.codes && me.codes.notices) || [];
+                    got.slice(0, 3).forEach((n) => t.appendChild(el('p', 'lb-ac-note', String(n.text))));
                     const gh = el('h3', 'lb-ac-note', 'Gifts to give'); t.appendChild(gh);
                     const gl = el('ul', 'lb-ac-list'); gl.id = 'lbAcGifts'; gl.setAttribute('aria-label', 'Gifts to give'); t.appendChild(gl);
                     gl.appendChild(el('li', 'lb-ac-note', 'Loading'));
@@ -5326,9 +5421,10 @@ ${rpBtn}
                         const list = Array.isArray(j) ? j : j.gifts || []; gl.replaceChildren();
                         if (!list.length) { gl.appendChild(el('li', 'lb-ac-note', 'You have no gifts to give.')); return; }
                         list.forEach((g) => {
-                            const li = el('li'), name = (NAMES[g.tier] || 'Plan') + (g.days ? ' for ' + g.days + ' days' : ''), used = Array.isArray(g.usedBy) ? g.usedBy[0] : null;
-                            li.appendChild(el('span', '', used ? name + ' (used' + (used.at ? ' on ' + date(used.at) : '') + ')' : name + ': ' + g.code));
-                            if (!used && g.code) { const c = btn('Copy code'); c.setAttribute('aria-label', 'Copy code for ' + name); c.onclick = () => { try { navigator.clipboard.writeText(String(g.code)); c.textContent = 'Copied'; } catch (_) {} }; li.appendChild(c); }
+                            const li = el('li'), name = g.kind === 'data' ? g.gb + ' GB of extra data' : (NAMES[g.tier] || 'Plan') + (g.days ? ' for ' + g.days + ' days' : ''), used = Array.isArray(g.usedBy) ? g.usedBy[0] : null;
+                            const dead = used ? 'used' + (used.at ? ' on ' + date(used.at) : '') : g.status === 'void' ? 'cancelled' : g.status === 'expired' ? 'expired' : g.status === 'used_up' ? 'used' : '';
+                            li.appendChild(el('span', '', dead ? name + ' (' + dead + ')' : name + ': ' + g.code));
+                            if (!dead && g.code) { const c = btn('Copy code'); c.setAttribute('aria-label', 'Copy code for ' + name); c.onclick = () => { try { navigator.clipboard.writeText(String(g.code)); c.textContent = 'Copied'; } catch (_) {} }; li.appendChild(c); }
                             gl.appendChild(li);
                         });
                     }).catch(() => { gl.replaceChildren(el('li', 'lb-ac-note', 'Gifts could not be loaded.')); });
@@ -5516,7 +5612,7 @@ ${rpBtn}
                     const tier = (me.plan && me.plan.tier) || me.tier || 'ordinal', top = el('div', 'lb-ac-card'); top.id = 'lbAcCard';
                     top.dataset.tier = tier;   // the plan theme hooks (--tc/--tc2/--tcon) hang off [data-tier]
                     if (window.LBUI && window.LBUI.memberCard) top.appendChild(window.LBUI.memberCard(me, 'card'));
-                    const meta = el('p', 'lb-ac-note', (me.plan && me.plan.paidUntil && tier !== 'ordinal' ? 'Paid until ' + date(me.plan.paidUntil) : 'No end date'));
+                    const meta = el('p', 'lb-ac-note', (trialOf(me) ? 'Trial until ' + new Date(trialOf(me).endsAt).toLocaleString() : me.plan && me.plan.paidUntil && tier !== 'ordinal' ? 'Paid until ' + date(me.plan.paidUntil) : 'No end date'));
                     inner.append(top, meta);
                     const grid = el('div', 'lb-ac-grid'); inner.appendChild(grid);
                     grid.appendChild(planTile(me));
@@ -5769,10 +5865,14 @@ ${rpBtn}
                 open(url) { const n = tabs.length; createTab(url); return tabs.length > n ? tabs[tabs.length - 1].id : 0; }, close: (id) => closeTab(id),
                 // bench only: a new libcurl session after the bench flipped features.curlWorker; what the tab strip and the shown page look like now
                 resession: () => LB_swapSession(WISP),
+                // the error card the shown page is, if it is one (read from the card itself, so a retry that replaces it clears this)
+                card() {
+                    try { const c = frame.contentDocument.querySelector('[data-lb-card]'); return c ? { title: String(c.querySelector('h1').textContent).slice(0, 120), code: String(c.dataset.lbCard).slice(0, 80), at: Number(c.dataset.lbAt) } : null; } catch (_) { return null; }
+                },
                 info() {
                     let title = '', text = '';
                     try { const d = frame.contentDocument; title = String(d.title || '').slice(0, 120); text = String(d.body ? d.body.innerText : '').replace(/\s+/g, ' ').slice(0, 240); } catch (_) {}
-                    return { active: activeTabId, total: tabs.length, sleeping: tabs.filter((t) => t.sleeping).length, awakeLimit: lbAwakeTabs(), title, text };
+                    return { active: activeTabId, total: tabs.length, sleeping: tabs.filter((t) => t.sleeping).length, awakeLimit: lbAwakeTabs(), title, text, card: this.card() };
                 },
             };
             // Leave an overlay page the way it was entered: back to the previous page of this tab, or the start page.
@@ -7099,7 +7199,8 @@ ${rpBtn}
 
                 if (inFlight.has(url) && opts.method !== "POST" && !opts.__lbStream) {
                     const entry = inFlight.get(url);
-                    if (entry) {
+                    // stallRescue: an aborted entry that has not settled yet is dead, start a new request
+                    if (entry && !(window.LB_features.stallRescue === true && entry.controller.signal.aborted)) {
                         entry.watchers++;
                         let aborted = false;
                         const cleanup = () => {
@@ -7197,7 +7298,7 @@ ${rpBtn}
                         watchers: 1,
                         _tabId: activeTabId
                     });
-                    promise.finally(() => inFlight.delete(url)).catch(() => {});
+                    promise.finally(() => { const e = inFlight.get(url); if (e && e.promise === promise) inFlight.delete(url); }).catch(() => {});
                 }
 
                 return promise;
@@ -7245,7 +7346,10 @@ ${rpBtn}
                     const jopts = { ...job.opts, signal: jc.signal, __lbStage: (st) => { if (st === 'connect') arm(window.LB_deadlines.connect, 'waiting for the first byte'); else if (noBodyCap) clearTimeout(dlTimer); else arm(window.LB_deadlines.body, 'receiving the body'); } };
 
                     try {
-                        let r = await doFetchWithPoolRetry(job.url, jopts);
+                        let run = doFetchWithPoolRetry(job.url, jopts);
+                        // stallRescue: the slot and the in-flight entry are freed on abort even when the engine never answers it (a body that never ends)
+                        if (window.LB_features.stallRescue === true) run = Promise.race([run, new Promise((_, rj) => jc.signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')), { once: true }))]);
+                        let r = await run;
                         if (job.opts.__revalidate && r.status === 304) r = lbMergeRevalidated(job.opts.__revalidate, r, job.url);
                         if (job.opts.__lbCache && !r.stream) lbCacheStore(job.url, r, job.opts);
 
@@ -7298,7 +7402,7 @@ ${rpBtn}
                 }
                 return _lbReconnect;
             }
-            window.LB_deadlines = { connect: 10000, body: 30000 };   // L4 (ms); a test hook too
+            window.LB_deadlines = { connect: 10000, body: 30000, second: 2500, reconnect: 4000, ping: 8000, pong: 3000 };   // L4 + stallRescue (ms); a test hook too
             // Wake check: a Chromebook that slept or changed network keeps a relay socket the relay already closed (the relay drops
             // silent sockets after 50 s), and the next request waits out the 10 s deadline into "not answering". A timer gap over 90 s
             // or an 'online' event marks the link stale; the next page load reconnects first (search pages, 2026-12-05).
@@ -7364,6 +7468,30 @@ ${rpBtn}
                     },
                 };
             })();
+            // LD-3b cold fix: read the document ahead for up to 80 ms (or 256 KB). A body that has fully arrived by then and has nothing to overlap (no script,
+            // stylesheet link, frame or object, no meta refresh, no url() in a style) is returned whole ({buf}) and takes the complete-document path: the
+            // about:blank hop would only add time (fx-grid and fx-article cold, 2026-12-19; relays send chunked bodies, so a Content-Length rule never fired).
+            // Anything else returns {rd}, a reader that replays what was read ahead and then continues.
+            async function lbStreamAhead(rd0) {
+                const held = [], t0 = performance.now(); let size = 0, pend = null, fin = false, err = null;   // a read error is rethrown to the stream path once the chunks before it were replayed
+                while (!fin && size < 262144) {
+                    pend = pend || rd0.read();
+                    const x = await Promise.race([pend, new Promise(res => setTimeout(res, Math.max(0, 80 - (performance.now() - t0))))]).catch(e => { err = e; return null; });
+                    if (!x) break;
+                    pend = null;
+                    if (x.done) fin = true; else { held.push(x.value); size += x.value.length; }
+                }
+                if (fin) {
+                    const all = new Uint8Array(size); let at = 0; for (const h of held) { all.set(h, at); at += h.length; }
+                    if (!/<(script|link|iframe|frame|object|embed|noscript)\b|<meta[^>]+refresh|<style\b[^>]*>[^<]*url\(|@import/i.test(new TextDecoder('latin1').decode(all))) return { buf: all.buffer };
+                }
+                return {
+                    rd: {
+                        async read() { if (held.length) return { done: false, value: held.shift() }; if (err) throw err; if (fin) return { done: true, value: undefined }; const p = pend || rd0.read(); pend = null; return p; },
+                        cancel() { return rd0.cancel(); },
+                    },
+                };
+            }
             async function doFetch(url, opts = {}) {
                 if (_netStall) return Promise.reject(new TypeError('Failed to fetch'));
                 const method = opts.method || "GET";
@@ -7513,7 +7641,7 @@ ${rpBtn}
                 const _stage = opts.__lbStage || (() => {});
                 try {
                     _stage('connect');
-                    const fetchPromise = (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, {   // BX-4: the matched path (null until BX-3 lands = old path)
+                    const init = {
                         method,
                         headers,
                         body,
@@ -7522,7 +7650,9 @@ ${rpBtn}
                         // redirects — logins, consent, session bootstrap — is lost, and BASE
                         // isn't rebased to the final URL. See redirect-manual-rebases-base.
                         signal: opts.signal
-                    });
+                    };
+                    const fetchPromise = lbSecondOk(url, method, body, headers, opts) ? lbHedgedFetch(url, init, opts.signal)
+                        : (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, init);   // BX-4: the matched path (null until BX-3 lands = old path)
                     const abortPromise = new Promise((_, rj) => {
                         if (opts.signal?.aborted) rj(new DOMException("Aborted", "AbortError"));
                         opts.signal?.addEventListener("abort", () => rj(new DOMException("Aborted", "AbortError")));
@@ -7537,7 +7667,7 @@ ${rpBtn}
                         const cls = lbClassify(curlErr);
                         curlErr.lbCode = cls.code; curlErr.lbCat = cls.cat;
                         // Not a drop of our relay socket: a site problem (or an unknown error). Fail this request only.
-                        if (LB_router.epoch === _epoch0 && lbSessionGen === _gen0) throw curlErr;
+                        if (!curlErr.lbWorkerDead && LB_router.epoch === _epoch0 && lbSessionGen === _gen0) throw curlErr;
                         curlErr.lbDrop = true;
                         const idem = !method || /^(GET|HEAD|OPTIONS)$/i.test(method);
                         if (!idem) throw curlErr;   // the request may have reached the site: never replay a POST
@@ -7660,7 +7790,7 @@ ${rpBtn}
                     return { status, mime, buf: new ArrayBuffer(0), headers: hd, finalUrl: url, streamed: true };
                 }
                 // Handle partial content (206) for range requests - return only the requested slice
-                let buf;
+                let buf, _ahead = null;
                 const rangeReq = mediaPref('limitless:media:range:v1') && (headers['Range'] || headers['range']);
                 const isPartial = resp.status === 206;
                 if (isPartial || rangeReq) {
@@ -7674,13 +7804,13 @@ ${rpBtn}
                             buf = buf.slice(start, end + 1);
                         }
                     }
-                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader) {
+                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader && (_ahead = await lbStreamAhead(resp.body.getReader())).rd) {
                     // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
                     const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
                     if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
-                    return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: resp.body.getReader() };
+                    return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: _ahead.rd };
                 } else {
-                    buf = await resp.arrayBuffer();
+                    buf = _ahead ? _ahead.buf : await resp.arrayBuffer();
                     // libcurl.js ends the body stream quietly when the site resets mid-body (curl code 18), so the short body arrives
                     // as a normal 200. Content-Length is the check; skipped when libcurl may have decoded the body (content-encoding).
                     if (lbErrClassOn() && !/^HEAD$/i.test(method || '')) {
@@ -8072,6 +8202,7 @@ const LB_MEMTRIM = ${JSON.stringify(window.LB_features.memTrim === true)};   // 
 const LB_SWDOC = ${JSON.stringify(window.LB_features.swDoc === true)};   // TL-3: page-made workers ask for a lane URL only with the lane on (a nested frame's parent never answers)
 const LB_RWGAPS = ${JSON.stringify(LBF.rwGaps === true)};   // L3 (1.3, off by default): route runtime loads the older hooks missed (setAttribute srcset/src/preload, new Audio, CSS url())
 const LB_UPFIX = ${JSON.stringify(LBF.upFixes === true)};   // EN-5: small GUST ports (off by default)
+const LB_UPFIX2 = ${JSON.stringify(LBF.upFixes2 === true)};   // second GUST batch, 13d8cd1 (off by default)
 const LB_SOLV = ${JSON.stringify(LBF.solvableChecks === true)};   // BX-1 (off by default): bot-check widgets in proxied frames can talk to their page (see the solvableChecks block after the postMessage wrapper)
 const LB_CSSLATE = ${JSON.stringify(LBF.cssImgLate === true)};   // CL-11: CSS images marked about:blank#lbci= are fetched here, after the page is shown
 if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
@@ -9035,6 +9166,8 @@ function orderedScriptSwap(node, abs) {
   _dynScriptChain = (async () => {
     const dataUrl = await fetchP; 
     await prev;
+    if (node.__lbAsModule) return;   // upFixes2: the script became a module while its classic fetch ran
+    node.__lbClassic = null;
     if (!dataUrl && LB_NODIRECT) { try { node.dispatchEvent(new Event('error')); } catch (e) {} return; }   // L1: never the real URL
     await new Promise(done => {
       let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
@@ -9081,10 +9214,20 @@ if (_scriptSrcDesc && _scriptSrcDesc.set) {
       if (/^https?:/i.test(abs) && shouldSkip(abs) && LB_NODIRECT) { const n = this; setTimeout(() => { try { n.dispatchEvent(new Event('error')); } catch (e) {} }, 0); return; }   // blocked: fail, never a direct load
       if (!/^https?:/i.test(abs) || shouldSkip(abs)) { _scriptSrcDesc.set.call(this, v); return; }
       this.setAttribute('data-original-src', abs);   // .src reads back the real URL from here on
+      if (LB_UPFIX2) this.__lbClassic = abs;
       orderedScriptSwap(this, abs);
     },
     configurable: true
   });
+}
+
+// upFixes2, ported from GUST 13d8cd1 (AGPLv3): s.src = x; s.type = 'module' (Prodigy) switches the pending classic fetch to the module path
+if (LB_UPFIX2) {
+  const up = (n) => { const abs = n.__lbClassic; if (!abs || String(n.getAttribute('type') || '').trim().toLowerCase() !== 'module') return; n.__lbClassic = null; n.__lbAsModule = true; proxyModuleScript(n, abs); };
+  const td = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'type');
+  if (td && td.set) Object.defineProperty(HTMLScriptElement.prototype, 'type', { get: td.get, set(v) { td.set.call(this, v); up(this); }, configurable: true });
+  const sa = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function(n, v) { sa.call(this, n, v); if (this.tagName === 'SCRIPT' && String(n).toLowerCase() === 'type') up(this); };
 }
 
 // L6: proxied scripts run from a blob:/data: URL; page code that looks for itself by src (getAttribute('src'),
@@ -9226,7 +9369,7 @@ async function rewriteCss(css, base, _depth) {
   const result_seen = new Set();
   let result = css;
   for (const m of [...css.matchAll(regex)]) {
-    if (/^(data:|blob:|#)/i.test(m[2]) || result_seen.has(m[0])) continue;
+    if (/^(data:|blob:|about:|#)/i.test(m[2]) || result_seen.has(m[0])) continue;   // about: = our late-image marker (cssImgLate)
     result_seen.add(m[0]);
     const absUrl = resolve(m[2], base);
     const ext = absUrl.split('?')[0].split('.').pop().toLowerCase();
@@ -10019,7 +10162,7 @@ try {
   if (window.navigation) {
     window.navigation.addEventListener('navigate', e => {
       const dest = e.destination?.url;
-      if (!dest || /^(about:|blob:|javascript:)/i.test(dest)) return;
+      if (!dest || /^(about:|blob:|javascript:)/i.test(dest) || lbOwnDoc(dest)) return;   // swDoc: the app setting frame.src to a lane document is not a page navigation
       // Only intercept real forward navigations (link clicks, programmatic navigate()).
       // 'replace' and 'reload' are used by SPAs for state management — intercepting
       // them causes pages like YouTube to reload mid-initialization.
@@ -10147,7 +10290,7 @@ if (LB_SOLV) { try {
   const _cwD = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow'), _realParent = window.parent, inWidget = typeof window.__lbPO === 'string';
   const wmap = new WeakMap(), held = new WeakMap(); window.__lbFrames = [];   // held: child window -> its iframe while that iframe has not loaded (EN-5)   // proxied iframes, also those in a shadow root that querySelectorAll cannot see
   const lbSolvMk = (w) => new Proxy(w, { get(t, k) { if (k === 'postMessage') return function(m, o, x) { const hf = LB_UPFIX && held.get(t); if (hf && hf.__lbHold) { if (hf.__lbQ.length < 64) hf.__lbQ.push([m, o, x]); return; }   /* EN-5: ported from GUST 8aeba8d (AGPLv3): keep an early message until the frame loads */ const op = typeof o === 'string' ? '*' : (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o, { targetOrigin: '*' }) : o; return x === undefined ? _pmN.call(t, m, op) : _pmN.call(t, m, op, x); };
-    const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
+    const v = t[k]; if (typeof v === 'function') return v.prototype ? v : v.bind(t); if (v && typeof v === 'object') { try { if (v.window === v) return LB_UPFIX2 && v === window.top ? v : lbSolvWrap(v); } catch (e) {} } return v; } });   // a window handed out by a window (frames, frames[name], parent.frames[n]) is wrapped too
   const lbSolvWrap = (w) => { if (!w) return w; let p = wmap.get(w); if (p) return p; try { p = lbSolvMk(w); } catch (e) { return w; } wmap.set(w, p); return p; };
   if (_cwD && _cwD.get) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { get() { const w = _cwD.get.call(this); if (LB_UPFIX && w && this.__lbHold) held.set(w, this); return w === window ? w : lbSolvWrap(w); }, configurable: true });
   try { const selfP = lbSolvMk(window); Object.defineProperty(window, 'frames', { get: () => selfP, configurable: true }); } catch (e) {}
@@ -12483,6 +12626,23 @@ _VIEWER_DL_JS +
                 return cm;
             })();
             window.LB_featuresReady.then(f => { if (f && f.chromeMatch === true) window.LB_chromeMatch.load(); });
+            // Owner preview: /_lb/me names switches that are off for members and on for the owner's own account (gate OWNER_PREVIEW). Only chromeMatch can be named.
+            window.LB_preview = (() => {
+                const OFF = 'limitless:chromematch:off:v1', f = () => window.LB_features;
+                const card = document.getElementById('settingsCmCard'), sw = document.getElementById('settingsCmSwitch');
+                let named = false, fixed = false;
+                const want = () => named && ls.getItem(OFF) !== '1';
+                function apply() {
+                    const on = fixed || want(), was = f().chromeMatch === true;
+                    if (card) { card.hidden = !named || fixed; sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+                    if (on === was) return;
+                    f().chromeMatch = on;
+                    if (on) LB_chromeMatch.load().then(() => LB_swapSession(WISP)).catch(() => {}); else LB_chromeMatch.session = null;
+                }
+                document.addEventListener('lb-member', async (e) => { await window.LB_featuresReady; if (!named) fixed = f().chromeMatch === true; named = Array.isArray(e.detail.preview) && e.detail.preview.includes('chromeMatch'); apply(); });
+                if (sw) sw.addEventListener('click', () => { ls.setItem(OFF, want() ? '1' : '0'); apply(); });
+                return { on: want };
+            })();
             async function go(url, push = true, method = "GET", body = null, _isRetry = false) {
                 const initiatorTabId = activeTabId;
                 if (!_isRetry) { lbBF.leave(initiatorTabId, pageUrl); lbLive.arm(initiatorTabId, pageUrl); }
@@ -12670,7 +12830,12 @@ _VIEWER_DL_JS +
                 const tabCtrl = new AbortController();
                 tabAbortControllers.set(initiatorTabId, tabCtrl);
                 if (initiatorTabId === activeTabId) abortCtrl = tabCtrl;
-                if (!_isRetry && lbLinkStale) { lbLinkStale = false; try { await lbReconnect(); } catch (_) {} if (tabCtrl.signal.aborted) return; }
+                if (!_isRetry && lbLinkStale) {
+                    lbLinkStale = false;
+                    const rc = lbReconnect().catch(() => {});   // stallRescue: the page waits LB_deadlines.reconnect at most, the reconnect goes on
+                    await (window.LB_features.stallRescue === true ? Promise.race([rc, new Promise((r) => setTimeout(r, window.LB_deadlines.reconnect))]) : rc);
+                    if (tabCtrl.signal.aborted) return;
+                }
 
                 // a page is already showing in this tab: keep it visible and usable behind the progress bar (it is replaced
                 // when the new one is ready); empty tabs and the serial path blank the frame and show the overlay as before
@@ -12962,7 +13127,7 @@ _VIEWER_DL_JS +
                         }
                         for (const k of keepFont) if (todo.get(k) === 'url("data:,")') todo.delete(k);   // kept by another face
                         for (const m of cssText.matchAll(re)) {
-                            if (/^(data:|blob:|#)/i.test(m[2]) || todo.has(m[0])) continue;
+                            if (/^(data:|blob:|about:|#)/i.test(m[2]) || todo.has(m[0])) continue;   // about: = already marked by an earlier pass (rwGaps goes over <style> again)
                             todo.set(m[0], null);
                             try {
                                 const absUrl = new URL(m[2], baseUrl).href;
@@ -13106,9 +13271,9 @@ _VIEWER_DL_JS +
                             return t.s;
                         };
                         // charset: Content-Type, else the first 1024 bytes (or up to the end of the head) are searched for <meta charset>, then the stream is decoded as it comes
-                        let dec = null, d = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
+                        let dec = null, d = null, nw = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
                         const q = [];
-                        const put = (s) => { if (s) { d.write(s); st.out.push(s); } };
+                        const put = (s) => { if (s) { nw.call(d, s); st.out.push(s); } };
                         const drain = async () => {
                             try {
                                 for (;;) {
@@ -13132,24 +13297,24 @@ _VIEWER_DL_JS +
                             const scratch = document.implementation.createHTMLDocument();
                             try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(scratch, url); } catch (e) { console.warn('[lbext] cs inject', e); }
                             try { const h = new URL(url).hostname.toLowerCase(), al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); if (!al.includes(h)) LB_cookies.apply(scratch, h); } catch (e) { }
-                            let cosm = '';
-                            if (blockEnabled) { try { cosm = '<style>' + getBlockedSelectors().map(sel => `${sel}{display:none!important}`).join('\n') + '</style>'; } catch (e) { } }
                             const sc = (code) => '<script data-lb-injected="1">' + code + '</script>';
                             const pxy = makeProxyScript(url, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); const h = new URL(url).hostname; return al.includes(h); } catch (e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                             const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
-                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">' + cosm;
+                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">';   // no cosmetic ad selectors: the complete-document path never applied them, and as live CSS div[class*="ad-"] hides keypad-, head-, thread-
                             // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
                             frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
-                            await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); res(); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });
+                            await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); setTimeout(res); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });   // setTimeout: a document.open() inside the load event means the page's own load event never fires
                             gone();
                             if (prev) lbRevoke(prev, 2000);
                             d = frame.contentDocument;
                             if (!d) fb('no document');
-                            frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                             window.__lbPerf.mark('dom');
+                            nw = d.write;   // before our runtime runs in there: features.rwGaps wraps document.write for the page's own calls, ours are rewritten already
                             d.open();
+                            // on the window, after open(): a late load of the about:blank step on the frame element must not count as the page's
+                            d.defaultView.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                             q.push(prefix);
                         };
                         const take = async (toks, last) => {
@@ -13645,6 +13810,8 @@ _VIEWER_DL_JS +
                     // cycles, bare specifiers) needs an AST bundler — the module-rewriter ceiling.
                     const _esmBlobCache = new Map();   // absUrl -> blobUrl (null = resolving/cycle marker)
                     const _esmInflight = new Map();    // absUrl -> Promise<blobUrl>
+                    const _esmWaits = new Map();       // importer URL -> dependencies it is waiting on
+                    const _esmWaitsOn = (a, b, seen = new Set()) => a === b || (!seen.has(a) && !!seen.add(a) && [...(_esmWaits.get(a) || [])].some(n => _esmWaitsOn(n, b, seen)));
                     const _esmMax = Math.max(1, parseInt((() => { try { return ls.getItem('limitless:render:modulelimit'); } catch(e) { return null; } })() || '600', 10));
                     // Expose the AST rewriter to the parent-scope message handler so
                     // dynamically-injected <script src> (fetched at runtime, not in the
@@ -13679,7 +13846,7 @@ _VIEWER_DL_JS +
                         _cssBlobs.push({ u, blob });
                         return u;
                     }
-                    async function transformModuleSource(src, moduleUrl, embed, pub) {
+                    async function transformModuleSource(src, moduleUrl, embed, pub, self) {
                         const specs = new Set();
                         for (const re of _esmPatterns) { re.lastIndex = 0; let m; while ((m = re.exec(src))) specs.add(m[3]); }
                         const specMap = new Map();
@@ -13689,7 +13856,7 @@ _VIEWER_DL_JS +
                             if (!/^(https?:\/\/|\/|\.)/i.test(spec)) return;
                             let dep;
                             try { dep = new URL(spec, moduleUrl).href; } catch { return; }
-                            const got = await proxyEsmModule(dep, embed);   // fetch+transform+cache as a data: URL (for the import map)
+                            const got = await proxyEsmModule(dep, embed, self);   // fetch+transform+cache as a data: URL (for the import map)
                             // Rewrite the specifier to the ABSOLUTE REAL URL, not the module's
                             // data: URL: the import map injected after the graph walk maps real
                             // URL -> data: URL. Name-based resolution keeps every module a single
@@ -13705,22 +13872,36 @@ _VIEWER_DL_JS +
                             return rep ? pre + q + rep + q2 : full;
                         };
                         let out = await lbImuAsync(await rewriteJsAsync(src, pub), moduleUrl);
+                        // import.meta.resolve("/x") throws in a blob:/data: module (Vite's preload helper, Gimkit): resolve paths and URLs
+                        // against the real module URL, bare names stay native (import map). A bare identifier, so a match inside a string stays valid.
+                        let imr = false;
+                        const meta = /\bimport\.meta\.resolve\b/g, toImr = () => { imr = true; return '__lbImr'; };
+                        const done = () => !imr ? out : 'function __lbImr(s){s=String(s);return /^(\\.{0,2}\\/|[a-z][a-z0-9+.-]*:)/i.test(s)?new URL(s,' + imu + ').href:import.meta.resolve(s)}\n' + out;
                         if (lbChunkOn() && out.length > LB_CHUNK_MIN && imu.indexOf('$') === -1) {   // CL-10: same text, in slices
                             out = await lbReplaceSliced(out, /\bimport\.meta\.url\b/g, () => imu);
+                            out = await lbReplaceSliced(out, meta, toImr);
                             for (const re of _esmPatterns) out = await lbReplaceSliced(out, re, one);
-                            return out;
+                            return done();
                         }
-                        out = out.replace(/\bimport\.meta\.url\b/g, imu);
+                        out = out.replace(/\bimport\.meta\.url\b/g, imu).replace(meta, toImr);
                         for (const re of _esmPatterns) out = out.replace(re, one);
-                        return out;
+                        return done();
                     }
-                    async function proxyEsmModule(absUrl, embed) {
-                        if (_esmBlobCache.has(absUrl)) { const v = _esmBlobCache.get(absUrl); return v === null ? absUrl : v; }
-                        if (_esmInflight.has(absUrl)) return _esmInflight.get(absUrl);
+                    async function proxyEsmModule(absUrl, embed, from) {
+                        if (_esmBlobCache.get(absUrl)) return _esmBlobCache.get(absUrl);
+                        const running = _esmInflight.get(absUrl);
+                        // A dynamic import's graph has no import map, so wait for a dependency another chunk is loading; only a real
+                        // cycle keeps the real URL. The first page graph keeps the real URL and lets the import map resolve it.
+                        if (running && (!embed || (from && _esmWaitsOn(absUrl, from)))) return absUrl;
+                        if (from) { if (!_esmWaits.has(from)) _esmWaits.set(from, new Set()); _esmWaits.get(from).add(absUrl); }
+                        try { return await (running || loadEsmModule(absUrl, embed)); }
+                        finally { if (from) _esmWaits.get(from).delete(absUrl); }
+                    }
+                    function loadEsmModule(absUrl, embed) {
                         if (_esmBlobCache.size >= _esmMax) { log(`<i class="fas fa-triangle-exclamation" style="color:var(--warn)"></i> module graph exceeded ${_esmMax} — remaining chunks load direct`, "warn"); return absUrl; }
                         const promise = (async () => {
                             _esmBlobCache.set(absUrl, null);   // in-progress → cycle back-edges resolve to real URL
-                            let src, pub = false;
+                            let src, pub = false, modUrl = absUrl;
                             try {
                                 const r = await Promise.race([
                                     qf(absUrl, { signal: tabCtrl.signal }, PRIORITY.js),
@@ -13730,11 +13911,12 @@ _VIEWER_DL_JS +
                                 if (embed && r.status >= 400) throw new Error('http ' + r.status);   // D2: an error page is not a module
                                 src = new TextDecoder('utf-8').decode(new Uint8Array(r.buf));
                                 pub = lbRwPub(r, absUrl);
+                                if (window.LB_features.upFixes2 === true && /^https?:/i.test(r.finalUrl || '')) modUrl = r.finalUrl;   // GUST 13d8cd1: imports of a redirected module resolve against where it landed
                             } catch (e) {
                                 _esmBlobCache.delete(absUrl);   // fetch failed → let the browser try the real URL
                                 return absUrl;
                             }
-                            const out = await transformModuleSource(src, absUrl, embed, pub);
+                            const out = await transformModuleSource(src, modUrl, embed, pub, absUrl);
                             // data: URL, NOT blob:. On a file:// host the proxied page runs in an
                             // opaque-origin (blob:null) iframe; Chrome blocks it from loading any
                             // blob: URL the parent minted ("Not allowed to load local resource"),

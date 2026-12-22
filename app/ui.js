@@ -220,9 +220,12 @@
             var d = arRead(), key = code + '|' + dom;
             if (d.seen.indexOf(key) >= 0 || d.n >= 50) return;
             d.seen.push(key); d.n++; d.q.push({ code: code, domain: dom }); arLs().setItem(AQ, JSON.stringify(d));
-            if (!arTimer) { var T = window.LB_AR_T || [600000, 5000]; arTimer = setTimeout(arFlush, Math.max(T[1], arLast + T[0] - Date.now())); }
+            arArm();
         } catch (_) {}
     };
+    function arArm() { if (!arTimer) { var T = window.LB_AR_T || [600000, 5000]; arTimer = setTimeout(arFlush, Math.max(T[1], arLast + T[0] - Date.now())); } }
+    // A queue left by a closed tab goes out after the next start (arFlush checks the switches, which version.json sets).
+    setTimeout(function () { try { if (arRead().q.length) arArm(); } catch (_) {} }, 3000);
 
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;

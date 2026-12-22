@@ -3,6 +3,7 @@
   {"name": "google-search", "cat": "search", "url": "https://www.google.com/search?q=test", "sel": "#search, #rso, #main, form[action=\"/search\"]", "tags": ["google", "botcheck"]},
   {"name": "bing", "cat": "search", "url": "https://www.bing.com/", "sel": "#sb_form_q, textarea[name=q]", "tags": ["botcheck"]},
   {"name": "duckduckgo", "cat": "search", "url": "https://duckduckgo.com/", "sel": "input[name=q]", "tags": ["heavyjs"]},
+  {"name": "duckduckgo-weather", "cat": "search", "url": "https://duckduckgo.com/?q=weather", "sel": "[data-testid=result], #links .result", "tags": ["heavyjs"]},
   {"name": "youtube", "smoke": true, "cat": "video", "url": "https://www.youtube.com/", "sel": "ytd-app, input[name=search_query]", "tags": ["video"], "expect": "blocked"},
   {"name": "vimeo", "cat": "video", "url": "https://vimeo.com/", "sel": "header, nav", "tags": ["video", "heavyjs"]},
   {"name": "twitch", "cat": "video", "url": "https://www.twitch.tv/", "sel": "nav, [data-a-target=top-nav-container]", "tags": ["video", "heavyjs"]},
@@ -43,6 +44,6 @@
   {"name": "spotify", "cat": "other", "url": "https://open.spotify.com/", "sel": "body, #main", "tags": ["video", "heavyjs"]},
   {"name": "imdb", "cat": "other", "url": "https://www.imdb.com/", "sel": "input[name=q], #suggestion-search", "tags": ["images", "botcheck"]},
   {"name": "steam", "cat": "games", "url": "https://store.steampowered.com/", "sel": "#global_header, .store_header, h1", "tags": ["game", "images", "heavyjs"], "official": true},
-  {"name": "gimkit", "cat": "school", "url": "https://www.gimkit.com/", "sel": "h1, header, nav", "tags": ["school", "game", "heavyjs"], "official": true},
+  {"name": "gimkit", "cat": "school", "url": "https://www.gimkit.com/", "sel": "button", "tags": ["school", "game", "heavyjs"], "official": true},
   {"name": "coolmath", "cat": "games", "url": "https://www.coolmathgames.com/", "sel": "h1, header, nav", "tags": ["game", "heavyjs", "images"], "official": true}
 ]

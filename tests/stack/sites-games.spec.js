@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { applyProfile } = require('../lib/profile');
+const { errorPage } = require('../../scripts/lib/gate-sites.mjs');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
 const MOCK = process.env.REHEARSAL_MOCK || 'http://127.0.0.1:8591';
@@ -176,10 +177,13 @@ async function tryInner(browser, testInfo, site, st) {
     const BLOCKED = /just a moment|access denied|captcha|verify you are (a )?human|unusual traffic|request blocked|attention required|are you a robot|pardon our interruption|enable javascript|forbidden/i;
     let via = found ? 'selector' : null;
     if (!found && (fr.textLen || 0) >= 400 && !BLOCKED.test(fr.head || '')) { found = true; via = 'text'; }
+    const bad = errorPage(await frame.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => ''));
+    if (bad) found = false;
     res.ltFrame = ltSum(fr.lt); res.heapFrame = fr.heap;
     Object.assign(res, summarizeReq(p), { loaded: found, via, shown: marks.shown ?? null, load: marks.load ?? null, fr, botCheck: p.bot, wsOpen: p.wsOpen.slice(0, 6) });
     res.consoleErrors = cons.slice(0, 4); res.consoleErrorCount = cons.length; res.pageErrors = perrs.slice(0, 4); res.pageErrorCount = perrs.length; res.csp = csp.slice(0, 3); res.cspCount = csp.length;
-    if (!found) { res.category = csp.length ? 'csp' : perrs.length || (fr.perr || []).length ? 'script' : BLOCKED.test(fr.head || '') ? 'botcheck-in-page' : 'render'; res.detail = fr.head; }
+    if (bad) { res.category = 'script'; res.detail = 'error page: ' + bad; }
+    else if (!found) { res.category = csp.length ? 'csp' : perrs.length || (fr.perr || []).length ? 'script' : BLOCKED.test(fr.head || '') ? 'botcheck-in-page' : 'render'; res.detail = fr.head; }
     return res;
   } catch (e) { res.category = 'harness'; res.detail = String(e).slice(0, 160); return res; } finally { clearTimeout(wd); await ctx.close(); }
 }

@@ -30,4 +30,15 @@ test('16 sites stay under 1500 chars and keep every stage', () => {
   assert.ok(o.r.every((r) => r[2] === 's'));
 });
 
+test('check mode, early stop, self-check and error cards survive the round trip', () => {
+  const r = result(2); r.mode = 'check'; r.earlyStop = '3 sites in a row with no first bytes';
+  r.selfcheck = { fetchMs: 812, relay: { ours: true }, curl: { fetches: 3 }, curlOpen: 1, idb: { openMs: 40, rwMs: 12 }, storage: { usageMB: 100, quotaMB: 900 }, deviceMemory: 4, cores: 8 };
+  r.rows[0].cold = { shown: 'error card: This site did not answer', load: 'error card: This site did not answer', diag: { stage: 'error', card: { code: 'ERR_TIMEOUT' } } };
+  const text = rows(decode(lbkEncode(r))).join('\n');
+  assert.match(text, /1 minute check/);
+  assert.match(text, /stopped early/);
+  assert.match(text, /Self-check: fetch 812 ms \| own relay \| curl fetches 3 open 1 \| IndexedDB open 40 ms write\/read 12 ms \| storage 100 of 900 MB/);
+  assert.match(text, /cold error card ERR_TIMEOUT/);
+});
+
 test('bad code is refused', () => assert.throws(() => decode('hello')));

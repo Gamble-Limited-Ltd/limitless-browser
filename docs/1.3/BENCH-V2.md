@@ -14,9 +14,23 @@ The old bench already opened a real tab per site and read the app's own `__lbPer
 ## What changed
 - One navigation per load: fixed in `createTab` itself (`_switchLoaded`: `go()` only when `switchToTab` did not already start the load), so every member "open in new tab" loads once too. Test `tests/e2e/newtab-once.spec.js`.
 - Stage line on the bar: "Site 3 of 10: quizlet.com first visit, receiving the page, 4.2 s".
-- A miss records "timed out at first bytes / document parsed / first paint / load event" and the run moves on (60 s per site as before, `LB_benchLimits.timeout`).
-- A partial upload after every site (queued, in order, so a slow server never blocks the next site). The gate keeps the newest 50 uploads; a full run now sends about 20.
+- A miss records "timed out at first bytes / document parsed / first paint / load event" and the run moves on (per-load limits and the error card: "Slow device fixes" below).
+- Partial uploads while it runs, in order, so a slow server never blocks the next site (how often and how many are kept: "Slow device fixes" below).
 - Quick test (about 5 minutes): 10 sites, each cold then warm then native, no switch swaps unless "Quick: test curlWorker on and off" is picked, no memory/game/check steps. Full test: as before.
 - Native comparison: each row has `native.firstBytes`, the page's own `fetch(no-cors, no-store)` time to response headers, best of 2. Compare it with Limitless `firstBytes` (the marks in `diag.marks`) and `shown`. It is first-response time only: a cross-origin body is unreadable and a hidden frame is refused by many sites, so there is no native full-load number in the browser. Native full loads stay in the Linux harness (`tests/lib/native.js`).
 - Upload format unchanged; fields added: `mode` (quick or full), `switchTested`, row `native`. The old timeout strings (`timeout: ...`) became `timed out at <stage>`.
 - No fallback to the old bench was kept (the loop is the same code, only the open call and the reporting changed).
+
+## Slow device fixes (item 112, 2026-12-21)
+The 1.7.0 device run waited 60 s per load while the app's own 10 s first byte deadline had almost certainly put an error card on screen.
+- **Error card:** the card carries `data-lb-card` (its code) and `data-lb-at`; `LB_benchTab.card()` (also `info().card`) reads it from the shown page. A load that ends on one is recorded at once as `error card: <title>` (`diag.stage: 'error'`, `diag.card`, `diag.log`) after `cardGrace` 1.5 s, in which an automatic retry may replace it. A slow load without a card keeps its full time.
+- **Limits:** per load 30 s Quick, 25 s the 1 minute check, 60 s Full; after "shown", the full load gets 20 s more (10 s in the check); native first bytes 5 s Quick, 3 s check.
+- **Early stop (Quick):** 3 sites in a row with no first bytes on any load sets `earlyStop`, ends the speed rows and uploads.
+- **1 minute check** (mode `check`): `example.com` and `desmos.com/calculator`, cold only, after `selfcheck`: one app fetch through the relay (10 s cap), relay status, libcurl worker counts, IndexedDB open and one write/read (3 s caps), storage estimate, device memory, cores.
+- **Uploads:** a partial after every second site (the final always). The gate allows 60 per hour and replaces a run's earlier partial.
+- **Result code:** `m` can be `c`, `e: 1` early stop, `s` the self-check, stage `e` is an error card with its code in the shown slot.
+- **Slow device rig:** `scripts/slow-device.sh <command>` runs it under a CPU quota and memory cap (Workers included, which CDP throttling cannot slow). Wrap the rehearsal run in `flock -w 3600 /tmp/limitless-rehearsal.lock`.
+
+Rig run (2026-12-21, `CPUQuota=100%` plus the 4x CDP profile, real sites): no load jammed, with Quick, a filled cache, and the 1 minute check finishing. The curlWorker on/off pass ran out of the test's 9 minutes at site 8 of 10, still moving. Under that starvation, Steam (second visit) and Reddit (first visit) sometimes ended on "not answering" after the app's 10 s first byte deadline, and the log once showed the libcurl worker marked down for the rest of the run. Neither cause is proven.
+
+**Switch under test (1.12.0):** the Quick test can also compare `h3` (HTTP/3 relay connection, `LB_h3.set`) and `chromeMatch` (only for an account the gate names in `preview`). First pass on, second pass off, rows carry `sw`, the old value is put back at the end or on Stop. The short code carries the name as `w`.

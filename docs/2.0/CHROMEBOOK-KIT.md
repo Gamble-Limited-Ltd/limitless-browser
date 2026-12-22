@@ -4,14 +4,23 @@ What to run on the Chromebook, and what to paste back. You need to be signed in 
 
 Every run ends with one line that starts with `LBK1.`. Press **Copy result code**, paste it into the chat, and Claude reads it. No screenshots needed.
 
-## Run 1: Quick test (about 5 minutes)
+## Run 1: 1 minute check
+
+Do this first.
 
 1. Open Limitless, open a new tab, go to `limitless://bench` (the Speed test page).
-2. Leave "Quick: no switch under test" selected. Press **Quick test**.
-3. Leave the window alone. A bar at the top shows which site it is on.
-4. When the bar says "Results sent", press **Copy result code** and paste it back.
+2. Press **1 minute check**. Leave the window alone.
+3. When the bar says "Results sent", press **Copy result code** and paste it back.
 
-If every site still times out, that is a useful result: paste the code anyway.
+It tries two sites once and checks the connection and the device's storage. If something fails, that is still a useful result: paste the code.
+
+## Run 1b: Quick test (about 5 minutes)
+
+1. On the same page, leave "Quick: no switch under test" selected. Press **Quick test**.
+2. Leave the window alone. A bar at the top shows which site it is on.
+3. When the bar says "Results sent", press **Copy result code** and paste it back.
+
+A site that fails is marked "error card" and the test moves on. If 3 sites in a row get no answer at all, the test stops by itself and still sends what it has.
 
 ## Run 2: Cloudflare check, one click (about 5 minutes)
 
@@ -38,4 +47,4 @@ No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. 
 
 ## One weekend
 
-Do Run 1 first and paste it. If it looks sane, do one Full test (about 30 minutes, covers Runs 2 to 4) and paste that code. Two pastes total.
+Do Run 1 (the 1 minute check) and paste it. Then Run 1b (Quick). If it looks sane, do one Full test (about 30 minutes, covers Runs 2 to 4) and paste that code. Three pastes total.

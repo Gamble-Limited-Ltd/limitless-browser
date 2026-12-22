@@ -197,6 +197,7 @@ for (const on of [false, true]) {
     }, O);
     await go(page);
     await waitText(page, '#p');
+    await page.waitForFunction(() => document.getElementById('statusText').textContent === 'Ready');   // the text shows before the body has ended, and the cache store comes after the end
     await go(page);
     await page.waitForFunction(() => /^blob:/.test(document.getElementById('frame').src || ''), null, { timeout: 15000 });
     await waitText(page, '#p');
@@ -204,3 +205,84 @@ for (const on of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+// Cold-load fix (fx-grid and fx-article cold shown +175 to +196 ms with the switch on, 2026-12-19): the about:blank hop only pays when there
+// is something to show early. A document that has fully arrived within the read-ahead window and has no script, stylesheet link, frame or
+// check-page markup has nothing to overlap, so it takes the complete-document path (the earlier "known size" rule never fired: relays send chunked bodies).
+test('a small document with nothing to fetch that arrives at once takes the complete-document path (no about:blank hop)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 10, chunks: ['<!doctype html><html><head><title>g</title><style>p{margin:0}</style></head>', '<body><p id="p">p</p>', '<img src="/i.png" width="4" height="4"></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').src)).toMatch(/^blob:/);
+  expect(await page.evaluate(() => document.getElementById('frame').dataset.lbStreamed || '')).toBe('');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('a document that arrived at once but has a script still streams (the scripts are rewritten while it shows)', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/s.js', { headers: { 'content-type': 'application/javascript' }, body: 'window.__s=1;' });
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 10, chunks: ['<!doctype html><html><head><title>g</title></head>', '<body><p id="p">p</p>', '<script src="/s.js"></scr' + 'ipt></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => document.getElementById('frame').getAttribute('src'))).toBe('about:blank');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('with stallRescue: a streamed page whose first request hangs is shown from the second one, whole', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  const n = await page.evaluate(async (o) => {
+    LB_features.stallRescue = true; LB_deadlines.second = 200;
+    const live = LB_net.curl, H = { headers: { 'content-type': 'text/html' }, gap: 200, chunks: ['<html><body><h1>top</h1>', '<p id=end>end</p></body></html>'] };
+    __respond(o + '/', H);
+    let second = 0;
+    LB_net.curl = { ...live, fetch: (u, op) => new Promise((_, rj) => op.signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')))) };
+    LB_net.second = async () => { second++; return live; };
+    LB_go(o + '/');
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000 && !(__fdoc() && __fdoc().getElementById('end'))) await new Promise((r) => setTimeout(r, 50));
+    return [second, __fdoc().querySelector('h1').textContent, __fdoc().getElementById('end').textContent];
+  }, O);
+  expect(n).toEqual([1, 'top', 'end']);
+  expect(errors).toEqual([]);
+});
+
+// 1.12.0 batch gate: the page was opened inside the about:blank load event, so its own load event never fired; and with features.rwGaps our
+// own writes went through the page's document.write hook, which re-parsed them (lost <body> attributes, pictures seconds late).
+for (const rwGaps of [false, true]) {
+  test('a streamed page gets its load event and keeps its markup, rwGaps ' + rwGaps, async ({ page, context }) => {
+    await context.route(O + '/**', (route) => route.fulfill({ status: 418, body: 'direct' }));
+    await boot(page, { features: { ownRelay: true, ownSockets: 4, streamDoc: true, rwGaps } });
+    await page.evaluate(() => window.LB_featuresReady);
+    await page.evaluate(SETUP);
+    await page.evaluate((o) => {
+      __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 150, chunks: [
+        '<!doctype html><html><head><title>s</title><script>window.addEventListener("load", function () { document.title = "loaded"; });</script></head>',
+        '<body class="b1" data-x="1"><h1 id="first">one</h1><table><tbody id="tb">', '<tr id="row"><td>cell</td></tr>', '</tbody></table><img id="im" src="/a.png"><p id="last">end</p></body></html>'] });
+    }, O);
+    await go(page);
+    await waitText(page, '#last');
+    await page.waitForFunction(() => window.__fdoc().title === 'loaded' && window.__lbPerf.cur.marks.load != null, null, { timeout: 5000 });
+    expect(await page.evaluate(() => { const d = window.__fdoc(); return [d.body.className, d.body.dataset.x, d.querySelector('#row').parentElement.id, document.getElementById('frame').dataset.lbStreamed]; })).toEqual(['b1', '1', 'tb', '1']);
+  });
+}
+
+// Desmos, 1.12.0 batch gate: streaming made the ad selectors a live stylesheet, and div[class*="ad-"] hid Desmos's "dcg-keypad-..." button
+// (also head-, thread-, download-). The complete-document path never applied them (its rules go into a document without a view).
+test('a streamed page keeps elements whose class only contains "ad-"', async ({ page, context }) => {
+  await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 100, chunks: [
+      '<!doctype html><html><head><title>s</title><script src="/x.js"></script></head><body><h1 id="first">one</h1>', '<div id="kp" class="dcg-keypad-container">keypad</div><p id="last">end</p></body></html>'] });
+    __respond(o + '/x.js', { headers: { 'content-type': 'text/javascript' }, body: 'window.x = 1;' });
+  }, O);
+  await go(page);
+  await waitText(page, '#last');
+  expect(await page.evaluate(() => [getComputedStyle(window.__fdoc().getElementById('kp')).display, document.getElementById('frame').dataset.lbStreamed])).toEqual(['block', '1']);
+});

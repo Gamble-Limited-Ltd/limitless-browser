@@ -4,20 +4,21 @@ const { setup } = require('./s3-helpers');
 // Bench v2 (docs/1.3/BENCH-V2.md): the real LB_benchTab (a real tab, one go()) against scripted sites, one of which never answers.
 const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 const HTML = (t) => ({ headers: { 'content-type': 'text/html' }, body: '<html><head><title>' + t + '</title></head><body><h1>' + t + '</h1></body></html>' });
-const FAST = { memGap: 0, memWait: 100, gameMs: 300, gameSettle: 50, checkSeen: 200, checkMs: 300, reloadMs: 300, retryMs: [10, 10], timeout: 2500, grace: 800 };
+const FAST = { memGap: 0, memWait: 100, gameMs: 300, gameSettle: 50, checkSeen: 200, checkMs: 300, reloadMs: 300, retryMs: [10, 10], timeout: 8000, grace: 800, cardGrace: 500 };
 
-test('Quick test: real tabs, a site that never loads times out and the run goes on, partial after every site', async ({ page }) => {
+test('Quick test: real tabs, a site that never answers ends on the error card and the run goes on', async ({ page }) => {
   await page.route('**/_lb/admin/api/whoami', (r) => r.fulfill(json({ owner: true, version: 'abc1234', stepup: false })));
   const posts = [];
   await page.route('**/_lb/bench', (r) => { posts.push(JSON.parse(r.request().postData())); return r.fulfill(json({ ok: true })); });
   const errors = await setup(page);
   await page.evaluate(() => {
-    for (const h of ['one', 'hang', 'three']) window.__respond('https://' + h + '.fx.test/', h === 'hang' ? { delay: 600000, body: 'x' } : { headers: { 'content-type': 'text/html' }, body: '<html><head><title>' + h + '</title></head><body><h1>' + h + '</h1></body></html>' });
+    for (const h of ['one', 'three', 'hang']) window.__respond('https://' + h + '.fx.test/', h === 'hang' ? { delay: 600000, body: 'x' } : { headers: { 'content-type': 'text/html' }, body: '<html><head><title>' + h + '</title></head><body><h1>' + h + '</h1></body></html>' });
   });
   await page.evaluate((lim) => {
-    window.LB_benchSites = ['https://one.fx.test/', 'https://hang.fx.test/', 'https://three.fx.test/'];
+    window.LB_benchSites = ['https://one.fx.test/', 'https://three.fx.test/', 'https://hang.fx.test/'];   // hang last: its timeout makes the app reconnect, which drops the scripted network
     window.LB_benchLimits = lim;
     window.LB_benchNative = async () => ({ firstBytes: 55 });
+    window.LB_deadlines.connect = 1000;   // the app's own first-byte deadline, shortened
   }, FAST);
   expect(await page.evaluate(() => window.LB_benchProbe())).toBe(true);
   await page.evaluate(() => window.LB_go('limitless://bench'));
@@ -29,27 +30,23 @@ test('Quick test: real tabs, a site that never loads times out and the run goes 
   const final = posts[posts.length - 1];
   expect(final.kind).toBe('final');
   expect(final.mode).toBe('quick');
-  expect(final.rows.map((r) => r.site)).toEqual(['https://one.fx.test/', 'https://hang.fx.test/', 'https://three.fx.test/']);
+  expect(final.rows.map((r) => r.site)).toEqual(['https://one.fx.test/', 'https://three.fx.test/', 'https://hang.fx.test/']);
   expect(typeof final.rows[0].cold.shown).toBe('number');
-  expect(typeof final.rows[2].warm.load).toBe('number');
+  expect(typeof final.rows[1].warm.load).toBe('number');
   expect(final.rows[0].native).toEqual({ firstBytes: 55 });
-  expect(final.rows[1].cold.shown).toMatch(/^timed out at first bytes/);
+  expect(final.rows[2].cold.shown).toMatch(/^error card: /);   // the card the app drew, not the bench's own limit
+  expect(final.rows[2].cold.diag.elapsedMs).toBeLessThan(FAST.timeout);
   // EN-4: the finished run shows a copyable result code that decodes to the same stages
   const code = (await page.locator('#lbBenchCodeText').textContent()).trim();
   expect(code).toMatch(/^LBK1\.[A-Za-z0-9_-]+$/);
   await expect(page.locator('#lbBenchCode')).toBeVisible();
   const o = JSON.parse(Buffer.from(code.slice(5), 'base64url').toString('utf8'));
   expect(o.m).toBe('q');
-  expect(o.r.map((r) => r[0])).toEqual(['one.fx.test', 'hang.fx.test', 'three.fx.test']);
-  expect(['t', 'n', 'f']).toContain(o.r[1][2]);   // never got past start
+  expect(o.r.map((r) => r[0])).toEqual(['one.fx.test', 'three.fx.test', 'hang.fx.test']);
+  expect(o.r[2][2]).toBe('e');
   expect(o.r[0][2]).toBe('l');
-  // one partial per site, each carrying the rows so far (sent in order; one may carry a later row when the server is slow)
-  const partials = posts.filter((p) => p.kind === 'partial');
-  const n = partials.map((p) => p.rows.length);
-  expect(n).toHaveLength(3);
-  expect(n[0]).toBeGreaterThanOrEqual(1);
-  expect(n[2]).toBe(3);
-  expect([...n].sort()).toEqual(n);
+  // a partial after every second site
+  expect(posts.filter((p) => p.kind === 'partial')).toHaveLength(1);
   // each site opened and closed one tab
   expect(await page.evaluate(() => document.querySelectorAll('.tab[data-tab-id]').length)).toBe(tabsBefore);
   expect(errors.filter((e) => !/fx\.test/.test(e)), errors.join('\n')).toEqual([]);

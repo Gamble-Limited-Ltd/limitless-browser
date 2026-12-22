@@ -25,11 +25,14 @@ BOX_DIR="${BOX_DIR:-limitless-relay-vps}"     # on the box, relative to the logi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 RWPATHS=(); [ "${RWCACHE:-0}" != 1 ] || RWPATHS=(deploy/rwcache scripts/rw-node.mjs scripts/rw-ver.mjs app/rewriter.js app/tokrw.js vendor/acorn vendor/meriyah)
-git archive "$SHA" deploy/relay deploy/dns deploy/relay-vps "${RWPATHS[@]}" | tar -x -C "$WORK"
+git archive "$SHA" deploy/relay deploy/dns $([ "${H3:-0}" != 1 ] || echo deploy/h3bridge) deploy/relay-vps "${RWPATHS[@]}" | tar -x -C "$WORK"
 export RELAY_SHA="$SHA" DNS_SHA="$SHA" GATE_SHA GATE_CONTEXT
 IMAGES=(limitless-gate:"$GATE_SHA" limitless-relay:"$SHA" limitless-dns:"$SHA")
 # RWCACHE=1 also builds and ships the rewrite cache image. It is never started here (profile `rwcache`, see deploy/rwcache/README.md).
 [ "${RWCACHE:-0}" != 1 ] || { export RWCACHE_SHA="$SHA"; IMAGES+=(limitless-rwcache:"$SHA"); }
+
+# H3=1 also builds, ships and starts the HTTP/3 bridge (EN-7, UDP 443). Later deploys without it leave a running bridge alone.
+[ "${H3:-0}" != 1 ] || { export H3_SHA="$SHA"; IMAGES+=(limitless-h3bridge:"$SHA"); }
 
 # One place that runs a command where the stack lives.
 if [ -n "${BOX_SSH:-}" ]; then
@@ -49,6 +52,9 @@ echo "build: gate $GATE_SHA, relay and dns $SHA"
 if [ "${RWCACHE:-0}" = 1 ]; then
   ( cd "$WORK/deploy/relay-vps" && touch rwcache.env && RELAY_HOST=build.invalid ACME_EMAIL=build@invalid \
     docker compose -p limitless-relay-vps --profile rwcache build rwcache; rm -f rwcache.env )
+fi
+if [ "${H3:-0}" = 1 ]; then
+  ( cd "$WORK/deploy/relay-vps" && RELAY_HOST=build.invalid ACME_EMAIL=build@invalid docker compose -p limitless-relay-vps --profile h3relay build h3bridge )
 fi
 rm -f "$WORK/deploy/relay-vps/relay.env"
 
@@ -73,6 +79,7 @@ done
 box "$DC up -d --no-build --remove-orphans"
 # The image lane (profile imglane) runs the same gate image but a plain `up` never recreates it: do it whenever it is running.
 box "docker ps -q --filter name=limitless-relay-vps-imglane-1 | grep -q ." && box "$DC --profile imglane up -d --no-build --no-deps imglane"
+[ "${H3:-0}" != 1 ] || box "cd $STACK && H3_SHA=$SHA GATE_SHA=$GATE_SHA docker compose -p limitless-relay-vps --no-ansi --profile h3relay up -d --no-build --no-deps h3bridge"
 # nginx renders site.conf.template only at container start, and a bind-mounted file change does not recreate it.
 box "$DC restart tls" >/dev/null
 box "echo $SHA > $STACK/.last-deploy-hash"

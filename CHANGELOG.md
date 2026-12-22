@@ -2,6 +2,18 @@
 
 What changed, in plain language. Newest first.
 
+## 1.12.0
+
+- Pages start to show while they are still arriving, instead of all at once at the end.
+- When a site goes quiet, Limitless tries a second time by itself. If its own connection gets stuck, it starts a new one without a reload.
+- New switch in Settings, Connection: try the newer HTTP/3 connection to our relay. It is off until you turn it on. If your network does not allow it, Limitless goes back to the normal connection.
+- Cardinal and up: game files from Poki and CrazyGames can now load from our own server.
+- Gimkit opens again.
+- More of what a page loads by itself now goes through Limitless instead of straight to the site.
+- Fixed a crash that could happen some time after you stopped a page or a download, and the extra work it caused before that.
+- More fixes from the browser Limitless is built on.
+- Problem reports that Limitless sends by itself when a site fails now really reach us. You can turn them off in Settings.
+
 ## 1.11.11
 
 - Behind the scenes groundwork for a connection engine that looks like your own Chrome. Nothing changes for you yet.

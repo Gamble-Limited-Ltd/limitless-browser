@@ -66,6 +66,9 @@
   "bx5-retry.spec.js": [
    "botcheck"
   ],
+  "stall-rescue.spec.js": [
+   "router"
+  ],
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
@@ -115,6 +118,13 @@
   ],
   "connections.spec.js": [
    "router"
+  ],
+"directloads.spec.js": [
+   "rewrite"
+  ],
+  "libcurl-close.spec.js": [
+   "router",
+   "rewrite"
   ],
   "curlworker.spec.js": [
    "router",
@@ -387,6 +397,13 @@
   "newtab-once.spec.js": [
    "router",
    "ui"
+  ],
+  "en7-h3relay.spec.js": [
+   "router"
+  ],
+  "en5-upfixes2.spec.js": [
+   "rewrite",
+   "botcheck"
   ]
  },
  "sources": {
