@@ -66,6 +66,10 @@
   "bx5-retry.spec.js": [
    "botcheck"
   ],
+  "en5-upfixes2.spec.js": [
+    "rewrite",
+    "botcheck"
+  ],
   "en5-upfixes.spec.js": [
    "botcheck"
   ],

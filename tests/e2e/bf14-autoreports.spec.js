@@ -106,3 +106,29 @@ test('a script the rewrite Worker fails on reports rewrite_fail with the site on
   await expect.poll(() => posts.length, { timeout: 8000 }).toBe(1);
   expect(posts[0].events).toEqual([{ code: 'rewrite_fail', domain: 'rw.test' }]);
 });
+
+// The body against the gate's autoReportBody (limitless-gate src/memberroutes.ts, patterns from src/panel.ts).
+test('a real error card sends one POST the gate accepts, and a queue left by a closed tab goes out after a reload', async ({ page }) => {
+  const posts = await start(page);
+  await page.evaluate(() => {
+    window.LB_swapSession = async () => window.LB_net.curl;
+    window.LB_net.curl = { active_requests: 0, close() {}, set_connections() {}, async fetch() { throw new TypeError('network error'); } };
+  });
+  await page.evaluate(() => LB_go('https://www.down.example.com/secret/path?q=1'));
+  await expect.poll(() => posts.length, { timeout: 30000 }).toBe(1);
+  const b = posts[0];
+  expect(b.events.length).toBe(1);
+  expect(Object.keys(b.events[0]).sort()).toEqual(['code', 'domain']);
+  expect(b.events[0].code).toMatch(/^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown)$/);
+  expect(b.events[0].domain).toBe('example.com');
+  expect(['ordinal', 'cardinal', 'prime', 'executive']).toContain(b.tier);
+  expect(['low', 'mid', 'high', 'unknown']).toContain(b.device);
+  expect(b.build.length).toBeLessThanOrEqual(64);
+  await page.evaluate(() => LB_autoReport('page_crash', 'left.org'));   // queued behind the 1.5 s window, then the tab goes away
+  await page.addInitScript(() => { window.LB_AR_T = [1500, 100]; });
+  await page.reload();
+  await page.waitForFunction(() => window.LB_autoReport && window.LB_features);
+  await page.evaluate(() => { LB_features.autoReports = true; });
+  await expect.poll(() => posts.length, { timeout: 15000 }).toBe(2);
+  expect(posts[1].events).toContainEqual({ code: 'page_crash', domain: 'left.org' });   // the restored tab may add its own
+});

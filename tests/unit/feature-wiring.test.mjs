@@ -15,3 +15,13 @@ test('opt-in switches read by the app are written into version.json', () => {
   const missing = keys.filter((k) => !printf.includes(`"${k}":%s`));
   assert.deepEqual(missing, []);
 });
+
+// One argument per %s, or every value after the gap shifts and version.json stops being JSON.
+test('the version.json printf has one argument per placeholder', () => {
+  const l = build.split('\n');
+  const i = l.findIndex((x) => x.startsWith("printf '{\"version\""));
+  let call = l[i];
+  for (let j = i; l[j].endsWith('\\'); j++) call = call.slice(0, -1) + l[j + 1];
+  const [, format, rest] = /^printf '([^']*)'(.*)$/.exec(call.replace(/\s>\s"[^"]*"/, ''));
+  assert.equal(rest.match(/"\$(\([^)]*\)|[^"])*"/g).length, format.split('%s').length - 1);
+});

@@ -10,6 +10,7 @@
   { "name": "wayground-join", "cat": "school", "url": "https://wayground.com/join", "sel": "input, #root" },
   { "name": "poki-home", "cat": "game", "url": "https://poki.com/", "sel": "a[href*='/g/'], header" },
   { "name": "poki-game", "cat": "game", "game": true, "url": "https://poki.com/en/g/subway-surfers", "sel": "canvas, iframe, h1" },
+  { "name": "eaglercraft", "cat": "game", "url": "https://eaglercraft.com/", "sel": "a[href], h1, canvas" },
   { "name": "crazygames-home", "cat": "game", "url": "https://www.crazygames.com/", "sel": "a[href*='/game/'], header" },
   { "name": "crazygames-game", "cat": "game", "game": true, "url": "https://www.crazygames.com/game/shell-shockers", "sel": "iframe, canvas, h1" },
   { "name": "1v1-lol", "cat": "game", "game": true, "url": "https://www.crazygames.com/game/1v1-lol", "sel": "iframe, canvas, h1" },
