@@ -182,3 +182,91 @@ test.describe('speed receipt', () => {
     await expect(page.locator('#lbAcReceiptLine')).toHaveText('This week: 1 page, typical open 1.5 s');
   });
 });
+
+// screens2 Labs page: the shipped labs.json, "Next in line" entries, strict protection, takes effect without a reload.
+test.describe('labs: the shipped list', () => {
+  const SHIPPED = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../labs.json'), 'utf8'));
+  const go = (page, extra, tier = 'prime', list = SHIPPED) => bootWith(page, me(tier), { labs: true, versionLabs: list, extra });
+  const on = (page, k) => page.evaluate((x) => window.LB_features[x], k);
+
+  test('ready and next in line, with notes', async ({ page }) => {
+    await go(page, { frameNet: true }, 'executive'); await open(page, 'limitless://labs');
+    await expect(page.locator('#lbLabsList li b')).toHaveText(['Command bar', 'Private tabs', 'Strict protection']);
+    await expect(page.locator('#lbLabsList')).toContainText('Later: everyone');
+    await expect(page.locator('#lbLabsNext b')).toHaveText(['Split view', 'Chrome-matched connections', 'Sync']);
+    await expect(page.locator('#lbLabsNext input')).toHaveCount(0);
+    await expect(page.locator('#lbLabs')).toContainText('Something off?');
+  });
+
+  test('below Prime: only the message', async ({ page }) => {
+    await go(page, { frameNet: true }, 'cardinal'); await open(page, 'limitless://labs');
+    await expect(page.locator('#lbLabsList')).toHaveText('Labs come with Prime and up.');
+    await expect(page.locator('#lbLabsNext, #lbLabs input')).toHaveCount(0);
+  });
+
+  test('a soon entry never switches a feature on or off', async ({ page }) => {
+    await go(page, {}, 'prime', { gameMode: { name: 'x', minTier: 'ordinal', soon: true }, zzSoon: { name: 'y', soon: true } });
+    await page.evaluate(() => {
+      const p = Object.keys(localStorage).find((k) => k.endsWith('limitless:inst:v1'));
+      localStorage.setItem((window._sessionInstId ? window._sessionInstId + ':' : p.replace('limitless:inst:v1', '')) + 'limitless:labs:v1', '{"gameMode":true}');
+      window.LB_features.zzSoon = true;
+      document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member || { tier: 'prime' } }));
+    });
+    expect(await on(page, 'gameMode')).toBeFalsy();
+    expect(await on(page, 'zzSoon')).toBe(true);
+    await open(page, 'limitless://labs'); await expect(page.locator('#lbLabs input')).toHaveCount(0);
+  });
+
+  test('strict protection is not offered and stays off without frameNet, even with a stored choice', async ({ page }) => {
+    await go(page, { frameNet: true }); await open(page, 'limitless://labs');
+    await page.locator('#lbLab_lockdown').check();
+    expect(await on(page, 'lockdown')).toBe(true);
+    await page.evaluate(() => { window.LB_features.frameNet = false; window.LB_go('limitless://settings'); window.LB_go('limitless://labs'); document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member })); });
+    await expect(page.locator('#lbLab_cmdBar')).toBeVisible();
+    await expect(page.locator('#lbLab_lockdown')).toHaveCount(0);
+    expect(await on(page, 'lockdown')).toBe(false);
+  });
+
+  test('a switch already on for everyone is not offered', async ({ page }) => {
+    await go(page, { frameNet: true, lockdown: true }); await open(page, 'limitless://labs');
+    await expect(page.locator('#lbLab_cmdBar')).toBeVisible();
+    await expect(page.locator('#lbLab_lockdown')).toHaveCount(0);
+    expect(await on(page, 'lockdown')).toBe(true);
+  });
+
+  test('command bar and private tab work straight away, without a reload', async ({ page }) => {
+    await page.context().route('**/version.json*', (r) => r.fulfill(json({ version: 'dev', sha: 'dev', features: { ...LEGACY_FEATURES, accountPage: true, labs: true, frameNet: true }, labs: SHIPPED })));   // the private window asks too
+    await go(page, { frameNet: true }); await open(page, 'limitless://labs');
+    await page.keyboard.press('Control+k'); await expect(page.locator('#lbCmd')).toHaveCount(0);
+    await page.locator('#lbLab_cmdBar').check(); await page.locator('#lbLab_privateTabs').check();
+    await page.keyboard.press('Control+k'); await expect(page.locator('#lbCmd')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#lbMenuBtn').click();
+    await expect(page.locator('#lbMenu [data-id="cmdbar"]')).toBeVisible();
+    await expect(page.locator('#lbMenu [data-id="private"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    const [priv] = await Promise.all([page.context().waitForEvent('page'), page.evaluate(() => { window.LB_newPrivateTab(); })]);
+    await priv.waitForFunction(() => window.LB_PRIVATE && window.LB_features && window.LB_features.privateTabs === true, null, { timeout: 30000 });
+  });
+
+  test('strict protection applies to the next page load', async ({ page }) => {
+    const { SETUP } = require('./s3-helpers');
+    await go(page, { frameNet: true }); await open(page, 'limitless://labs');
+    await page.locator('#lbLab_lockdown').check();
+    await page.evaluate(SETUP);
+    await page.evaluate(() => { __respond('https://lock.test/', { headers: { 'content-type': 'text/html' }, body: '<p id="ok">hi</p>' }); window.LB_go('https://lock.test/'); });
+    await page.waitForFunction(() => { const c = window.__lbPerf.cur; return c && c.marks.shown != null; }, null, { timeout: 15000 });
+    const csp = await page.evaluate(async () => { const f = document.getElementById('frame'); const h = f.srcdoc || await (await fetch(f.src)).text(); return /Content-Security-Policy" content="([^"]*)"/.exec(h)[1]; });
+    expect(csp).toContain('default-src');
+  });
+
+  test('stored choices are in force before /_lb/me has answered after a reload', async ({ page }) => {
+    await go(page, { frameNet: true }); await open(page, 'limitless://labs');
+    await page.locator('#lbLab_lockdown').check();
+    await page.unroute('**/_lb/me'); await page.route('**/_lb/me', () => {});
+    await page.reload(); await expect(page.locator('#url')).toBeVisible({ timeout: 30000 });
+    await page.evaluate(() => window.LB_featuresReady);
+    expect(await page.evaluate(() => window.LB_member)).toBeFalsy();
+    expect(await on(page, 'lockdown')).toBe(true);
+  });
+});
