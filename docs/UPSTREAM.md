@@ -10,11 +10,12 @@ next, EN-10), **already ours**, or **skip** (with the reason). Reviewed monthly 
   credit (README credits, commit line), and get a failing test first.
 - Read a commit: `gh api repos/nautilus-os/GUST/commits/<sha>` (their changes are almost all in one `index.html`).
 - Upstream commits dated before 2026-10-03 in the new history match work we already have.
-- **Last reviewed:** `f56fc10` (2026-12-14), on 2026-12-19.
+- **Last reviewed:** `13d8cd1` (2026-12-20), on 2026-12-21.
 
 | Upstream | Date | Change | Verdict | Where |
 |---|---|---|---|---|
 | `f56fc10` | 2026-12-14 | ESM import rewriting after block comments and across navigations | already ours (`_esmPatterns` use `[^.\w$]`, checked 2026-12-19) | EN-5 |
+| `13d8cd1` | 2026-12-20 | Kahoot (Emotion) `insertBefore` crash; late `type=module`; ESM imports after redirects; bare `top`/`parent` loops; MutationObserver batching; Bare safety, code injector, extension pages, ad domains | late `type=module`, ESM final URL and the widget-frame `top` loop ported by hand 2026-12-21 as `features.upFixes2` (off). Already ours: `insertBefore` (we never replace a style's text node), per-element dedupe (`processedEls`), bare `top`/`parent` (not rewritten). Skipped: `[style]` narrowing (we scan `*`), Bare, injector, extension pages, ad list | EN-5 |
 | `8aeba8d` | 2026-12-13 | libcurl moved into a Web Worker with adaptive idle backoff | already ours (CL-8 `curlWorker`); compare the idle backoff | EN-5 note |
 | `8aeba8d` | 2026-12-13 | Faster startup and JS rewriting: deferred acorn, LRU rewrite cache (128 entries / 16 MB), bigger rewrite Worker pool, cached CSS `url()` rewrites | mostly ours (CL-1, CL-7, SV-4 cache); compare the CSS `url()` cache | EN-10 |
 | `8aeba8d` | 2026-12-13 | iGPU and UI: removed `backdrop-filter` blur layers, CSS `contain`, rAF batched layout, chunked MutationObserver, throttled hidden timers | later | EN-9 |

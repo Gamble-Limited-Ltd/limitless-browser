@@ -393,6 +393,10 @@
   ],
   "en7-h3relay.spec.js": [
    "net"
+  ],
+  "en5-upfixes2.spec.js": [
+   "rewrite",
+   "botcheck"
   ]
  },
  "sources": {
