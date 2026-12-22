@@ -46,6 +46,16 @@ test('switch off: no account page, and the Membership panel is unchanged', async
   expect(errors).toEqual([]);
 });
 
+test('the Account and Plans tabs carry their own icon, not the error mark', async ({ page }) => {
+  await mock(page, () => me('cardinal'));
+  const errors = await bootOn(page);
+  await open(page);
+  await expect(page.locator('.tab.active .tab-icon i')).toHaveClass(/fa-user/);
+  await page.evaluate(() => window.LB_go('limitless://plans'));
+  await expect(page.locator('.tab.active .tab-icon i')).toHaveClass(/fa-crown/);
+  expect(errors).toEqual([]);
+});
+
 test('switch on: the Membership menu entry opens the account tab', async ({ page }) => {
   await mock(page, () => me('cardinal'));
   await bootOn(page);

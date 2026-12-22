@@ -59,7 +59,9 @@
     window.LBUI.openSettings = openSettings;
     var ITEMS = [
         ['newtab', 'plus', 'New tab', 'Ctrl+T', proxy('newTab')],
+        ['private', 'shield', 'New private tab', 'Ctrl+Shift+N', function () { if (window.LB_newPrivateTab) window.LB_newPrivateTab(); }],
         ['home', 'home', 'Start page', '', proxy('home')],
+        ['cmdbar', 'search', 'Command bar', 'Ctrl+K', function () { openCmd(); }],
         ['history', 'history', 'History', 'Alt+H', proxy('historyBtn')],
         ['find', 'search', 'Find in page', 'Alt+F', proxy('findOmniBtn')],
         ['lite', 'search', 'Lite view', '', proxy('lbLiteBtn')],
@@ -80,36 +82,102 @@
         ['settings', 'gear', 'Settings', 'Alt+P', proxy('settingsBtn')],
         ['dev', 'code', 'Developer mode', '', function () { setDev(!devOn()); }, 'check']
     ];
+    var openDownloads = function () { if (!(window.LB_downloads && window.LB_downloads.open())) openSettings('privacy'); };
+    /* screens2 (features.screens2, off): quick tiles, rows, and everything else behind More. Same buttons and handlers, rearranged. */
+    function screensOn() { return !!(window.LB_features && window.LB_features.screens2 === true); }
+    var EXTRA2 = [
+        ['downloads', 'download', 'Downloads', '', openDownloads],
+        ['account', 'card', 'Account', '', function () { openSettings('membership'); }],
+        ['labs', 'flask', 'Labs', '', function () { if (window.LB_go) window.LB_go('limitless://labs'); }]
+    ];
+    var QUICK2 = [['newtab', 'New tab'], ['private', 'Private'], ['cmdbar', 'Command'], ['history', 'History'], ['downloads', 'Downloads'], ['bookmarks', 'Bookmarks']];
+    function arrange2() {
+        if (menu.dataset.s2) return; menu.dataset.s2 = '1';
+        var q = {};
+        menu.querySelectorAll('.lb-mi').forEach(function (b) { q[b.dataset.id] = b; });
+        EXTRA2.forEach(function (it) { q[it[0]] = mkItem(it); });
+        menu.querySelectorAll('.lb-msep').forEach(function (e) { e.remove(); });
+        function sep() { var hr = el('div', 'lb-msep'); hr.setAttribute('role', 'separator'); menu.appendChild(hr); }
+        function rows(box, ids) { ids.forEach(function (id) { box.appendChild(q[id]); }); }
+        var grid = el('div', 'lb-mq'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Quick actions');
+        QUICK2.forEach(function (x) {
+            var b = q[x[0]], l = b.querySelector('.lb-mi-l');
+            if (l.textContent !== x[1]) { b.setAttribute('aria-label', l.textContent); l.textContent = x[1]; }
+            grid.appendChild(b);
+        });
+        menu.appendChild(grid); sep();
+        rows(menu, ['theme', 'plans', 'account', 'membership', 'labs']); sep();
+        rows(menu, ['slow', 'report', 'settings']); sep();
+        var more = el('button', 'lb-mi'); more.type = 'button'; more.dataset.id = 'more'; more.setAttribute('role', 'menuitem'); more.tabIndex = -1;
+        more.appendChild(icon('chevron-down')); more.appendChild(el('span', 'lb-mi-l', 'More')); more.setAttribute('aria-expanded', 'false');
+        var box = el('div', 'lb-more'); box.id = 'lbMore'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'More'); box.hidden = true;
+        more.setAttribute('aria-controls', 'lbMore');
+        rows(box, ['home', 'find', 'lite', 'fullscreen', 'install', 'dev']);
+        more.addEventListener('click', function () {
+            box.hidden = !box.hidden; more.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+            if (!box.hidden) box.scrollIntoView({ block: 'nearest' });
+        });
+        menu.appendChild(more); menu.appendChild(box);
+        menu.classList.add('lb-menu2');
+    }
     function paintHeader() {
         var h = menu.querySelector('.lb-mh'); if (!h) return;
         h.textContent = '';
         var m = member(), tier = tierOf(m) || 'ordinal';
         h.className = 'lb-mh lb-tier-' + tier; h.dataset.tier = tier;
         var pi = menu.querySelector('[data-id="plans"]'); if (pi) { if (m && m.plan && m.plan.plansOpen === true) pi.dataset.accent = '1'; else delete pi.dataset.accent; }
-        h.appendChild(markSvg(tier));
+        if (!menu.dataset.s2) h.appendChild(markSvg(tier));
         var t = el('div', 'lb-mh-t');
         t.appendChild(el('div', 'lb-mh-name', m && m.name ? m.name : 'Limitless Browser'));
         if (m && m.number != null) {
             var bits = ['No. ' + pad(m.number), TIER_NAME[tierOf(m)], STANDING[m.standing] || ''];
-            t.appendChild(el('div', 'lb-mh-sub', bits.filter(Boolean).join(' · ')));
+            if (menu.dataset.s2 && m.standing === 'good') bits[2] = 'in good standing';
+            t.appendChild(el('div', 'lb-mh-sub', bits.filter(Boolean).join(menu.dataset.s2 ? ', ' : ' · ')));
         }
         h.appendChild(t);
     }
-    function items() { return Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]')); }
+    function items() { return Array.prototype.filter.call(menu.querySelectorAll('[role^="menuitem"]'), function (e) { return e.style.display !== 'none' && !e.closest('.lb-more[hidden]'); }); }   // a hidden item cannot take focus
     function closeMenu(refocus) {
         if (menu.hidden) return;
         menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (refocus) menuBtn.focus();
     }
     function openMenu() {
+        if (screensOn()) {
+            arrange2();
+            var f2 = window.LB_features, show = function (id, on) { menu.querySelector('[data-id="' + id + '"]').style.display = on ? '' : 'none'; };
+            show('downloads', f2.downloads !== false); show('account', !!window.LB_accountUrl); show('membership', !window.LB_accountUrl); show('labs', f2.labs === true && !!window.LB_labsList);
+            $('lbMore').hidden = true; menu.querySelector('[data-id="more"]').setAttribute('aria-expanded', 'false');
+        }
         paintHeader(); paintMeter(); applyDev();
         var bm = menu.querySelector('[data-id="bookmarks"]'); var w = $('bookmarksWrap'); if (bm) bm.setAttribute('aria-checked', w && !w.classList.contains('hidden') ? 'true' : 'false');
         var sl = menu.querySelector('[data-id="slow"]'); if (sl) sl.style.display = (window.LB_slowLast && window.LB_features && window.LB_features.slowReport !== false) ? '' : 'none';
         var ins = menu.querySelector('[data-id="install"]'); if (ins) ins.style.display = window.LB_install && window.LB_install.can() ? '' : 'none';
+        var pv = menu.querySelector('[data-id="private"]'); if (pv) pv.style.display = (window.LB_features && window.LB_features.privateTabs === true) ? '' : 'none';
         var lt = menu.querySelector('[data-id="lite"]'); if (lt) lt.style.display = (window.LB_features && window.LB_features.liteView === true) ? '' : 'none';
+        var cm = menu.querySelector('[data-id="cmdbar"]'); if (cm) cm.style.display = cmdOn() ? '' : 'none';
         menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
         var f = items()[0]; if (f) f.focus();
     }
+    /* BF-5: the private window says what it is on every layout (chip), and what it does not hide. */
+    function privateChip() {
+        if (!window.LB_PRIVATE || $('lbPrivChip')) return;
+        var d = el('details', 'lb-priv'); d.id = 'lbPrivChip'; d.open = true;
+        d.appendChild(el('summary', null, 'Private'));
+        d.appendChild(el('p', null, 'Cookies, history and site data from these tabs are not saved on this device, and are gone when the last one closes. Files you download stay. Your school or network can still see traffic to Limitless.'));
+        document.body.appendChild(d);
+        document.title = 'Private - ' + document.title;
+    }
+    function mkItem(it) {
+        var b = el('button', 'lb-mi'); b.type = 'button'; b.dataset.id = it[0]; b.setAttribute('role', it[5] ? 'menuitemcheckbox' : 'menuitem'); b.tabIndex = -1;
+        if (it[0] === 'dev') b.dataset.dev = '1';
+        if (it[5]) b.setAttribute('aria-checked', 'false');
+        b.appendChild(icon(it[1])); b.appendChild(el('span', 'lb-mi-l', it[2])); if (it[3]) b.appendChild(el('kbd', 'lb-mi-k', it[3]));
+        if (it[5]) { var tick = icon('check', 'lb-mi-tick'); b.appendChild(tick); }
+        b.addEventListener('click', function () { closeMenu(false); it[4](); });
+        return b;
+    }
     function buildMenu() {
+        privateChip();
         var nav = document.querySelector('.navbar'); if (!nav || $('lbMenuBtn')) return;
         menuBtn = el('button', 'tool-btn'); menuBtn.id = 'lbMenuBtn'; menuBtn.type = 'button';
         menuBtn.setAttribute('aria-haspopup', 'menu'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Limitless menu'); menuBtn.title = 'Limitless menu';
@@ -120,13 +188,7 @@
         var mm = el('div', 'lb-mm'); mm.setAttribute('role', 'group'); mm.setAttribute('aria-label', 'Data used'); mm.hidden = true; menu.appendChild(mm);
         ITEMS.forEach(function (it) {
             if (it === '-') { var hr = el('div', 'lb-msep'); hr.setAttribute('role', 'separator'); menu.appendChild(hr); return; }
-            var b = el('button', 'lb-mi'); b.type = 'button'; b.dataset.id = it[0]; b.setAttribute('role', it[5] ? 'menuitemcheckbox' : 'menuitem'); b.tabIndex = -1;
-            if (it[0] === 'dev') b.dataset.dev = '1';
-            if (it[5]) b.setAttribute('aria-checked', 'false');
-            b.appendChild(icon(it[1])); b.appendChild(el('span', 'lb-mi-l', it[2])); if (it[3]) b.appendChild(el('kbd', 'lb-mi-k', it[3]));
-            if (it[5]) { var tick = icon('check', 'lb-mi-tick'); b.appendChild(tick); }
-            b.addEventListener('click', function () { closeMenu(false); it[4](); });
-            menu.appendChild(b);
+            menu.appendChild(mkItem(it));
         });
         document.body.appendChild(menu);
         menuBtn.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(); else closeMenu(true); });
@@ -136,6 +198,11 @@
             else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
             else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
             else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+            else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && i >= 0 && list[i].closest('.lb-mq')) {
+                e.preventDefault();
+                var tiles = list.filter(function (x) { return x.closest('.lb-mq'); });
+                tiles[(tiles.indexOf(list[i]) + (e.key === 'ArrowRight' ? 1 : tiles.length - 1)) % tiles.length].focus();
+            }
             else if (e.key === 'Tab') { closeMenu(false); }
         });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); closeMenu(true); } }, true);
@@ -143,6 +210,131 @@
         document.addEventListener('lb-member', function () { if (!menu.hidden) { paintHeader(); paintMeter(); } });
         window.LBUI.openMenu = openMenu; window.LBUI.closeMenu = closeMenu;
     }
+
+    /* ---------- Command bar (BF-1, features.cmdBar, off): Ctrl/Cmd+K or the menu. A page that handles the key itself keeps it. ---------- */
+    var CMD_MAX = 50, cmd = null;
+    function cmdOn() { return !!(window.LB_features && window.LB_features.cmdBar === true && window.LB_cmd) && !document.documentElement.hasAttribute('data-skin'); }
+    function bare(url) { return /^limitless:\/\/newtab/.test(url || '') ? '' : String(url || '').replace(/^https?:\/\/(www\.)?/, ''); }
+    // 0: a word starts with q; 1: q is inside a word; -1: no match
+    function rank(text, q) {
+        text = text.toLowerCase();
+        var i = text.indexOf(q), r = i < 0 ? -1 : 1;
+        for (; i >= 0; i = text.indexOf(q, i + 1)) if (i === 0 || !/[\p{L}\p{N}]/u.test(text[i - 1])) return 0;
+        return r;
+    }
+    function settingRows() {
+        var out = [], seen = {};
+        document.querySelectorAll('.settings-section :is(.settings-switch-label, .settings-label, .settings-card-head)').forEach(function (e) {
+            var sec = e.closest('.settings-section'), g = groupOf(sec.dataset.section) || syncGroup(sec), label = e.textContent.replace(/\s+/g, ' ').trim();
+            for (var n = e; n !== sec; n = n.parentElement) if (n.style.display === 'none' || n.hidden || n.classList.contains('hidden')) return;
+            if (!g || !label || seen[g[0] + label]) return;
+            seen[g[0] + label] = 1;
+            var h = !e.classList.contains('settings-card-head') && e.parentElement.querySelector('.settings-hint, .lb-note');
+            out.push({ label: label, sub: g[1], hint: h ? h.textContent.replace(/\s+/g, ' ').trim() : '', group: g[0], node: e, run: function () {
+                openSettings(g[0]);
+                setTimeout(function () { e.scrollIntoView({ block: 'center' }); }, 60);
+            } });
+        });
+        return out;
+    }
+    function actionRows() {
+        var c = window.LB_cmd, f = window.LB_features, host = c.host(), out = [];
+        function add(label, run) { out.push({ label: label, run: run }); }
+        add('New tab', proxy('newTab'));
+        if (f.privateTabs && typeof window.LB_newPrivateTab === 'function') add('New private tab', function () { window.LB_newPrivateTab(); });
+        if (host) add(c.adPaused() ? 'Turn ad block on for this site' : 'Turn ad block off for this site', c.toggleAd);
+        if (host && f.gameMode === true) add(c.gameOn() ? 'Turn game mode off' : 'Turn game mode on', proxy('gameModeBtn'));
+        var lite = $('lbLiteBtn'); if (f.liteView === true && lite && !lite.classList.contains('hidden')) add('Lite view', proxy('lbLiteBtn'));
+        add('Open Downloads', openDownloads);
+        add('Open Plans', function () { if (window.LB_go) window.LB_go('limitless://plans'); });
+        if (host) add('Report this site', function () { window.LBReport.open('broken', host); });
+        return out;
+    }
+    function cmdSections() {
+        var c = window.LB_cmd, seen = {};
+        function place(p) { return { label: p.name || p.title || bare(p.url), sub: bare(p.url), run: function () { c.go(p.url); } }; }
+        return [
+            ['Open tabs', c.tabs().map(function (t) { return { label: t.title || bare(t.url) || 'New Tab', sub: t.active ? 'Current tab' : bare(t.url), match: bare(t.url), run: function () { c.switchTo(t.id); } }; })],
+            ['Bookmarks and favourites', c.saved().filter(function (p) { if (!p || !p.url || seen[p.url]) return false; return (seen[p.url] = true); }).map(place)],
+            ['History', c.recent().slice(0, 500).map(place)],
+            ['Settings', settingRows()],
+            ['Actions', actionRows()]
+        ];
+    }
+    function paintCmd() {
+        var q = cmd.input.value.trim().toLowerCase(), hits = [];
+        cmd.data.forEach(function (s, n) {
+            if (!q && n !== 0 && n !== 4) return; // nothing typed: open tabs and actions
+            s[1].forEach(function (row) {
+                var r = q ? rank(row.label, q) : 0;
+                if (q && r !== 0 && row.match !== '') { var u = rank(row.match || (n === 1 || n === 2 ? row.sub : ''), q); if (u >= 0 && (r < 0 || u < r)) r = u; }
+                if (r >= 0) hits.push({ n: n, r: r, i: hits.length, row: row });
+            });
+        });
+        hits.sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+        hits = hits.slice(0, CMD_MAX).sort(function (a, b) { return a.n - b.n || a.r - b.r || a.i - b.i; });
+        cmd.list.textContent = ''; cmd.rows = [];
+        var group = null, last = -1;
+        hits.forEach(function (h) {
+            if (h.n !== last) {
+                last = h.n; group = el('div'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', cmd.data[h.n][0]);
+                var head = el('div', 'lb-cmd-h', cmd.data[h.n][0]); head.setAttribute('aria-hidden', 'true'); group.appendChild(head); cmd.list.appendChild(group);
+            }
+            var o = el('div', 'lb-cmd-o'), i = cmd.rows.length; o.id = 'lbCmdO' + i; o.setAttribute('role', 'option');
+            o.appendChild(el('span', 'lb-cmd-l', h.row.label)); if (h.row.sub) o.appendChild(el('span', 'lb-cmd-s', h.row.sub));
+            o.addEventListener('mousemove', function () { if (cmd.sel !== i) pick(i); });
+            o.addEventListener('click', function () { runCmd(i); });
+            group.appendChild(o); cmd.rows.push({ el: o, run: h.row.run });
+        });
+        cmd.none.hidden = cmd.rows.length > 0;
+        pick(0); cmd.list.scrollTop = 0;
+    }
+    function pick(i) {
+        var n = cmd.rows.length;
+        if (cmd.rows[cmd.sel]) cmd.rows[cmd.sel].el.setAttribute('aria-selected', 'false');
+        cmd.sel = n ? (i + n) % n : -1;
+        if (!n) { cmd.input.removeAttribute('aria-activedescendant'); return; }
+        var o = cmd.rows[cmd.sel].el; o.setAttribute('aria-selected', 'true'); o.scrollIntoView({ block: 'nearest' });
+        cmd.input.setAttribute('aria-activedescendant', o.id);
+    }
+    function runCmd(i) { var row = cmd.rows[i]; if (!row) return; closeCmd(); row.run(); }
+    function closeCmd() {
+        if (!cmd) return;
+        var back = cmd.back; cmd.root.remove(); cmd = null;
+        if (back && back.isConnected) back.focus();
+    }
+    function openCmd() {
+        if (!cmdOn() || cmd) return;
+        var back = document.activeElement;
+        if (!back || back === document.body || (menu && menu.contains(back))) back = menuBtn;
+        if (menu) closeMenu(false);
+        var root = el('div', 'lb-dlg lb-cmd'); root.id = 'lbCmd'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Command bar');
+        var card = el('div', 'lb-dlg-card lb-cmd-card'), input = el('input', 'lb-dlg-in'); input.id = 'lbCmdIn'; input.type = 'text'; input.autocomplete = 'off'; input.spellcheck = false;
+        input.placeholder = 'Search tabs, bookmarks, settings and actions';
+        input.setAttribute('role', 'combobox'); input.setAttribute('aria-label', 'Search commands'); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', 'lbCmdList'); input.setAttribute('aria-autocomplete', 'list');
+        var list = el('div', 'lb-cmd-list'); list.id = 'lbCmdList'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Results'); list.tabIndex = -1;
+        var none = el('div', 'lb-note', 'Nothing matches.'); none.setAttribute('role', 'status');
+        card.append(input, list, none); root.appendChild(card); document.body.appendChild(root);
+        cmd = { root: root, input: input, list: list, none: none, back: back, rows: [], sel: -1, data: cmdSections() };
+        input.addEventListener('input', paintCmd);
+        // The input is the only tab stop, so holding Tab here is the focus trap.
+        root.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') pick(cmd.sel + 1);
+            else if (e.key === 'ArrowUp') pick(cmd.sel - 1);
+            else if (e.key === 'Enter' && !e.isComposing) runCmd(cmd.sel);
+            else if (e.key === 'Escape') closeCmd();
+            else if (e.key !== 'Tab') return;
+            e.preventDefault(); e.stopPropagation();
+        });
+        root.addEventListener('mousedown', function (e) { if (e.target !== input) e.preventDefault(); if (e.target === root) closeCmd(); });
+        paintCmd(); input.focus();
+    }
+    window.LBUI.openCmd = openCmd;
+    window.addEventListener('keydown', function (e) {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 'k' && e.key !== 'K') || e.defaultPrevented || !cmdOn()) return;
+        e.preventDefault();
+        if (cmd) closeCmd(); else openCmd();
+    });
 
     /* The ad-block shield sits inside the address bar's right end (UI.md 2). Under an upstream skin it goes back to the toolbar. */
     function placeShield() {
@@ -201,21 +393,23 @@
     /* BF-14 (features.autoReports, off; the member's switch limitless:autoreports:v1, '0' = off): automatic problem reports.
        Only a fixed event code, the registrable domain, plan tier, a deviceMemory class and the build go out: never a path, page content, text, cookies or id.
        One POST per window (10 min), 50 events a day, the same code and domain once a day. LB_AR_T = [window, first wait] in ms is a test hook. */
-    var AQ = 'limitless:autoreportq:v1', AR_CODE = /^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown)$/;
+    var AQ = 'limitless:autoreportq:v1', AR_CODE = /^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown|check_(?:shown|passed|stuck):[a-z]{1,32})$/;
     var arTimer = 0, arLast = 0;
     function arLs() { return window.LB_ls || localStorage; }
-    function arOn() { try { return window.LB_features.autoReports === true && arLs().getItem('limitless:autoreports:v1') !== '0'; } catch (_) { return false; } }
+    function arOn() { try { return (window.LB_features.autoReports === true || window.LB_features.healthReports === true) && arLs().getItem('limitless:autoreports:v1') !== '0'; } catch (_) { return false; } }
     function arRead() { var d = null; try { d = JSON.parse(arLs().getItem(AQ) || 'null'); } catch (_) {} var t = dayKey(); return d && d.day === t && Array.isArray(d.q) && Array.isArray(d.seen) ? d : { day: t, n: 0, seen: [], q: [] }; }
     function arFlush() {
-        arTimer = 0; var d = arRead(); if (!arOn() || !d.q.length) return;
+        arTimer = 0; var d = arRead(), s = window.LB_features.healthReports === true && d.s && d.s.length ? d.s : null; if (!arOn() || !(d.q.length || s)) return;
         var dm = navigator.deviceMemory, m = window.LB_member, tier = (m && m.membership === 'on' && m.plan && m.plan.tier) || 'ordinal';
         var body = { events: d.q, tier: String(tier).slice(0, 16), device: dm > 0 ? (dm <= 2 ? 'low' : dm <= 4 ? 'mid' : 'high') : 'unknown', build: String(window.LB_BUILD_SHA || 'dev').slice(0, 64) };
+        if (s) { body.speed = s; var lab = hcLabel(body.device); if (lab) body.label = lab; d.s = []; }
         d.q = []; arLast = Date.now(); try { arLs().setItem(AQ, JSON.stringify(d)); } catch (_) {}
         try { fetch('/_lb/autoreport', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (_) {}
     }
     window.LB_autoReport = function (code, host) {
+        if (window.LB_PRIVATE) return;   // BF-5: a private tab says nothing about its sites
         try {
-            if (!arOn() || !AR_CODE.test(code)) return;
+            if (!arOn() || !AR_CODE.test(code) || window.LB_features[/^check_/.test(code) ? 'healthReports' : 'autoReports'] !== true) return;
             var dom = siteOf(host || ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom) || /^[\d.]+$/.test(dom)) return;
             var d = arRead(), key = code + '|' + dom;
             if (d.seen.indexOf(key) >= 0 || d.n >= 50) return;
@@ -225,7 +419,89 @@
     };
     function arArm() { if (!arTimer) { var T = window.LB_AR_T || [600000, 5000]; arTimer = setTimeout(arFlush, Math.max(T[1], arLast + T[0] - Date.now())); } }
     // A queue left by a closed tab goes out after the next start (arFlush checks the switches, which version.json sets).
-    setTimeout(function () { try { if (arRead().q.length) arArm(); } catch (_) {} }, 3000);
+    setTimeout(function () { try { var d = arRead(); if (d.q.length || (d.s && d.s.length)) arArm(); } catch (_) {} }, 3000);
+
+    /* Health reports (features.healthReports, off): bot check outcomes and load-time buckets, through the BF-14 queue and switch above.
+       Observe only: nothing here clicks or changes a check, and a token is never read (only whether the response field is empty). */
+    var HC_STUCK = 60000, HC = {}, hcSeen = new WeakMap();
+    var HC_WIDGETS = [['turnstile', 'input[name="cf-turnstile-response"]'], ['hcaptcha', 'textarea[name="h-captcha-response"]'], ['recaptcha', 'textarea[name="g-recaptcha-response"]']];
+    var SPEED_SITES = ('google.com bing.com duckduckgo.com youtube.com vimeo.com twitch.tv wikipedia.org britannica.com merriam-webster.com wikihow.com bbc.com cnn.com npr.org theguardian.com apnews.com weather.gov reddit.com discord.com pinterest.com tumblr.com microsoftonline.com instructure.com khanacademy.org quizlet.com desmos.com duolingo.com kahoot.it mozilla.org python.org github.com stackoverflow.com w3schools.com amazon.com ebay.com walmart.com etsy.com spotify.com imdb.com steampowered.com gimkit.com coolmathgames.com').split(' ');
+    var SPEED_BUCKETS = [500, 1000, 1500, 2000, 3000, 5000, 8000, 15000];
+    function hcOn() { return !window.LB_PRIVATE && window.LB_features.healthReports === true && arOn(); }
+    function hcOut(what, key) { var p = key.split('|'); window.LB_autoReport('check_' + what + ':' + p[0], p[1]); }
+    function hcShown(key) {
+        var c = HC[key];
+        // a checkbox nobody clicked is not stuck: hCaptcha and reCAPTCHA count only once the member has clicked into a widget
+        if (!c) { HC[key] = { n: 1, ms: 0, hit: !/^[hr]e?captcha\|/.test(key) }; hcOut('shown', key); } else if (++c.n >= 3 && c.hit && !c.done) { c.done = true; hcOut('stuck', key); }
+    }
+    function hcPass(key) { var c = HC[key]; if (!c) return; if (!c.done) hcOut('passed', key); delete HC[key]; }
+    function hcLabel(memory) {
+        try {
+            if (arLs().getItem('limitless:devicedetail:v1') !== '1') return null;
+            var o = { memory: memory }, model = String(arLs().getItem('limitless:devicemodel:v1') || '').replace(/[^A-Za-z0-9 \-\/.]/g, '').trim().slice(0, 40);
+            if (model) o.model = model;
+            var n = navigator.hardwareConcurrency; if (n >= 1) o.cores = Math.min(256, Math.round(n));
+            var v = /Chrome\/(\d{1,4})\./.exec(navigator.userAgent); if (v) o.chrome = Number(v[1]);
+            var gl = document.createElement('canvas').getContext('webgl');
+            if (gl) {
+                var x = gl.getExtension('WEBGL_debug_renderer_info'), g = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '').replace(/[^ -~]/g, '').slice(0, 80);
+                if (g) o.gpu = g;
+                var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
+            return o;
+        } catch (_) { return null; }
+    }
+    // The checks on screen now: our check card (marked in its srcdoc), or widgets in the proxied page's own document.
+    function hcScan() {
+        var frame = $('frame'), on = [];
+        if (!frame || !frame.getClientRects().length) return on;
+        var card = frame.getAttribute('srcdoc');
+        if (card) { var m = /data-lb-check="([a-z]+\|[a-z0-9.-]+)"/.exec(card); if (m) on.push(m[1]); return on; }
+        var doc = frame.contentDocument, url = window.LB_curUrl && window.LB_curUrl();
+        if (!doc || !/^https?:/.test(url || '')) return on;
+        var dom = siteOf(new URL(url).hostname), seen = hcSeen.get(doc) || new Set(); hcSeen.set(doc, seen);
+        HC_WIDGETS.forEach(function (w) {
+            doc.querySelectorAll(w[1]).forEach(function (f) {
+                var box = f.parentElement;
+                if (!box || f.closest('.grecaptcha-badge') || (w[0] === 'recaptcha' && box.querySelector('[name="h-captcha-response"]'))) return;   // invisible badge; hCaptcha's compat field
+                var key = w[0] + '|' + dom, r = box.getBoundingClientRect(), shown = r.width >= 50 && r.height >= 30;
+                if (shown && !seen.has(w[0])) { seen.add(w[0]); hcShown(key); }
+                if (f.tagName === 'TEXTAREA' ? f.textLength > 0 : f.matches('[value]:not([value=""])')) hcPass(key); else if (shown) { if (HC[key] && doc.activeElement && doc.activeElement.tagName === 'IFRAME') HC[key].hit = true; on.push(key); }
+            });
+        });
+        return on;
+    }
+    setInterval(function () {
+        try {
+            if (!hcOn() || document.visibilityState !== 'visible') return;
+            hcScan().forEach(function (key) { var c = HC[key]; if (c && c.hit && !c.done && (c.ms += 1000) >= (window.LB_HC_STUCK || HC_STUCK)) { c.done = true; hcOut('stuck', key); } });
+        } catch (_) {}
+    }, 1000);
+    window.LB_health = {
+        // a full-page check card is about to show; returns the marker hcScan looks for
+        check: function (kind, url) {
+            try { if (!hcOn()) return ''; var key = kind + '|' + siteOf(new URL(url).hostname); hcShown(key); return ' data-lb-check="' + key.replace(/[^a-z0-9.|-]/g, '') + '"'; } catch (_) { return ''; }
+        },
+        // real content came back for this site: its full-page checks are passed (a widget passes only when it reports success)
+        passed: function (url) {
+            try { if (!hcOn()) return; var dom = siteOf(new URL(url).hostname); ['interstitial', 'hard', 'widget', 'bot'].forEach(function (k) { hcPass(k + '|' + dom); }); } catch (_) {}
+        },
+        load: function (ms, url) {
+            try {
+                if (!hcOn() || !/^https?:/i.test(url) || Math.random() >= 0.2) return;
+                var dom = siteOf(new URL(url).hostname), i = 0, d = arRead(); if ((d.sn || 0) >= 50) return;
+                while (i < SPEED_BUCKETS.length && ms > SPEED_BUCKETS[i]) i++;
+                d.sn = (d.sn || 0) + 1;
+                (d.s = d.s || []).push({ domain: SPEED_SITES.indexOf(dom) >= 0 ? dom : 'other', bucket: i < SPEED_BUCKETS.length ? String(SPEED_BUCKETS[i]) : 'over' });
+                arLs().setItem(AQ, JSON.stringify(d)); arArm();
+            } catch (_) {}
+        }
+    };
+    // The "Share device details" rows show only once the server turns the feature on.
+    if (window.LB_featuresReady) window.LB_featuresReady.then(function () { var row = $('lbDeviceDetail'); if (!row || window.LB_features.healthReports !== true) return;
+        row.hidden = false;
+        var hint = $('lbAutoReportsHint'); if (hint) hint.textContent = 'Tells us when a site fails to load or gets stuck on a bot check, and roughly how long pages take to show: only the site\'s main domain, never the page, your typing or who you are.';
+    });
 
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;
@@ -342,12 +618,14 @@
         g[2].forEach(function (id) { var e = document.querySelector('.settings-section[data-section="' + id + '"]'); if (e) e.style.display = 'flex'; });
         document.querySelectorAll('.settings-nav-item').forEach(function (b) { b.classList.toggle('active', b.dataset.section === g[0]); });
         settleGuard = false;
+        if (s2) s2Refresh();
         if (g[0] === 'membership') paintMembership();
     }
     function buildSettings() {
         var page = $('settingsPage'); if (!page) return;
         GROUPS.forEach(function (g) { g[2].forEach(function (id) { var e = document.querySelector('.settings-section[data-section="' + id + '"]'); if (e) e.dataset.lbGroup = g[0]; }); });
         var mo = new MutationObserver(settle);
+        if (window.LB_featuresReady) window.LB_featuresReady.then(screens2);
         document.querySelectorAll('.settings-section').forEach(function (e) { mo.observe(e, { attributes: true, attributeFilter: ['style'] }); });
         // Developer mode card (General)
         var gen = document.querySelector('.settings-section[data-section="search"]');
@@ -360,6 +638,144 @@
             sw.addEventListener('click', function () { setDev(!devOn()); });
             row.append(t, sw); body.appendChild(row); card.append(head, body); gen.appendChild(card); applyDev();
         }
+    }
+
+    /* ---------- Settings A (features.screens2, off): search, a Labs entry and the Privacy order. Existing nodes are moved, never rewritten. ---------- */
+    var s2 = null;
+    function syncGroup(sec) {
+        if (!s2 || sec.dataset.section !== 'sync') return null;
+        var nav = document.querySelector('.settings-nav-item[data-section="sync"]');
+        return nav && nav.style.display !== 'none' ? ['sync', 'Sync'] : null;
+    }
+    function s2Block(id, title, nodes) {
+        var box = el('div', 'lb-set-block'); box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', id);
+        var h = el('h2', 'lb-set-h', title); h.id = id; box.appendChild(h);
+        nodes.forEach(function (n) { if (n) box.appendChild(n); });
+        return box;
+    }
+    function s2Label(row, label, hint) {
+        if (!row) return;
+        row.querySelector('.settings-switch-label').textContent = label;
+        if (hint) row.querySelector('.settings-hint').textContent = hint;
+    }
+    function s2Privacy() {
+        var sec = document.querySelector('.settings-section[data-section="privacy"]');
+        function row(id) { var e = $(id); return e && e.closest('.settings-switch-row'); }
+        var block = row('settingsBlockSwitch'), cookie = row('settingsCookieSwitch'), auto = row('settingsAutoReportsSwitch'), device = $('lbDeviceDetail');
+        var ta = $('settingsAllowlistTextarea'), clear = $('settingsClearCache');
+        if (!sec || !block || !cookie || !auto || !device || !ta || !clear) return;
+        var old = block.closest('.settings-card');
+        s2Label(block, 'Block ads and trackers', 'On every site unless you turn it off there');
+        s2Label(cookie, 'Hide cookie banners');
+        var sites = el('details', 'lb-set-sites'), sum = el('summary'), t = el('div');
+        var count = el('div', 'settings-hint'); count.id = 'lbSetSitesN';
+        t.appendChild(el('div', 'settings-switch-label', 'Sites where ads are allowed')); t.appendChild(count);
+        var edit = el('span', 'lb-set-edit', 'Edit'); edit.appendChild(icon('chevron-right')); sum.append(t, edit);
+        sites.append(sum, ta.parentElement);
+        sec.prepend(
+            s2Block('lbSetBlocking', 'Blocking', [block, cookie, sites]),
+            s2Block('lbSetWeGet', 'What we get', [auto, device]),
+            s2Block('lbSetClean', 'Clean up', [clear.parentElement.parentElement])
+        );
+        if (old) old.remove();   // only its dividers are left
+        var save = $('settingsSaveAllowlist'); if (save) save.addEventListener('click', function () { setTimeout(s2Refresh, 0); });
+    }
+    // The device details rows exist only with health reports on; the words are those of the approved reports card where they match what is sent.
+    function s2Reports() {
+        if (window.LB_features.healthReports !== true) return;
+        var hint = $('lbAutoReportsHint'); if (hint) hint.textContent = 'Which sites failed, which bot checks came up and if they got stuck, and how long popular sites took. Never who you are or what page';
+        var model = $('settingsDeviceModel'); if (!model || $('lbSetModelHint')) return;
+        model.placeholder = 'For example Lenovo 300e';
+        var n = el('div', 'settings-hint', 'Chromebooks do not tell websites their model, so you type it.'); n.id = 'lbSetModelHint';
+        model.setAttribute('aria-describedby', n.id); model.after(n);
+    }
+    // Most switches are bare divs with a click handler: give them a role, a name and the keyboard.
+    function s2Switches() {
+        document.querySelectorAll('#settingsPage .settings-switch:not([tabindex])').forEach(function (sw) {
+            var row = sw.closest('.settings-switch-row') || sw.parentElement, label = row.querySelector('.settings-switch-label');
+            sw.tabIndex = 0; sw.setAttribute('role', 'switch');
+            if (label && !sw.hasAttribute('aria-label')) sw.setAttribute('aria-label', label.textContent.replace(/\s+/g, ' ').trim());
+            function paint() { sw.setAttribute('aria-checked', sw.classList.contains('on') ? 'true' : 'false'); }
+            new MutationObserver(paint).observe(sw, { attributes: true, attributeFilter: ['class'] }); paint();
+            sw.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sw.click(); } });
+        });
+    }
+    function s2Refresh() {
+        s2Switches();
+        var n = $('lbSetSitesN'); if (!n) return;
+        var list = []; try { list = JSON.parse((window.LB_ls || localStorage).getItem('limitless:adblock:allowlist:v1') || '[]'); } catch (_) {}
+        n.textContent = list.length === 1 ? '1 site' : (list.length || 'No') + ' sites';
+    }
+    // Opens the group that holds the setting and puts focus on its control (the label itself when it has none).
+    function s2Go(row) {
+        s2.input.value = ''; s2Find();
+        var nav = document.querySelector('.settings-nav-item[data-section="' + row.group + '"]'); if (nav) nav.click();
+        setTimeout(function () {
+            var label = row.node, sec = label.closest('.settings-section'), target = null;
+            for (var d = label.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+            var head = label.classList.contains('settings-card-head');
+            for (var n = head ? label.parentElement : label; n && n !== sec && !target; n = n.parentElement) {
+                if (n.tagName === 'DETAILS' && label.closest('summary')) target = n.querySelector('summary');
+                else target = Array.prototype.find.call(n.querySelectorAll('input, select, textarea, button, [tabindex]'), function (c) { return !c.disabled && c.getClientRects().length; }) || null;
+                if (n.classList.contains('settings-card') || n.classList.contains('lb-set-block')) break;
+            }
+            if (!target) { target = label; label.tabIndex = -1; }
+            target.scrollIntoView({ block: 'center' }); target.setAttribute('data-lb-found', ''); target.focus();
+            target.addEventListener('blur', function () { target.removeAttribute('data-lb-found'); }, { once: true });
+        }, 0);
+    }
+    function s2Find() {
+        var q = s2.input.value.trim().toLowerCase(), words = q.split(/\s+/);
+        s2.main.classList.toggle('lb-set-searching', !!q);
+        s2.list.textContent = ''; s2.hits = [];
+        if (q) s2.hits = settingRows().filter(function (r) { var t = (r.label + ' ' + r.hint).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
+        s2.hits.forEach(function (r) {
+            var li = el('li'), b = el('button', 'lb-set-hit'); b.type = 'button';
+            b.appendChild(el('span', 'lb-set-hit-l', r.label)); b.appendChild(el('span', 'lb-set-hit-g', r.sub));
+            if (r.hint) b.appendChild(el('span', 'lb-set-hit-h', r.hint));
+            b.addEventListener('click', function () { s2Go(r); });
+            li.appendChild(b); s2.list.appendChild(li);
+        });
+        var n = s2.hits.length;
+        s2.status.textContent = !q ? '' : n ? n + (n === 1 ? ' setting found' : ' settings found') : 'No settings match "' + s2.input.value.trim() + '".';
+        s2.status.classList.toggle('lb-set-none', !!q && !n);
+    }
+    function s2Search(main) {
+        var box = el('div', 'lb-set-search'); box.setAttribute('role', 'search');
+        var field = el('div', 'lb-set-field'), input = el('input'); input.type = 'search'; input.id = 'lbSetSearch'; input.autocomplete = 'off'; input.spellcheck = false;
+        input.placeholder = 'Search all settings'; input.setAttribute('aria-label', 'Search all settings');
+        field.append(icon('search'), input);
+        var status = el('div', 'lb-set-status'); status.id = 'lbSetStatus'; status.setAttribute('role', 'status');
+        var list = el('ul', 'lb-set-results'); list.id = 'lbSetResults'; list.setAttribute('aria-label', 'Search results');
+        box.append(field, status, list); main.prepend(box);
+        s2 = { main: main, input: input, status: status, list: list, hits: [] };
+        input.addEventListener('focus', paintMembership);   // the membership page is painted on demand
+        input.addEventListener('input', s2Find);
+        box.addEventListener('keydown', function (e) {
+            var rows = Array.prototype.slice.call(list.querySelectorAll('button')), i = rows.indexOf(document.activeElement);
+            if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ''; s2Find(); input.focus(); }
+            else if (e.key === 'Enter' && e.target === input && s2.hits[0]) { e.preventDefault(); s2Go(s2.hits[0]); }
+            else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) { e.preventDefault(); var to = i + (e.key === 'ArrowDown' ? 1 : -1); (to < 0 ? input : rows[Math.min(to, rows.length - 1)]).focus(); }
+        });
+        // Picking a group in the side menu leaves the search.
+        document.querySelectorAll('.settings-nav-item').forEach(function (b) { b.addEventListener('click', function () { if (input.value) { input.value = ''; s2Find(); } }); });
+    }
+    function s2Labs() {
+        var after = document.querySelector('.settings-nav-item[data-section="membership"]');
+        if (window.LB_features.labs !== true || !after) return;
+        var b = el('button', 'settings-nav-item'); b.type = 'button'; b.id = 'lbSetLabs';
+        b.appendChild(icon('puzzle')); b.appendChild(el('span', null, 'Labs'));
+        // capture and stop: this entry opens a page, it is not a group of this one
+        b.addEventListener('click', function (e) { e.stopImmediatePropagation(); if (window.LB_go) window.LB_go('limitless://labs'); }, true);
+        after.after(b);
+    }
+    function screens2() {
+        var page = $('settingsPage'), first = page && page.querySelector('.settings-section');
+        if (!first || window.LB_features.screens2 !== true || s2) return;
+        page.classList.add('lb-s2');
+        var main = first.parentElement; main.classList.add('lb-set-main');
+        var side = page.querySelector('.lb-set-side'); if (side) side.prepend(el('h1', 'lb-set-title', 'Settings'));
+        s2Search(main); s2Privacy(); s2Reports(); s2Labs(); s2Refresh();
     }
 
     /* ---------- Membership page, plan limits and expiry notices (UI.md 6.4, PAID-TIERS-PLAN) ---------- */

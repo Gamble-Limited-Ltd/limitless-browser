@@ -25,6 +25,48 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "bf1-cmdbar.spec.js": [
+   "ui"
+  ],
+  "framenet.spec.js": [
+   "router",
+   "botcheck"
+  ],
+  "adhide.spec.js": [
+   "router"
+  ],
+  "bf8-uploads.spec.js": [
+   "router",
+   "core"
+  ],
+  "sy1-sync.spec.js": [
+   "ui",
+   "core"
+  ],
+  "page-text-is-text.spec.js": [
+   "core",
+   "ui"
+  ],
+  "bf5-private.spec.js": [
+   "core",
+   "router"
+  ],
+  "screens2-settings.spec.js": [
+   "core",
+   "ui"
+  ],
+  "screens2-site.spec.js": [
+   "core",
+   "ui"
+  ],
+  "adblock-allow-site.spec.js": [
+   "core",
+   "router"
+  ],
+  "screens2-menu.spec.js": [
+   "core",
+   "ui"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
@@ -34,6 +76,10 @@
   "bf12-adblock.spec.js": [
    "router",
    "ui"
+  ],
+  "health-reports.spec.js": [
+   "core",
+   "botcheck"
   ],
   "bf14-autoreports.spec.js": [
    "core"

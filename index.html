@@ -2,6 +2,34 @@
 <html lang="en">
 
 <head>
+    <script>
+    /* BF-5 private window (features.privateTabs): LB_newPrivateTab() opens it under the name lb-private-*. Nothing here reaches the
+       device: localStorage and sessionStorage are memory, IndexedDB, Cache Storage and the service worker are gone. Preferences
+       (never cookies, history, page data or favourites) are copied in once, read only. Must run before every other script. */
+    (function () {
+        if (window !== window.top || String(window.name).indexOf('lb-private') !== 0) return;
+        var PREF = /^limitless:(theme|lastfree|inst|engine|custom-search|block|adblock:(allowlist|cookies)|wisp:(v1|poolmode|fastest|last-working)|fallback:|datasaver|language|fontsize|skin|plus|spellcheck|shortcutsEnabled|sc:|ua:|initialized|tour|24hrclock|showclock|bookmarksbar|relay-fallback|multirelay|ownsockets|notice-publicrelays|busynote|install-note|panelsleft|tabMute|dlcount|labs)/;
+        function mem() {
+            var m = new Map();
+            return { getItem: function (k) { return m.has(String(k)) ? m.get(String(k)) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); },
+                removeItem: function (k) { m.delete(String(k)); }, clear: function () { m.clear(); }, key: function (i) { return Array.from(m.keys())[i] || null; }, get length() { return m.size; } };
+        }
+        var local = mem();
+        try { var real = window.localStorage; for (var i = 0; i < real.length; i++) { var k = real.key(i); if (PREF.test(k.replace(/^gi_[^:]*:/, ''))) local.setItem(k, real.getItem(k)); } } catch (e) {}
+        function def(o, k, v) { Object.defineProperty(o, k, { value: v, configurable: false }); }
+        function no() { var r = { onerror: null, onsuccess: null, addEventListener: function (t, f) { if (t === 'error') r.onerror = f; } }; setTimeout(function () { if (r.onerror) r.onerror({ target: r, type: 'error' }); }, 0); return r; }
+        // Any of these failing throws, and LB_PRIVATE stays unset: the last line then closes the window instead of running it unprotected.
+        try {
+            def(window, 'localStorage', local); def(window, 'sessionStorage', mem());
+            def(window, 'indexedDB', { open: no, deleteDatabase: no, databases: function () { return Promise.resolve([]); } });
+            def(window, 'caches', undefined); def(window, 'cookieStore', undefined);
+            delete Navigator.prototype.serviceWorker;
+            window.opener = null;
+            window.LB_PRIVATE = true;
+            document.documentElement.setAttribute('data-lb-private', '');
+        } catch (e) { window.close(); document.write('Private tabs are not available in this browser.'); window.stop(); }
+    })();
+    </script>
     <!-- Vendored acorn 8.14.0 + acorn-walk 8.3.4 (MIT), minified. Powers the
          AST-based location rewriter in the page renderer (see rewriteLocationRefs).
          Exposes window.acorn and window.acorn.walk. The rewrite Worker also loads
@@ -5202,6 +5230,7 @@ html.zen-split-on #zenSplitClose { display: block; }
                                 <button class="settings-nav-item" data-section="privacy"><svg class="lb-i" aria-hidden="true"><use href="theme/icons.svg#lb-i-shield"/></svg><span>Privacy and data</span></button>
                                 <button class="settings-nav-item" data-section="connection"><svg class="lb-i" aria-hidden="true"><use href="theme/icons.svg#lb-i-globe"/></svg><span>Connection</span></button>
                                 <button class="settings-nav-item" data-section="membership"><svg class="lb-i" aria-hidden="true"><use href="theme/icons.svg#lb-i-card"/></svg><span>Membership</span></button>
+                                <button class="settings-nav-item" data-section="sync" style="display:none;"><svg class="lb-i" aria-hidden="true"><use href="theme/icons.svg#lb-i-globe"/></svg><span>Sync</span></button>
                                 </div>
                                 <hr style="margin-top:auto; border:none; border-top:1px solid var(--bd); margin-bottom:4px; margin-left:4px; margin-right:4px; flex-shrink:0;">
                                 <button class="settings-nav-item" data-section="about"><svg class="lb-i" aria-hidden="true"><use href="theme/icons.svg#lb-i-info"/></svg><span>About</span></button>
@@ -5570,11 +5599,24 @@ html.zen-split-on #zenSplitClose { display: block; }
                                         <div class="settings-switch-row lb-a"><span class="lb-chip" aria-hidden="true"><i class="fas fa-flag"></i></span>
                                             <div>
                                                 <div class="settings-switch-label">Automatic problem reports</div>
-                                                <div class="settings-hint">Sends a short note when a site fails to load: only the site's main domain and what went wrong, never the page, your typing or who you are. Does nothing until Limitless turns the feature on.</div>
+                                                <div class="settings-hint" id="lbAutoReportsHint">Sends a short note when a site fails to load: only the site's main domain and what went wrong, never the page, your typing or who you are. Does nothing until Limitless turns the feature on.</div>
                                             </div>
                                             <div class="settings-switch" id="settingsAutoReportsSwitch">
                                                 <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
                                             </div>
+                                        </div>
+                                        <div id="lbDeviceDetail" hidden>
+                                            <div class="settings-switch-row lb-a" style="margin-top:12px;"><span class="lb-chip" aria-hidden="true"><i class="fas fa-laptop"></i></span>
+                                                <div>
+                                                    <div class="settings-switch-label">Share device details</div>
+                                                    <div class="settings-hint">Adds your processor count, memory size class, graphics chip, Chrome version and the model you type below to load-time reports. Needs automatic problem reports on. Off unless you turn it on.</div>
+                                                </div>
+                                                <div class="settings-switch" id="settingsDeviceDetailSwitch">
+                                                    <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
+                                                </div>
+                                            </div>
+                                            <label class="settings-hint" for="settingsDeviceModel" style="display:block;margin:8px 0 4px;">Device model (optional)</label>
+                                            <input type="text" id="settingsDeviceModel" maxlength="40" autocomplete="off" style="width:100%;max-width:320px;padding:6px 10px;border-radius:var(--radius-md,8px);border:1px solid var(--bd);background:var(--bg1);color:var(--tx);">
                                         </div>
                                         <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0 14px;">
                                         <div>
@@ -6374,6 +6416,8 @@ html.zen-split-on #zenSplitClose { display: block; }
 
                             
                             <div class="settings-section" data-section="membership" style="display:none;"><div id="lbMemberPage"></div></div>
+
+                            <div class="settings-section" data-section="sync" style="display:none;"><div id="lbSyncPage"></div></div>
 
                             <div class="settings-section" data-section="about" style="display:none;">
                                 <div class="settings-card">
@@ -8408,7 +8452,7 @@ window._libcurlReady = true;
         // Runs before anything reads storage. Old keys are copied, never removed (removal is a
         // later release). Per-session keys look like "gi_<id>:gust:<name>", so the optional
         // instance prefix is kept. Existing limitless:* keys always win over old values.
-        var LB_VERSION = '1.12.1';
+        var LB_VERSION = '1.13.0';
         (function () {
             try {
                 var st = window.localStorage;

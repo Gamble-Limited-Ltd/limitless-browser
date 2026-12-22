@@ -2,6 +2,23 @@
 
 What changed, in plain language. Newest first.
 
+## 1.13.0
+
+- New Settings page: a search box finds any setting, and Privacy and data is sorted into Blocking, What we get and Clean up.
+- New main menu: quick buttons on top, the rest in short groups, and everything else under More.
+- New site menu: click the lock or the shield to see if the site is protected, allow its ads, turn on Game mode or Lite view, report it, or clear only that site's cookies.
+- Labs: Prime and Executive members can try finished features before everyone else. First in: the command bar, private tabs and strict protection.
+- "Allow ads on this site" now really lets that site's ads load. Before, most of them stayed blocked.
+- Bot checks and the background helpers on a page now load through Limitless instead of straight from the site.
+- Uploads work: files you attach on a site arrive as real files, large uploads get enough time, and cancelling an upload stops it.
+- A form is never sent twice, and two saves right after each other both arrive.
+- Empty ad boxes are hidden, and the hide rules you add yourself in Settings now work.
+- Your membership has its own Account page with your card, your plan and your data use.
+- Automatic problem reports now also tell us when a bot check gets stuck and roughly how long pages take to load, never who you are. You can turn them off in Settings, or choose to share details about your device to help us fix slow ones.
+- Load times in the speed test and in your receipt are right for pages that cannot be streamed.
+- The Plans and Account tabs show their own icon instead of an error mark.
+- Security: a page's title, address or search text can never run as code inside Limitless.
+
 ## 1.12.1
 
 - You can have more windows and devices open at the same time before a connection is refused.

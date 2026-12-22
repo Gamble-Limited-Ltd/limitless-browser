@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><title>upload fixture</title></head><body>
+<div id="ok">ok</div>
+<input type="file" id="one">
+<input type="file" id="many" multiple>
+<input type="file" id="img" accept="image/*,.pdf">
+<input type="file" id="dir" webkitdirectory>
+<div id="drop" style="width:200px;height:80px">drop here</div>
+<div id="paste" contenteditable="true">paste here</div>
+<form id="form" method="post" action="/submit">
+  <input type="text" name="t" value="hi there&amp;é">
+  <input type="file" name="f" id="ff">
+  <button id="go">Send</button>
+</form>
+<script>
+window.got = {};
+var d = document.getElementById('drop');
+d.addEventListener('dragover', function (e) { e.preventDefault(); });
+d.addEventListener('drop', function (e) {
+  e.preventDefault();
+  var dt = e.dataTransfer;
+  got.drop = { files: Array.prototype.slice.call(dt.files), items: Array.prototype.map.call(dt.items, function (i) { return { kind: i.kind, type: i.type, file: i.getAsFile() }; }) };
+});
+document.getElementById('paste').addEventListener('paste', function (e) {
+  e.preventDefault();
+  var it = Array.prototype.find.call(e.clipboardData.items, function (i) { return /^image\//.test(i.type); });
+  got.paste = it && it.getAsFile();
+});
+</script>
+</body></html>

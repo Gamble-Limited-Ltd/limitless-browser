@@ -25,7 +25,7 @@ const styles = async (page) => (await (await page.locator('#frame').elementHandl
 test('cssImgLate on: shown before a slow CSS image arrives, then the frame swaps in one blob', async ({ page }) => {
   const ms = await run(page, true);
   expect(ms).toBeLessThan(2000);
-  await page.waitForFunction(() => { const f = document.getElementById('frame').contentDocument; return [...f.querySelectorAll('style')].every((s) => !s.textContent.includes('lbci=')); }, null, { timeout: 15000 });
+  await page.waitForFunction(() => { const f = document.getElementById('frame').contentDocument; const t = [...f.querySelectorAll('style')].map((s) => s.textContent).join(''); return t.includes('.a{background:url("blob:') && !t.includes('lbci='); }, null, { timeout: 15000 });
   const out = await styles(page);
   const imgs = [...out.matchAll(/\.[ab]\{background:url\("?(blob:[^")]+)"?\)\}/g)].map((m) => m[1]);
   expect(imgs.length).toBe(2);
