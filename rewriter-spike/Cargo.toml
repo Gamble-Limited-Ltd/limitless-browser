@@ -1,0 +1,29 @@
+[package]
+name = "lbrw-spike"
+version = "0.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+port-only = []   # mode 0 = the port; LTO then drops oxc from the module
+
+[dependencies]
+oxc_allocator = "=0.164.0"
+oxc_parser = "=0.164.0"
+oxc_ast = "=0.164.0"
+oxc_ast_visit = "=0.164.0"
+oxc_span = "=0.164.0"
+oxc_syntax = "=0.164.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]
