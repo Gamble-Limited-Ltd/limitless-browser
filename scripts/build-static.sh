@@ -105,8 +105,8 @@ FEAT_YTBLOCK="${LB_FEATURE_YTBLOCK:-true}"   # K2: YouTube blocked for every tie
 FEAT_SCRIPTDEDUP="${LB_FEATURE_SCRIPTDEDUP:-true}"
 # 1.2 (docs/1.2/SWCURL-DESIGN.md): off by default until measured on a real Chromebook.
 FEAT_CURLWORKER="${LB_FEATURE_CURLWORKER:-true}"   # CL-8: on since 1.7.0 (Boss 2026-12-12)
-FEAT_SWDOC="${LB_FEATURE_SWDOC:-true}"
-FEAT_CODECACHE="${LB_FEATURE_CODECACHE:-true}"   # CL-6 B: only takes effect with swDoc
+FEAT_SWDOC="${LB_FEATURE_SWDOC:-false}"
+FEAT_CODECACHE="${LB_FEATURE_CODECACHE:-false}"   # CL-6 B: only takes effect with swDoc
 FEAT_AUTOSAVER="${LB_FEATURE_AUTOSAVER:-true}"
 FEAT_DATAMETER="${LB_FEATURE_DATAMETER:-true}"
 FEAT_SITEREPORT="${LB_FEATURE_SITEREPORT:-true}"
