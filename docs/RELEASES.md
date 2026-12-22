@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.13.0 (Minor)
+- **Live:** 2026-12-22 11:51 AM Central home, 11:52 AM VPS, `80772fb`, gate `9bbb1d9`
+- **Changed:** new screens (`screens2`: Settings, main menu, site menu), Labs (command bar, private window, strict protection), ad space hiding, uploads fix, `frameNet`, automatic health reports; page titles could run code in the app (fixed); "Allow ads on this site" reaches the loading side; load times right for pages that cannot stream. Off: `sync`, `visibleFirst`, `WISP_LEAN`. Record `docs/releases/1.13.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh a8cdb52` with the gate at `6d7d95d`
+
 ## 1.12.1 (Patch)
 - **Live:** 2026-12-22 6:32 AM Central home, 6:33 AM VPS, `a8cdb52`, gate `6d7d95d`
 - **Changed:** CSS text put into a style with `insertBefore` goes through the proxy (Kahoot, styled-components); 16 connections per member instead of 8 (gate); `lockdown` policy allows our image lane but the switch stays off (it hides the reCAPTCHA box). Record `docs/releases/1.12.1.md`.
