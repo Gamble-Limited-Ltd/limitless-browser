@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.11.10
+
+- Tumblr now shows an honest note that it may not open here, since it checks our server before it loads.
+
 ## 1.11.9
 
 - Prime and Executive: a start page favourite now opens at once from a saved copy while the live page loads.

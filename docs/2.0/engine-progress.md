@@ -23,7 +23,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 | `awakeTabs` | SP-10 | ON since 1.5.0 (row was stale) | none | Claude | 2026-12-21 |
 | `gameMode` | SP-6 | Chromebook frame-time measurement | EN-4 weekend run | Boss | 2026-12-19 |
 | `gameCache` | SP-5 | Q4 game cache disk budget on the VPS | measure free disk, ask Q4 | Claude, Boss | 2026-12-19 |
-| `fixPacks` | BF-10 | pack is empty | first entries from CL-11 findings | Claude | 2026-12-19 |
+| `fixPacks` | BF-10 | ON since 1.11.6; first entry 1.11.10 (Tumblr human-check hint); Steam is an empty frame after shown, not fonts (CL-11) | log Steam frame navigations, more entries from CL-11 | Claude | 2026-12-21 |
 | `dailyLists` | BF-12 | ON since 1.11.5; `limitless-lists.timer` installed and running nightly | none | Claude | 2026-12-21 |
 | `visibleFirst` | LD-1 | best result -12 percent, not on | re-measure on current main | Claude | 2026-12-19 |
 | `swDoc` | TL-3 | SW document lane gaps | re-measure, check TL-3 status | Claude | 2026-12-19 |

@@ -26,6 +26,6 @@ test('table rows: works omitted, shape fixed', () => {
   assert.ok(r.every((x) => Object.keys(x).join() === 'site,status,reason' && !/—/.test(x.reason)));
 });
 test('missing table still gives the seeds; seeds win', () => {
-  assert.deepEqual(build('').map((x) => x.site), ['accounts.google.com', 'youtube.com', 'youtu.be']);
+  assert.deepEqual(build('').map((x) => x.site), ['accounts.google.com', 'youtube.com', 'youtu.be', 'tumblr.com']);
   assert.equal(build('| site | kind |\n|---|---|\n| youtube.com | slow |').filter((x) => x.site === 'youtube.com').length, 1);
 });
