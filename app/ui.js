@@ -201,21 +201,22 @@
     /* BF-14 (features.autoReports, off; the member's switch limitless:autoreports:v1, '0' = off): automatic problem reports.
        Only a fixed event code, the registrable domain, plan tier, a deviceMemory class and the build go out: never a path, page content, text, cookies or id.
        One POST per window (10 min), 50 events a day, the same code and domain once a day. LB_AR_T = [window, first wait] in ms is a test hook. */
-    var AQ = 'limitless:autoreportq:v1', AR_CODE = /^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown)$/;
+    var AQ = 'limitless:autoreportq:v1', AR_CODE = /^(?:(?:error_card|challenge):[a-z0-9_-]{1,32}|rewrite_fail|page_crash|chromematch_fallback|search_parse|fixpack_unknown|check_(?:shown|passed|stuck):[a-z]{1,32})$/;
     var arTimer = 0, arLast = 0;
     function arLs() { return window.LB_ls || localStorage; }
-    function arOn() { try { return window.LB_features.autoReports === true && arLs().getItem('limitless:autoreports:v1') !== '0'; } catch (_) { return false; } }
+    function arOn() { try { return (window.LB_features.autoReports === true || window.LB_features.healthReports === true) && arLs().getItem('limitless:autoreports:v1') !== '0'; } catch (_) { return false; } }
     function arRead() { var d = null; try { d = JSON.parse(arLs().getItem(AQ) || 'null'); } catch (_) {} var t = dayKey(); return d && d.day === t && Array.isArray(d.q) && Array.isArray(d.seen) ? d : { day: t, n: 0, seen: [], q: [] }; }
     function arFlush() {
-        arTimer = 0; var d = arRead(); if (!arOn() || !d.q.length) return;
+        arTimer = 0; var d = arRead(), s = window.LB_features.healthReports === true && d.s && d.s.length ? d.s : null; if (!arOn() || !(d.q.length || s)) return;
         var dm = navigator.deviceMemory, m = window.LB_member, tier = (m && m.membership === 'on' && m.plan && m.plan.tier) || 'ordinal';
         var body = { events: d.q, tier: String(tier).slice(0, 16), device: dm > 0 ? (dm <= 2 ? 'low' : dm <= 4 ? 'mid' : 'high') : 'unknown', build: String(window.LB_BUILD_SHA || 'dev').slice(0, 64) };
+        if (s) { body.speed = s; var lab = hcLabel(body.device); if (lab) body.label = lab; d.s = []; }
         d.q = []; arLast = Date.now(); try { arLs().setItem(AQ, JSON.stringify(d)); } catch (_) {}
         try { fetch('/_lb/autoreport', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (_) {}
     }
     window.LB_autoReport = function (code, host) {
         try {
-            if (!arOn() || !AR_CODE.test(code)) return;
+            if (!arOn() || !AR_CODE.test(code) || window.LB_features[/^check_/.test(code) ? 'healthReports' : 'autoReports'] !== true) return;
             var dom = siteOf(host || ''); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom) || /^[\d.]+$/.test(dom)) return;
             var d = arRead(), key = code + '|' + dom;
             if (d.seen.indexOf(key) >= 0 || d.n >= 50) return;
@@ -225,7 +226,86 @@
     };
     function arArm() { if (!arTimer) { var T = window.LB_AR_T || [600000, 5000]; arTimer = setTimeout(arFlush, Math.max(T[1], arLast + T[0] - Date.now())); } }
     // A queue left by a closed tab goes out after the next start (arFlush checks the switches, which version.json sets).
-    setTimeout(function () { try { if (arRead().q.length) arArm(); } catch (_) {} }, 3000);
+    setTimeout(function () { try { var d = arRead(); if (d.q.length || (d.s && d.s.length)) arArm(); } catch (_) {} }, 3000);
+
+    /* Health reports (features.healthReports, off): bot check outcomes and load-time buckets, through the BF-14 queue and switch above.
+       Observe only: nothing here clicks or changes a check, and a token is never read (only whether the response field is empty). */
+    var HC_STUCK = 60000, HC = {}, hcSeen = new WeakMap();
+    var HC_WIDGETS = [['turnstile', 'input[name="cf-turnstile-response"]'], ['hcaptcha', 'textarea[name="h-captcha-response"]'], ['recaptcha', 'textarea[name="g-recaptcha-response"]']];
+    var SPEED_SITES = ('google.com bing.com duckduckgo.com youtube.com vimeo.com twitch.tv wikipedia.org britannica.com merriam-webster.com wikihow.com bbc.com cnn.com npr.org theguardian.com apnews.com weather.gov reddit.com discord.com pinterest.com tumblr.com microsoftonline.com instructure.com khanacademy.org quizlet.com desmos.com duolingo.com kahoot.it mozilla.org python.org github.com stackoverflow.com w3schools.com amazon.com ebay.com walmart.com etsy.com spotify.com imdb.com steampowered.com gimkit.com coolmathgames.com').split(' ');
+    var SPEED_BUCKETS = [500, 1000, 1500, 2000, 3000, 5000, 8000, 15000];
+    function hcOn() { return window.LB_features.healthReports === true && arOn(); }
+    function hcOut(what, key) { var p = key.split('|'); window.LB_autoReport('check_' + what + ':' + p[0], p[1]); }
+    function hcShown(key) {
+        var c = HC[key];
+        // a checkbox nobody clicked is not stuck: hCaptcha and reCAPTCHA count only once the member has clicked into a widget
+        if (!c) { HC[key] = { n: 1, ms: 0, hit: !/^[hr]e?captcha\|/.test(key) }; hcOut('shown', key); } else if (++c.n >= 3 && c.hit && !c.done) { c.done = true; hcOut('stuck', key); }
+    }
+    function hcPass(key) { var c = HC[key]; if (!c) return; if (!c.done) hcOut('passed', key); delete HC[key]; }
+    function hcLabel(memory) {
+        try {
+            if (arLs().getItem('limitless:devicedetail:v1') !== '1') return null;
+            var o = { memory: memory }, model = String(arLs().getItem('limitless:devicemodel:v1') || '').replace(/[^A-Za-z0-9 \-\/.]/g, '').trim().slice(0, 40);
+            if (model) o.model = model;
+            var n = navigator.hardwareConcurrency; if (n >= 1) o.cores = Math.min(256, Math.round(n));
+            var v = /Chrome\/(\d{1,4})\./.exec(navigator.userAgent); if (v) o.chrome = Number(v[1]);
+            var gl = document.createElement('canvas').getContext('webgl');
+            if (gl) {
+                var x = gl.getExtension('WEBGL_debug_renderer_info'), g = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '').replace(/[^ -~]/g, '').slice(0, 80);
+                if (g) o.gpu = g;
+                var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+            }
+            return o;
+        } catch (_) { return null; }
+    }
+    // The checks on screen now: our check card (marked in its srcdoc), or widgets in the proxied page's own document.
+    function hcScan() {
+        var frame = $('frame'), on = [];
+        if (!frame || !frame.getClientRects().length) return on;
+        var card = frame.getAttribute('srcdoc');
+        if (card) { var m = /data-lb-check="([a-z]+\|[a-z0-9.-]+)"/.exec(card); if (m) on.push(m[1]); return on; }
+        var doc = frame.contentDocument, url = window.LB_curUrl && window.LB_curUrl();
+        if (!doc || !/^https?:/.test(url || '')) return on;
+        var dom = siteOf(new URL(url).hostname), seen = hcSeen.get(doc) || new Set(); hcSeen.set(doc, seen);
+        HC_WIDGETS.forEach(function (w) {
+            doc.querySelectorAll(w[1]).forEach(function (f) {
+                var box = f.parentElement;
+                if (!box || f.closest('.grecaptcha-badge') || (w[0] === 'recaptcha' && box.querySelector('[name="h-captcha-response"]'))) return;   // invisible badge; hCaptcha's compat field
+                var key = w[0] + '|' + dom, r = box.getBoundingClientRect(), shown = r.width >= 50 && r.height >= 30;
+                if (shown && !seen.has(w[0])) { seen.add(w[0]); hcShown(key); }
+                if (f.tagName === 'TEXTAREA' ? f.textLength > 0 : f.matches('[value]:not([value=""])')) hcPass(key); else if (shown) { if (HC[key] && doc.activeElement && doc.activeElement.tagName === 'IFRAME') HC[key].hit = true; on.push(key); }
+            });
+        });
+        return on;
+    }
+    setInterval(function () {
+        try {
+            if (!hcOn() || document.visibilityState !== 'visible') return;
+            hcScan().forEach(function (key) { var c = HC[key]; if (c && c.hit && !c.done && (c.ms += 1000) >= (window.LB_HC_STUCK || HC_STUCK)) { c.done = true; hcOut('stuck', key); } });
+        } catch (_) {}
+    }, 1000);
+    window.LB_health = {
+        // a full-page check card is about to show; returns the marker hcScan looks for
+        check: function (kind, url) {
+            try { if (!hcOn()) return ''; var key = kind + '|' + siteOf(new URL(url).hostname); hcShown(key); return ' data-lb-check="' + key.replace(/[^a-z0-9.|-]/g, '') + '"'; } catch (_) { return ''; }
+        },
+        // real content came back for this site: its full-page checks are passed (a widget passes only when it reports success)
+        passed: function (url) {
+            try { if (!hcOn()) return; var dom = siteOf(new URL(url).hostname); ['interstitial', 'hard', 'widget', 'bot'].forEach(function (k) { hcPass(k + '|' + dom); }); } catch (_) {}
+        },
+        load: function (ms, url) {
+            try {
+                if (!hcOn() || !/^https?:/i.test(url) || Math.random() >= 0.2) return;
+                var dom = siteOf(new URL(url).hostname), i = 0, d = arRead(); if ((d.sn || 0) >= 50) return;
+                while (i < SPEED_BUCKETS.length && ms > SPEED_BUCKETS[i]) i++;
+                d.sn = (d.sn || 0) + 1;
+                (d.s = d.s || []).push({ domain: SPEED_SITES.indexOf(dom) >= 0 ? dom : 'other', bucket: i < SPEED_BUCKETS.length ? String(SPEED_BUCKETS[i]) : 'over' });
+                arLs().setItem(AQ, JSON.stringify(d)); arArm();
+            } catch (_) {}
+        }
+    };
+    // The "Share device details" rows show only once the server turns the feature on.
+    if (window.LB_featuresReady) window.LB_featuresReady.then(function () { var row = $('lbDeviceDetail'); if (row && window.LB_features.healthReports === true) row.hidden = false; });
 
     /* ---------- Address bar: the domain picked out (UI.md 3.2). Focus selects all and shows the raw URL. ---------- */
     var TWO = /^(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/;

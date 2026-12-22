@@ -35,6 +35,10 @@
    "router",
    "ui"
   ],
+  "health-reports.spec.js": [
+   "core",
+   "botcheck"
+  ],
   "bf14-autoreports.spec.js": [
    "core"
   ],

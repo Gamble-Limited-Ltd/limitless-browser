@@ -382,3 +382,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
 - BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
 - BF-7: `icon-192.png` and `icon-512.png` (rendered from `favicon.svg`) are in the manifest, copied by `build-static.sh`, public in nginx. Test `tests/e2e/sp10-bf7.spec.js`.
+
+## Health reports (`features.healthReports`, build `LB_FEATURE_HEALTHREPORTS`, default FALSE; branch `item/113-health`)
+- Rides the BF-14 queue, route (`POST /_lb/autoreport`) and member switch. New codes `check_shown|check_passed|check_stuck:<kind>` with the site's registrable domain; load times as a bucket, by name for the sites in `SPEED_SITES`, all others as `other` (1 load in 5, 50 a day per device).
+- Observe only: `hcScan` in `app/ui.js` looks at whether a widget's response field is empty. It never reads a token, never clicks. Widgets are seen in the page's own document only, not in nested frames.
+- Stuck = 60 s visible without an answer, or the same check three times. hCaptcha and reCAPTCHA count only after the member clicked into a widget; an untouched login form is not stuck.
+- "Share device details" (`limitless:devicedetail:v1`, off) adds typed model, cores, memory class, graphics chip and Chrome major to load samples. The gate stores that apart from the site names.
+- The gate must be on the version with the health tables first: the old one rejects the new body. Before turn-on: privacy text on HALL, the hint of the automatic reports switch, and the Lighthouse watch on `extra.health_day`.
