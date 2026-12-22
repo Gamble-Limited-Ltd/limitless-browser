@@ -2910,6 +2910,8 @@ ${rpBtn}
                             ? '<i class="fas fa-gauge-high"></i>'
                             : tab.url === 'limitless://admin'
                             ? '<i class="fas fa-user-shield"></i>'
+                            : (SKIN_PAGES[tab.url] && !tab.hasError)
+                            ? `<i class="fas ${{ 'limitless://account': 'fa-user', 'limitless://labs': 'fa-flask', 'limitless://plans': 'fa-crown' }[tab.url] || (/^limitless:\/\/search/.test(tab.url) ? 'fa-magnifying-glass' : /^limitless:\/\/lite/.test(tab.url) ? 'fa-book-open' : 'fa-earth-americas')}"></i>`
                             : (isInvalidInternal(tab.url) || tab.hasError)
                                 ? '<i class="fas fa-circle-xmark" style="color: var(--err);"></i>'
                                 : `<img data-favicon-url="${faviconFor(tab.url)}" style="display: none; width: 16px; height: 16px; border-radius: 3px; margin: 0 1px;" /><i class="fas fa-globe"></i>`;
