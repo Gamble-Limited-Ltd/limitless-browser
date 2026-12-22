@@ -25,6 +25,10 @@
   "bc9-hints.spec.js": [
    "botcheck"
   ],
+  "sy1-sync.spec.js": [
+   "ui",
+   "core"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],
