@@ -3,7 +3,7 @@ Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`;
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.11.10 (Patch)
-- **Live:** LIVE_PENDING (no gate change, gate home and VPS unchanged)
+- **Live:** 2026-12-21 6:27 PM Central, `8e710f9` (no gate change, gate home and VPS unchanged)
 - **Changed:** first fix-pack entry: a `human-check` hint status for tumblr.com (BF-10, site-status seed); seed test updated. Item gate 2026-12-21 4:44 PM (report `2026-12-21_1644-1fb722e`, tags botcheck): speed 0 fail, 16 inconclusive of 32 (daytime); sites 24/46 vs base 19/46, regressed list only `connect` or `script` swaps on sites that also fail on older builds (cnn, duolingo, twitch); e2e 904 passed, 2 load flakes (`en11-offline`, `ld9-discard`), both 45 of 45 on a rerun alone. Record `docs/releases/1.11.10.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh f3c68f7` (no gate change)
 
