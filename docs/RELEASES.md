@@ -4,7 +4,7 @@ Older detailed records: `docs/releases/`, indexed at the bottom.
 
 ## 1.12.1 (Patch)
 - **Live:** (time and sha after the deploy)
-- **Changed:** `lockdown` on by default; our image lane allowed in the frame policy; CSS text put into a style with `insertBefore` goes through the proxy. App only, gate and VPS unchanged. Record `docs/releases/1.12.1.md`.
+- **Changed:** CSS text put into a style with `insertBefore` goes through the proxy (Kahoot, styled-components); 16 connections per member instead of 8 (gate); `lockdown` policy allows our image lane but the switch stays off (it hides the reCAPTCHA box). Record `docs/releases/1.12.1.md`.
 - **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh a1e71db`
 
 ## 1.12.0 (Minor)

@@ -15,7 +15,7 @@ rule 1 (`httpCache2`), EN-11 offline home (`offlineHome`), EN-1 / BX-3 steps 1-2
 |---|---|---|---|---|---|
 | `streamDoc` | LD-3b | ON in 1.12.0. Three bugs found by the batch gates and fixed (load event, document.write with `rwGaps`, ad selectors as live CSS) | watch member reports | Claude | 2026-12-22 |
 | `rwGaps`, `stallRescue`, `upFixes2` | L3, 1.12.0 | ON in 1.12.0 (direct loads 536 to 179 over 47 sites) | none | Claude | 2026-12-22 |
-| `lockdown` | L1 | ON in 1.12.1. The old breakages (Desmos, Classroom, Kahoot, Quizlet) are gone with `rwGaps` on | none | Claude | 2026-12-22 |
+| `lockdown` | L1 | reCAPTCHA box vanishes and workers stop (Twitch video helper): both load straight from the site today | route worker `importScripts`/`fetch` and nested reCAPTCHA frames through the proxy, then a screenshot check | Claude | 2026-12-22 |
 | `h3Relay` | EN-7 | member switch, off by default, 1.12.0 | Boss tries it on the Chromebook | Boss | 2026-12-22 |
 | `solvableChecks` | BX-1 | ON since 1.11.7. Open: real Cloudflare row needs one human click; reCAPTCHA still fails as before | EN-4 weekend run | Boss, Claude | 2026-12-20 |
 | `searchPage` | BX-8 | html.duckduckgo.com challenges the VPS | EN-1 (Chrome-grade engine) | Claude | 2026-12-19 |
