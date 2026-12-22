@@ -5370,11 +5370,13 @@ ${rpBtn}
                 const kv = (rows) => { const dl = el('dl', 'lb-ac-kv'); for (const [k, v] of rows) { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.appendChild(d); } return dl; };
                 const btn = (label, id) => { const b = el('button', 'lb-ac-btn', label); b.type = 'button'; if (id) b.id = id; return b; };
                 const gb = (n) => String(+(+n).toFixed(1)) + ' GB';
+                const trialOf = (me) => { const t = me.plan && me.plan.trial; return t && t.endsAt > Date.now() ? t : null; };
                 const planTile = (me) => {
                     const p = me.plan || {}, t = tile('lbAcPlan', 'Plan'), rows = [['Plan', NAMES[p.tier] || 'Ordinal']];
                     if (p.paidUntil && p.tier !== 'ordinal') rows.push(['Paid until', date(p.paidUntil)]);
+                    const tr = trialOf(me); if (tr) rows.push(['Trial ends', new Date(tr.endsAt).toLocaleString()]);
                     t.appendChild(kv(rows));
-                    const q = p.queued || p.queue;
+                    const q = p.queued;
                     if (Array.isArray(q) && q.length) {
                         const l = el('ul', 'lb-ac-list'); l.id = 'lbAcQueue';
                         q.forEach((x) => l.appendChild(el('li', '', 'Next: ' + (NAMES[x.tier] || x.tier) + (x.days ? ' for ' + x.days + ' days' : '') + ', starts when this plan ends')));
@@ -5391,14 +5393,14 @@ ${rpBtn}
                     const msg = el('p', 'lb-ac-msg'); msg.id = 'lbAcMsg'; msg.setAttribute('role', 'status');
                     const confirm = el('div', 'lb-ac-row'); confirm.hidden = true;
                     const ok = btn('Redeem', 'lbAcRedeemGo'), no = btn('Cancel', 'lbAcRedeemNo'); confirm.append(ok, no);
-                    const fail = (j) => { msg.className = 'lb-ac-msg err'; msg.textContent = j && typeof j.message === 'string' && j.message ? j.message : 'That code did not work'; };
+                    const fail = (r) => { const j = r.json; msg.className = 'lb-ac-msg err'; msg.textContent = r.status === 0 ? 'You look to be offline. Try again when you are back.' : r.status === 429 ? 'Too many tries. Wait a minute and try again.' : j && typeof j.message === 'string' && j.message ? j.message : 'That code did not work'; };
                     let code = '';
                     const reset = () => { confirm.hidden = true; go.disabled = false; inp.disabled = false; };
                     form.onsubmit = async (e) => {
                         e.preventDefault(); code = inp.value.trim(); if (!code) return;
                         go.disabled = true; msg.className = 'lb-ac-msg'; msg.textContent = '';
                         const r = await post('/_lb/codes/preview', { code });
-                        if (r.status !== 200 || r.json.ok === false) { fail(r.json); go.disabled = false; return; }
+                        if (r.status !== 200 || r.json.ok === false) { fail(r); go.disabled = false; return; }
                         const j = r.json, line = ((j.kind === 'data' ? 'Extra data: ' + j.gb + ' GB' : (NAMES[j.tier] || 'Your code') + (j.days ? ' for ' + j.days + ' days' : '')) + (j.mode === 'queue' && j.startsAt ? '. It starts on ' + date(j.startsAt) : '') + (j.paidUntil ? '. Your plan will run until ' + date(j.paidUntil) + '.' : ''));
                         msg.textContent = String(line); inp.disabled = true; confirm.hidden = false; ok.focus();
                     };
@@ -5407,9 +5409,11 @@ ${rpBtn}
                         ok.disabled = true;
                         const r = await post('/_lb/codes/redeem', { code });
                         if (r.status === 200 && r.json.ok !== false) { msg.className = 'lb-ac-msg'; msg.textContent = 'Done. Your code was redeemed.'; inp.value = ''; reset(); ok.disabled = false; if (window.LB_meRefresh) { try { await window.LB_meRefresh(); } catch (_) {} } rerender(msg.textContent); }
-                        else { fail(r.json); ok.disabled = false; reset(); }
+                        else { fail(r); ok.disabled = false; reset(); }
                     };
                     t.append(form, msg, confirm);
+                    const got = (me.codes && me.codes.notices) || [];
+                    got.slice(0, 3).forEach((n) => t.appendChild(el('p', 'lb-ac-note', String(n.text))));
                     const gh = el('h3', 'lb-ac-note', 'Gifts to give'); t.appendChild(gh);
                     const gl = el('ul', 'lb-ac-list'); gl.id = 'lbAcGifts'; gl.setAttribute('aria-label', 'Gifts to give'); t.appendChild(gl);
                     gl.appendChild(el('li', 'lb-ac-note', 'Loading'));
@@ -5417,9 +5421,10 @@ ${rpBtn}
                         const list = Array.isArray(j) ? j : j.gifts || []; gl.replaceChildren();
                         if (!list.length) { gl.appendChild(el('li', 'lb-ac-note', 'You have no gifts to give.')); return; }
                         list.forEach((g) => {
-                            const li = el('li'), name = (NAMES[g.tier] || 'Plan') + (g.days ? ' for ' + g.days + ' days' : ''), used = Array.isArray(g.usedBy) ? g.usedBy[0] : null;
-                            li.appendChild(el('span', '', used ? name + ' (used' + (used.at ? ' on ' + date(used.at) : '') + ')' : name + ': ' + g.code));
-                            if (!used && g.code) { const c = btn('Copy code'); c.setAttribute('aria-label', 'Copy code for ' + name); c.onclick = () => { try { navigator.clipboard.writeText(String(g.code)); c.textContent = 'Copied'; } catch (_) {} }; li.appendChild(c); }
+                            const li = el('li'), name = g.kind === 'data' ? g.gb + ' GB of extra data' : (NAMES[g.tier] || 'Plan') + (g.days ? ' for ' + g.days + ' days' : ''), used = Array.isArray(g.usedBy) ? g.usedBy[0] : null;
+                            const dead = used ? 'used' + (used.at ? ' on ' + date(used.at) : '') : g.status === 'void' ? 'cancelled' : g.status === 'expired' ? 'expired' : g.status === 'used_up' ? 'used' : '';
+                            li.appendChild(el('span', '', dead ? name + ' (' + dead + ')' : name + ': ' + g.code));
+                            if (!dead && g.code) { const c = btn('Copy code'); c.setAttribute('aria-label', 'Copy code for ' + name); c.onclick = () => { try { navigator.clipboard.writeText(String(g.code)); c.textContent = 'Copied'; } catch (_) {} }; li.appendChild(c); }
                             gl.appendChild(li);
                         });
                     }).catch(() => { gl.replaceChildren(el('li', 'lb-ac-note', 'Gifts could not be loaded.')); });
@@ -5607,7 +5612,7 @@ ${rpBtn}
                     const tier = (me.plan && me.plan.tier) || me.tier || 'ordinal', top = el('div', 'lb-ac-card'); top.id = 'lbAcCard';
                     top.dataset.tier = tier;   // the plan theme hooks (--tc/--tc2/--tcon) hang off [data-tier]
                     if (window.LBUI && window.LBUI.memberCard) top.appendChild(window.LBUI.memberCard(me, 'card'));
-                    const meta = el('p', 'lb-ac-note', (me.plan && me.plan.paidUntil && tier !== 'ordinal' ? 'Paid until ' + date(me.plan.paidUntil) : 'No end date'));
+                    const meta = el('p', 'lb-ac-note', (trialOf(me) ? 'Trial until ' + new Date(trialOf(me).endsAt).toLocaleString() : me.plan && me.plan.paidUntil && tier !== 'ordinal' ? 'Paid until ' + date(me.plan.paidUntil) : 'No end date'));
                     inner.append(top, meta);
                     const grid = el('div', 'lb-ac-grid'); inner.appendChild(grid);
                     grid.appendChild(planTile(me));

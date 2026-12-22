@@ -9227,6 +9227,25 @@ window._libcurlReady = true;
             var pb = p.plansOpen ? btn('Turn off', 'pri', function () { xdo('membership/settings', { plansOpen: false }, 'Plans are closed.', loadPlans); })
                 : arm2('Turn on', 'Confirm turn on', 'danger', function () { xdo('membership/settings', { plansOpen: true }, 'Plans are open for sale.', loadPlans); });
             pb.id = 'lbAdmPlansOpen'; sw.append(st, pb); secPlans.appendChild(sw);
+            // The other owner switches. A gate that does not report one yet gets no control for it.
+            [['codes', 'Codes and gifts', 'Members can redeem codes and pass on gifts.'], ['devices', 'Device limit', 'Each plan is held to its number of devices.'], ['siteRequests', 'Site requests', 'Members can ask for a site to be fixed.']].forEach(function (s) {
+                var k = s[0]; if (typeof p[k] !== 'boolean') return;
+                var row = el('div', 'lb-adm-switch'), t = el('div'), b = {}; t.append(el('b', '', s[1]), el('span', '', (p[k] ? 'On. ' : 'Off. ') + s[2])); b[k] = !p[k];
+                var send = function () { xdo('membership/settings', b, s[1] + (b[k] ? ' is on.' : ' is off.'), loadPlans); };
+                var x = p[k] ? btn('Turn off', 'pri', send) : arm2('Turn on', 'Confirm turn on', 'danger', send);
+                x.id = 'lbAdmSw_' + k; row.append(t, x); secPlans.appendChild(row);
+            });
+            if (p.launchUntil !== undefined) {
+                var lf = el('form', 'lb-adm-form'); lf.id = 'lbAdmLaunch';
+                lf.appendChild(el('p', 'lb-adm-wide', p.launchUntil ? 'Launch price runs until ' + new Date(p.launchUntil).toLocaleString() + '.' : 'Launch price is off.'));
+                var day = mkField('Launch price last day', 'day', 'date', '', ''), set = btn('Set', 'pri'); set.type = 'submit'; lf.append(day, set);
+                if (p.launchUntil) lf.appendChild(btn('End it now', 'danger', function () { xdo('membership/settings', { launchUntil: null }, 'Launch price ended.', loadPlans); }));
+                lf.addEventListener('submit', function (e) {
+                    e.preventDefault(); var v = lf.elements.day.value; if (!v) { say('Pick a date first.', true); return; }
+                    xdo('membership/settings', { launchUntil: new Date(v + 'T23:59:59').getTime() }, 'Launch price date saved.', loadPlans);
+                });
+                secPlans.appendChild(lf);
+            }
             var kf = el('form', 'lb-adm-form'); kf.id = 'lbAdmKnobs';
             kf.append(mkField('Slow stage (Mbit/s)', 'slowStageMbps', 'number', p.knobs.slowStageMbps, '', '100px'), mkField('Prime seats', 'primeSeats', 'number', p.knobs.primeSeats, '', '100px'), mkField('Executive reserve (%)', 'execReservePct', 'number', p.knobs.execReservePct, '', '100px'), mkField('Executive block', 'execBlock', 'text', p.execBlock, '0010-0099', '110px'));
             var kb = btn('Save knobs', 'pri'); kb.type = 'submit'; kf.appendChild(kb);
@@ -9370,10 +9389,13 @@ window._libcurlReady = true;
                 var am = mkField('Amount paid (USD)', 'amount', 'number', '', '', '110px'), hp = mkField('How paid', 'howPaid', 'text', '', '', '140px'), rn = mkField('Receipt note', 'receiptNote', 'text', '', '', '200px');
                 hp.querySelector('input').maxLength = 80; rn.querySelector('input').maxLength = 500;
                 var ok = btn('Approve', 'pri'); ok.type = 'submit';
-                f.append(am, hp, rn, ok); if (rst === 'open') f.appendChild(btn('Waiting for cash', '', function () { xdo('membership/requests/accept', { id: r.id }, 'Marked waiting for cash. The member sees it.', function () { X.accepted[r.id] = true; return loadQueue(); }); })); f.appendChild(arm2('Decline', 'Confirm decline', 'danger', function () { xdo('membership/requests/decline', { id: r.id }, 'Request declined.', loadQueue); }));
+                var nn = r.tier === 'prime' ? mkField('New member number (prime)', 'number', 'text', '', 'Only if theirs is not prime', '190px') : null;
+                if (nn) nn.querySelector('input').maxLength = 4;
+                f.append(am, hp, rn); if (nn) f.appendChild(nn); f.appendChild(ok); if (rst === 'open') f.appendChild(btn('Waiting for cash', '', function () { xdo('membership/requests/accept', { id: r.id }, 'Marked waiting for cash. The member sees it.', function () { X.accepted[r.id] = true; return loadQueue(); }); })); f.appendChild(arm2('Decline', 'Confirm decline', 'danger', function () { xdo('membership/requests/decline', { id: r.id }, 'Request declined.', loadQueue); }));
                 f.addEventListener('submit', function (e) {
                     e.preventDefault(); var b = { id: r.id }, a = am.querySelector('input').value.trim(), h = hp.querySelector('input').value.trim(), n = rn.querySelector('input').value.trim();
                     if (a !== '') b.amount = Number(a); if (h) b.howPaid = h; if (n) b.receiptNote = n;
+                    var num = nn ? nn.querySelector('input').value.trim() : ''; if (num) b.number = num;
                     xdo('membership/requests/approve', b, 'Request approved.', loadQueue);
                 });
                 secQueue.appendChild(f);
