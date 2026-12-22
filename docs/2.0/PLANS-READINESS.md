@@ -7,9 +7,9 @@ Prices and terms, requests, codes, gifts, device limit, site requests, launch pr
 every switch, Sales page, alert when a request arrives (Lighthouse 1.2.1), daily backup with a nightly restore check, HALL page and terms (hidden).
 
 ## Before opening
-- BOSS: Chromebook run (`limitless://bench`: 1-minute check, Quick test, then the comparisons).
+- BOSS: Chromebook run: 1-minute check and Quick test done 2026-12-22 on 1.12.1 (`CHROMEBOOK-KIT.md`, Results). Left: Quick test again on 1.13.0 for first visits, then the comparisons.
 - BOSS: read Addendum section 13, and pick the legal effective date (a new `LEGAL_VERSION` means everyone accepts again).
-- BOSS: Labs is empty but the app can sell it to Prime: put something in it or drop the row.
+- DONE (1.13.0): Labs holds the command bar, private tabs and strict protection. At opening: set `execOnlyUntil` in `labs.json` and add the Labs row to the Plans page.
 - BOSS: EN-8 lighter VPS path, build before opening or not (Claude: yes; check service CPU per MB down about 60%).
 - BOSS: keep a copy of the member data key off the server.
 - CLAUDE: rc gate 2026-12-23 1:00 AM (`~/gll-planning/reports/limitless-speed/rc-1.12.0.log`), fix what it finds.
