@@ -286,3 +286,18 @@ test('a streamed page keeps elements whose class only contains "ad-"', async ({ 
   await waitText(page, '#last');
   expect(await page.evaluate(() => [getComputedStyle(window.__fdoc().getElementById('kp')).display, document.getElementById('frame').dataset.lbStreamed])).toEqual(['block', '1']);
 });
+
+test('a page that cannot stream: one clock for both tries, and loaded never comes before shown', async ({ page, context }) => {
+  await setup(page, context);
+  await page.evaluate((o) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 200, delay: 400, chunks: [
+      '<!doctype html><html><head><title>m</title><!--' + 'x'.repeat(20000) + '--><script type="module">1</script></head>', '<body><p id="p">x</p></body></html>'] });
+  }, O);
+  await go(page);
+  await waitText(page, '#p');
+  await page.waitForFunction(() => window.__lbPerf.cur.marks.load != null && window.__lbPerf.cur.marks.shown != null);
+  const runs = await page.evaluate((o) => window.__lbPerf.runs.filter((r) => r.url === o + '/').map((r) => r.marks), O);
+  expect(runs).toHaveLength(1);
+  expect(runs[0].load).toBeGreaterThanOrEqual(runs[0].shown);
+  expect(runs[0].shown).toBeGreaterThan(400);   // the first try counts: the member waited for it
+});

@@ -13392,7 +13392,7 @@ _VIEWER_DL_JS +
                 }
 
                 isErrorPage = false;
-                if (!_isRetry) window.__lbPerf.start(url);
+                if (!_isRetry && lbStreamOff !== url) window.__lbPerf.start(url);   // a stream that fell back is the same load: the member waited for both tries
 
                 const prevCtrl = tabAbortControllers.get(initiatorTabId);
                 if (prevCtrl) prevCtrl.abort();
@@ -13841,7 +13841,8 @@ _VIEWER_DL_JS +
                             return t.s;
                         };
                         // charset: Content-Type, else the first 1024 bytes (or up to the end of the head) are searched for <meta charset>, then the stream is decoded as it comes
-                        let dec = null, d = null, nw = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true;
+                        let dec = null, d = null, nw = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true, dropped = false;
+                        const run = window.__lbPerf.cur;
                         const q = [];
                         const put = (s) => { if (s) { nw.call(d, s); st.out.push(s); } };
                         const drain = async () => {
@@ -13884,7 +13885,8 @@ _VIEWER_DL_JS +
                             nw = d.write;   // before our runtime runs in there: features.rwGaps wraps document.write for the page's own calls, ours are rewritten already
                             d.open();
                             // on the window, after open(): a late load of the about:blank step on the frame element must not count as the page's
-                            d.defaultView.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
+                            // closing an abandoned document fires load too: that one is not the page's
+                            d.defaultView.addEventListener('load', () => { if (!dropped && window.__lbPerf.cur === run) window.__lbPerf.mark('load'); }, { once: true });
                             q.push(prefix);
                         };
                         const take = async (toks, last) => {
@@ -13932,6 +13934,7 @@ _VIEWER_DL_JS +
                             gone();
                         } catch (e) {
                             try { rd.cancel().catch(() => { }); } catch { }
+                            dropped = true;
                             if (d) { try { d.close(); } catch { } }
                             if (e && e.name === 'AbortError') return;
                             log('Stream fallback: ' + ((e && e.message) || e), 'warn');
