@@ -30,6 +30,7 @@ services:
     environment:
       PORT: "8080"
       RELAY_URL: ws://relay:4000/
+      WISP_LEAN: "1"   # as on the VPS
       BUILD_SHA: rehearsal
       OWNER_PREVIEW: ""   # the speed and site runs sign in as the owner: no owner-only previews in a comparison
     volumes:
@@ -87,6 +88,7 @@ services:
       GATE_MODE: relay
       PORT: "8080"
       RELAY_URL: ws://relay:4000/
+      WISP_LEAN: "1"   # as on the VPS
       RELAY_HOME_URL: http://web
       BUILD_SHA: rehearsal
     ports:

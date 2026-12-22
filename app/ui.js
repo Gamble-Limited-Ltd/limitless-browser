@@ -1108,7 +1108,7 @@
 
     /* ---------- Tour (UI.md 6.1 step 6): three steps, skippable, once. Replaces the old 18-step tutorial. Not modal: it never blocks the page. ---------- */
     var TOUR = 'limitless:tour:v1';
-    var STEPS = [['Themes', 'Open the menu and choose Theme to change how Limitless looks. Your plan decides which ones are open.', 'palette'], ['Start page shortcuts', 'Add the sites you use most on the start page. They stay on this device.', 'star'], ['Your membership', 'Your name, number and plan are in Settings, under Membership.', 'card']];
+    var STEPS = [['Themes', 'Open the menu and choose Theme to change how Limitless looks. Your plan decides which ones are open.', 'palette'], ['Start page shortcuts', 'Add the sites you use most on the start page. They stay on this device, unless your plan has Sync and you turn it on in Settings.', 'star'], ['Your membership', 'Your name, number and plan are in Settings, under Membership.', 'card']];
     function maybeTour() {
         if (!member() || store(TOUR) === 'done' || $('lbTour')) return;
         var i = 0, box = el('div', 'lb-tour'); box.id = 'lbTour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Quick tour');
