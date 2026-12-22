@@ -170,7 +170,7 @@ test.describe('speed', () => {
       for (let i = 0; i < REPS; i++) {
         await quietRep(out.env);
         try { const r = await bootRep(browser, testInfo); cold.push(r.cold); repeat.push(r.repeat); }
-        catch (e) { console.log(`speed[${project}]: boot rep ${i + 1} failed: ${String(e).slice(0, 120)}`); }
+        catch (e) { console.log(`speed[${project}]: boot rep ${i + 1} failed: ${String(e).slice(0, 2000)}`); }
       }
       out.boot = { cold: summarize(cold, BOOT_KEYS), repeat: summarize(repeat, BOOT_KEYS) };
       console.log(`speed[${project}]: boot cold splash ${out.boot.cold.splash.median} ms, interactive ${out.boot.cold.interactive.median} ms; repeat splash ${out.boot.repeat.splash.median} ms, interactive ${out.boot.repeat.interactive.median} ms`);
@@ -182,7 +182,7 @@ test.describe('speed', () => {
         if (site.fixture || (ONLY && !ONLY.includes(site.name))) continue;
         const runs = [];
         for (let i = 0; i < PUBLIC_REPS; i++) {
-          try { runs.push(await nativeLoad(browser, testInfo, site.url)); } catch (e) { console.log(`native[${project}]: ${site.name} rep ${i + 1} failed: ${String(e).slice(0, 120)}`); }
+          try { runs.push(await nativeLoad(browser, testInfo, site.url)); } catch (e) { console.log(`native[${project}]: ${site.name} rep ${i + 1} failed: ${String(e).slice(0, 2000)}`); }
         }
         const blocked = runs.length > 0 && runs.every((r) => r.cold.blocked);
         const keys = ['firstBytes', 'dom', 'shown', 'load'];
@@ -209,7 +209,7 @@ test.describe('speed', () => {
           const r = await siteRep(browser, testInfo, site, site.micro && i === reps - 1);
           runs.cold.push(r.cold); runs.warm.push(r.warm); if (r.micro) micro = r.micro;
         } catch (e) {
-          console.log(`speed[${project}]: ${site.name} rep ${i + 1} failed: ${String(e).slice(0, 120)}`);
+          console.log(`speed[${project}]: ${site.name} rep ${i + 1} failed: ${String(e).slice(0, 2000)}`);
         }
       }
       const keys = SITE_KEYS;
@@ -275,7 +275,7 @@ test.describe('speed', () => {
           await quietRep(env);
           flip(side);
           try { r[side].push(await it.run(it.site?.micro && p === 0)); }
-          catch (e) { r[side].push(null); console.log(`speed-ab[${project}]: ${it.name} pair ${p + 1} side ${side} failed: ${String(e).slice(0, 120)}`); }
+          catch (e) { r[side].push(null); console.log(`speed-ab[${project}]: ${it.name} pair ${p + 1} side ${side} failed: ${String(e).slice(0, 2000)}`); }
         }
         const n = p + 1;
         if (!it.gated) { if (n >= PUBLIC_REPS) open.delete(it.name); continue; }
