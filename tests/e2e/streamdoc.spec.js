@@ -233,3 +233,21 @@ test('a document that arrived at once but has a script still streams (the script
   expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('with stallRescue: a streamed page whose first request hangs is shown from the second one, whole', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  const n = await page.evaluate(async (o) => {
+    LB_features.stallRescue = true; LB_deadlines.second = 200;
+    const live = LB_net.curl, H = { headers: { 'content-type': 'text/html' }, gap: 200, chunks: ['<html><body><h1>top</h1>', '<p id=end>end</p></body></html>'] };
+    __respond(o + '/', H);
+    let second = 0;
+    LB_net.curl = { ...live, fetch: (u, op) => new Promise((_, rj) => op.signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')))) };
+    LB_net.second = async () => { second++; return live; };
+    LB_go(o + '/');
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000 && !(__fdoc() && __fdoc().getElementById('end'))) await new Promise((r) => setTimeout(r, 50));
+    return [second, __fdoc().querySelector('h1').textContent, __fdoc().getElementById('end').textContent];
+  }, O);
+  expect(n).toEqual([1, 'top', 'end']);
+  expect(errors).toEqual([]);
+});

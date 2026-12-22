@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false };
+            window.LB_features = { slowReport: true, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, fixPacks: false, chromeMatch: false, upFixes: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'fixPacks', 'chromeMatch', 'upFixes', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1211,18 +1211,72 @@
                 lbApplyConnections(next);
                 curl = next;
                 if (window.LB_chromeMatch && window.LB_chromeMatch.on()) window.LB_chromeMatch.swap(url, lbWorkerSession).catch((e) => log('chromeMatch session unavailable, old path: ' + (e && e.message), 'warn'));
-                if (old && old !== next) {
-                    const t0 = Date.now();
-                    (function retire() {
-                        let idle = true;
-                        try { idle = !old.active_requests; } catch (_) {}
-                        if (idle || Date.now() - t0 > 60000) { try { old.close(); } catch (_) {} return; }
-                        setTimeout(retire, 500);
-                    })();
-                }
+                if (old && old !== next) lbRetire(old);
                 return next;
             }
             window.LB_swapSession = LB_swapSession;
+            // Close a session once its last request is done (60 s at most).
+            function lbRetire(s) {
+                const t0 = Date.now();
+                (function retire() {
+                    let idle = true;
+                    try { idle = !s.active_requests; } catch (_) {}
+                    if (idle || Date.now() - t0 > 60000) { try { s.close(); } catch (_) {} return; }
+                    setTimeout(retire, 500);
+                })();
+            }
+            // features.stallRescue: a page document (GET from go(), no body or Range) with no response head after LB_deadlines.second gets one
+            // identical request on a new session (own connection) on the same relay. First head wins, the other is aborted; one per navigation.
+            const LB_FILE_URL = /\.(zip|rar|7z|gz|tgz|xz|bz2|tar|exe|msi|dmg|pkg|iso|img|apk|crx|deb|rpm|bin|pdf|mp4|webm|mkv|mov|mp3|m4a)$/i;
+            let lbSecondStub = null;
+            async function lbSecondSession() {
+                if (lbSecondStub) return lbSecondStub();
+                const s = (await lbWorkerSession(WISP)) || new libcurl.HTTPSession();
+                lbApplyConnections(s);
+                return s;
+            }
+            function lbSecondOk(url, method, body, headers, opts) {
+                const nav = window.__lbPerf && window.__lbPerf.cur;
+                return window.LB_features.stallRescue === true && !!opts.__nav && !opts.__pf && !opts.__nocookie && !opts.__cm && !opts.__lbStream
+                    && method === 'GET' && body == null && !headers.Range && !headers.range && !!nav && !nav.second && !lbDataSaver() && !LB_FILE_URL.test(url.split(/[?#]/)[0]);
+            }
+            function lbHedgedFetch(url, init, up) {
+                const nav = window.__lbPerf.cur, first = curl;
+                return new Promise((ok, ko) => {
+                    const acs = [];
+                    let done = false, open = 0, firstErr = null, spare = null, timer = 0;
+                    const finish = () => { done = true; clearTimeout(timer); };
+                    const run = (sess, i) => {
+                        const ac = acs[i] = new AbortController();
+                        if (up) { if (up.aborted) ac.abort(); else up.addEventListener('abort', () => { clearTimeout(timer); ac.abort(); }, { once: true }); }
+                        open++;
+                        sess.fetch(url, { ...init, signal: ac.signal }).then((r) => {
+                            if (done) { try { r.body && r.body.cancel().catch(() => {}); } catch (_) {} return; }
+                            finish();
+                            if (acs[1 - i]) acs[1 - i].abort();
+                            if (spare) setTimeout(lbRetire, 500, spare);
+                            ok(r);
+                        }, (e) => {
+                            if (!i) firstErr = e;
+                            if (--open || done) return;
+                            finish();
+                            if (spare) lbRetire(spare);
+                            ko(firstErr || e);
+                        });
+                    };
+                    run(first, 0);
+                    timer = setTimeout(async () => {
+                        if (done || nav.second || navigator.onLine === false || (up && up.aborted)) return;
+                        nav.second = true;
+                        try {
+                            const s = await lbSecondSession();
+                            if (done || (up && up.aborted)) { try { s.close(); } catch (_) {} return; }
+                            spare = s;
+                            run(s, 1);
+                        } catch (e) { log('second try not started: ' + (e && e.message), 'warn'); }
+                    }, window.LB_deadlines.second);
+                });
+            }
             // The Downloads panel's own libcurl session (features.dlClass / big files over public relays): separate connections, so the
             // router can put them on the `dl/` socket. Null means "use the browsing session" (relay off, no token, switch off).
             let lbDlSess = null, lbDlStub = null;
@@ -1235,7 +1289,7 @@
             }
             function lbDlSessionReset() { const o = lbDlSess; lbDlSess = null; if (o) setTimeout(() => { try { o.close(); } catch (_) {} }, 60000); }
             window.LB_dl = { session: lbDlSession, reset: lbDlSessionReset, mark: (hp, k) => { LB_router.dlMark(hp, k); window.LB_CurlWorker && window.LB_CurlWorker.dl('mark', hp, k); }, unmark: (hp) => { LB_router.dlUnmark(hp); window.LB_CurlWorker && window.LB_CurlWorker.dl('unmark', hp); } };
-            window.LB_net = { get curl() { return curl; }, set curl(v) { curl = v; }, get dlCurl() { return lbDlStub; }, set dlCurl(v) { lbDlStub = v; } };   // test hook
+            window.LB_net = { get curl() { return curl; }, set curl(v) { curl = v; }, get dlCurl() { return lbDlStub; }, set dlCurl(v) { lbDlStub = v; }, set second(v) { lbSecondStub = v; } };   // test hook
 
             // Settings > Connection: sockets to our relay, multi-relay switch and mode.
             (function () {
@@ -4639,6 +4693,15 @@ ${rpBtn}
                 for (const k in f) if (typeof f[k] === 'number' && Number.isFinite(f[k])) b[k] = cap(f[k], max[k] || 120000);
                 return b;
             }
+            // stallRescue: a page shown after more than 5 s also names its slowest step, as one more number field (never the site).
+            // The gate drops fields it does not list, so this is harmless until it does.
+            function lbSlowStep(b) {
+                if (b.ms <= 5000 || window.LB_features.stallRescue !== true) return b;
+                const top = [['slowDocMs', b.docMs], ['slowRwMs', b.rwMs], ['slowLongMs', b.longMs], ['slowRestMs', b.docMs >= 0 ? b.ms - b.docMs - (b.rwMs || 0) : 0]]
+                    .filter((s) => s[1] > 0).sort((x, y) => y[1] - x[1])[0];
+                if (top) b[top[0]] = top[1];
+                return b;
+            }
             function lbPerfSample(ms, run) {
                 try {
                     if (!window.LB_member || window.LB_member.membership !== 'on' || window.LB_features.perf === false) return;
@@ -4646,7 +4709,7 @@ ${rpBtn}
                     const t = Date.now();
                     if (t - lbPerfLast < 10000 || Math.random() >= 0.2) return;
                     lbPerfLast = t;
-                    fetch('/_lb/perf', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(lbPerfBody(ms, run)) }).catch(() => {});
+                    fetch('/_lb/perf', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(lbSlowStep(lbPerfBody(ms, run))) }).catch(() => {});
                 } catch (_) {}
             }
             const LB_WHATS_NEW = 'limitless://whats-new';
@@ -7099,7 +7162,8 @@ ${rpBtn}
 
                 if (inFlight.has(url) && opts.method !== "POST" && !opts.__lbStream) {
                     const entry = inFlight.get(url);
-                    if (entry) {
+                    // stallRescue: an aborted entry that has not settled yet is dead, start a new request
+                    if (entry && !(window.LB_features.stallRescue === true && entry.controller.signal.aborted)) {
                         entry.watchers++;
                         let aborted = false;
                         const cleanup = () => {
@@ -7197,7 +7261,7 @@ ${rpBtn}
                         watchers: 1,
                         _tabId: activeTabId
                     });
-                    promise.finally(() => inFlight.delete(url)).catch(() => {});
+                    promise.finally(() => { const e = inFlight.get(url); if (e && e.promise === promise) inFlight.delete(url); }).catch(() => {});
                 }
 
                 return promise;
@@ -7245,7 +7309,10 @@ ${rpBtn}
                     const jopts = { ...job.opts, signal: jc.signal, __lbStage: (st) => { if (st === 'connect') arm(window.LB_deadlines.connect, 'waiting for the first byte'); else if (noBodyCap) clearTimeout(dlTimer); else arm(window.LB_deadlines.body, 'receiving the body'); } };
 
                     try {
-                        let r = await doFetchWithPoolRetry(job.url, jopts);
+                        let run = doFetchWithPoolRetry(job.url, jopts);
+                        // stallRescue: the slot and the in-flight entry are freed on abort even when the engine never answers it (a body that never ends)
+                        if (window.LB_features.stallRescue === true) run = Promise.race([run, new Promise((_, rj) => jc.signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')), { once: true }))]);
+                        let r = await run;
                         if (job.opts.__revalidate && r.status === 304) r = lbMergeRevalidated(job.opts.__revalidate, r, job.url);
                         if (job.opts.__lbCache && !r.stream) lbCacheStore(job.url, r, job.opts);
 
@@ -7298,7 +7365,7 @@ ${rpBtn}
                 }
                 return _lbReconnect;
             }
-            window.LB_deadlines = { connect: 10000, body: 30000 };   // L4 (ms); a test hook too
+            window.LB_deadlines = { connect: 10000, body: 30000, second: 2500, reconnect: 4000, ping: 8000, pong: 3000 };   // L4 + stallRescue (ms); a test hook too
             // Wake check: a Chromebook that slept or changed network keeps a relay socket the relay already closed (the relay drops
             // silent sockets after 50 s), and the next request waits out the 10 s deadline into "not answering". A timer gap over 90 s
             // or an 'online' event marks the link stale; the next page load reconnects first (search pages, 2026-12-05).
@@ -7537,7 +7604,7 @@ ${rpBtn}
                 const _stage = opts.__lbStage || (() => {});
                 try {
                     _stage('connect');
-                    const fetchPromise = (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, {   // BX-4: the matched path (null until BX-3 lands = old path)
+                    const init = {
                         method,
                         headers,
                         body,
@@ -7546,7 +7613,9 @@ ${rpBtn}
                         // redirects — logins, consent, session bootstrap — is lost, and BASE
                         // isn't rebased to the final URL. See redirect-manual-rebases-base.
                         signal: opts.signal
-                    });
+                    };
+                    const fetchPromise = lbSecondOk(url, method, body, headers, opts) ? lbHedgedFetch(url, init, opts.signal)
+                        : (opts.__cm && window.LB_chromeMatch.session || curl).fetch(url, init);   // BX-4: the matched path (null until BX-3 lands = old path)
                     const abortPromise = new Promise((_, rj) => {
                         if (opts.signal?.aborted) rj(new DOMException("Aborted", "AbortError"));
                         opts.signal?.addEventListener("abort", () => rj(new DOMException("Aborted", "AbortError")));
@@ -7561,7 +7630,7 @@ ${rpBtn}
                         const cls = lbClassify(curlErr);
                         curlErr.lbCode = cls.code; curlErr.lbCat = cls.cat;
                         // Not a drop of our relay socket: a site problem (or an unknown error). Fail this request only.
-                        if (LB_router.epoch === _epoch0 && lbSessionGen === _gen0) throw curlErr;
+                        if (!curlErr.lbWorkerDead && LB_router.epoch === _epoch0 && lbSessionGen === _gen0) throw curlErr;
                         curlErr.lbDrop = true;
                         const idem = !method || /^(GET|HEAD|OPTIONS)$/i.test(method);
                         if (!idem) throw curlErr;   // the request may have reached the site: never replay a POST
@@ -12694,7 +12763,12 @@ _VIEWER_DL_JS +
                 const tabCtrl = new AbortController();
                 tabAbortControllers.set(initiatorTabId, tabCtrl);
                 if (initiatorTabId === activeTabId) abortCtrl = tabCtrl;
-                if (!_isRetry && lbLinkStale) { lbLinkStale = false; try { await lbReconnect(); } catch (_) {} if (tabCtrl.signal.aborted) return; }
+                if (!_isRetry && lbLinkStale) {
+                    lbLinkStale = false;
+                    const rc = lbReconnect().catch(() => {});   // stallRescue: the page waits LB_deadlines.reconnect at most, the reconnect goes on
+                    await (window.LB_features.stallRescue === true ? Promise.race([rc, new Promise((r) => setTimeout(r, window.LB_deadlines.reconnect))]) : rc);
+                    if (tabCtrl.signal.aborted) return;
+                }
 
                 // a page is already showing in this tab: keep it visible and usable behind the progress bar (it is replaced
                 // when the new one is ready); empty tabs and the serial path blank the frame and show the overlay as before

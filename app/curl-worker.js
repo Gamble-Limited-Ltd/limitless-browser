@@ -6,7 +6,8 @@
                    {t:'drop', base}  {t:'fail', base, host}  {t:'dlrefused'}
    main -> worker also: {t:'token', own, url, token, exp} (our relay's token, renewed by the page).
    the router (LB_makeRouter: shards, multi-relay, race, dl/ v/ sockets) runs here from the page's source (slice 3); the page keeps its own LB_router for the main-thread session, Settings and tests.
-   main -> worker also: {t:'router', src}  {t:'rcfg', cfg, reset}  {t:'rdl', op, hp, kind}  {t:'rstat'}; worker -> main also: {t:'rstat', opens, router}. */
+   main -> worker also: {t:'router', src}  {t:'rcfg', cfg, reset}  {t:'rdl', op, hp, kind}  {t:'rstat'}; worker -> main also: {t:'rstat', opens, router}.
+   main -> worker: {t:'ping'}, answered {t:'pong'} (features.stallRescue watchdog). */
 'use strict';
 const Q = new URLSearchParams(self.location.search);
 self.__lbWasm = Q.get('w');
@@ -87,6 +88,7 @@ async function pump(id, r) {
 
 onmessage = async (e) => {
   const m = e.data;
+  if (m.t === 'ping') { postMessage({ t: 'pong' }); return; }
   if (m.t === 'token') { tok = m; return; }
   if (m.t === 'router') { try { RSRC = m.src; R = makeRouter(m.src, () => libcurl); } catch (err) { R = null; console.warn('[lb] worker router failed: ' + err.message); } return; }
   if (m.t === 'rcfg') { C = m.cfg; CD = new Map(C.cd); for (const r of [R, R2]) if (r) { r.pinned = C.pinned || null; if (m.reset) r.reset(); } return; }
