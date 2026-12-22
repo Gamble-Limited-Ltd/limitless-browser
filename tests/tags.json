@@ -39,6 +39,10 @@
    "router",
    "core"
   ],
+  "sy1-sync.spec.js": [
+   "ui",
+   "core"
+  ],
   "bf10-fixpacks.spec.js": [
    "botcheck"
   ],

@@ -416,3 +416,12 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Files inside FormData (fetch, XHR, form post, sendBeacon) go out as real multipart (`lbEncodeBody`, `lbPostForm`); they used to become the text "[object File]". Upload time limits grow with the size (32 KB/s). `xhr.upload` events fire and abort stops the request (`qAbort`, `lbQAborts`).
 - `uploadFix` also changes bodies that already worked to what Chrome sends: URLSearchParams with its charset, FormData without files as multipart, text/plain forms.
 - Not covered: submit button name and `formaction`, real upload progress (it jumps to 100%), files in a form sent through `LB_CLICK_ROUTER`. Tests `tests/e2e/bf8-uploads.spec.js` (stubbed network).
+
+
+## Sync, app side (SY-1, `features.sync`, build `LB_FEATURE_SYNC`, default FALSE; branch `item/113-syncapp`)
+- Settings > Sync, opt-in per device, needs `me.sync.allowed` from the gate. State in `limitless:sync:v1` (`on`, `who` = member number, `dev`, `since`, `base` = hash per key of what was last synced). Block `SY-1 sync` in `app/main.js`.
+- Syncs favourites, bookmarks, search engine, theme, tab layout, ad block allowlist and filters, and the Settings switches in `SWITCHES` plus the language. Never history, tabs, cookies, caches, relay choice, data saver, game mode, device details, autoreports, wallpaper or font size. Workspaces wait for BF-4.
+- Pushes 5 s after a change, only changed keys; pulls at start (idle), every 10 minutes while visible. A value is compared by hash, so a pulled value is never pushed back. Pulled values are validated per key and applied through the same functions as the screen; a bad one is skipped whole.
+- First turn-on with different values on both sides asks "This device" or "Synced" before anything changes. Another GLL ID turns sync off here. A member whose plan lapsed keeps the delete button.
+- Limits: a second open tab updates on reload; after "Synced", local-only items stay until that key is next edited. The tour still says start page shortcuts stay on this device: change that line when sync turns on.
+- nginx: `location = /_lb/sync` (GET, PUT, DELETE, 2 MB). Tests `tests/e2e/sy1-sync.spec.js` (mocked gate).

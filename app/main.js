@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -3865,7 +3865,7 @@ ${rpBtn}
                     btn.innerHTML = `
             ${faviconHtml}
             <i class="fas fa-globe" style="display: inline-block; font-size: 12px; color: var(--tx2);"></i>
-            <span>${bm.name}</span>
+            <span></span>
             <button class="bookmark-delete" title="Remove bookmark">
                 <i class="fas fa-times"></i>
             </button>
@@ -3885,6 +3885,7 @@ ${rpBtn}
                     }
 
                     const bmNameEl = btn.querySelector('span');
+                    bmNameEl.textContent = bm.name;   // page titles and synced names are not markup
                     btn.addEventListener('mouseenter', () => {
                         if (bmNameEl.scrollWidth > bmNameEl.clientWidth) {
                             showTooltip(btn, bm.name);
@@ -5659,6 +5660,299 @@ ${rpBtn}
                     window.LB_accountUrl = ACCOUNT_URL;   // the Membership panel entry points (app/ui.js, settings nav) open this when set
                     document.querySelectorAll('.settings-nav-item[data-section="membership"]').forEach((b) => b.addEventListener('click', (e) => { e.stopImmediatePropagation(); go(ACCOUNT_URL, true); }, true));
                 });
+            }
+            // ===== SY-1 sync (docs/2.0/specs/14-sync-and-saves.md; features.sync, off): Settings > Sync, opt-in per member.
+            // Change detection compares storage with a hash of what was last synced, so a pulled value can never push itself back
+            // and a change made while offline or just before a reload is still sent. Pulled values are untrusted: each key has a
+            // validator and a bad value is skipped whole.
+            {
+                const SKEY = 'limitless:sync:v1', AL_KEY = 'limitless:adblock:allowlist:v1', TH_KEY = 'limitless:theme:v1', TL_KEY = 'limitless:tablayout:v1';
+                const EN_KEY = 'limitless:engine:v1', EVERY = 600000;
+                // Settings switches that travel between devices: name, storage key, stored "on", stored "off", switch element.
+                const SWITCHES = [
+                    ['adblock', 'limitless:block:v1', 'true', 'false'], ['cookieHide', 'limitless:adblock:cookies:v1', 'true', 'false', 'settingsCookieSwitch'],
+                    ['bookmarksBar', 'limitless:bookmarksbar:v1', 'true', 'false', 'settingsBookmarksBarSwitch'], ['clock', 'limitless:showclock:v1', 'true', 'false', 'settingsClockSwitch'],
+                    ['clock24', 'limitless:24hrclock:v1', 'true', 'false', 'settings24hrSwitch'], ['panelsLeft', 'limitless:panelsleft', '1', '0', 'settingsPanelsLeftSwitch'],
+                    ['shortcuts', 'limitless:shortcutsEnabled', '1', '0', 'settingsShortcutsEnabledSwitch'], ['autoFullscreen', 'limitless:autoFullscreen', '1', '0', 'settingsAutoFullscreenSwitch'],
+                    ['spellcheck', 'limitless:spellcheck:v1', 'true', 'false', 'settingsSpellSwitch'], ['webrtcBlock', 'limitless:webrtc:block:v1', '1', '0', 'webrtcBlockSwitch'],
+                ];
+                const LANG_KEY = 'limitless:language:v1';
+                const get = (k) => ls.getItem(k);
+                const raw = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };   // theme and tab layout are not per instance
+                const json = (s) => { try { return JSON.parse(s); } catch (_) { return undefined; } };
+                const str = (v, max) => typeof v === 'string' && v.length <= max;
+                const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+                const parse = (v) => (typeof v === 'string' ? json(v) : v);   // values travel as JSON text
+                const webUrl = (u) => str(u, 2048) && /^(https?:\/\/|limitless:)/i.test(u);
+                const links = (needName) => (v) => {
+                    if (!Array.isArray(v) || v.length > 500) return undefined;
+                    const out = [];
+                    for (const x of v) {
+                        if (!obj(x) || !webUrl(x.url) || !str(x.name || '', 500) || (needName && !x.name)) return undefined;
+                        out.push({ name: x.name || '', url: x.url });
+                    }
+                    return out;
+                };
+                const stored = (k, check) => { const s = get(k); return s === null ? null : check(json(s)); };
+                // read(): the device's value, null = never set, undefined = not something we can send. clean(): validate a pulled value.
+                const KEYS = {
+                    favourites: {
+                        read: () => stored(FAV_KEY, links(false)), clean: links(false), empty: [],
+                        apply: (v) => { favorites = v; saveFavorites(); renderFavorites(); },
+                    },
+                    bookmarks: {
+                        read: () => stored(BM_KEY, links(true)), clean: links(true), empty: [],
+                        apply: (v) => { bookmarks = v; saveBookmarks(); renderBookmarks(); },
+                    },
+                    searchEngine: {
+                        read: () => { const e = get(EN_KEY), n = get(CUSTOM_SEARCH_NAME_KEY), u = get(CUSTOM_SEARCH_URL_KEY); return e === null && n === null && u === null ? null : { engine: e || 'ddg', name: n, url: u }; },
+                        clean: (v) => obj(v) && ['brave', 'ddg', 'ddglite', 'bing', 'custom'].includes(v.engine) && (v.name == null || str(v.name, 100)) && (v.url == null || (str(v.url, 2048) && /^https?:\/\/.*\{q\}/i.test(v.url))) ? { engine: v.engine, name: v.name ?? null, url: v.url ?? null } : undefined,
+                        apply: (v) => {
+                            for (const [k, x, id, dflt] of [[CUSTOM_SEARCH_NAME_KEY, v.name, 'customSearchNameInput', 'Custom'], [CUSTOM_SEARCH_URL_KEY, v.url, 'customSearchUrlInput', SEARCH_ENGINES.custom]]) {
+                                if (x === null) ls.removeItem(k); else ls.setItem(k, x);
+                                if ($(id)) $(id).value = x === null ? dflt : x;
+                            }
+                            selectedEngine = v.engine; ls.setItem(EN_KEY, v.engine);
+                            if (ntEngineDropdown) ntEngineDropdown.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.engine === v.engine));
+                            renderEngineButtons();
+                            const lab = v.engine === 'custom' ? getCustomEngineName() : (ntEngineDropdown && ntEngineDropdown.querySelector('button[data-engine="' + v.engine + '"]') || {}).textContent;
+                            if (ntEngineLabel && lab) ntEngineLabel.textContent = lab.trim();
+                        },
+                    },
+                    theme: {
+                        read: () => { const s = raw(TH_KEY); return s === null ? null : KEYS.theme.clean(json(s)); },
+                        clean: (v) => window.LBTheme && obj(v) && LBTheme.THEMES.includes(v.theme) && LBTheme.MODES.includes(v.mode) && LBTheme.MARKS.includes(v.mark) ? { theme: v.theme, mode: v.mode, mark: v.mark } : undefined,
+                        apply: (v) => LBTheme.set(v),   // a theme this plan does not cover is ignored there
+                    },
+                    tabLayout: {
+                        read: () => { const s = raw(TL_KEY); return s === null ? null : KEYS.tabLayout.clean(s); },
+                        clean: (v) => (v === 'top' || v === 'side' ? v : undefined),
+                        apply: (v) => window.LBUI && LBUI.setTabLayout(v),
+                    },
+                    adblockAllow: {
+                        read: () => stored(AL_KEY, (v) => KEYS.adblockAllow.clean(v)), empty: [],
+                        clean: (v) => (Array.isArray(v) && v.length <= 1000 && v.every((h) => str(h, 253) && /^[^\s<>"'\/]+$/.test(h)) ? v.slice() : undefined),
+                        apply: (v) => { saveAllowlist(v); updateSettingsAllowlistUI(); updatePauseSiteBtn(); },
+                    },
+                    adblockFilters: {
+                        read: () => { const s = get(FILTER_KEY); return s === null ? null : KEYS.adblockFilters.clean(s); }, empty: '',
+                        clean: (v) => (str(v, 200000) ? v : undefined),
+                        apply: (v) => { ls.setItem(FILTER_KEY, v); cachedCustomFilters = null; const a = $('settingsCustomFilters'); if (a) a.value = v || DEFAULT_BLOCKED_SELECTORS.join('\n'); },
+                    },
+                    settings: {
+                        read: () => {
+                            const o = {};
+                            for (const [n, k, yes, no] of SWITCHES) { const s = get(k); if (s === yes) o[n] = true; else if (s === no) o[n] = false; }
+                            const l = get(LANG_KEY); if (l !== null) o.language = l;
+                            return Object.keys(o).length ? o : null;
+                        },
+                        clean: (v) => {
+                            if (!obj(v)) return undefined;
+                            const o = {};
+                            for (const [n] of SWITCHES) if (n in v) { if (typeof v[n] !== 'boolean') return undefined; o[n] = v[n]; }
+                            if ('language' in v) { if (!str(v.language, 12) || !/^[A-Za-z-]*$/.test(v.language)) return undefined; o.language = v.language; }
+                            return o;
+                        },
+                        apply: (v) => {
+                            for (const [n, k, yes, no, id] of SWITCHES) {
+                                if (!(n in v) || get(k) === (v[n] ? yes : no)) continue;
+                                if (n === 'adblock') { setBlockEnabled(v[n]); continue; }
+                                const sw = id && $(id);
+                                if (sw && sw.classList.contains('on') !== v[n]) sw.click();   // the switch's own handler updates the screen
+                                if (get(k) !== (v[n] ? yes : no)) ls.setItem(k, v[n] ? yes : no);
+                            }
+                            if ('language' in v) {
+                                ls.setItem(LANG_KEY, v.language);
+                                document.documentElement.setAttribute('lang', (v.language || navigator.language || 'en').slice(0, 2));
+                                if ($('settingsLanguage')) $('settingsLanguage').value = v.language;
+                            }
+                        },
+                    },
+                };
+                const WATCH = new Set([FAV_KEY, BM_KEY, EN_KEY, CUSTOM_SEARCH_NAME_KEY, CUSTOM_SEARCH_URL_KEY, AL_KEY, FILTER_KEY, LANG_KEY, ...SWITCHES.map((s) => s[1])]);
+                const hash = (v) => { const s = JSON.stringify(v); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return s.length + ':' + (h >>> 0).toString(36); };
+                const state = () => { const v = json(get(SKEY) || 'null'); return obj(v) ? v : {}; };
+                const save = (s) => ls.setItem(SKEY, JSON.stringify(s));
+                const dirty = (k, base) => { const v = KEYS[k].read(); return v !== undefined && (base[k] === undefined ? v !== null : base[k] !== hash(v)); };
+                let gen = 0, applying = false, ask = null, note = '', gone = false, timer = 0, retry = 0, delay = 30000, chain = Promise.resolve(), tried = 0, started = false;
+
+                const api = async (method, query, body) => {
+                    const r = await fetch('/_lb/sync' + (query || ''), { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+                    let j = {}; try { j = await r.json(); } catch (_) {}
+                    if (!r.ok) throw Object.assign(new Error('sync ' + r.status), { status: r.status, code: j && j.error });
+                    return j;
+                };
+                // Asked again before every exchange: another tab may have signed in as someone else since the last poll.
+                const freshMe = async () => {
+                    const r = await fetch('/_lb/me', { cache: 'no-store', credentials: 'same-origin' });
+                    if (!r.ok) throw Object.assign(new Error('me ' + r.status), { status: r.status });
+                    const me = await r.json();
+                    return me.membership === 'on' && me.sync && me.sync.allowed === true && me.number != null ? me : null;
+                };
+                const off = (why) => {
+                    const s = state(); gen++; ask = null; clearTimeout(timer); clearTimeout(retry); note = why || '';
+                    save({ on: false, who: s.who, dev: s.dev }); paint();
+                };
+                const applyRemote = (k, value) => {   // returns the cleaned value, undefined when skipped
+                    const d = KEYS[k];
+                    const v = value === null ? d.empty : d.clean(parse(value));
+                    if (v === undefined) return undefined;
+                    applying = true;
+                    try { d.apply(v); } catch (_) { return undefined; } finally { applying = false; }
+                    return v;
+                };
+                const known = (it) => obj(it) && Object.prototype.hasOwnProperty.call(KEYS, it.key);
+                const exchange = async (pull) => {
+                    const g = gen;
+                    let s = state();
+                    if (!s.on || gone) return;
+                    if (!pull && !Object.keys(KEYS).some((k) => dirty(k, s.base || {}))) return;
+                    const me = await freshMe();
+                    if (g !== gen || !me) return;
+                    if (me.number !== s.who) { off('Sync was turned off: a different account signed in.'); return; }
+                    const sent = {}, items = [];
+                    for (const k of Object.keys(KEYS)) if (dirty(k, s.base || {})) { const v = KEYS[k].read(); sent[k] = hash(v); items.push({ key: k, value: v === null ? null : JSON.stringify(v) }); }
+                    let refused = null;
+                    if (items.length) {
+                        try { await api('PUT', '', { deviceId: s.dev, items }); if (g !== gen) return; s = state(); s.base = { ...s.base, ...sent }; s.at = Date.now(); save(s); }
+                        catch (e) { if (e.status !== 409) throw e; refused = e; }   // over the limit: still pull
+                    }
+                    if (pull) {
+                        const j = await api('GET', s.since != null ? '?since=' + encodeURIComponent(s.since) : '');
+                        if (g !== gen) return;
+                        s = state(); const base = { ...s.base };
+                        for (const it of Array.isArray(j.items) ? j.items : []) {
+                            if (!known(it) || it.deviceId === s.dev || dirty(it.key, base)) continue;   // a local change not yet sent wins
+                            if (applyRemote(it.key, it.value) !== undefined) { const v = KEYS[it.key].read(); if (v !== undefined) base[it.key] = hash(v); }
+                        }
+                        s.base = base; if (j.since != null) s.since = j.since; s.at = Date.now(); save(s);
+                    }
+                    if (refused) throw refused;
+                };
+                const failed = (e) => {
+                    if (e.status === 404) { gone = true; gen++; ask = null; }
+                    else if (e.status === 409) note = 'Too much to sync. Remove some bookmarks or filter rules.';
+                    else if (e.status === 403) note = 'Sync is not part of your plan right now.';
+                    else {
+                        note = 'Could not sync. It will try again.';
+                        clearTimeout(retry); retry = setTimeout(() => run(true), delay); delay = Math.min(delay * 2, EVERY);
+                    }
+                };
+                const queue = (fn) => (chain = chain.then(fn).then(() => { paint(); }, (e) => { failed(e); paint(); }));
+                const run = (pull) => queue(async () => { if (pull) tried = Date.now(); if (state().on) note = ''; await exchange(pull); delay = 30000; clearTimeout(retry); });
+                const touch = () => { if (applying || !state().on) return; clearTimeout(timer); timer = setTimeout(() => run(false), 5000); };
+
+                const turnOn = () => queue(async () => {
+                    const g = gen; note = '';
+                    const me = await freshMe();
+                    if (!me) return;
+                    const j = await api('GET', '');
+                    if (g !== gen) return;
+                    const remote = {};
+                    for (const it of Array.isArray(j.items) ? j.items : []) if (known(it) && it.value !== null && KEYS[it.key].clean(parse(it.value)) !== undefined) remote[it.key] = it.value;
+                    const mine = Object.keys(KEYS).some((k) => KEYS[k].read() != null);
+                    const differs = Object.keys(remote).some((k) => hash(KEYS[k].clean(parse(remote[k]))) !== hash(KEYS[k].read()));
+                    const s = state(), other = s.who != null && s.who !== me.number;
+                    ask = { who: me.number, remote, since: j.since };
+                    if (mine && (other || differs)) return;   // paint() shows the question; nothing changes until it is answered
+                    await finish('merge');
+                });
+                // mode: 'device' keeps this device's values, 'server' takes the synced ones, 'merge' = there was nothing to choose between.
+                const finish = async (mode) => {
+                    const a = ask; if (!a) return;
+                    const g = gen, me = await freshMe();
+                    if (g !== gen || ask !== a) return;
+                    ask = null;
+                    if (!me || me.number !== a.who) return;
+                    const base = {};
+                    for (const k of Object.keys(KEYS)) {
+                        const before = KEYS[k].read();
+                        if (k in a.remote && !(mode === 'device' && before != null)) applyRemote(k, a.remote[k]);
+                        else if (mode !== 'server' && !(k in a.remote && hash(KEYS[k].clean(parse(a.remote[k]))) === hash(before))) continue;   // left out of base = gets sent
+                        const v = KEYS[k].read(); if (v != null) base[k] = hash(v);
+                    }
+                    const s = state();
+                    save({ on: true, who: me.number, dev: s.dev || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), since: a.since, base, at: Date.now() });
+                    hook();
+                    await exchange(false);
+                };
+                const forget = () => queue(async () => {
+                    off();
+                    try { await api('DELETE', ''); note = 'Your synced data was deleted.'; }
+                    catch (e) { note = 'Could not delete it right now. Sync is off on this device. Try again later.'; }
+                });
+
+                // Only once sync is on for someone: the storage wrapper and the two un-prefixed settings report their changes.
+                let hooked = false;
+                function hook() {
+                    if (hooked) return; hooked = true;
+                    const set = ls.setItem, del = ls.removeItem;
+                    ls.setItem = (k, v) => { set(k, v); if (WATCH.has(k)) touch(); };
+                    ls.removeItem = (k) => { del(k); if (WATCH.has(k)) touch(); };
+                    document.addEventListener('lb-theme-change', touch);
+                    new MutationObserver(touch).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lb-tabs'] });
+                    setInterval(() => { if (document.visibilityState === 'visible' && state().on) run(true); }, EVERY);
+                    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state().on && Date.now() - tried >= EVERY) run(true); });
+                }
+
+                const nav = document.querySelector('.settings-nav-item[data-section="sync"]');
+                window.LB_featuresReady.then((f) => { if (f.sync !== true) { nav.remove(); const page = $('lbSyncPage'); if (page) page.parentElement.remove(); } });   // off: Settings as before
+                function paint() {
+                    const root = $('lbSyncPage'), me = window.LB_member;
+                    const show = !!(window.LB_features.sync === true && !gone && me && me.sync);
+                    if (nav) nav.style.display = show ? '' : 'none';
+                    if (!root) return;
+                    if (!show) { root.replaceChildren(); return; }
+                    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+                    const card = el('div', 'settings-card'), body = el('div', 'settings-card-body');
+                    card.append(el('div', 'settings-card-head', 'Sync'), body);
+                    const btn = (label, id, fn) => { const b = el('button', 'lb-ac-btn', label); b.type = 'button'; b.id = id; b.onclick = () => { b.disabled = true; fn(); }; return b; };
+                    const s = state(), row = el('div', 'lb-ac-row');
+                    const addDelete = () => {
+                        const del = btn('Delete my synced data', 'lbSyncDelete', () => {});
+                        del.onclick = () => {
+                            const yes = btn('Delete', 'lbSyncDeleteGo', forget);
+                            row.replaceChildren(el('span', '', 'Delete everything synced to your account and turn sync off here?'), yes, btn('Cancel', 'lbSyncDeleteNo', paint));
+                            yes.focus();
+                        };
+                        row.appendChild(del);
+                    };
+                    if (me.sync.allowed !== true) {
+                        body.appendChild(el('p', 'lb-ac-note', 'Sync starts at Cardinal.'));
+                        if (s.who != null && s.who === me.number) { addDelete(); body.appendChild(row); }   // a lapsed member can still remove it
+                    } else {
+                        body.appendChild(el('p', 'lb-ac-note', 'Keeps favourites, bookmarks, search engine, theme, tab layout, ad block rules and settings the same on your devices. History, open tabs and cookies never leave this device.'));
+                        if (ask) {
+                            body.appendChild(el('p', '', "Use this device's settings or your synced ones?"));
+                            const pick = (m) => () => queue(() => finish(m));
+                            row.append(btn('This device', 'lbSyncDevice', pick('device')), btn('Synced', 'lbSyncServer', pick('server')), btn('Cancel', 'lbSyncCancel', () => { ask = null; paint(); }));
+                        } else {
+                            const t = el('p', 'lb-ac-note', s.on ? 'Sync is on. ' + (s.at ? 'Last synced ' + new Date(s.at).toLocaleString() + '.' : 'Not synced yet.') : 'Sync is off on this device.');
+                            t.id = 'lbSyncState'; body.appendChild(t);
+                            row.appendChild(s.on ? btn('Turn off', 'lbSyncOff', () => off()) : btn('Turn on', 'lbSyncOn', turnOn));
+                            addDelete();
+                        }
+                        body.appendChild(row);
+                    }
+                    const msg = el('p', 'lb-ac-msg', note); msg.id = 'lbSyncMsg'; msg.setAttribute('role', 'status'); body.appendChild(msg);
+                    root.replaceChildren(card);
+                }
+
+                // Starts from the /_lb/me poll (1.5 s after load, then every two minutes), then waits for an idle moment: never part of boot.
+                document.addEventListener('lb-member', async (e) => {
+                    await window.LB_featuresReady;
+                    if (window.LB_features.sync !== true) return;
+                    const me = e.detail, s = state();
+                    if (ask && ask.who !== me.number) ask = null;
+                    if (s.on && me.number != null && me.number !== s.who) { off('Sync was turned off: a different account signed in.'); return; }
+                    // a repaint under the pointer would drop an open question
+                    if (!$('lbSyncDeleteGo')) paint();
+                    if (!started && s.on && me.sync && me.sync.allowed === true) {
+                        started = true; hook();
+                        (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => run(true), { timeout: 5000 });
+                    }
+                });
+                window.LB_sync = { run };
             }
             // Hooks for self-contained internal pages that live in their own script (the owner admin panel).
             // ===== LD-8 Lite view (features.liteView, build LB_FEATURE_LITEVIEW): Mozilla Readability (vendor/readability/0.6.0, Apache-2.0,
@@ -16388,8 +16682,10 @@ _VIEWER_DL_JS +
                     btn.className = "settings-engine-btn" + (selectedEngine === eng.key ? " active" : "");
                     btn.innerHTML = `
                         <div class="engine-radio"><div class="engine-radio-dot"></div></div>
-                        <div><div class="engine-name">${eng.name}</div><div class="engine-url">${eng.url}</div></div>
+                        <div><div class="engine-name"></div><div class="engine-url"></div></div>
                     `;
+                    btn.querySelector('.engine-name').textContent = eng.name;
+                    btn.querySelector('.engine-url').textContent = eng.url;
                     btn.onclick = () => {
                         selectedEngine = eng.key;
                         try { ls.setItem('limitless:engine:v1', selectedEngine); } catch { }
