@@ -7364,6 +7364,30 @@ ${rpBtn}
                     },
                 };
             })();
+            // LD-3b cold fix: read the document ahead for up to 80 ms (or 256 KB). A body that has fully arrived by then and has nothing to overlap (no script,
+            // stylesheet link, frame or object, no meta refresh, no url() in a style) is returned whole ({buf}) and takes the complete-document path: the
+            // about:blank hop would only add time (fx-grid and fx-article cold, 2026-12-19; relays send chunked bodies, so a Content-Length rule never fired).
+            // Anything else returns {rd}, a reader that replays what was read ahead and then continues.
+            async function lbStreamAhead(rd0) {
+                const held = [], t0 = performance.now(); let size = 0, pend = null, fin = false, err = null;   // a read error is rethrown to the stream path once the chunks before it were replayed
+                while (!fin && size < 262144) {
+                    pend = pend || rd0.read();
+                    const x = await Promise.race([pend, new Promise(res => setTimeout(res, Math.max(0, 80 - (performance.now() - t0))))]).catch(e => { err = e; return null; });
+                    if (!x) break;
+                    pend = null;
+                    if (x.done) fin = true; else { held.push(x.value); size += x.value.length; }
+                }
+                if (fin) {
+                    const all = new Uint8Array(size); let at = 0; for (const h of held) { all.set(h, at); at += h.length; }
+                    if (!/<(script|link|iframe|frame|object|embed|noscript)\b|<meta[^>]+refresh|<style\b[^>]*>[^<]*url\(|@import/i.test(new TextDecoder('latin1').decode(all))) return { buf: all.buffer };
+                }
+                return {
+                    rd: {
+                        async read() { if (held.length) return { done: false, value: held.shift() }; if (err) throw err; if (fin) return { done: true, value: undefined }; const p = pend || rd0.read(); pend = null; return p; },
+                        cancel() { return rd0.cancel(); },
+                    },
+                };
+            }
             async function doFetch(url, opts = {}) {
                 if (_netStall) return Promise.reject(new TypeError('Failed to fetch'));
                 const method = opts.method || "GET";
@@ -7660,7 +7684,7 @@ ${rpBtn}
                     return { status, mime, buf: new ArrayBuffer(0), headers: hd, finalUrl: url, streamed: true };
                 }
                 // Handle partial content (206) for range requests - return only the requested slice
-                let buf;
+                let buf, _ahead = null;
                 const rangeReq = mediaPref('limitless:media:range:v1') && (headers['Range'] || headers['range']);
                 const isPartial = resp.status === 206;
                 if (isPartial || rangeReq) {
@@ -7674,13 +7698,13 @@ ${rpBtn}
                             buf = buf.slice(start, end + 1);
                         }
                     }
-                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader) {
+                } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader && (_ahead = await lbStreamAhead(resp.body.getReader())).rd) {
                     // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
                     const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
                     if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
-                    return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: resp.body.getReader() };
+                    return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: _ahead.rd };
                 } else {
-                    buf = await resp.arrayBuffer();
+                    buf = _ahead ? _ahead.buf : await resp.arrayBuffer();
                     // libcurl.js ends the body stream quietly when the site resets mid-body (curl code 18), so the short body arrives
                     // as a normal 200. Content-Length is the check; skipped when libcurl may have decoded the body (content-encoding).
                     if (lbErrClassOn() && !/^HEAD$/i.test(method || '')) {
@@ -10019,7 +10043,7 @@ try {
   if (window.navigation) {
     window.navigation.addEventListener('navigate', e => {
       const dest = e.destination?.url;
-      if (!dest || /^(about:|blob:|javascript:)/i.test(dest)) return;
+      if (!dest || /^(about:|blob:|javascript:)/i.test(dest) || lbOwnDoc(dest)) return;   // swDoc: the app setting frame.src to a lane document is not a page navigation
       // Only intercept real forward navigations (link clicks, programmatic navigate()).
       // 'replace' and 'reload' are used by SPAs for state management — intercepting
       // them causes pages like YouTube to reload mid-initialization.

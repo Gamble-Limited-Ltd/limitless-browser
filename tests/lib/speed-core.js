@@ -66,8 +66,14 @@ async function navigate(page, bytes, url) {
   // LD-1: vpImages arrives with the frame's report and cls 5 s after it starts; wait for cls (at most 8 s), record what exists.
   try { await page.waitForFunction(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return r && r.cls != null; }, null, { timeout: 8000, polling: 100 }); } catch (_) {}
   const marks = await page.evaluate(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return { ...r.marks, cls: r.cls, vpImagesN: r.vpImagesN }; });
-  const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160) : null; });
-  if (errText) throw new Error('error card: ' + errText);
+  const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1500) : null; });
+  if (errText) { const sw = await page.evaluate(() => window.LB_swDoc ? JSON.stringify({ state: window.LB_swDoc.state, stats: window.LB_swDoc.stats }) : 'no LB_swDoc').catch(() => '?'); const dg = await page.evaluate(async () => {
+      const o = {};
+      try { const rg = await navigator.serviceWorker.getRegistration(); o.sw = rg ? { active: rg.active && rg.active.state, waiting: !!rg.waiting, installing: !!rg.installing } : null; o.ctl = !!navigator.serviceWorker.controller; } catch (e) { o.swErr = String(e); }
+      try { const k = (await (await caches.open('lb-docs')).keys()).map((r) => new URL(r.url).pathname); o.docs = k.length; const f = document.createElement('iframe'); f.style.display = 'none'; document.body.appendChild(f); f.src = k[0] || '/~lb/doc/none.none'; await new Promise((r) => { f.onload = r; setTimeout(r, 4000); }); try { o.probe = 'same-origin: ' + f.contentDocument.body.textContent.slice(0, 80) + ' | ' + f.contentWindow.location.href.slice(-30); } catch (e) { o.probe = 'blocked: ' + String(e).slice(0, 80); } f.remove(); } catch (e) { o.cacheErr = String(e); }
+      return JSON.stringify(o);
+    }).catch((e) => 'diag failed ' + e);
+    throw new Error('error card: ' + errText + ' | swDoc ' + sw + ' | diag ' + dg); }
   return { ...marks, rxBytes, txBytes, ...(await scrollLongTasks(page)) };
 }
 
