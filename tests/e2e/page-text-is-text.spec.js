@@ -29,6 +29,11 @@ test('a log line keeps our icon and colours, and shows page text as text', async
 
 test('an extension search shows the query as text', async ({ page }) => {
   const errors = await boot(page);
+  await page.evaluate(() => {   // the store answers with a page that lists nothing
+    window.LB_swapSession = async () => window.LB_net.curl;
+    window.LB_net.curl = { active_requests: 0, close() {}, set_connections() {}, fetch: async () => ({ status: 200, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => new TextEncoder().encode('<html><body>nothing</body></html>').buffer }) };
+  });
   await page.evaluate((q) => window.LB_go('limitless://extensions/search/' + encodeURIComponent(q)), EVIL);
+  await expect(page.locator('.xs-empty')).toContainText('No results parsed for "<img');
   await clean(page, errors);
 });
