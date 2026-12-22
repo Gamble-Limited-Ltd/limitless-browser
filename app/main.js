@@ -810,7 +810,7 @@
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
-            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false };
+            window.LB_features = { slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -866,7 +866,7 @@
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -2037,6 +2037,7 @@
                 if (rp) window.__lbCardUrl = url;
                 const rpKind = ch ? String(errorCode || '').replace(/^bot-check-/, '') : errorType === 'Site Refused' ? 'site_refused' : (ctx && ctx.lbCat) || String(errorType || 'error').toLowerCase().replace(/\W+/g, '_');
                 if (!gs && errorType !== 'YouTube Blocked' && /^https?:/i.test(url)) { try { window.LB_autoReport(ch ? 'challenge:' + rpKind.slice(0, 32) : bot ? 'challenge:bot' : 'error_card:' + rpKind.slice(0, 32), new URL(url).hostname); } catch (_) {} }   // BF-14
+                const hcMark = (bot || ch) && window.LB_health ? window.LB_health.check(ch ? rpKind : 'bot', url) : '';
                 const rpDone = rp && window.LBUI && window.LBUI.siteReported && window.LBUI.siteReported(url);
                 const rpBtn = rp ? `<button id="reportSite"${rpDone ? ' disabled' : ''} onclick="this.disabled=true;this.textContent='Reported, thanks';window.parent.postMessage({type:'lbReportSite', url:${_esc(JSON.stringify(url))}, kind:${_esc(JSON.stringify(rpKind))}}, '*')">${rpDone ? 'Reported, thanks' : 'Report this site'}</button>` : '';
                 const dot = (bad) => `<i class="${bad ? 'x' : ''}" aria-hidden="true"></i>`;
@@ -2069,7 +2070,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin-top:10
 dt{color:var(--mut)}dd{word-break:break-all;font-family:var(--fm)}
 @media (max-width:480px){.card{grid-template-columns:1fr;padding:28px 20px}.big{font-size:44px}}
 </style></head><body>
-<main class="card" role="alert" data-lb-card="${_esc(errorCode || errorType)}" data-lb-at="${Date.now()}">
+<main class="card" role="alert" data-lb-card="${_esc(errorCode || errorType)}" data-lb-at="${Date.now()}"${hcMark}>
 <span class="big" aria-hidden="true">!</span>
 <div class="body">
 <h1>${_esc(calm[0])}</h1>
@@ -2870,6 +2871,7 @@ ${rpBtn}
                 }
             }
 
+            window.LB_curUrl = () => getActiveTab()?.url;
             function updateTabUrl(url) {
                 if (window.LB_liteBtn) window.LB_liteBtn(url);
                 const tab = getActiveTab();
@@ -4695,7 +4697,7 @@ ${rpBtn}
             window.__lbPerf = {
                 runs: [], cur: null,
                 start(url) { window.LB_slowLast = null; window.LB_pagesFirst.begin(); const c = { url, t0: performance.now(), marks: {} }; this.cur = c; this.runs.push(c); if (this.runs.length > 60) this.runs.shift(); return c; },
-                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { if (window.LB_receiptNote) window.LB_receiptNote(c.marks.shown, c.url); window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); lbCrashWatch(c); } } },
+                mark(name) { const c = this.cur; if (c && c.marks[name] == null) { c.marks[name] = Math.round(performance.now() - c.t0); if (name === 'shown') { if (window.LB_receiptNote) window.LB_receiptNote(c.marks.shown, c.url); window.LB_pagesFirst.end(); if (window.LB_instant) window.LB_instant.end(); lbPerfSample(c.marks.shown, c); if (window.LB_health) window.LB_health.load(c.marks.shown, c.url); if (c.marks.shown > 5000 && window.LB_features.slowReport !== false) window.LB_slowLast = { url: c.url, b: lbPerfBody(c.marks.shown, c) }; if (c.vp) this.vp(c, c.vp); lbCrashWatch(c); } } },
                 // LD-1: frame reports (vpimg: images in the first viewport done; cls: layout shift score of the first 5 s); mark-only
                 vp(c, d) { if (c.marks.shown == null) { c.vp = d; return; } c.vp = null; if (!d.n) c.marks.vpImages = c.marks.shown; else if (d.at) c.marks.vpImages = Math.max(c.marks.shown, Math.round(d.at - performance.timeOrigin - c.t0)); c.vpImagesN = d.n; }
             };
@@ -13435,6 +13437,7 @@ _VIEWER_DL_JS +
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
                         renderErrorPage(url, 'Human Check', 'bot-check', '', []); tabAbortControllers.delete(initiatorTabId); return;
                     }
+                    if (!_bk && r.status < 400 && window.LB_health) window.LB_health.passed(url);
                     if (window.LB_features.errCard !== false && r.status >= 400 && lbBlankError(html)) {   // M: an empty 4xx/5xx page is a card, not a blank tab at "Ready"
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Error " + r.status); currentDoc = null;
                         renderErrorPage(url, 'Site Refused', 'http-' + r.status, 'The site answered ' + r.status + ' with no content.', ['Try again in a little while.', 'Open the address in a normal tab if you need it now.']); tabAbortControllers.delete(initiatorTabId); return;
@@ -16674,6 +16677,7 @@ _VIEWER_DL_JS +
                     { id: 'settingsCacheSwitch',    key: 'limitless:cache:resp:v1',    defaultOn: true  },
                     { id: 'settingsDataSaverSwitch', key: 'limitless:datasaver:v1',    defaultOn: false },
                     { id: 'settingsAutoReportsSwitch', key: 'limitless:autoreports:v1', defaultOn: true },
+                    { id: 'settingsDeviceDetailSwitch', key: 'limitless:devicedetail:v1', defaultOn: false },
                 ];
                 _mediaSwitches.forEach(({ id, key, defaultOn }) => {
                     const sw = $(id);
@@ -16686,6 +16690,12 @@ _VIEWER_DL_JS +
                         try { ls.setItem(key, nowOn ? '1' : '0'); } catch (_) { }
                     };
                 });
+
+                const deviceModel = $('settingsDeviceModel');
+                if (deviceModel) {
+                    deviceModel.value = ls.getItem('limitless:devicemodel:v1') || '';
+                    deviceModel.oninput = () => { deviceModel.value = deviceModel.value.replace(/[^A-Za-z0-9 \-\/.]/g, ''); try { ls.setItem('limitless:devicemodel:v1', deviceModel.value); } catch (_) { } };
+                }
 
                 // ── Custom search engine ────────────────────────────────
                 const customSearchInput = $("customSearchUrlInput");

@@ -5576,6 +5576,19 @@ html.zen-split-on #zenSplitClose { display: block; }
                                                 <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
                                             </div>
                                         </div>
+                                        <div id="lbDeviceDetail" hidden>
+                                            <div class="settings-switch-row lb-a" style="margin-top:12px;"><span class="lb-chip" aria-hidden="true"><i class="fas fa-laptop"></i></span>
+                                                <div>
+                                                    <div class="settings-switch-label">Share device details</div>
+                                                    <div class="settings-hint">Adds your processor count, memory size class, graphics chip, Chrome version and the model you type below to load-time reports. Needs automatic problem reports on. Off unless you turn it on.</div>
+                                                </div>
+                                                <div class="settings-switch" id="settingsDeviceDetailSwitch">
+                                                    <div class="settings-switch-track"><div class="settings-switch-thumb"></div></div>
+                                                </div>
+                                            </div>
+                                            <label class="settings-hint" for="settingsDeviceModel" style="display:block;margin:8px 0 4px;">Device model (optional)</label>
+                                            <input type="text" id="settingsDeviceModel" maxlength="40" autocomplete="off" style="width:100%;max-width:320px;padding:6px 10px;border-radius:var(--radius-md,8px);border:1px solid var(--bd);background:var(--bg1);color:var(--tx);">
+                                        </div>
                                         <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0 14px;">
                                         <div>
                                             <div class="settings-switch-label" style="margin-bottom:4px;">Paused Sites (Allowlist)</div>
