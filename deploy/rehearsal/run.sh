@@ -72,6 +72,8 @@ ENV
 # fresh accounts, which membership would hold at the welcome ceremony.
 if [ "${LB_REHEARSAL_MEMBERSHIP:-0}" = 1 ]; then
   printf 'MEMBERSHIP=on\nMEMBER_DATA_KEY=%s\n' "$(head -c 32 /dev/urandom | base64)" >> "$REHEARSAL_GATE_ENV"
+  # The Lighthouse plug, for tests/stack/opening-day.spec.js: the spec serves its own throwaway JWKS inside the gate container.
+  printf 'LIGHTHOUSE_PLUG=on\nLIGHTHOUSE_JWKS_URL=http://127.0.0.1:9911/\n' >> "$REHEARSAL_GATE_ENV"
 fi
 
 DC=(docker compose -p "$PROJECT" -f "$HERE/docker-compose.rehearsal.yml")

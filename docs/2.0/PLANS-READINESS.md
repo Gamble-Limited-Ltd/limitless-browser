@@ -18,8 +18,22 @@ every switch, Sales page, alert when a request arrives (Lighthouse 1.2.1), daily
 - Then the Opus review of everything (Boss's rule), last before the switches.
 
 ## Opening day, in this order
-1. HALL release with `PLANS_OPEN = true`. 2. App with the account page on. 3. Gate settings `codes`, `devices`, `siteRequests`.
-4. `plans_open`, then `launch_until` = opening day + 30 days.
+Rehearsed on a local copy 2026-12-22 (`tests/stack/opening-day.spec.js`); HALL (step 1) was not part of it. The gate and app fixes from
+that run must be live first. Gate switches are on the Limitless admin page, "Plans and knobs". Run the steps in one sitting.
+
+| Step | Do | Check | Go back |
+|---|---|---|---|
+| 0 | Confirm a gate backup from today exists. Confirm plans show off. | Plans page button says "Not open yet" | none needed |
+| 1 | HALL release with `PLANS_OPEN = true` | HALL plans page shows $20 / $40 and the 2-year line, no Executive | release HALL with it off |
+| 2 | App: nothing to do, the account page is on since 1.13.0 | `limitless://account` opens with the member card | `LB_FEATURE_ACCOUNTPAGE=false` release |
+| 3 | Switch on codes, device limit, site requests | account page shows Codes and gifts, Devices, Site requests; Lighthouse Sales queue loads | switch off; codes and device lists are kept |
+| 4a | "Plans open for sale": Turn on | Plans page offers "Pick Cardinal" / "Pick Prime"; send a test request, see it in Lighthouse Sales, cancel it | Turn off: members who bought keep tier and end date |
+| 4b | Launch price last day = opening day + 30 | cards show $15 / $30 with $20 / $40 crossed out and "Ends <date>" | "End it now" |
+| 5 | Labs: in `labs.json` add `"execOnlyUntil": "<opening day + 7>T00:00:00-06:00"` to `cmdBar`, `privateTabs` and `lockdown`; release the app | Prime does not see them in `limitless://labs` for a week, then does, and the Plans table gains a "Labs" row | remove the field, release |
+
+Turning plans off does not cancel open requests: James still sees them and can grant or decline, but members cannot cancel while off.
+A Prime sale to a member whose number is not prime is refused on the Sales page: approve it on the Limitless admin Queue with the new
+number (same term, friend month and undo).
 
 ## By hand while selling
 Members get no email on grant or decline. Requests expire after 14 days, the app promises an answer in 3. Outage credit days and refunds are applied by hand.

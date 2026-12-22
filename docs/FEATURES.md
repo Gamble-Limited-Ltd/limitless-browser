@@ -368,6 +368,8 @@ Last verified: 2026-12-14
 ## Paid plans: request tick and owner switches
 - **Paid Plan rules tick (plan 03 S3):** a new plan request has a second box `#lbPlansRules` (link to the HALL Limitless Addendum, rules in s4) and posts `paidRules: true`; the gate requires it and keeps the legal version and time. A change to an open request keeps that record. Ship app and gate together.
 - **Admin page, Plans and knobs:** switches for codes, device limit and site requests, and the launch price last day (all off by default; a switch the gate does not report gets no control). The Queue has a new-number field for Prime requests.
+- **Trial vs buying:** `plan.tier` includes a running trial, `plan.paidTier` does not; the Plans buttons and the gate's request rules use `paidTier`.
+- **Labs row (Plans table, `labsRow`):** shows only while plans are open and `labs.json` has a non-`soon` entry that Prime or lower may try today (not during an `execOnlyUntil` week).
 
 ## Account page (MB-6 / S5, `features.accountPage`, build `LB_FEATURE_ACCOUNTPAGE`, default TRUE since 1.13.0 (app fallback false); branch `item/membership-s5`)
 `limitless://account` is a SKIN_PAGES overlay in `app/main.js` (block `S5 account page`), registered after `LB_featuresReady` only when the switch is on. Overview layout (N68): member card, then tiles Plan, Codes and gifts (only if `/_lb/me` has `codes`; uses `/_lb/codes/preview`, `redeem`, `gifts`), Devices (only if `me.devices` `{cap, list}`; `/_lb/devices/signout`), Usage (cap line, extra data, days left). Extra data below Cardinal shows a greyed line. With the switch on the Membership menu entry and settings nav open this page; off keeps the old panel. A running trial shows "Trial until"; queued plans come from `plan.queued`; gift notices from `codes.notices`; void and expired gift codes cannot be copied. Speed receipt, site requests and Labs: next section. Test `tests/e2e/account-page.spec.js`.
@@ -447,4 +449,4 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Tests: `screens2-settings`, `screens2-menu`, `screens2-site`.
 - Main menu A (`app/ui.js`, `arrange2`): the same buttons as the old menu, moved into tiles, rows and More. A new menu item goes in `ITEMS` and in one of those lists, or it is lost with the switch on.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
-- When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, and add the Labs row to the Plans page (HALL hides it while Labs is empty).
+- When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, the Plans page Labs row then appears by itself (HALL hides its own while Labs is empty).
