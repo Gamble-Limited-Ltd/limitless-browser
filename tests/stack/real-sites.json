@@ -41,7 +41,7 @@
   {"name": "ebay", "cat": "shopping", "url": "https://www.ebay.com/", "sel": "#gh-ac, input[name=_nkw]", "tags": ["images", "botcheck"]},
   {"name": "walmart", "cat": "shopping", "url": "https://www.walmart.com/", "sel": "input[type=search], header", "tags": ["images", "botcheck"]},
   {"name": "etsy", "cat": "shopping", "url": "https://www.etsy.com/", "sel": "input[name=search_query], header", "tags": ["images", "botcheck"]},
-  {"name": "spotify", "cat": "other", "url": "https://open.spotify.com/", "sel": "body, #main", "tags": ["video", "heavyjs"]},
+  {"name": "spotify", "cat": "other", "url": "https://open.spotify.com/", "sel": "#main main, #main nav", "tags": ["video", "heavyjs"]},
   {"name": "imdb", "cat": "other", "url": "https://www.imdb.com/", "sel": "input[name=q], #suggestion-search", "tags": ["images", "botcheck"]},
   {"name": "steam", "cat": "games", "url": "https://store.steampowered.com/", "sel": "#global_header, .store_header, h1", "tags": ["game", "images", "heavyjs"], "official": true},
   {"name": "gimkit", "cat": "school", "url": "https://www.gimkit.com/", "sel": "button", "tags": ["school", "game", "heavyjs"], "official": true},
