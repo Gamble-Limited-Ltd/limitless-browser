@@ -39,6 +39,8 @@ const NO_PUBLIC = process.env.LB_SPEED_PUBLIC === '0';
 const ONLY = process.env.LB_SPEED_ONLY ? process.env.LB_SPEED_ONLY.split(',') : null;
 // LB_SPEED_TIER=ordinal|cardinal (run with LB_REHEARSAL_MEMBERSHIP=1): alice finishes the ceremony (Ordinal), or is also granted Cardinal.
 const TIER = process.env.LB_SPEED_TIER || '';
+// Lanes share one member: the owner, whose socket and stream limits are high enough for several browsers (a member stops at 8 sockets).
+const USER = Number(process.env.LB_SPEED_LANES) > 1 && !TIER ? 'owner' : 'alice';
 let TIER_DONE = false;
 const FIXTURE_ORIGIN = 'http://10.89.85.10:8080';
 
@@ -53,7 +55,7 @@ async function signIn(page) {
   if (!SAVED) {
     await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
     await page.waitForURL(`${MOCK}/oidc/authorize**`);
-    await page.locator('input[name=user][value=alice]').check();
+    await page.locator(`input[name=user][value=${USER}]`).check();
     await page.locator('#continue').click();
   }
   await page.waitForLoadState('load');
@@ -73,8 +75,9 @@ async function signIn(page) {
 }
 
 /** New context + page with the project profile, byte counters and the init script. */
-async function openPage(browser, testInfo) {
+async function openPage(browser, testInfo, side) {
   const ctx = await browser.newContext({ baseURL: BASE, ...(SAVED ? { storageState: { cookies: SAVED, origins: [] } } : {}) });
+  if (side) await ctx.addCookies([{ name: 'lbab', value: side, url: BASE }]);   // nginx picks the A or B tree by this cookie (run.sh)
   await ctx.addInitScript(initScript);
   const page = await ctx.newPage();
   const cdp = (await applyProfile(page, testInfo)) || (await ctx.newCDPSession(page));
@@ -111,20 +114,20 @@ async function microBench(page) {
 
 
 // TS-2: record load1 before every rep; while other jobs keep the CPU over 35 percent busy wait up to 60 s, then run and flag the rep noisy.
-async function quietRep(env) {
+async function quietRep(env, lanes = 1) {
   const { repNoise, cpuBusy } = await import('../../scripts/lib/gate-quiet.mjs');
   const os = require('os'), fs = require('fs');
   const sample = async () => { const a = fs.readFileSync('/proc/stat', 'utf8'); await new Promise((r) => setTimeout(r, 1000)); return cpuBusy(a, fs.readFileSync('/proc/stat', 'utf8')); };
-  let waited = 0, n = repNoise(await sample(), waited);
-  while (n.wait) { await new Promise((r) => setTimeout(r, 4000)); waited += 5; n = repNoise(await sample(), waited); }
+  let waited = 0, n = repNoise(await sample(), waited, lanes);
+  while (n.wait) { await new Promise((r) => setTimeout(r, 4000)); waited += 5; n = repNoise(await sample(), waited, lanes); }
   env.load1.push(Math.round(os.loadavg()[0] * 100) / 100);
   if (n.noisy) env.noisy++;
   if (waited) env.waitedS = (env.waitedS || 0) + waited;
 }
 
 /** One boot rep: cold = sign-in landing in a fresh context, repeat = reload. Throws on failure. */
-async function bootRep(browser, testInfo) {
-  const { ctx, page } = await openPage(browser, testInfo);
+async function bootRep(browser, testInfo, side) {
+  const { ctx, page } = await openPage(browser, testInfo, side);
   try {
     await signIn(page);
     const cold = await readBoot(page);
@@ -135,12 +138,13 @@ async function bootRep(browser, testInfo) {
 }
 
 /** One site rep in a fresh context: cold load, then the same URL warm. Throws on failure. */
-async function siteRep(browser, testInfo, site, micro) {
-  const { ctx, page, bytes } = await openPage(browser, testInfo);
+async function siteRep(browser, testInfo, site, micro, side, marksOnly = false) {
+  const { ctx, page, bytes } = await openPage(browser, testInfo, side);
   try {
     await signIn(page);
     const cold = await navigate(page, bytes, site.url);
-    const warm = await navigate(page, bytes, site.url);
+    // the cold load keeps its full pause (the device cache and the service worker settle in it, and warm depends on them)
+    const warm = await navigate(page, bytes, site.url, { marksOnly });
     return { cold, warm, micro: micro ? await microBench(page) : null };
   } finally { await ctx.close(); }
 }
@@ -224,7 +228,7 @@ test.describe('speed', () => {
   // TS-4 (docs/1.3/specs/08-test-speed.md): A and B interleaved in one stack, A then B on even pairs, B then A on odd, each rep in a
   // fresh context. From pair 4 every gated row (boot splash/interactive, fixture shown/load, cold and warm) gets a verdict from
   // scripts/lib/abstat.mjs; an item stops when all its rows are decided, at most 9 pairs. Public sites: PUBLIC_REPS pairs, report only.
-  // Env (set by run.sh and gate.mjs): LB_SPEED_AB=1, REHEARSAL_AB_DIR, LB_SPEED_SHA_A, LB_SPEED_SHA_B.
+  // Env (set by run.sh and gate.mjs): LB_SPEED_AB=1, REHEARSAL_AB_DIR, LB_SPEED_SHA_A, LB_SPEED_SHA_B, LB_SPEED_LANES.
   test('interleaved A/B', async ({ browser }, testInfo) => {
     test.skip(process.env.LB_SPEED_AB !== '1', 'set LB_SPEED_AB=1 with LB_DIST and LB_DIST_B');
     test.setTimeout(8 * 60 * 60 * 1000);
@@ -235,22 +239,21 @@ test.describe('speed', () => {
     const project = testInfo.project.name;
     const SHA = { a: process.env.LB_SPEED_SHA_A || 'a', b: process.env.LB_SPEED_SHA_B || 'b' };
     const env = { load1: [], noisy: 0 };
-    const flip = (side) => { const tmp = path.join(AB, `cur.${side}.tmp`); fs.rmSync(tmp, { force: true }); fs.symlinkSync(side, tmp); fs.renameSync(tmp, path.join(AB, 'cur')); };
+    const LANES = Math.max(1, Number(process.env.LB_SPEED_LANES) || 1);
     const check = async (page) => page.evaluate(() => fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.sha).catch(() => null));
 
     // Self-check: each side really serves its own tree before any timing.
     for (const side of ['a', 'b']) {
-      flip(side);
-      const { ctx, page } = await openPage(browser, testInfo);
+      const { ctx, page } = await openPage(browser, testInfo, side);
       try { await signIn(page); const s = await check(page); expect(String(s)).toContain(SHA[side]); } finally { await ctx.close(); }
     }
 
     const items = [];
-    if (!ONLY) items.push({ name: 'boot', gated: true, rows: ['cold splash', 'cold interactive', 'repeat splash', 'repeat interactive'], run: () => bootRep(browser, testInfo) });
+    if (!ONLY) items.push({ name: 'boot', gated: true, rows: ['cold splash', 'cold interactive', 'repeat splash', 'repeat interactive'], run: (br, side) => bootRep(br, testInfo, side) });
     for (const site of SITES) {
       if (ONLY && !ONLY.includes(site.name)) continue;
       if (NO_PUBLIC && !site.fixture) continue;
-      items.push({ name: site.name, site, gated: !!site.fixture, rows: ['cold shown', 'cold load', 'warm shown', 'warm load'], run: (micro) => siteRep(browser, testInfo, site, micro) });
+      items.push({ name: site.name, site, gated: !!site.fixture, rows: ['cold shown', 'cold load', 'warm shown', 'warm load'], run: (br, side, p) => siteRep(br, testInfo, site, site.micro && p === 0, side, p > 0) });
     }
     const reps = new Map(items.map((it) => [it.name, { a: [], b: [] }]));
     const verdicts = {};
@@ -266,24 +269,33 @@ test.describe('speed', () => {
       }
       return done;
     };
-    const open = new Set(items.map((it) => it.name));
-    for (let p = 0; p < MAX_PAIRS && open.size; p++) {
-      for (const it of items) {
-        if (!open.has(it.name)) continue;
-        const r = reps.get(it.name);
-        for (const side of p % 2 ? ['b', 'a'] : ['a', 'b']) {
-          await quietRep(env);
-          flip(side);
-          try { r[side].push(await it.run(it.site?.micro && p === 0)); }
-          catch (e) { r[side].push(null); console.log(`speed-ab[${project}]: ${it.name} pair ${p + 1} side ${side} failed: ${String(e).slice(0, 2000)}`); }
+    // Lanes (LB_SPEED_LANES): up to that many items at once, each lane in its own browser process. The two sides of a pair still run back to back
+    // in one lane, so both see the same machine load. An item goes back in line until its rows are decided.
+    const line = items.map((it) => ({ it, p: 0 }));
+    let busy = 0;
+    const lane = async () => {
+      const br = LANES > 1 ? await browser.browserType().launch() : browser;
+      try {
+        while (line.length || busy) {
+          const job = line.shift();
+          if (!job) { await new Promise((r) => setTimeout(r, 250)); continue; }
+          busy++;
+          const { it, p } = job, r = reps.get(it.name);
+          await quietRep(env, LANES);
+          const got = {};
+          for (const side of p % 2 ? ['b', 'a'] : ['a', 'b']) {
+            try { got[side] = await it.run(br, side, p); }
+            catch (e) { got[side] = null; console.log(`speed-ab[${project}]: ${it.name} pair ${p + 1} side ${side} failed: ${String(e).slice(0, 2000)}`); }
+          }
+          r.a.push(got.a); r.b.push(got.b);
+          const n = p + 1, done = it.gated ? n >= MIN_PAIRS && decideItem(it) : n >= PUBLIC_REPS;
+          if (!done && n < MAX_PAIRS) line.push({ it, p: n });
+          busy--;
         }
-        const n = p + 1;
-        if (!it.gated) { if (n >= PUBLIC_REPS) open.delete(it.name); continue; }
-        if (n >= MIN_PAIRS && decideItem(it)) open.delete(it.name);
-      }
-    }
+      } finally { if (br !== browser) await br.close(); }
+    };
+    await Promise.all(Array.from({ length: Math.min(LANES, items.length) }, lane));
     for (const it of items) if (it.gated) decideItem(it);
-    flip('a');
 
     // Per-side files in the old shape, so speed-compare.mjs and the reports keep working.
     for (const side of ['a', 'b']) {

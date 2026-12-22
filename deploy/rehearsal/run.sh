@@ -52,7 +52,7 @@ key() { printf '%s\n' "$KEYS" | grep "^$1=" | cut -d= -f2-; }
 PUBLIC_ORIGIN=http://127.0.0.1:$REHEARSAL_WEB_PORT
 RELAY_TOKEN_PUBLIC_KEY=$(key RELAY_TOKEN_PUBLIC_KEY)
 RELAY_SYNC_SECRET=$(key RELAY_SYNC_SECRET)
-TOTAL_UPLINK_MBPS=18
+TOTAL_UPLINK_MBPS=$([ "${LB_SPEED_LANES:-1}" -gt 1 ] && echo 200 || echo 18)
 ENV
 )
 (umask 077; cat > "$REHEARSAL_GATE_ENV" <<ENV
@@ -101,21 +101,21 @@ else
 fi
 
 # TS-4: LB_DIST_B=<dir> (with LB_DIST) serves both prebuilt trees from the ONE web container, so A and B share the origin, cookies,
-# gate, relay and fixtures. nginx reads /usr/share/nginx/ab/cur/{dist,dist-br}; `cur` is a symlink the speed spec flips (a or b)
-# between reps (REHEARSAL_AB_DIR). A second web service on another port was rejected: the gate's Origin checks and PUBLIC_ORIGIN
+# gate, relay and fixtures. nginx reads /usr/share/nginx/ab/<a|b>/{dist,dist-br}, picked per browser by the cookie `lbab` (default a), so
+# several browsers can test different sides at once. A second web service on another port was rejected: the gate's Origin checks and PUBLIC_ORIGIN
 # would refuse it.
 if [ -n "${LB_DIST_B:-}" ]; then
   [ -n "${LB_DIST:-}" ] && [ -d "$LB_DIST_B/dist" ] && [ -d "$LB_DIST_B/dist-br" ] || { echo "rehearsal: LB_DIST_B needs LB_DIST and its own dist/ and dist-br/" >&2; exit 1; }
   AB="$RUN_DIR/ab"; mkdir -p "$AB/a" "$AB/b"; chmod 755 "$AB" "$AB/a" "$AB/b"
   cp -a "$LB_DIST/dist" "$LB_DIST/dist-br" "$AB/a/"; cp -a "$LB_DIST_B/dist" "$LB_DIST_B/dist-br" "$AB/b/"
-  ln -s a "$AB/cur"
-  sed -e 's#/usr/share/nginx/html#/usr/share/nginx/ab/cur/dist#g' -e 's#/usr/share/nginx/br#/usr/share/nginx/ab/cur/dist-br#g' \
-    "$REPO/deploy/web/nginx.conf" > "$RUN_DIR/nginx-ab.conf"
+  { printf 'map $cookie_lbab $lb_ab { default a; b b; }\n'
+    sed -e 's#\^/usr/share/nginx/br:#^/usr/share/nginx/ab/[ab]/dist-br:#' -e 's#/usr/share/nginx/html#/usr/share/nginx/ab/$lb_ab/dist#g' -e 's#/usr/share/nginx/br#/usr/share/nginx/ab/$lb_ab/dist-br#g' \
+      "$REPO/deploy/web/nginx.conf"; } > "$RUN_DIR/nginx-ab.conf"
   printf 'services:\n  web:\n    volumes:\n      - %s:/usr/share/nginx/ab:ro\n      - %s:/etc/nginx/conf.d/default.conf:ro\n' "$AB" "$RUN_DIR/nginx-ab.conf" > "$RUN_DIR/ab.yml"
   chmod 644 "$RUN_DIR/nginx-ab.conf" "$RUN_DIR/ab.yml"
   DC+=(-f "$RUN_DIR/ab.yml")
   export REHEARSAL_AB_DIR="$AB"
-  echo "rehearsal: A/B trees served from $AB (cur -> a)"
+  echo "rehearsal: A/B trees served from $AB (cookie lbab)"
 fi
 
 echo "rehearsal: building images (gate from $GATE_CONTEXT)"

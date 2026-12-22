@@ -44,8 +44,8 @@ async function scrollLongTasks(page) {
   }, t0);
 }
 
-/** Navigate through the address bar; returns marks, bytes and scroll long tasks (null marks when it never finished). */
-async function navigate(page, bytes, url) {
+/** marksOnly: skip the report-only extras (5 s cls wait, scroll) once the load mark is in. Navigate through the address bar; returns marks, bytes and scroll long tasks (null marks when it never finished). */
+async function navigate(page, bytes, url, { marksOnly = false } = {}) {
   const before = await page.evaluate(() => window.__lbPerf.runs.length);
   bytes.rx = 0; bytes.tx = 0;
   await page.locator('#url').focus();
@@ -64,7 +64,7 @@ async function navigate(page, bytes, url) {
   } catch (_) { /* record whatever marks exist */ }
   const rxBytes = bytes.rx, txBytes = bytes.tx; // loading only; scrolling can fetch lazy content but is measured separately
   // LD-1: vpImages arrives with the frame's report and cls 5 s after it starts; wait for cls (at most 8 s), record what exists.
-  try { await page.waitForFunction(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return r && r.cls != null; }, null, { timeout: 8000, polling: 100 }); } catch (_) {}
+  if (!marksOnly) try { await page.waitForFunction(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return r && r.cls != null; }, null, { timeout: 8000, polling: 100 }); } catch (_) {}
   const marks = await page.evaluate(() => { const r = window.__lbPerf.runs[window.__lbPerf.runs.length - 1]; return { ...r.marks, cls: r.cls, vpImagesN: r.vpImagesN }; });
   const errText = await page.evaluate(() => { const f = document.getElementById('frame'); return f && f.srcdoc && /Error - Limitless/.test(f.srcdoc) ? f.srcdoc.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1500) : null; });
   if (errText) { const sw = await page.evaluate(() => window.LB_swDoc ? JSON.stringify({ state: window.LB_swDoc.state, stats: window.LB_swDoc.stats }) : 'no LB_swDoc').catch(() => '?'); const dg = await page.evaluate(async () => {
@@ -74,7 +74,7 @@ async function navigate(page, bytes, url) {
       return JSON.stringify(o);
     }).catch((e) => 'diag failed ' + e);
     throw new Error('error card: ' + errText + ' | swDoc ' + sw + ' | diag ' + dg); }
-  return { ...marks, rxBytes, txBytes, ...(await scrollLongTasks(page)) };
+  return { ...marks, rxBytes, txBytes, ...(marksOnly ? {} : await scrollLongTasks(page)) };
 }
 
 const summarize = (list, keys) => {

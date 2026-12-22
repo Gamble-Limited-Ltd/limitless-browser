@@ -197,6 +197,7 @@ for (const on of [false, true]) {
     }, O);
     await go(page);
     await waitText(page, '#p');
+    await page.waitForFunction(() => document.getElementById('statusText').textContent === 'Ready');   // the text shows before the body has ended, and the cache store comes after the end
     await go(page);
     await page.waitForFunction(() => /^blob:/.test(document.getElementById('frame').src || ''), null, { timeout: 15000 });
     await waitText(page, '#p');
