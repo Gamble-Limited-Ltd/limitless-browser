@@ -119,6 +119,9 @@
   "connections.spec.js": [
    "router"
   ],
+  "directloads.spec.js": [
+   "rewrite"
+  ],
   "curlworker.spec.js": [
    "router",
    "rewrite"
