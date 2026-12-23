@@ -52,6 +52,8 @@ Do not say: fast or faster, unlimited, private or anonymous, unblocks, passes hu
 Must say: YouTube and Google sign-in do not work.
 
 ## Boss's picks
+**Answered 2026-12-23: yes to every recommendation (N102 to N109 in `WORK-2026-12-23.md`).** Still open: turning on page addresses, and the HALL text in 5.
+
 1. Page addresses: answered 2026-12-23, one per site. Next question, after the Chromebook check: turn it on?
 2. Profiles: theme, tab position and the daily download count are shared by all profiles, and only the first one syncs. OK?
 3. "Best for most" on a plan is not proven. Use "Most data" instead?
