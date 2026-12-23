@@ -197,6 +197,13 @@ const sw=out+"/sw.js",s=fs.readFileSync(sw,"utf8"),n=s.replace(/^const HASHES = 
 if(n===s){console.error("build-static: could not stamp sw.js hashes");process.exit(1)}
 fs.writeFileSync(sw,n)' "$OUT"
 
+# Page isolation (features.isolate, later): the view shell, pinned to the app origin. The view hosts serve only this file (deploy/web/nginx.conf).
+APP_ORIGIN="${LB_APP_ORIGIN:-https://limitless.taps-holdings.org}"
+[[ "$APP_ORIGIN" =~ ^https?://[a-z0-9.-]+(:[0-9]+)?$ ]] || { echo "build-static: LB_APP_ORIGIN must be a plain origin" >&2; exit 1; }
+mkdir -p "$OUT/view"
+sed "/@LB_APP_ORIGIN@/ s#var APP = '[^']*';#var APP = '$APP_ORIGIN';#" "$SRC/view/frame.html" > "$OUT/view/frame.html"
+grep -qF "var APP = '$APP_ORIGIN';" "$OUT/view/frame.html" || { echo "build-static: could not stamp view/frame.html" >&2; exit 1; }
+
 # Mirror the tree into dist-br/, then compress compressible types.
 cp -a "$OUT/." "$OUTBR/"
 EXT='html|js|mjs|css|wasm|svg|json|txt'

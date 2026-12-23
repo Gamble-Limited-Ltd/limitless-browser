@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.3
+
+- Groundwork on the server for keeping sites apart from Limitless and from each other. Nothing changes for you yet.
+
 ## 1.14.2
 
 - If the network changes while Limitless is opening (switching Wi-Fi, for example), it loads again by itself once instead of opening without its menu.

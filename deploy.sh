@@ -64,6 +64,14 @@ case "$root_code" in 200|302|401|403|503) :;; *) fail "/ returned $root_code";; 
 curl -s -o /dev/null -w '%{http_code}' "$base/index.html" | grep -qE '^(401|403|503)$' \
   || fail "/index.html (no session) is not 401/403/503"
 
+# Page isolation: a view host (v-<12 characters>) answers its one public file and nothing else.
+view() { curl -s -o /dev/null -w '%{http_code}' -H "Host: v-aaaaaaaaaaaa.taps-holdings.org" "$base$1"; }
+[ "$(view /view/frame.html) $(view /) $(view /index.html)" = "200 404 404" ] || fail "the view host does not answer 200 for its file and 404 for the rest"
+# From outside, through Cloudflare, the tunnel and (view host) Wayfinder. Warnings only: those are not this deploy's to break.
+pub() { curl -s -o /dev/null -m 10 -w '%{http_code}' "https://$1.taps-holdings.org$2"; }
+[ "$(pub limitless /legal/) $(pub limitless /index.html)" = "200 401" ] && echo "Public address: OK" || echo "WARNING: https://limitless.taps-holdings.org did not answer as expected"
+[ "$(pub v-aaaaaaaaaaaa /view/frame.html) $(pub v-aaaaaaaaaaaa /)" = "200 404" ] && echo "Public view host: OK" || echo "WARNING: the public view host does not answer yet (Wayfinder edge rule)"
+
 echo "Deployed $SHA to 127.0.0.1:8580 (/legal/ 200, / without a session: $root_code, app not served)."
 echo "Rollback: ./deploy.sh $PREV"
 # The VPS gate (relay + image lane) must match the gate just built here; warns loudly, never fails the deploy.
