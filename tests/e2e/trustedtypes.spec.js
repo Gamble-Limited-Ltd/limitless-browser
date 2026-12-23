@@ -29,7 +29,7 @@ async function run(page, meta) {
   await page.evaluate(SETUP);
   await page.evaluate(([html]) => { window.__pages = { 'https://tt.test/': { headers: { 'content-type': 'text/html', 'content-security-policy': "require-trusted-types-for 'script'" }, body: html } }; LB_go('https://tt.test/'); }, [PAGE(meta)]);
   let f;
-  await expect.poll(async () => { f = page.frames().find((x) => x.url().startsWith('blob:')); return f ? f.evaluate(() => !!window.__tt).catch(() => false) : false; }, { timeout: 15000 }).toBe(true);
+  await expect.poll(async () => { f = page.frames().find((x) => /^blob:|\/view\/frame\.html/.test(x.url())); return f ? f.evaluate(() => !!window.__tt).catch(() => false) : false; }, { timeout: 15000 }).toBe(true);
   return { f, errors };
 }
 

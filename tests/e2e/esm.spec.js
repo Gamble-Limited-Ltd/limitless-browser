@@ -36,7 +36,7 @@ async function setup(page) {
   await page.evaluate(SETUP);
   return { direct, errors };
 }
-const pageFrame = (page) => page.frames().find((f) => f.url().startsWith('blob:'));
+const pageFrame = (page) => page.frames().find((f) => /^blob:|\/view\/frame\.html/.test(f.url()));
 async function inFrame(page, fn, arg) {
   for (let i = 0; i < 100; i++) { const f = pageFrame(page); if (f) return f.evaluate(fn, arg); await page.waitForTimeout(50); }
   throw new Error('no page frame');

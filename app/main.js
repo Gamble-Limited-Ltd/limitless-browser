@@ -851,33 +851,30 @@ function lbPrivGuard(g, top) {
             // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
             function lbIsoInstall(origin) {
                 if (window.LB_iso || (location.protocol !== 'http:' && location.protocol !== 'https:') || origin === location.origin) return;
-                const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src'), revoke = URL.revokeObjectURL.bind(URL);
-                const shell = origin + '/view/frame.html', st = new WeakMap(), minted = new Map(), waits = new Map();
+                const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+                const shell = origin + '/view/frame.html', st = new WeakMap();
                 const blobRe = new RegExp('blob:' + location.origin.replace(/[.\[\]]/g, '\\$&') + '/[0-9a-f-]{36}', 'g');
                 const send = (w, m) => { if (w) window.postMessage.call(w, m, origin); };
-                let seq = 0, mintOk;
-                const mint = document.createElement('iframe'), mintReady = new Promise(ok => { mintOk = ok; });
-                mint.id = 'lbIsoMint'; mint.setAttribute('sandbox', 'allow-same-origin allow-scripts'); mint.style.display = 'none'; mint.setAttribute('aria-hidden', 'true');
-                src.set.call(mint, shell + '#mint'); document.body.appendChild(mint);
-                // an app-origin blob: URL a page refers to (scripts, fonts, images) gets a twin made on the view origin
-                function twin(u) {
-                    let p = minted.get(u);
-                    if (!p) minted.set(u, p = (async () => {
-                        let blob = await (await fetch(u)).blob();
-                        if (/javascript|css/.test(blob.type)) blob = new Blob([await rewrite(await blob.text())], { type: blob.type });
-                        await mintReady;
-                        const id = ++seq;
-                        return new Promise(ok => { waits.set(id, ok); send(mint.contentWindow, { lbview: 'blob', id, blob }); });
-                    })().catch(() => u));
-                    return p;
+                // A view-origin page cannot load our blob: URLs, so the Blobs a text refers to (scripts, styles, fonts, images) travel with it and
+                // the receiving frame makes its own URLs. Dependencies come first: [url, blob, refersToEarlierOnes].
+                async function pack(text) {
+                    const out = [], seen = new Set();
+                    async function walk(t) {
+                        const found = t.match(blobRe) || [];
+                        for (const u of found) {
+                            if (seen.has(u)) continue;
+                            seen.add(u);
+                            try {
+                                const blob = await (await fetch(u)).blob();
+                                const nested = /javascript|css/.test(blob.type) && await walk(await blob.text());
+                                out.push([u, blob, nested]);
+                            } catch (_) {}
+                        }
+                        return found.length > 0;
+                    }
+                    await walk(String(text));
+                    return out;
                 }
-                async function rewrite(text) {
-                    const found = [...new Set(text.match(blobRe) || [])];
-                    if (!found.length) return text;
-                    const map = new Map(await Promise.all(found.map(async u => [u, await twin(u)])));
-                    return text.replace(blobRe, u => map.get(u));
-                }
-                URL.revokeObjectURL = (u) => { const p = minted.get(u); if (p) { minted.delete(u); p.then(v => send(mint.contentWindow, { lbview: 'revoke', url: v })); } revoke(u); };
                 Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
                     configurable: true, enumerable: true,
                     get() { const s = st.get(this); return s ? s.url : src.get.call(this); },
@@ -885,7 +882,7 @@ function lbPrivGuard(g, top) {
                         v = String(v);
                         if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
                         const n = Math.random().toString(36).slice(2), side = this.__lbSide = this.__lbSide ? 0 : 1;
-                        st.set(this, { url: v, n, wait: true, html: fetch(v).then(r => r.text()).then(rewrite) });
+                        st.set(this, { url: v, n, wait: true, doc: fetch(v).then(r => r.text()).then(async html => ({ lbview: 'doc', html, blobs: await pack(html) })) });
                         this.__lbY = 0; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
                         src.set.call(this, shell + '?' + side + '#' + n);
                     },
@@ -894,12 +891,10 @@ function lbPrivGuard(g, top) {
                 window.addEventListener('message', (e) => {
                     const d = e.data;
                     if (e.origin !== origin || !d || !d.lbview) return;
-                    if (d.lbview === 'blob') { if (e.source === mint.contentWindow) { const ok = waits.get(d.id); waits.delete(d.id); if (ok) ok(d.url); } return; }
                     if (d.lbview !== 'ready') return;
-                    if (e.source === mint.contentWindow) { mintOk(); return; }
                     const f = frameOf(e.source), s = f && st.get(f);
                     if (!s || !s.wait || s.n !== d.n) return;
-                    s.html.then(html => { if (st.get(f) !== s) return; s.wait = false; s.first = true; send(f.contentWindow, { lbview: 'doc', html }); }, () => {});
+                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; lbWho.delete(f.contentWindow); send(f.contentWindow, m); }, () => {});
                 });
                 // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
                 document.addEventListener('load', (e) => {
@@ -908,7 +903,107 @@ function lbPrivGuard(g, top) {
                     if (s.wait && !e.target.hasAttribute('srcdoc')) { e.stopImmediatePropagation(); return; }
                     e.target.__lbOurs = !!s.first; s.first = false;
                 }, true);
-                window.LB_iso = { origin };
+                window.LB_iso = { origin, pack, blobRe: blobRe.source };
+            }
+            // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
+            // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
+            // random key, the runtime sends it first ('lbhello'), and the window is bound to what the app wrote down for that key.
+            var lbWho = new WeakMap(), lbKeys = new Map(), lbPreflights = new Map(), lbNavFrom = null, lbDocFor = null, lbGeoOk = new Set();
+            function lbKey(url, extra) {
+                const k = crypto.randomUUID();
+                lbKeys.set(k, Object.assign({ url, origin: new URL(url, location.href).origin }, extra));
+                if (lbKeys.size > 4000) lbKeys.delete(lbKeys.keys().next().value);
+                return k;
+            }
+            function lbWhoIs(ev) {
+                const view = !window.LB_iso || ev.origin === window.LB_iso.origin || ev.origin === 'null';   // a frame that left for a real page is nobody
+                if (!view) return undefined;
+                let w = ev.source, who = lbWho.get(w);
+                // about:blank and srcdoc children are their parent's origin; a null-origin (data:) frame must have said hello itself
+                if (window.LB_iso && ev.origin === window.LB_iso.origin) for (let i = 0; !who && i < 5 && w && w.parent && w.parent !== w; i++) { w = w.parent; who = lbWho.get(w); }
+                return who;
+            }
+            // Refused under the new rules: counted and noted, so the sites suite can show which real sites relied on the old behaviour.
+            function lbRefused(kind, detail) {
+                const c = window.LB_refused || (window.LB_refused = {});
+                c[kind] = (c[kind] || 0) + 1;
+                console.info('[isolate] refused ' + kind + (detail ? ' ' + String(detail).slice(0, 120) : ''));
+            }
+            const lbOriginOf = (u) => { try { return new URL(u).origin; } catch (_) { return ''; } };
+            // shortcut: no full public suffix list (common two-part and hosting suffixes only); add the list if a wrong same-site pair shows up
+            function lbSiteOf(u) {
+                try {
+                    const x = new URL(u), h = x.hostname, p = h.split('.');
+                    if (/^[\d.]+$|:/.test(h) || p.length < 3) return x.protocol + h;
+                    const two = /^([^.]+\.)?(co|com|net|org|gov|ac|edu)\.[a-z]{2}$|(github|gitlab)\.io$|(pages|workers)\.dev$|(vercel|netlify|web|firebaseapp|herokuapp)\.app$|(herokuapp|firebaseapp|blogspot|cloudfront|amazonaws|azurewebsites)\.(com|net)$/.test(p.slice(-2).join('.'));
+                    return x.protocol + p.slice(two ? -3 : -2).join('.');
+                } catch (_) { return ''; }
+            }
+            // The Cookie header for one hop of a request a document asked for. opts: __by (its URL), __mode (cors, same-origin, no-cors,
+            // frame), __cred (include, same-origin, omit), __nocred (a cross-site frame: never cookies), __nav (top-level navigation).
+            function lbJar(opts, url) {
+                if (!window.LB_iso || !opts.__by) return getCookieHeader(url);
+                if (opts.__nocred) return '';
+                if (!opts.__nav) {
+                    const same = lbOriginOf(url) === lbOriginOf(opts.__by), cred = opts.__cred || (opts.__mode === 'cors' || opts.__mode === 'same-origin' ? 'same-origin' : 'include');
+                    if (cred === 'omit' || (!same && (cred !== 'include' || opts.__mode === 'frame'))) return '';
+                }
+                return getCookieHeader(url, { from: opts.__by, lax: !!opts.__nav && /^(GET|HEAD)?$/i.test(opts.method || '') });
+            }
+            const LB_SAFE_REQ = /^(accept|accept-language|content-language|content-type|range)$/i;
+            const LB_FORBIDDEN_REQ = /^(cookie2?|origin|referer|host|connection|content-length|date|dnt|expect|keep-alive|te|trailer|transfer-encoding|upgrade|via|proxy-.*|sec-.*|access-control-request-.*)$/i;
+            const lbSimpleType = (v) => /^\s*(application\/x-www-form-urlencoded|multipart\/form-data|text\/plain)\s*(;|$)/i.test(v);
+            function lbUnsafeHeaders(h) { return Object.keys(h).filter(k => k !== '__body_b64__' && (!LB_SAFE_REQ.test(k) || (/^content-type$/i.test(k) && !lbSimpleType(h[k])))).map(k => k.toLowerCase()).sort(); }
+            // Before a page's request leaves: what Chrome would not let it set or send. Returns the options to use, or throws.
+            async function lbCorsOut(url, opts) {
+                const by = lbOriginOf(opts.__by), cross = lbOriginOf(url) !== by, method = String(opts.method || 'GET').toUpperCase();
+                const headers = {};
+                for (const [k, v] of Object.entries(opts.headers || {})) { if (LB_FORBIDDEN_REQ.test(k)) continue; headers[k] = v; }
+                const mode = opts.__mode === 'opaque' ? 'no-cors' : opts.__mode || 'no-cors', out = { ...opts, headers, __from: opts.__by.split('#')[0] };
+                if (!cross) return out;
+                const no = (why) => { lbRefused(why, lbOriginOf(url)); throw new TypeError('Failed to fetch'); };
+                if (mode === 'same-origin') no('same-origin mode');
+                const unsafe = lbUnsafeHeaders(headers), simple = /^(GET|HEAD|POST)$/.test(method) && !unsafe.length;
+                if (mode === 'no-cors' && !simple) no('no-cors request with unsafe method or header');
+                if (mode !== 'cors') return out;
+                headers.Origin = by;
+                if (simple) return out;
+                const cred = opts.__cred === 'include', key = [by, url, method, unsafe.join(), cred].join(' ');
+                if ((lbPreflights.get(key) || 0) > Date.now()) return out;
+                let res;
+                try {
+                    res = await curl.fetch(url, { method: 'OPTIONS', redirect: 'manual', signal: opts.signal, headers: { Origin: by, 'Access-Control-Request-Method': method, ...(unsafe.length ? { 'Access-Control-Request-Headers': unsafe.join(',') } : {}) } });
+                } catch (e) { no('preflight failed'); }
+                const g = (n) => (res.headers && res.headers.get(n)) || '', list = (n) => g(n).split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+                const origin = g('access-control-allow-origin'), methods = list('access-control-allow-methods'), allowed = list('access-control-allow-headers');
+                if (res.status < 200 || res.status > 299 || !(cred ? origin === by && g('access-control-allow-credentials') === 'true' : origin === by || origin === '*')) no('preflight refused');
+                if (!/^(GET|HEAD|POST)$/.test(method) && !methods.includes(method.toLowerCase()) && !(!cred && methods.includes('*'))) no('preflight method');
+                if (unsafe.some(h => !allowed.includes(h) && !(!cred && h !== 'authorization' && allowed.includes('*')))) no('preflight header');
+                lbPreflights.set(key, Date.now() + Math.min(600, Number(g('access-control-max-age')) || 5) * 1000);
+                return out;
+            }
+            // Chrome's opaque answers (ORB): media, styles, fonts and scripts load cross-origin; documents and data never do.
+            function lbOpaqueOk(url, headers, mime) {
+                const t = String(headers['content-type'] || mime || '').split(';')[0].trim().toLowerCase(), nosniff = /nosniff/i.test(headers['x-content-type-options'] || '');
+                if (/^(image|audio|video|font)\/|^text\/css$|(java|ecma)script|^application\/(x-)?font|^application\/(vnd\.ms-fontobject|wasm|vnd\.apple\.mpegurl|x-mpegurl|dash\+xml)$/.test(t)) return true;
+                return !nosniff && /^(|text\/plain|(binary|application)\/octet-stream)$/.test(t) && /\.(m?js|css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm|m4s|m4v|m4a|mp3|ogg|ts|wasm)(\?|#|$)/i.test(url);
+            }
+            // What of an answer the page may see. r: {status, headers (lower case), mime, buf, finalUrl}. Returns it, maybe with less, or throws.
+            function lbCorsIn(url, opts, r) {
+                if (r.skipped) return r;
+                const by = lbOriginOf(opts.__by), same = lbOriginOf(url) === by && (!r.finalUrl || lbOriginOf(r.finalUrl) === by), mode = opts.__mode || 'no-cors';
+                if (same || mode === 'frame') return r;
+                if (mode === 'opaque') return { ...r, status: 200, mime: '', headers: {}, buf: new ArrayBuffer(0), opaque: true };   // fetch(mode: 'no-cors'): sent, never readable
+                const h = r.headers || {}, cred = opts.__cred === 'include', acao = h['access-control-allow-origin'];
+                const ok = cred ? acao === by && h['access-control-allow-credentials'] === 'true' : acao === by || acao === '*';
+                if (mode === 'cors' && ok) {
+                    const seen = String(h['access-control-expose-headers'] || '').toLowerCase().split(',').map(x => x.trim());
+                    if (!cred && seen.includes('*')) return r;
+                    return { ...r, headers: Object.fromEntries(Object.entries(h).filter(([k]) => /^(cache-control|content-language|content-length|content-type|expires|last-modified|pragma)$/.test(k) || seen.includes(k))) };
+                }
+                if (mode === 'no-cors' && (ok || lbOpaqueOk(r.finalUrl || url, h, r.mime))) return r;
+                lbRefused(mode === 'cors' ? 'no CORS permission' : 'cross-origin document or data', lbOriginOf(url));
+                throw new TypeError('Failed to fetch');
             }
             const lbFeaturesLoad = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -3530,6 +3625,8 @@ ${rpBtn}
                     p: (attrs.path && attrs.path.startsWith("/")) ? attrs.path : "/",
                     exp: null, http: ("httponly" in attrs) ? 1 : 0
                 };
+                const ss = String(attrs.samesite || '').toLowerCase();
+                if (ss === 'none' || ss === 'strict') c.ss = ss;   // unset is Lax, as in Chrome
                 if (attrs.domain) {
                     const dom = attrs.domain.replace(/^\./, "").toLowerCase();
                     // a cookie may only widen its domain to a suffix of the setting host
@@ -3545,7 +3642,7 @@ ${rpBtn}
                 const old = cookieList.find(same), dead = !!(c.exp && c.exp <= Date.now());
                 cookieList = cookieList.filter(x => !same(x));
                 if (!dead) cookieList.push(c);
-                const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http;
+                const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http && old.ss === c.ss;
                 if (!unchanged || _cjStale) saveCookieJar();
             }
 
@@ -3589,11 +3686,14 @@ ${rpBtn}
                     .filter(c => c.ho ? host === c.d : (host === c.d || host.endsWith("." + c.d)))
                     .filter(c => !path || path === c.p || (path.startsWith(c.p) && (c.p.endsWith("/") || path[c.p.length] === "/")))
                     .filter(c => !(opts.forDocument && c.http))
+                    // opts.from: the requesting document (features.isolate). Cross-site: only SameSite=None, plus Lax on a top-level GET.
+                    .filter(c => !opts.from || lbSiteOf(opts.from) === lbSiteOf(u.href) || c.ss === 'none' || (opts.lax && c.ss !== 'strict'))
                     .map(c => c.n + "=" + c.v).join("; ");
             }
 
             function syncCookiesToFrame(origin) {
                 if (!frame.contentWindow) return;
+                if (window.LB_iso) { const who = lbWho.get(frame.contentWindow); if (!who || who.nocred || who.origin !== lbOriginOf(origin)) return; }
                 const cookie = getCookieHeader(origin, { forDocument: true });
                 lbPostTo(frame.contentWindow, {
                     t: "cookieSync",
@@ -6892,7 +6992,7 @@ ${rpBtn}
                     if (currentDetailTab !== 'box') return;
                     const content = $('elemDetailContent');
                     if (!content) return;
-                    const b = e.data.box || {};
+                    const b = Object.fromEntries(Object.entries(e.data.box || {}).map(([k, v]) => [k, Number(v) || 0]));   // numbers only: this goes into markup
                     const mt = b.marginTop ?? 0, mr = b.marginRight ?? 0, mb = b.marginBottom ?? 0, ml = b.marginLeft ?? 0;
                     const pt = b.paddingTop ?? 0, pr = b.paddingRight ?? 0, pb = b.paddingBottom ?? 0, pl = b.paddingLeft ?? 0;
                     const w = b.width?.toFixed(1) ?? '-';
@@ -7637,7 +7737,11 @@ ${rpBtn}
             }
             // MS-8: bytes received and response cache hits for the current load (kb, hit in the field sample)
             async function queueFetch(url, opts, priority) {
-                const r = await queueFetchRaw(url, opts, priority), c = window.__lbPerf.cur;
+                const gated = !!(window.LB_iso && opts && opts.__by && !opts.__nav);
+                if (gated && !shouldSkip(url)) opts = await lbCorsOut(url, opts);
+                let r = await queueFetchRaw(url, opts, priority);
+                const c = window.__lbPerf.cur;
+                if (gated) r = lbCorsIn(url, opts, r);
                 if (c && r && r.buf) { c.fetches = (c.fetches || 0) + 1; if (r.fromCache) c.hits = (c.hits || 0) + 1; else c.bytes = (c.bytes || 0) + r.buf.byteLength; }
                 return r;
             }
@@ -7694,7 +7798,8 @@ ${rpBtn}
 
                 // On-device cache: a fresh entry is served as is; a stale one with a validator is revalidated below
                 // (If-None-Match / If-Modified-Since); anything else goes to the network.
-                const _cacheable = lbCacheableRequest(opts);
+                const _solo = !!(window.LB_iso && opts.__by) && lbJar(opts, url) !== getCookieHeader(url);
+                const _cacheable = !_solo && lbCacheableRequest(opts);
                 if (!_cacheable && lbHC2() && lbCacheOn() && /^(POST|PUT|DELETE|PATCH)$/i.test(String(opts.method || ''))) lbCacheForget(url);   // httpCache2: a write to this URL drops its entry
                 if (_cacheable) {
                     const hit = await lbCacheLookup(url, opts);
@@ -7726,7 +7831,7 @@ ${rpBtn}
 
                 // BF-8: only reads are shared. A PUT or PATCH to a URL already in flight used to get the other answer and was never sent.
                 const _read = /^(GET|HEAD)?$/i.test(opts.method || '');
-                if (inFlight.has(url) && _read && !opts.__lbStream) {
+                if (inFlight.has(url) && _read && !opts.__lbStream && !_solo) {
                     const entry = inFlight.get(url);
                     // stallRescue: an aborted entry that has not settled yet is dead, start a new request
                     if (entry && !(window.LB_features.stallRescue === true && entry.controller.signal.aborted)) {
@@ -7759,7 +7864,7 @@ ${rpBtn}
 
                 // 1.2 M (features.scriptDedup): the same script URL asked for again during one page load is answered from this memo (uncacheable
                 // scripts were fetched up to four times: Gemini 58 MB for 15 MB unique). Per navigation, bounded by bytes, GET 200 without Range.
-                const _sd = window.LB_features.scriptDedup !== false && priority === PRIORITY.js && _read && !(opts.headers && (opts.headers.Range || opts.headers.range));
+                const _sd = !_solo && window.LB_features.scriptDedup !== false && priority === PRIORITY.js && _read && !(opts.headers && (opts.headers.Range || opts.headers.range));
                 if (_sd) {
                     const nav = window.__lbPerf && window.__lbPerf.cur;
                     if (lbScriptMemo.nav !== nav) { lbScriptMemo.nav = nav; lbScriptMemo.map.clear(); lbScriptMemo.bytes = 0; }
@@ -8039,7 +8144,7 @@ ${rpBtn}
                     (opts.__img || /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(url.split(/[?#]/)[0]))) headers.Accept = LB_IMG_ACCEPT;
                 if (window.LB_features.compress === false && !headers['Accept-Encoding'] && !headers['accept-encoding']) headers['Accept-Encoding'] = 'identity';
                 let origin = new URL(url).origin;
-                const cookieHeader = opts.__nocookie ? '' : getCookieHeader(url);   // BX-8: the search page fetch sends and stores no cookies
+                const cookieHeader = opts.__nocookie ? '' : lbJar(opts, url);   // BX-8: the search page fetch sends and stores no cookies
                 let usedJarCookie = false;
                 if (cookieHeader && !headers.Cookie && !headers.cookie) {
                     headers.Cookie = cookieHeader;
@@ -8262,7 +8367,7 @@ ${rpBtn}
                 while (resp.status >= 300 && resp.status < 400 && resp.headers?.get?.("location") && redirectCount < 12) {
                     // Capture Set-Cookie from each redirect hop before following (logins
                     // and consent flows set their cookie on the 3xx, not the final 200).
-                    if (!opts.__nocookie) captureSetCookies(origin, resp);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by))) captureSetCookies(origin, resp);
                     // 307/308 preserve method + body; 301/302/303 downgrade POST→GET.
                     const _preserve = resp.status === 307 || resp.status === 308;
                     const loc = resp.headers.get("location");
@@ -8270,7 +8375,7 @@ ${rpBtn}
                     log(`<i class="fas fa-arrow-right-arrow-left" style="color:var(--warn)"></i><span style="color:var(--tx3)">${resp.status}</span> → ${nextUrl.slice(0, 60)}`, "warn");
                     url = nextUrl;
                     origin = new URL(url).origin;
-                    const nextCookie = getCookieHeader(url);
+                    const nextCookie = opts.__nocookie ? '' : lbJar(opts, url);
                     if (usedJarCookie) headers.Cookie = nextCookie;
                     else if (nextCookie && !headers.Cookie && !headers.cookie) {
                         headers.Cookie = nextCookie;
@@ -8303,7 +8408,7 @@ ${rpBtn}
                         skip = +m[1]; const end = Math.min(tot - 1, m[2] ? +m[2] : tot - 1); left = end - skip + 1; status = 206;
                         hd['content-range'] = 'bytes ' + skip + '-' + end + '/' + tot; hd['content-length'] = String(left);
                     }
-                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by)) && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
                     st.start(status, hd, mime);
                     const feed = async (v) => {
                         const from = Math.max(0, skip - pos), to = Math.min(v.length, skip + left - pos); pos += v.length;
@@ -8338,7 +8443,7 @@ ${rpBtn}
                 } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader && (_ahead = await lbStreamAhead(resp.body.getReader())).rd) {
                     // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
                     const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
-                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by)) && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
                     return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: _ahead.rd };
                 } else {
                     buf = _ahead ? _ahead.buf : await resp.arrayBuffer();
@@ -8536,12 +8641,14 @@ ${rpBtn}
                 } catch { }
             }
 
-            async function handleSSE(id, url, headers, tabSignal) {
+            async function handleSSE(id, url, headers, tabSignal, by) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> SSE: ${url.slice(0, 50)}`, "stream");
                 try {
-                    const _sseCookie = getCookieHeader(url);
+                    const gate = by ? await lbCorsOut(url, { ...by, headers: {} }) : null;
+                    if (gate) headers = gate.headers;
+                    const _sseCookie = gate ? lbJar(gate, url) : getCookieHeader(url);
                     const resp = await curl.fetch(url, {
                         method: "GET",
                         headers: {
@@ -8551,6 +8658,7 @@ ${rpBtn}
                         },
                         signal: tabSignal || abortCtrl?.signal
                     });
+                    if (gate) lbCorsIn(url, gate, { headers: Object.fromEntries(resp.headers), finalUrl: resp.url });
                     const reader = resp.body?.getReader?.();
                     if (!reader) {
                         const buf = await resp.arrayBuffer();
@@ -8610,17 +8718,18 @@ ${rpBtn}
             // request is aborted and the slot is freed.
             const lbMediaAborts = new Map();
             const lbQAborts = new Map();   // BF-8: uploads the page may still abort, by request id
-            async function lbMediaStream(id, url, opts, tabSignal) {
+            async function lbMediaStream(id, url, opts, tabSignal, by) {
                 const ac = new AbortController(); lbMediaAborts.set(id, ac);
                 if (tabSignal) { if (tabSignal.aborted) ac.abort(); else tabSignal.addEventListener('abort', () => ac.abort(), { once: true }); }
                 const post = (m, x) => lbPostTo(frame.contentWindow, { i: id, ...m }, '*', x);
                 let started = false;
                 try {
                     const h = { ...(opts.headers || {}) };
-                    const ck = getCookieHeader(url); if (ck && !h.Cookie && !h.cookie) h.Cookie = ck;
+                    if (!by) { const ck = getCookieHeader(url); if (ck && !h.Cookie && !h.cookie) h.Cookie = ck; }
+                    let ok = !by;   // isolate: no byte goes to the page before the answer's headers have passed
                     await queueFetch(url, {
-                        method: 'GET', headers: h, signal: ac.signal,
-                        __lbStream: { start: (status, headers) => { started = true; post({ t: 'streamStart', status, headers }); }, chunk: (u8) => { const b = u8.buffer; post({ t: 'streamData', b }, [b]); } }
+                        method: 'GET', headers: h, signal: ac.signal, ...by,
+                        __lbStream: { start: (status, headers) => { if (by) { try { headers = lbCorsIn(url, by, { headers }).headers; ok = true; } catch (e) { post({ t: 'streamError', error: e.message }); ac.abort(); return; } } started = true; post({ t: 'streamStart', status, headers }); }, chunk: (u8) => { const b = u8.buffer; if (ok) post({ t: 'streamData', b }, [b]); } }
                     }, PRIORITY.other);
                     post({ t: 'streamEnd' });
                 } catch (e) {
@@ -8629,13 +8738,14 @@ ${rpBtn}
                 } finally { lbMediaAborts.delete(id); }
             }
 
-            async function handleStreamFetch(id, url, opts, tabSignal) {
+            async function handleStreamFetch(id, url, opts, tabSignal, by) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> Stream: ${url.slice(0, 50)}`, "stream");
                 try {
-                    const _stHeaders = { ...(opts.headers || {}) };
-                    const _stCookie = getCookieHeader(url);
+                    const gate = by ? await lbCorsOut(url, { ...by, method: opts.method, headers: opts.headers }) : null;
+                    const _stHeaders = { ...((gate || opts).headers || {}) };
+                    const _stCookie = gate ? lbJar(gate, url) : getCookieHeader(url);
                     if (_stCookie && !_stHeaders.Cookie && !_stHeaders.cookie) _stHeaders.Cookie = _stCookie;
                     const _stB64 = _stHeaders.__body_b64__ === '1';
                     delete _stHeaders.__body_b64__;
@@ -8647,7 +8757,8 @@ ${rpBtn}
                     });
                     const hdrs = {};
                     resp.headers?.forEach?.((v, k) => hdrs[k.toLowerCase()] = v);
-                    try { if (captureSetCookies(new URL(url).origin, resp)) syncCookiesToFrame(new URL(url).origin); } catch (e) {}
+                    try { if ((!gate || lbJar(gate, url) || lbOriginOf(url) === lbOriginOf(gate.__by)) && captureSetCookies(new URL(url).origin, resp)) syncCookiesToFrame(new URL(url).origin); } catch (e) {}
+                    if (gate) lbCorsIn(url, gate, { headers: hdrs, finalUrl: resp.url });
                     lbPostTo(frame.contentWindow, {
                         t: 'streamStart',
                         i: id,
@@ -8701,6 +8812,9 @@ ${rpBtn}
                 const proxySkipList = getCustomFilters().network;
                 let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
                 try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
+                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: none of that site's storage)
+                const nocred = !!(window.LB_iso && lbDocFor && (lbDocFor.nocred || lbOriginOf(baseUrl) !== lbOriginOf(lbDocFor.by)));
+                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred }) + "' }, '*');" : '';
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -8713,7 +8827,7 @@ addEventListener('unhandledrejection', e => { try { window.__perr.push('REJECT: 
 // and streams route to the real proxy instead of a middle frame that ignores
 // them. Limitless replies to ev.source, so each frame gets its own responses.
 const parent = window.top;
-
+${hello}
 const Base64=(()=>{const C='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';const E=new Uint8Array(256);for(let i=0;i<C.length;i++)E[C.charCodeAt(i)]=i;E['='.charCodeAt(0)]=0;function encode(input){let bytes=typeof input==='string'?(()=>{const b=new Uint8Array(input.length);for(let i=0;i<input.length;i++)b[i]=input.charCodeAt(i)&0xff;return b;})():input instanceof ArrayBuffer?new Uint8Array(input):input;const len=bytes.length,rem=len%3,end=len-rem,out=new Array((Math.floor(len/3)*4)+(rem?4:0));let o=0;for(let i=0;i<end;i+=3){const b0=bytes[i],b1=bytes[i+1],b2=bytes[i+2];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4|b1>>4];out[o++]=C[(b1&15)<<2|b2>>6];out[o++]=C[b2&63];}if(rem===1){const b0=bytes[end];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4];out[o++]='=';out[o++]='=';}else if(rem===2){const b0=bytes[end],b1=bytes[end+1];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4|b1>>4];out[o++]=C[(b1&15)<<2];out[o++]='=';}return out.join('');}function decode(b64){if(b64 instanceof ArrayBuffer)return new Uint8Array(b64);if(!b64)return new Uint8Array(0);b64=b64.replace(/\\s/g,'');const r=b64.length%4;if(r===2)b64+='==';else if(r===3)b64+='=';const len=b64.length;let bl=(len/4)*3;if(b64[len-1]==='=')bl--;if(b64[len-2]==='=')bl--;const out=new Uint8Array(bl);let o=0;for(let i=0;i<len;i+=4){const e0=E[b64.charCodeAt(i)],e1=E[b64.charCodeAt(i+1)],e2=E[b64.charCodeAt(i+2)],e3=E[b64.charCodeAt(i+3)];out[o++]=(e0<<2)|(e1>>4);if(o<bl)out[o++]=((e1&15)<<4)|(e2>>2);if(o<bl)out[o++]=((e2&3)<<6)|e3;}return out;}function decodeToString(b64){const bytes=decode(b64);let s='';const CH=32768;for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return s;}return{encode,decode,decodeToString};})();
 
 const BASE = ${JSON.stringify(baseUrl)};
@@ -8735,6 +8849,12 @@ const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
 const LB_ISO = ${JSON.stringify(!!window.LB_iso)};   // features.isolate: this document is on the view origin and cannot touch the app
 const LB_CHALLENGE = ${JSON.stringify(LB_CHALLENGE_HOSTS)};
 const LB_VISFIRST = ${JSON.stringify(window.LB_features.visibleFirst === true)};
+const lbBlobMap = window.__lbBlobMap || new Map(); delete window.__lbBlobMap;   // isolate: app blob: URL -> the one made on this origin
+async function lbMint(list) {
+  const re = new RegExp(${JSON.stringify(window.LB_iso ? window.LB_iso.blobRe : '(?!)')}, 'g'), swap = t => t.replace(re, u => lbBlobMap.get(u) || u);
+  for (const [u, b, nested] of list) if (!lbBlobMap.has(u)) lbBlobMap.set(u, URL.createObjectURL(nested ? new Blob([swap(await b.text())], { type: b.type }) : b));
+  return swap;
+}
 if (LB_ISO) {   // what the app used to read from this document, pushed instead; and what it used to call on it
   const st = { y: 0, audio: false, touched: false, big: false };
   const push = () => { st.y = window.scrollY || 0; window.top.postMessage({ t: 'lbst', ...st }, '*'); };
@@ -8779,8 +8899,8 @@ if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
 const LB_FONTSWAP = ${JSON.stringify(window.LB_features.fontSwap === true)};   // LD-13: script-made FontFace objects get display swap
 if (LB_FONTSWAP && window.FontFace) { const _FF = window.FontFace; window.FontFace = class FontFace extends _FF { constructor(f, s, d) { super(f, s, d && d.display ? d : Object.assign({}, d, { display: 'swap' })); } }; }
 const LB_NODIRECT = ${JSON.stringify(window.LB_features.noDirect !== false)};   // L1: a script the proxy cannot fetch is never loaded directly
-const INIT_COOKIES = ${JSON.stringify((() => { try { return getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
-const INIT_LS = ${JSON.stringify((() => { try { return getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
+const INIT_COOKIES = ${JSON.stringify((() => { try { return nocred ? '' : getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
+const INIT_LS = ${JSON.stringify((() => { try { return nocred ? {} : getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
 
 function shouldSkip(url) {
   if (YT_BLOCK) { try { const y = new URL(url).hostname.toLowerCase(); if (YT_HOSTS.some(d => y === d || y.endsWith('.' + d))) return true; } catch {} }
@@ -9103,7 +9223,7 @@ window.addEventListener('message', e => {
       else if (g.err) { try { g.err({ code: d.code || 2, message: d.message || '', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); } catch(err) {} }
     }
   }
-  if (d.t === 'r') { const p = pending.get(d.i); if (p) { pending.delete(d.i); clearTimeout(p.tm); d.e ? p.rj(new Error(d.e)) : p.rs(d); } }
+  if (d.t === 'r') { const p = pending.get(d.i); if (p) { pending.delete(d.i); clearTimeout(p.tm); if (d.e) p.rj(new Error(d.e)); else if (d.lbBlobs && d.lbBlobs.length) lbMint(d.lbBlobs).then(swap => { d.d = swap(d.d); p.rs(d); }, p.rj); else p.rs(d); } }
   if (d.t === 'ext:bridgeResp') { const rr = __extPending.get(d.i); if (rr) { __extPending.delete(d.i); rr(d.result); } }
   if (d.t === 'ext:tabMsg') { const arr = __extMsgListeners[d.extId] || []; arr.slice().forEach(fn => { try { fn(d.msg, { id: d.extId }, function(){}); } catch(e){} }); }
   if (d.t === 'sse') { const h = sseHandlers.get(d.i); if (h) { if (d.error) { h.onerror?.(new Event('error')); sseHandlers.delete(d.i); } else if (d.done) { sseHandlers.delete(d.i); } else if (d.chunk) { h.onchunk?.(d.chunk); } } }
@@ -9435,13 +9555,14 @@ window.fetch = async function(input, init = {}) {
       parent.postMessage({ t: 'stream', media: 1, i, url, opts: { method, headers } }, '*');
     });
   }
+  const lbHow = () => { const m = init.mode || (isRequest && input.mode) || 'cors'; return { mode: m === 'no-cors' ? 'opaque' : m, credentials: init.credentials || (isRequest && input.credentials) || 'same-origin' }; };
   const wantsStream = headers['accept']?.includes('text/event-stream') || headers['Accept']?.includes('text/event-stream');
   if (wantsStream) {
     return new Promise((resolve, reject) => {
       const i = ++rid; let responseHeaders = {}; let status = 200; let controller;
       const stream = new ReadableStream({ start(c) { controller = c; }, cancel() { streamHandlers.delete(i); } });
       streamHandlers.set(i, { onstart: (s, h) => { status = s; responseHeaders = h; }, ondata: (arr) => { controller?.enqueue(arr); }, onend: () => { controller?.close(); }, onerror: (e) => { controller?.error(e); reject(e); } });
-      parent.postMessage({ t: 'stream', i, url, opts: { method, headers, body } }, '*');
+      parent.postMessage({ t: 'stream', i, url, opts: { method, headers, body, ...lbHow() } }, '*');
       setTimeout(() => { resolve(new Response(stream, { status, headers: new Headers(responseHeaders) })); }, 50);
     });
   }
@@ -9449,10 +9570,11 @@ window.fetch = async function(input, init = {}) {
   // fetches don't hang on a promise that only settles after the 45s req() timeout.
   const signal = init.signal || (isRequest ? input.signal : null);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const reqPromise = req(url, { method, headers, body }, body != null ? signal : null);   // BF-8: an aborted upload stops on the network too
+  const reqPromise = req(url, { method, headers, body, ...lbHow() }, body != null ? signal : null);   // BF-8: an aborted upload stops on the network too
   const r = await (signal
     ? Promise.race([reqPromise, new Promise((_, rj) => signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')), { once: true }))])
     : reqPromise);
+  if (r.o) { const o = new Response(null); Object.defineProperties(o, { type: { value: 'opaque' }, status: { value: 0 }, ok: { value: false } }); return o; }
   const arr = Base64.decode(r.d || '');
   const st = r.s || 200;
   return new Response([204, 205, 304].includes(st) ? null : arr, { status: st, headers: new Headers(r.h || {}) });   // a null-body status with a body throws
@@ -9465,7 +9587,7 @@ window.EventSource = class extends EventTarget {
     const i = ++rid; this._id = i; let buffer = ''; let lastEventId = ''; let eventType = 'message'; let data = '';
     const processLine = (line) => { if (line === '') { if (data) { const evt = new MessageEvent(eventType, { data: data.slice(0, -1), lastEventId }); this.dispatchEvent(evt); if (eventType === 'message' && this.onmessage) this.onmessage(evt); } data = ''; eventType = 'message'; } else if (line.startsWith('data:')) { data += line.slice(5).trim() + '\\n'; } else if (line.startsWith('event:')) { eventType = line.slice(6).trim(); } else if (line.startsWith('id:')) { lastEventId = line.slice(3).trim(); } };
     sseHandlers.set(i, { onchunk: (chunk) => { buffer += chunk; const lines = buffer.split('\\n'); buffer = lines.pop() || ''; lines.forEach(processLine); }, onerror: (e) => { this.readyState = 2; this.dispatchEvent(new Event('error')); if (this.onerror) this.onerror(e); } });
-    parent.postMessage({ t: 'sse', i, url: this.url, headers: {} }, '*');
+    parent.postMessage({ t: 'sse', i, url: this.url, headers: {}, cred: this.withCredentials }, '*');
     setTimeout(() => { this.readyState = 1; this.dispatchEvent(new Event('open')); if (this.onopen) this.onopen(new Event('open')); }, 100);
   }
   close() { this.readyState = 2; sseHandlers.delete(this._id); }
@@ -9549,7 +9671,7 @@ window.XMLHttpRequest = function() {
     if (body) { const total = body.size || body.byteLength || body.length || 1000; up('loadstart', total, 0); up('progress', total, total); up('load', total, total); up('loadend', total, total); }
     setReady(1);
     try {
-      const r = await req(url, { method, headers: reqH, body }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {};
+      const r = await req(url, { method, headers: reqH, body, mode: 'cors', credentials: xhr.withCredentials ? 'include' : 'same-origin' }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {};
       setReady(2); setReady(3);
       const arr = Base64.decode(r.d || '');
       fire('progress', { lengthComputable: true, loaded: arr.length, total: arr.length });
@@ -10971,7 +11093,7 @@ function lbWkIn(map, base) {
     const isR = input instanceof Request, u = isR ? input.url : abs(input); if (own(u)) return nFetch.call(S, input, init);
     const rq = isR ? new Request(input, init) : new Request(u, init), h = {}; rq.headers.forEach((v, k) => { h[k] = v; });
     const b = /^(GET|HEAD)$/i.test(rq.method) ? null : await rq.arrayBuffer(), sg = rq.signal; if (sg.aborted) throw new DOMException('Aborted', 'AbortError');
-    const i = ++n, d = await new Promise((rs, rj) => { calls.set(i, { rs, rj }); sg.addEventListener('abort', () => { calls.delete(i); rj(new DOMException('Aborted', 'AbortError')); }, { once: true }); send({ k: 'f', i, u, m: rq.method, h, b }, b ? [b] : []); });
+    const i = ++n, d = await new Promise((rs, rj) => { calls.set(i, { rs, rj }); sg.addEventListener('abort', () => { calls.delete(i); rj(new DOMException('Aborted', 'AbortError')); }, { once: true }); send({ k: 'f', i, u, m: rq.method, h, b, c: rq.credentials }, b ? [b] : []); });
     const r = new Response(d.b, { status: d.s, headers: d.h }); try { Object.defineProperty(r, 'url', { value: u }); } catch (e) {} return r;
   };
   S.XMLHttpRequest = class XMLHttpRequest extends EventTarget {
@@ -10986,7 +11108,7 @@ function lbWkIn(map, base) {
     async send(body) {
       const a = this._a = new AbortController(); let tm, late = false; if (this.timeout) tm = setTimeout(() => { late = true; a.abort(); }, this.timeout);
       try {
-        const r = this._r = await S.fetch(this._u, { method: this._m, headers: this._h, body: /^(GET|HEAD)$/i.test(this._m) ? undefined : body, signal: a.signal });
+        const r = this._r = await S.fetch(this._u, { method: this._m, headers: this._h, body: /^(GET|HEAD)$/i.test(this._m) ? undefined : body, signal: a.signal, credentials: this.withCredentials ? 'include' : 'same-origin' });
         this.status = r.status; this.statusText = r.statusText; this.responseURL = this._u; this._s(2);
         const buf = await r.arrayBuffer(); if (a.signal.aborted) throw new DOMException('Aborted', 'AbortError'); this._s(3); this._f('progress', { lengthComputable: true, loaded: buf.byteLength, total: buf.byteLength });
         const t = this.responseType; if (t === 'arraybuffer') this.response = buf; else if (t === 'blob') this.response = new Blob([buf], { type: r.headers.get('content-type') || '' });
@@ -11010,7 +11132,7 @@ function lbWkPort(port) {   // the page's side: everything goes through the hook
   port.onmessage = async (ev) => { const d = ev.data, i = d.i;
     if (d.k === 'f') { try {
       const h = d.h; let body; if (d.b && d.b.byteLength) { body = Base64.encode(new Uint8Array(d.b)); h['__body_b64__'] = '1'; }
-      const r = await window.fetch(d.u, { method: d.m, headers: h, body }), rh = {}; r.headers.forEach((v, k) => { rh[k] = v; });
+      const r = await window.fetch(d.u, { method: d.m, headers: h, body, credentials: d.c || 'same-origin' }), rh = {}; r.headers.forEach((v, k) => { rh[k] = v; });
       port.postMessage({ i, s: r.status, h: rh, b: r.body }, r.body ? [r.body] : []);
     } catch (e) { port.postMessage({ i, e: e.message || 'Failed to fetch' }); } return; }
     if (d.k === 'wo') { const s = new window.WebSocket(d.u, d.p); s.binaryType = 'arraybuffer'; ws.set(i, s);
@@ -11540,7 +11662,7 @@ parent.postMessage({ t: 'ready' }, '*');
 
             // features.frameNet: a nested frame's own <script src> and stylesheets come through the proxy too (reCAPTCHA's box loads its code this way).
             // Scripts become data: URLs in place, so order, defer and async stay; the frame runtime loads the marked stylesheets.
-            async function lbFrameSubs(idoc, iu, signal) {
+            async function lbFrameSubs(idoc, iu, signal, by) {
                 const abs = (v) => { try { const u = new URL(v, iu).href; return /^https?:/i.test(u) ? u : null; } catch (e) { return null; } };
                 idoc.querySelectorAll('link[rel~="stylesheet" i][href]').forEach(l => { const u = abs(l.getAttribute('href')); if (!u) return; l.removeAttribute('href'); if (!shouldSkip(u)) { l.setAttribute('data-original-href', u); l.setAttribute('data-lb-css', ''); } });
                 idoc.querySelectorAll('style').forEach(st => {   // shown at once without its files; the runtime puts the full text back with every file proxied
@@ -11555,7 +11677,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     if (shouldSkip(u)) { sc.remove(); return; }
                     if ((sc.getAttribute('type') || '').toLowerCase() === 'module') { try { const m = await proxyEsmModule(u); if (m !== u) sc.setAttribute('src', m); } catch (e) {} return; }
                     let tm; try {
-                        const r = await Promise.race([queueFetch(u, signal ? { signal } : {}, PRIORITY.js), new Promise((_, rj) => { tm = setTimeout(() => rj(new Error('script fetch timeout')), 12000); })]);
+                        const r = await Promise.race([queueFetch(u, { ...(signal ? { signal } : {}), ...(by ? { __by: by } : {}) }, PRIORITY.js), new Promise((_, rj) => { tm = setTimeout(() => rj(new Error('script fetch timeout')), 12000); })]);
                         if (r.buf && r.buf.byteLength && (r.status || 200) < 400) sc.setAttribute('src', 'data:text/javascript;charset=utf-8;base64,' + Base64.encode(new Uint8Array(r.buf)));
                     } catch (e) { sc.setAttribute('data-lb-late', '1'); } finally { clearTimeout(tm); }
                 }));
@@ -11566,12 +11688,12 @@ parent.postMessage({ t: 'ready' }, '*');
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
             // the runtime 'proxyframe' handler so NO iframe, static or created at
             // runtime, ever loads a real cross-origin URL directly.
-            async function buildProxiedIframeHtml(iu, signal, po) {
+            async function buildProxiedIframeHtml(iu, signal, po, by, nocred) {
                 if (shouldSkip(iu)) return null;
                 let ir;
                 try {
                     ir = await Promise.race([
-                        queueFetch(iu, signal ? { signal } : {}, PRIORITY.html),
+                        queueFetch(iu, { ...(signal ? { signal } : {}), ...(by ? { __by: by, __mode: 'frame', __nocred: nocred } : {}) }, PRIORITY.html),
                         new Promise((_, rj) => setTimeout(() => rj(new Error('iframe fetch timeout')), 12000))
                     ]);
                 } catch (e) { return null; }
@@ -11585,10 +11707,12 @@ parent.postMessage({ t: 'ready' }, '*');
                 const icsp = idoc.createElement('meta'); icsp.setAttribute('http-equiv', 'Content-Security-Policy'); icsp.setAttribute('content', lbFrameCsp()); idoc.head.insertBefore(icsp, idoc.head.firstChild);   // recurse the no-direct-frame-load guarantee
                 const iBlock = blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch (e) { return false; } })());
                 const ips = idoc.createElement('script');
+                lbDocFor = by ? { by, nocred } : null;
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
+                lbDocFor = null;
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
                 if (po) { const pos = idoc.createElement('script'); pos.textContent = 'window.__lbPO=' + JSON.stringify(po) + ';'; idoc.head.insertBefore(pos, idoc.head.firstChild); }   // BX-1: the page's origin, for the widget's postMessage hooks
-                if (window.LB_features.frameNet === true) await lbFrameSubs(idoc, iu, signal);
+                if (window.LB_features.frameNet === true) await lbFrameSubs(idoc, iu, signal, by);
                 try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                 idoc.querySelectorAll('img, video, audio, source').forEach(el => {
                     ['src', 'poster'].forEach(attr => { const v = el.getAttribute(attr); if (v && !/^(data:|blob:)/i.test(v)) { el.removeAttribute(attr); el.setAttribute('data-lb-' + attr, v); } });
@@ -11609,6 +11733,28 @@ parent.postMessage({ t: 'ready' }, '*');
                 // to spoof commands. Request replies go back to ev.source (below) so each
                 // frame receives only its own responses.
                 const _replyTo = ev.source;
+
+                // isolate: who is asking comes from the app's own notes about the window, never from the message
+                let who = null;
+                if (window.LB_iso && ev.origin !== location.origin) {
+                    if (d.t === 'lbhello') { const id = lbKeys.get(d.k); if (id) lbWho.set(ev.source, id); return; }
+                    who = lbWhoIs(ev);
+                    if (!who) { lbRefused('unknown window', d.t); return; }
+                    if (d.t === 'n' && !who.viewer && !/^https?:\/\//i.test(String(d.u))) return lbRefused('navigation to a non-web address', d.t);
+                    if (d.t === 'uc' && lbOriginOf(d.u) !== who.origin) return lbRefused('address of another origin', who.origin);
+                    const acted = !navigator.userActivation || navigator.userActivation.isActive;
+                    if (d.t === 'popen' && !acted) { lbRefused('popup without a click', who.origin); lbPostTo(_replyTo, { t: 'pclosed', pid: d.pid }, '*'); return; }
+                    if (d.t === 'limitless:download' && !acted) { if (who.downloaded) return lbRefused('second download without a click', who.origin); who.downloaded = true; }   // Chrome allows one
+                    if (/^ext(install|query|remove)$/.test(d.t) && (who.origin !== 'https://chromewebstore.google.com' || (d.t !== 'extquery' && !acted))) return lbRefused('extension control', who.origin);
+                    if (d.t === 'ext:bridge' && !(typeof LimitlessExt !== 'undefined' && LimitlessExt.runsOn(d.payload && d.payload.id, who.url))) return lbRefused('extension bridge', who.origin);
+                    if (d.t === 'lbw') return lbRefused('lane worker', who.origin);
+                    if (d.t === 'geo' && !lbGeoOk.has(who.origin)) {
+                        if (acted && confirm(who.origin + ' wants to know your location.')) lbGeoOk.add(who.origin);
+                        else { lbRefused('location', who.origin); lbPostTo(_replyTo, { t: 'geoResp', i: d.i, code: 1, message: 'User denied Geolocation' }, '*'); return; }
+                    }
+                    if (who.nocred && /^(cookieSet|lsSet|lsRemove|lsClear)$/.test(d.t)) return;
+                }
+                const stillThere = () => !who || lbWhoIs(ev) === who;   // a late answer never reaches the next page in the same frame
 
                 if (d.t === 'adhit') { LB_adstats.hit(String(d.u)); return; }
                 if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
@@ -11642,7 +11788,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 if (d.t === 'notify') {
                     // Generic page notification (Notification shim + SW registration.showNotification).
                     if (!('Notification' in window) || Notification.permission === 'denied') return;
-                    const show = () => { try { new Notification(String(d.title || ''), { body: String(d.body || '') }); } catch (e) {} };
+                    const show = () => { try { new Notification((who ? new URL(who.url).host + ': ' : '') + String(d.title || ''), { body: String(d.body || '') }); } catch (e) {} };
                     if (Notification.permission === 'granted') show();
                     else Notification.requestPermission().then(p => { if (p === 'granted') show(); });
                     return;
@@ -11709,16 +11855,20 @@ parent.postMessage({ t: 'ready' }, '*');
                         lbQAborts.set(i, { ac, src: _replyTo });
                         msgSignal = ac.signal;
                     }
+                    const by = who ? { __by: who.url, __mode: opts?.mode || 'no-cors', __cred: opts?.credentials, __nocred: who.nocred } : null;
                     try {
-                        let r = await lbPrewarmTake(url, opts);
+                        let r = by && by.__mode !== 'no-cors' ? undefined : await lbPrewarmTake(url, opts);
+                        if (r && by) r = lbCorsIn(url, by, r);
                         if (!r) r = await queueFetch(url, {
                             method: opts?.method,
                             headers: opts?.headers,
                             body: opts?.body,
                             signal: msgSignal,
                             ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {}),
-                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {})   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-Site follow its URL
+                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {}),   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-
+                            ...by   // isolate: the sender's own URL wins over anything the message saidSite follow its URL
                         }, priority);
+                        if (!stillThere()) return;
                         if (r.skipped) {
                             lbPostTo(_replyTo, {
                                 t: 'r',
@@ -11738,17 +11888,18 @@ parent.postMessage({ t: 'ready' }, '*');
                         else log(`<i class="fas fa-check" style="color:var(--ok)"></i>${url.slice(0, 45)} (${(r.buf.byteLength / 1024).toFixed(0)}K)`, "ok");
                         if (_xfer) {
                             const transferBuf = r.buf.slice(0);
-                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, d: transferBuf }, '*', [transferBuf]);
+                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, d: transferBuf, o: r.opaque }, '*', [transferBuf]);
                         } else lbPostTo(_replyTo, {
                             t: 'r',
                             i,
                             s: r.status,
                             h: r.headers,
                             m: r.mime,
-                            d: b64
+                            d: b64,
+                            o: r.opaque
                         }, '*');
                     } catch (e) {
-                        if (e.name === 'AbortError') return;
+                        if (e.name === 'AbortError' || !stillThere()) return;
                         log(`<i class="fas fa-xmark" style="color:var(--err)"></i>${url.slice(0, 45)} - ${e.message}`, "err");
                         lbPostTo(_replyTo, {
                             t: 'r',
@@ -11766,7 +11917,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         if (!window.__lbEsmDyn) throw new Error('no module loader');
                         const u = await window.__lbEsmDyn(url);
                         if (!u || u === url) throw new Error('module not proxied');
-                        lbPostTo(_replyTo, { t: 'r', i, d: u }, '*');
+                        lbPostTo(_replyTo, { t: 'r', i, d: u, lbBlobs: window.LB_iso ? await window.LB_iso.pack(u) : undefined }, '*');
                     } catch (e) { lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*'); }
                     return;
                 }
@@ -11782,7 +11933,10 @@ parent.postMessage({ t: 'ready' }, '*');
                     const msgSignal = tabAbortControllers.get(msgTabId)?.signal || abortCtrl?.signal;
                     try {
                         const _late = lbLateJs.get(url); lbLateJs.delete(url);
-                        const r = await (_late || queueFetch(url, { signal: msgSignal }, PRIORITY.js));
+                        const by = who ? { __by: who.url, __nocred: who.nocred } : null;
+                        let r = await (_late || queueFetch(url, { signal: msgSignal, ...by }, PRIORITY.js));
+                        if (_late && by) r = lbCorsIn(url, by, r);
+                        if (!stillThere()) return;
                         if (r.skipped || !r.buf || !r.buf.byteLength) { lbPostTo(_replyTo, { t: 'r', i, e: 'empty' }, '*'); return; }
                         // CL-10: chunkTasks moves the rewrite to the Worker and slices decode, encode and base64 (same bytes, no task of 1 to 4 s)
                         const _chunk = lbChunkOn() && r.buf.byteLength >= LB_CHUNK_MIN;
@@ -11815,12 +11969,13 @@ parent.postMessage({ t: 'ready' }, '*');
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
-                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
+                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined);
+                        if (!stillThere()) return;
                         const vu = lbUrl(url), vendor = !!vu && window.LB_isChallengeHost(vu.hostname, vu.pathname);
                         if (vendor) lbMarkChecked(pageUrl);   // a page with a check widget keeps one relay and the browser's own identity
                         const sec = vendor && window.LB_features.secureChecks === true;
                         const lu = html && !sec && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
-                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined, s: sec || undefined }, '*');
+                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined, s: sec || undefined, lbBlobs: window.LB_iso && html ? await window.LB_iso.pack(html) : undefined }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
                         lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*');
@@ -11828,13 +11983,13 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
                 if (d.t === "sse") {
-                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
+                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'cors', __cred: d.cred ? 'include' : 'same-origin', __nocred: who.nocred });
                     return;
                 }
                 if (d.t === "streamCancel") { lbMediaAborts.get(d.i)?.abort(); return; }
                 if (d.t === "stream") {
-                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal); return; }
-                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
+                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'no-cors', __nocred: who.nocred }); return; }
+                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: d.opts?.mode || 'cors', __cred: d.opts?.credentials, __nocred: who.nocred });
                     return;
                 }
                 if (d.t === "ws") {
@@ -11844,16 +11999,16 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
                 if (d.t === "cookieSet") {
-                    const origin = d.origin || (pageUrl ? new URL(pageUrl).origin : "");
+                    const origin = who ? who.origin : d.origin || (pageUrl ? new URL(pageUrl).origin : "");
                     if (origin && d.cookie) {
                         updateCookie(origin, d.cookie);
                         syncCookiesToFrame(origin);
                     }
                     return;
                 }
-                if (d.t === "lsSet") { if (d.origin) setPageLSItem(d.origin, d.k, d.v); return; }
-                if (d.t === "lsRemove") { if (d.origin) removePageLSItem(d.origin, d.k); return; }
-                if (d.t === "lsClear") { if (d.origin) clearPageLS(d.origin); return; }
+                if (d.t === "lsSet") { const o = who ? who.origin : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
+                if (d.t === "lsRemove") { const o = who ? who.origin : d.origin; if (o) removePageLSItem(o, d.k); return; }
+                if (d.t === "lsClear") { const o = who ? who.origin : d.origin; if (o) clearPageLS(o); return; }
                 if (d.t === 'extinstall') {
                     // In-page "Add to Limitless" button on Chrome Web Store detail pages.
                     try { if (typeof LimitlessExt !== 'undefined' && LimitlessExt._installUI) LimitlessExt._installUI(d.u || pageUrl, _replyTo); } catch (e) {}
@@ -11920,6 +12075,7 @@ parent.postMessage({ t: 'ready' }, '*');
                             try { updateBookmarkButton(); } catch {}
                         }
                     }
+                    if (who) lbNavFrom = { url: normUrl(d.u), by: who.url };
                     go(d.u, true, d.m, d.b);
                     return;
                 }
@@ -12547,6 +12703,10 @@ _VIEWER_DL_JS +
 
             // ── Load a viewer page into the iframe ────────────────────────
             async function loadViewerPage(html, title, url, initiatorTabId) {
+                if (window.LB_iso) {   // our viewer page: no network of its own, but it may download and open File Settings
+                    const hi = '<script>window.top.postMessage({t:"lbhello",k:"' + lbKey(url, { viewer: true, nocred: true }) + '"},"*")</scr' + 'ipt>';
+                    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + hi) : hi + html;
+                }
                 const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
                 const blobUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(html)) || URL.createObjectURL(blob);
                 // Navigated away while this loaded → attribute the result to ITS tab,
@@ -13750,7 +13910,8 @@ _VIEWER_DL_JS +
                     const hadPass = lbHasPass(url);   // was a clearance cookie sent with this request? (read before the answer can set one)
                     const opts = {
                         signal: tabCtrl.signal,
-                        __nav: true   // top-level document (request hygiene)
+                        __nav: true,   // top-level document (request hygiene)
+                        ...(lbNavFrom && lbNavFrom.url === url ? { __by: lbNavFrom.by } : {}),   // isolate: a page sent us here, its SameSite rules apply
                     };
                     // LD-3b: stream the document into the frame as it arrives (once per navigation: a fallback sets lbStreamOff)
                     if (window.LB_features.streamDoc === true && method === "GET" && !_isRetry && lbStreamOff !== url && !lbStreamSeen.has(url) && activeTabId === initiatorTabId && !lbPcOn() && !lbPopups.size) opts.__streamDoc = true;
@@ -13931,7 +14092,7 @@ _VIEWER_DL_JS +
                             const _faceNo = isFont ? ++_cssFaces : 0;
                             if (!p) _cssBlobByUrl.set(abs, p = (async () => {
                                 try {
-                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal } : { signal: tabCtrl.signal, __img: true }, PRIORITY.font);
+                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal, __by: url } : { signal: tabCtrl.signal, __by: url, __img: true }, PRIORITY.font);
                                     if (!r.buf || !r.buf.byteLength) return null;
                                     // LD-13: Data saver or the speed cap: a big face after the first two is not worth the bytes, text uses the fallback family
                                     if (isFont && _faceNo > 2 && r.buf.byteLength > 150 * 1024 && window.LB_features.fontSwap === true && (lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0))) return 'data:,';
@@ -13968,11 +14129,11 @@ _VIEWER_DL_JS +
                         const tagStr = (e) => '<' + e.localName + [...e.attributes].map(a => ' ' + a.name + '="' + escA(a.value) + '"').join('') + '>';
                         const abs = (v) => new URL(v, st.base).href;
                         const cssText = async (u) => {
-                            const cr = await queueFetch(u, { signal: tabCtrl.signal }, PRIORITY.css);
+                            const cr = await queueFetch(u, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                             let css = new TextDecoder().decode(cr.buf);
                             for (const im of [...css.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)['"]?\)?/gi)]) {
                                 try {
-                                    const iu = new URL(im[1], u).href, ir = await queueFetch(iu, { signal: tabCtrl.signal }, PRIORITY.css);
+                                    const iu = new URL(im[1], u).href, ir = await queueFetch(iu, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                                     if (ir.buf.byteLength > 0) css = css.replace(im[0], await rewriteCssUrls(new TextDecoder().decode(ir.buf), iu));
                                 } catch { }
                             }
@@ -14043,7 +14204,7 @@ _VIEWER_DL_JS +
                                 if (window.LB_features.blobScripts === false) fb('blobScripts off');
                                 e.setAttribute('data-original-src', js); e.removeAttribute('integrity');
                                 return (async () => {
-                                    const jsR = await Promise.race([queueFetch(js, { signal: tabCtrl.signal }, PRIORITY.js), new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))]);
+                                    const jsR = await Promise.race([queueFetch(js, { signal: tabCtrl.signal, __by: url }, PRIORITY.js), new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))]);
                                     if (!jsR.buf || !jsR.buf.byteLength) { e.removeAttribute('src'); return tagStr(e); }
                                     const jsText = await lbImuAsync(await rewriteJsAsync(await lbDecodeSliced(jsR.buf), lbRwPub(jsR, js)), js);
                                     const bytes = lbChunkOn() && jsText.length >= LB_CHUNK_MIN ? await lbEncodeSliced(jsText, true) : new TextEncoder().encode(jsText);
@@ -14485,7 +14646,7 @@ _VIEWER_DL_JS +
                                 if (!raw || /^(data:|blob:|javascript:|about:|#)/i.test(raw) || shouldSkip(raw)) return;
                                 const u = new URL(raw, url).href;
                                 if (_pf.has(u) || shouldSkip(u)) return;
-                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal }, prio), _progTok);
+                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __by: url, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal, __by: url }, prio), _progTok);
                                 pr.catch(() => {});
                                 _pf.set(u, pr);
                                 if (prio === PRIORITY.image) {
@@ -14523,7 +14684,7 @@ _VIEWER_DL_JS +
                             try {
                                 const cssUrl = new URL(href, url).href;
                                 const cssR = await qf(cssUrl, {
-                                    signal: tabCtrl.signal
+                                    signal: tabCtrl.signal, __by: url
                                 }, PRIORITY.css);
                                 if (activeTabId !== initiatorTabId) return;
                                 const _cssKb = (cssR.buf.byteLength / 1024).toFixed(1);
@@ -14534,7 +14695,7 @@ _VIEWER_DL_JS +
                                 for (const im of importMatches) {
                                     try {
                                         const importUrl = new URL(im[1], cssUrl).href;
-                                        const importR = await queueFetch(importUrl, { signal: tabCtrl.signal }, PRIORITY.css);
+                                        const importR = await queueFetch(importUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                                         if (importR.buf.byteLength > 0) {
                                             let importCss = new TextDecoder().decode(importR.buf);
                                             importCss = await rewriteCssUrls(importCss, importUrl);
@@ -14688,7 +14849,7 @@ _VIEWER_DL_JS +
                             let src, pub = false, modUrl = absUrl;
                             try {
                                 const r = await Promise.race([
-                                    qf(absUrl, { signal: tabCtrl.signal }, PRIORITY.js),
+                                    qf(absUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.js),
                                     new Promise((_, rj) => setTimeout(() => rj(new Error('module fetch timeout')), 12000))
                                 ]);
                                 if (!r.buf || !r.buf.byteLength) throw new Error('empty');
@@ -14850,7 +15011,7 @@ _VIEWER_DL_JS +
                     const _blobOn = window.LB_features.blobScripts !== false;
                     const _blobScr = [];
                     await Promise.all(_toProxy.map(async ({ scr, jsUrl }) => {
-                        const fp = qf(jsUrl, { signal: tabCtrl.signal }, PRIORITY.js);
+                        const fp = qf(jsUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.js);
                         try {
                             const jsR = await Promise.race([
                                 fp,
@@ -14938,7 +15099,7 @@ _VIEWER_DL_JS +
                     await Promise.all(_iframesToProxy.map(async ({ ifr, iu }) => {
                         try {
                             const ir = await Promise.race([
-                                qf(iu, { signal: tabCtrl.signal }, PRIORITY.html),
+                                qf(iu, { signal: tabCtrl.signal, __by: url, __mode: 'frame' }, PRIORITY.html),
                                 new Promise((_, rj) => setTimeout(() => rj(new Error('iframe fetch timeout')), 12000))
                             ]);
                             if (activeTabId !== initiatorTabId) return;
@@ -14950,7 +15111,9 @@ _VIEWER_DL_JS +
                             if (!idoc.head) idoc.documentElement.insertBefore(idoc.createElement('head'), idoc.documentElement.firstChild);
                             const ibase = idoc.createElement('base'); ibase.href = iu; idoc.head.prepend(ibase);
                             const ips = idoc.createElement('script');
+                            lbDocFor = { by: url };
                             ips.textContent = makeProxyScript(iu, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch(e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
+                            lbDocFor = null;
                             idoc.head.insertBefore(ips, idoc.head.firstChild);
                             try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                             // Same native-parser-fetch leak as the top-level doc (see comment
@@ -14999,7 +15162,7 @@ _VIEWER_DL_JS +
                             loadedImageUrls.add(imgUrl);
 
                             const imgR = await queueFetch(imgUrl, {
-                                signal: tabCtrl.signal
+                                signal: tabCtrl.signal, __by: url
                             }, PRIORITY.image);
                             if (!imgR.fromCache) {
                                 const _imgKb = (imgR.buf.byteLength / 1024).toFixed(1);
@@ -15538,6 +15701,7 @@ _VIEWER_DL_JS +
             window.addEventListener('message', function (e) {
                 // Only accept from our own frame (error pages post these)
                 if (e.source !== frame.contentWindow && e.source !== window) return;
+                if (window.LB_iso && e.origin !== location.origin) return;   // only our own error cards send these
                 if (e.data && e.data.type === 'goBack') {
                     if (histIdx > 0) {
                         histIdx--;
@@ -22364,6 +22528,7 @@ _VIEWER_DL_JS +
                     // Called from queueFetch: DNR + host_permissions-agnostic block.
                     shouldBlock(url, initiator) { if (!registry.size) return false; const d = dnrDecision(url, initiator); return !!(d && d.action === 'block'); },
                     // Content-script bridge (postMessage from opaque proxied page).
+                    runsOn: (id, url) => { const ext = registry.get(id); return !!(ext && ext.enabled && ext.contentScripts.some(cs => urlMatches(url, cs.matches, cs.excludeMatches))); },
                     async handleBridge(kind, payload) {
                         const id = payload && payload.id;
                         if (kind === 'storageGet') return stGet(id, payload.area, payload.keys);

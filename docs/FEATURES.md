@@ -457,17 +457,27 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
 - When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, the Plans page Labs row then appears by itself (HALL hides its own while Labs is empty).
 
-## Isolation (`features.isolate`, build `LB_FEATURE_ISOLATE`, default FALSE; branch `item/116-isolation`, stage 1 of 2)
+## Isolation (`features.isolate`, build `LB_FEATURE_ISOLATE`, default FALSE; branch `item/116-isolation`, stages 1 and 2)
 - Proxied page documents run on the view origin: build `LB_VIEW_ORIGIN` (default `https://limitless-view.taps-holdings.org`,
   in `version.json` as `viewOrigin`). The app origin is pinned into `view/frame.html` at build (`LB_APP_ORIGIN`).
 - How: with the switch on, `lbIsoInstall` (app/main.js) turns every `iframe.src = <app blob:>` into "load the view shell, send it
-  the HTML". Blob URLs inside a page (scripts, fonts, images) get a twin made by a hidden shell frame (`#lbIsoMint`).
+  the HTML and its files". The shell of that frame makes the blob URLs itself and writes the document into itself. Files that
+  arrive later are turned into blob URLs by the runtime inside the page. No frame is shared between pages.
 - The view host serves ONLY `/view/frame.html`, no sign-in, no cookies, everything else 404. Headers: see the comment in
   `view/frame.html` (`Content-Security-Policy: frame-ancestors <app origin>` and no other directive, `nosniff`, cache 1 h).
+- Page messages are hostile: the app knows each window's real site itself (a key written into the document it built), never
+  from the message. Requests follow Chrome's CORS (simple and preflighted, credentials mode, SameSite, unreadable no-cors
+  answers). A frame from another site than its page gets none of that site's cookies or storage. Downloads, popups, extension
+  controls and location need a click or a yes. Each refusal is counted in `window.LB_refused` and noted in the console.
 - Storage: site localStorage moves to the app's per-site store (old values are copied on first visit); sessionStorage, IndexedDB,
   Cache and service worker emulation run on the view origin with the per-site prefixes. **IndexedDB data a site saved before the
   switch stays on the app origin and is not copied** (game saves, some logins).
 - Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
-- NOT closed yet (stage 2): the app still answers any page's messages (`q`, `stream`, `ws`, cookie and storage writes for any
-  origin), so a page can still read other sites with the member's cookies. Proxied sites share the view origin with each other.
+- **Accepted for now, needs per-site view hosts to close:** all sites share the view origin. A page can reach another site's
+  open page through `parent.frames[i]` (split view) or a popup, read it, and act with its identity; BroadcastChannel and view
+  storage are shared too. `window.open('', name)` did not reach it in our test. The app is not reachable.
+- Stricter than today: cross-site requests a site only got away with because we were lax now fail; cross-site frames start
+  signed out; service-worker lane workers and prewarmed answers for CORS requests are not used.
+- Gaps still open: PDF and file viewer assets, clear-data does not reach view-origin storage, image lane, stream display, live
+  Back, inspector, Lite view, print and save.
 - Tests: `tests/e2e/isolate.spec.js`; `LB_E2E_FEATURES=isolate` forces the switch on for every spec that uses `boot()`.

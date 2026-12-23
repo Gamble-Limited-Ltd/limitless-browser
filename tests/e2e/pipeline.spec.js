@@ -94,7 +94,7 @@ test('script execution order and css order are unchanged', async ({ page }) => {
   }, O);
   const fr = page.frameLocator('#frame');
   await expect(fr.locator('#p')).toBeVisible();
-  await expect.poll(async () => await page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('blob:')).evaluate(() => (window.__order || []).join(',')), { timeout: 5000 }).toBe('a,b,inline,c');
+  await expect.poll(async () => await page.frames().find((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url())).evaluate(() => (window.__order || []).join(',')), { timeout: 5000 }).toBe('a,b,inline,c');
   const color = await fr.locator('#p').evaluate((e) => getComputedStyle(e).color);
   expect(color).toBe('rgb(4, 5, 6)');
 });
@@ -118,7 +118,7 @@ test('lazyImg: images far below the fold are fetched only when scrolled near', a
   }, { o: O, html });
   expect(r.early).toBeLessThanOrEqual(30);
   expect(r.last).toBe(0);
-  const fr = page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('blob:'));
+  const fr = page.frames().find((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url()));
   await fr.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect.poll(() => page.evaluate(() => __count(/\/img\/59\.png/)), { timeout: 5000 }).toBe(1);
 });
@@ -150,8 +150,8 @@ test('data saver: Save-Data header, no pre-warm, no autoplay, preload none', asy
     return { sd: __net.log[0].headers['save-data'] };
   }, { o: O, html });
   expect(r.sd).toBe('on');
-  await expect.poll(() => page.frames().some((f) => f !== page.mainFrame() && f.url().startsWith('blob:')), { timeout: 5000 }).toBe(true);
-  const fr = page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('blob:'));
+  await expect.poll(() => page.frames().some((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url())), { timeout: 5000 }).toBe(true);
+  const fr = page.frames().find((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url()));
   const v = await fr.evaluate(() => { const e = document.getElementById('v'); return { auto: e.hasAttribute('autoplay'), pre: e.getAttribute('preload') }; });
   expect(v.auto).toBe(false);
   expect(v.pre).toBe('none');

@@ -46,7 +46,7 @@ async function setup(page, { tier = 'prime', feature = true, optIn = true, saver
 async function loadAndGetImg(page) {
   await page.evaluate(() => LB_go('https://img.test/'));
   let f;
-  await expect.poll(async () => { f = page.frames().find((x) => x.url().startsWith('blob:')); return f ? f.evaluate(() => !!document.getElementById('i') && document.getElementById('i').complete && document.getElementById('i').naturalWidth).catch(() => 0) : 0; }, { timeout: 15000 }).toBeGreaterThan(0);
+  await expect.poll(async () => { f = page.frames().find((x) => /^blob:|\/view\/frame\.html/.test(x.url())); return f ? f.evaluate(() => !!document.getElementById('i') && document.getElementById('i').complete && document.getElementById('i').naturalWidth).catch(() => 0) : 0; }, { timeout: 15000 }).toBeGreaterThan(0);
   return f;
 }
 
