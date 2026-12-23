@@ -51,6 +51,20 @@ No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. 
 
 ## Results
 
+**2026-12-23, 1:54 PM Central, 1.14.4 (`6394ea2`), Full test (bench run 20).** One load per cell, seconds, shown / loaded.
+
+| Site | First, worker on | Repeat, worker on | First, worker off | Repeat, worker off |
+|---|---|---|---|---|
+| store.steampowered.com | 3.1 / 10.1 | 0.7 / 5.8 | 2.6 / 4.6 | 1.0 / 3.4 |
+| classroom.google.com | 2.2 / 4.9 | 1.0 / 2.4 | 1.9 / 3.4 | 0.8 / 2.1 |
+| desmos.com | 0.5 / 3.1 | 0.4 / 2.1 | 1.7 / 3.4 | 0.4 / 2.1 |
+| kahoot.com | 1.9 / 4.4 | 0.4 / 4.8 | 1.6 / 3.0 | 0.3 / 2.6 |
+| coolmathgames.com | 1.1 / 4.1 | 0.3 / 3.9 | 1.0 / 4.0 | 0.3 / 3.0 |
+
+reddit.com and khanacademy.org: check page. quizlet.com: our check card. Longest freeze 1.0 s (Desmos); Steam 0.6 s (8.9 s on 1.12.1).
+Game (2048): 59.9 frames a second in both; longest pause 83 ms with game mode, 150 ms without. 10 tabs opened, 7 asleep, 170 MB script memory. Human check: seen, not passed, skipped.
+**Worker off finished sooner on 4 of 5 first visits and 4 of 5 repeats.** Not proof: one run, and "on" always ran first, so "off" may profit from what was already looked up. Repeat with the order turned round before touching `curlWorker` (it is on for everyone; it keeps the page smooth while loading).
+
 **2026-12-22, about 11:30 AM Central, 1.12.1 (`a8cdb52`), 4 GB, 8 cores.** One load per cell, seconds, shown / loaded.
 
 | Site | First | Repeat |
