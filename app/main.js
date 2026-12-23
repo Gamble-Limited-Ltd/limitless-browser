@@ -9374,6 +9374,8 @@ window.WebSocket = class extends EventTarget {
   }
 };
 Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+Object.assign(window.WebSocket.prototype, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });   // pages test ws.readyState === ws.OPEN
+[window.EventSource, window.EventSource.prototype].forEach(o => Object.assign(o, { CONNECTING: 0, OPEN: 1, CLOSED: 2 }));
 
 const _XHR = window.XMLHttpRequest;
 window.XMLHttpRequest = function() {
@@ -9500,17 +9502,17 @@ async function loadMedia() {
 
 // L3 (features.rwGaps): new Audio(url) sets the src attribute natively and starts a direct load; build it empty and go through the src setter above
 if (LB_RWGAPS && window.Audio) { const _Aud = window.Audio; const LbAudio = function Audio(src) { const a = document.createElement('audio'); a.preload = 'auto'; if (src !== undefined) a.src = String(src); return a; }; LbAudio.prototype = _Aud.prototype; window.Audio = LbAudio; }
-[HTMLImageElement.prototype, HTMLSourceElement.prototype].forEach(p => { const desc = Object.getOwnPropertyDescriptor(p, 'srcset'); if (!desc) return; Object.defineProperty(p, 'srcset', { get() { return this.getAttribute('srcset') || ''; }, async set(val) { if (!val) { this.setAttribute('srcset', ''); return; } if (this.getAttribute('data-srcset-loading') === val) return; this.setAttribute('data-srcset-loading', val); const parts = val.split(',').map(s => s.trim()); 
-const rewritten = await Promise.all(parts.map(async part => {
-  const m = part.match(/^(\\S+)(.*)?$/);
-  if (!m) return part;
-  const [, url, rest] = m;
-  if (/^(data:|blob:)/i.test(url)) return part;
+// srcset candidates as the HTML parser reads them: a URL ends at white space, so commas inside it (w_100,c_fill) are part of it
+[HTMLImageElement.prototype, HTMLSourceElement.prototype].forEach(p => { const desc = Object.getOwnPropertyDescriptor(p, 'srcset'); if (!desc) return; Object.defineProperty(p, 'srcset', { get() { return this.getAttribute('srcset') || ''; }, async set(val) { if (!val) { this.removeAttribute('data-srcset-loading'); this.setAttribute('srcset', ''); return; } val = String(val); if (this.getAttribute('data-srcset-loading') === val) return; this.setAttribute('data-srcset-loading', val);
+const rewritten = await Promise.all(Array.from(val.matchAll(/[\\s,]*(\\S*[^\\s,])([^,]*)/g), async ([, url, d]) => {
+  const rest = d.trim() ? ' ' + d.trim() : '';
+  if (/^(data:|blob:)/i.test(url)) return url + rest;
   try {
     const burl = await fetchBlob(resolve(url), 'image/*');
-    return burl + (rest || '');
+    return burl + rest;
   } catch { return ''; }
 }));
+if (this.getAttribute('data-srcset-loading') !== val) return;   // a newer srcset was set while this one loaded
 this.setAttribute('srcset', rewritten.filter(Boolean).join(', '));
 this.removeAttribute('data-srcset-loading'); }, configurable: true }); });
 
@@ -9557,7 +9559,7 @@ function _sanitizeMediaHTML(html) {
 [Element.prototype, typeof ShadowRoot !== 'undefined' ? ShadowRoot.prototype : null].forEach(proto => {
   if (!proto) return;
   const ihDesc = Object.getOwnPropertyDescriptor(proto, 'innerHTML');
-  if (ihDesc && ihDesc.set) Object.defineProperty(proto, 'innerHTML', { get: ihDesc.get, set(v) { ihDesc.set.call(this, _sanitizeMediaHTML(v)); }, configurable: true });
+  if (ihDesc && ihDesc.set) Object.defineProperty(proto, 'innerHTML', { get: ihDesc.get, set(v) { ihDesc.set.call(this, /^(SCRIPT|STYLE|TEXTAREA|TITLE)$/.test(this.tagName) ? v : _sanitizeMediaHTML(v)); }, configurable: true });   // those four hold text: rewriting it would break the script
 });
 const _ohDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML');
 if (_ohDesc && _ohDesc.set) Object.defineProperty(Element.prototype, 'outerHTML', { get: _ohDesc.get, set(v) { _ohDesc.set.call(this, _sanitizeMediaHTML(v)); }, configurable: true });
@@ -9856,14 +9858,26 @@ async function rewriteCss(css, base, _depth) {
 }
 const cssPropList = ['background', 'backgroundImage', 'listStyleImage', 'borderImage', 'maskImage', 'content', 'cursor'];
 const styleProto = CSSStyleDeclaration.prototype;
-cssPropList.forEach(prop => { const desc = Object.getOwnPropertyDescriptor(styleProto, prop); if (!desc?.set) return; Object.defineProperty(styleProto, prop, { get: desc.get, set(val) { if (val && typeof val === 'string' && val.includes('url(')) rewriteCss(val, BASE).then(r => desc.set.call(this, r)).catch(() => desc.set.call(this, val)); else desc.set.call(this, val); }, configurable: true }); });
+const _spNative = styleProto.setProperty;
+// A url() write lands at once with a marker per URL; the fetched URL replaces only a marker that is still there, so a later write is never undone.
+let _lbCssN = 0;
+function _lbCssPend(css, done) {
+  const todo = [];
+  const out = css.replace(/url\\(\\s*(['"]?)([^'"\\)]+)\\1\\s*\\)/gi, (m, q, u) => { if (/^(data:|blob:|about:|#)/i.test(u)) return m; const k = 'url("data:,lb' + (++_lbCssN) + '")'; todo.push([k, m]); return k; });
+  if (todo.length) Promise.all(todo.map(([k, m]) => rewriteCss(m, BASE).catch(() => m).then(r => [k, r]))).then(a => done(t => a.reduce((x, [k, r]) => x.split(k).join(r), t)));
+  return out;
+}
+// shortcut: with var() in a shorthand the longhands read back empty, so no marker can be found: those are written once the fetch is done
+const _lbCssWrite = (st, val, write) => { if (val.includes('var(') && !val.trimStart().startsWith('--')) { rewriteCss(val, BASE).then(write).catch(() => write(val)); return; }
+  write(_lbCssPend(val, swap => { for (const p of [...st]) { const v = st.getPropertyValue(p), n = swap(v); if (n !== v) _spNative.call(st, p, n, st.getPropertyPriority(p)); } })); };
+cssPropList.forEach(prop => { const desc = Object.getOwnPropertyDescriptor(styleProto, prop); if (!desc?.set) return; Object.defineProperty(styleProto, prop, { get: desc.get, set(val) { if (val && typeof val === 'string' && val.includes('url(')) _lbCssWrite(this, val, r => desc.set.call(this, r)); else desc.set.call(this, val); }, configurable: true }); });
 const cssTextDesc = Object.getOwnPropertyDescriptor(styleProto, 'cssText');
-if (cssTextDesc?.set) { Object.defineProperty(styleProto, 'cssText', { get: cssTextDesc.get, set(val) { if (val && val.includes('url(')) rewriteCss(val, BASE).then(r => cssTextDesc.set.call(this, r)).catch(() => cssTextDesc.set.call(this, val)); else cssTextDesc.set.call(this, val); }, configurable: true }); }
+if (cssTextDesc?.set) { Object.defineProperty(styleProto, 'cssText', { get: cssTextDesc.get, set(val) { if (val && val.includes('url(')) _lbCssWrite(this, val, r => cssTextDesc.set.call(this, r)); else cssTextDesc.set.call(this, val); }, configurable: true }); }
 
 // L3 (features.rwGaps): CSS written by script after load. setProperty and <style> text with url()/@import went straight to the browser (fonts, backgrounds).
 if (LB_RWGAPS) {
   const _spOrig = styleProto.setProperty;
-  styleProto.setProperty = function(n, v, pr) { if (typeof v === 'string' && v.includes('url(')) { rewriteCss(v, BASE).then(r => _spOrig.call(this, n, r, pr)).catch(() => _spOrig.call(this, n, v, pr)); return; } return _spOrig.call(this, n, v, pr); };
+  styleProto.setProperty = function(n, v, pr) { if (typeof v === 'string' && v.includes('url(')) { _lbCssWrite(this, v, r => _spOrig.call(this, n, r, pr)); return; } return _spOrig.call(this, n, v, pr); };
   const _tcOrig = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
   // CSS url() written into a stylesheet by script: insertRule, replace/replaceSync, style text nodes and innerHTML (cheap url( check first)
   const _cssU = v => typeof v === 'string' && v.includes('url(');
@@ -9873,9 +9887,12 @@ if (LB_RWGAPS) {
   ['replace', 'replaceSync'].forEach(m => { const o = CSSStyleSheet.prototype[m]; if (!o) return; CSSStyleSheet.prototype[m] = function(t) { if (_cssU(t)) { const p = rewriteCss(t, BASE).catch(() => t).then(x => o.call(this, x)); return m === 'replace' ? p : undefined; } return o.call(this, t); }; });
   const _tnDesc = Object.getOwnPropertyDescriptor(CharacterData.prototype, 'data');
   ['appendChild', 'insertBefore'].forEach(m => { const o = Node.prototype[m]; Node.prototype[m] = function(c, ...a) { if (this.tagName === 'STYLE' && c && c.nodeType === 3 && _cssU(c.data)) { const d = c.data; _tnDesc.set.call(c, ''); const r = o.call(this, c, ...a); rewriteCss(d, BASE).then(x => _tnDesc.set.call(c, x)).catch(() => _tnDesc.set.call(c, d)); return r; } return o.call(this, c, ...a); }; });
+  // shortcut: a sheet with @import is still written only after the fetch, so it can land on top of a newer one
+  const _styleText = (el, set, v) => { if (v.includes('@import')) { rewriteCss(v, BASE).then(r => set.call(el, r)).catch(() => set.call(el, v)); return; }
+    set.call(el, _lbCssPend(v, swap => { const t = _tcOrig.get.call(el), n = swap(t); if (n !== t) _tcOrig.set.call(el, n); })); };
   const _ihOrig = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
-  if (_ihOrig && _ihOrig.set) Object.defineProperty(Element.prototype, 'innerHTML', { get: _ihOrig.get, set(v) { if (this.tagName === 'STYLE' && _cssU(v)) { rewriteCss(v, BASE).then(r => _ihOrig.set.call(this, r)).catch(() => _ihOrig.set.call(this, v)); return; } _ihOrig.set.call(this, v); }, configurable: true });
-  if (_tcOrig && _tcOrig.set) Object.defineProperty(Node.prototype, 'textContent', { get: _tcOrig.get, set(v) { if (this.tagName === 'STYLE' && typeof v === 'string' && (v.includes('url(') || v.includes('@import'))) { rewriteCss(v, BASE).then(r => _tcOrig.set.call(this, r)).catch(() => _tcOrig.set.call(this, v)); return; } _tcOrig.set.call(this, v); }, configurable: true });
+  if (_ihOrig && _ihOrig.set) Object.defineProperty(Element.prototype, 'innerHTML', { get: _ihOrig.get, set(v) { if (this.tagName === 'STYLE' && _cssU(v)) { _styleText(this, _ihOrig.set, v); return; } _ihOrig.set.call(this, v); }, configurable: true });
+  if (_tcOrig && _tcOrig.set) Object.defineProperty(Node.prototype, 'textContent', { get: _tcOrig.get, set(v) { if (this.tagName === 'STYLE' && typeof v === 'string' && (v.includes('url(') || v.includes('@import'))) { _styleText(this, _tcOrig.set, v); return; } _tcOrig.set.call(this, v); }, configurable: true });
 }
 
 // L3 (features.rwGaps): href set before rel went native (the href setter above only knows the rel once it is set): when rel lands, re-route a stored href
@@ -9891,7 +9908,7 @@ const origAppend = Node.prototype.appendChild;
 const origInsert = Node.prototype.insertBefore;
 
 const origSetAttr = Element.prototype.setAttribute;
-Element.prototype.setAttribute = function(name, value) { const tag = this.tagName; if (LB_RWGAPS && typeof name === 'string' && this.namespaceURI === 'http://www.w3.org/1999/xhtml') name = name.toLowerCase(); if (LB_RWGAPS && name === 'style' && typeof value === 'string' && value.includes('url(')) { const el = this; rewriteCss(value, BASE).then(r => origSetAttr.call(el, name, r)).catch(() => origSetAttr.call(el, name, value)); return; } if (LB_RWGAPS && value && !/^(data:|blob:)/i.test(value)) { if ((tag === 'IMG' || tag === 'SOURCE') && name === 'srcset') { this.srcset = value; return; } if (tag === 'SCRIPT' && name === 'src') { this.src = value; return; } if (tag === 'LINK' && name === 'href' && (/(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || '') || _iconRel.test(this.rel || ''))) { this.href = value; return; } } if (tag === 'LINK' && name === 'href' && (this.rel || '').includes('stylesheet')) { if (value && !/^(data:|blob:)/i.test(value)) { this.href = value; return; } } if ((tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE') && (name === 'src' || name === 'poster')) { if (value && !/^(data:|blob:)/i.test(value)) { this[name] = value; return; } } if (tag === 'IFRAME' && name === 'src' && value && !/^(data:|blob:|about:|javascript:)/i.test(value)) { if (proxyIframe(this, value)) return; try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} return; } return origSetAttr.call(this, name, value); };
+Element.prototype.setAttribute = function(name, value) { const tag = this.tagName; if (LB_RWGAPS && typeof name === 'string' && this.namespaceURI === 'http://www.w3.org/1999/xhtml') name = name.toLowerCase(); if (LB_RWGAPS && name === 'style' && typeof value === 'string' && value.includes('url(')) { const el = this; _lbCssWrite(el.style || [], value, r => origSetAttr.call(el, name, r)); return; } if (LB_RWGAPS && value && !/^(data:|blob:)/i.test(value)) { if ((tag === 'IMG' || tag === 'SOURCE') && name === 'srcset') { this.srcset = value; return; } if (tag === 'SCRIPT' && name === 'src') { this.src = value; return; } if (tag === 'LINK' && name === 'href' && (/(^|\\s)(preload|modulepreload|prefetch|prerender)(\\s|$)/i.test(this.rel || '') || _iconRel.test(this.rel || ''))) { this.href = value; return; } } if (tag === 'LINK' && name === 'href' && (this.rel || '').includes('stylesheet')) { if (value && !/^(data:|blob:)/i.test(value)) { this.href = value; return; } } if ((tag === 'IMG' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'SOURCE') && (name === 'src' || name === 'poster')) { if (value && !/^(data:|blob:)/i.test(value)) { this[name] = value; return; } } if (tag === 'IFRAME' && name === 'src' && value && !/^(data:|blob:|about:|javascript:)/i.test(value)) { if (proxyIframe(this, value)) return; try { _iframeSrcDesc.set.call(this, 'about:blank'); } catch (e) {} return; } return origSetAttr.call(this, name, value); };
 
 // L3 TL-2 (features.rwGaps): a <meta http-equiv=refresh> made by script made the browser navigate the frame itself (a direct load). Park the
 // http-equiv under another name so the browser never sees it, then processEl() follows the refresh through the proxy, like the static case does.
@@ -10133,7 +10150,7 @@ function processEl(el) {
   }
   if (el.getAttribute('loading') === 'lazy') el.setAttribute('loading', 'eager');
   const style = el.getAttribute('style');
-  if (style && style.includes('url(') && !/blob:/.test(style)) rewriteCss(style, BASE).then(r => el.setAttribute('style', r)).catch(() => {});
+  if (style && style.includes('url(') && !/blob:/.test(style)) rewriteCss(style, BASE).then(r => { if (el.getAttribute('style') === style) el.setAttribute('style', r); }).catch(() => {});
 }
 const observer = new MutationObserver(muts => {
   for (const mut of muts) {
@@ -14165,14 +14182,10 @@ _VIEWER_DL_JS +
                         const srcset = el.getAttribute('srcset');
                         if (!srcset || /^blob:/i.test(srcset)) return;
                         try {
-                            const rewritten = srcset.split(',').map(part => {
-                                const trimmed = part.trim();
-                                const spaceIdx = trimmed.search(/\s/);
-                                const rawUrl = spaceIdx > -1 ? trimmed.slice(0, spaceIdx) : trimmed;
-                                const descriptor = spaceIdx > -1 ? trimmed.slice(spaceIdx) : '';
-                                if (!rawUrl || /^(data:|blob:)/i.test(rawUrl)) return part;
-                                const absUrl = new URL(rawUrl, url).href;
-                                return absUrl + descriptor;
+                            const rewritten = Array.from(srcset.matchAll(/[\s,]*(\S*[^\s,])([^,]*)/g), ([, rawUrl, d]) => {
+                                const descriptor = d.trim() ? ' ' + d.trim() : '';
+                                if (/^(data:|blob:)/i.test(rawUrl)) return rawUrl + descriptor;
+                                return new URL(rawUrl, url).href + descriptor;
                             }).join(', ');
                             el.setAttribute('srcset', rewritten);
                         } catch {}

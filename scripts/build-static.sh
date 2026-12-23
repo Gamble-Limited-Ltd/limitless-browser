@@ -186,6 +186,16 @@ node "$SRC/scripts/build-site-status.mjs" "$OUT" "$SRC"
 # BF-10: fixes/fixes.json (entries + game-hosts + site statuses); read by the app only when features.fixPacks is on
 node "$SRC/scripts/build-fixes.mjs" "$OUT" "$SRC"
 
+# sw.js serves a cached file only when it matches this list (a proxied page can write to our Cache Storage). Last step: files are final.
+node -e '
+const fs=require("fs"),{createHash}=require("crypto"),out=process.argv[1],h={};
+const walk=(d)=>{for(const f of fs.readdirSync(out+d,{withFileTypes:true})){const p=d+"/"+f.name;if(f.isDirectory())walk(p);else if(!p.endsWith(".gz"))add(p)}};
+const add=(p)=>{h[p]=createHash("sha256").update(fs.readFileSync(out+p)).digest("hex")};
+add("/index.html");for(const d of ["/app","/vendor","/fonts","/theme"])if(fs.existsSync(out+d))walk(d);
+const sw=out+"/sw.js",s=fs.readFileSync(sw,"utf8"),n=s.replace(/^const HASHES = null; \/\/ @LB_HASHES@.*$/m,()=>"const HASHES = "+JSON.stringify(h)+"; // @LB_HASHES@");
+if(n===s){console.error("build-static: could not stamp sw.js hashes");process.exit(1)}
+fs.writeFileSync(sw,n)' "$OUT"
+
 # Mirror the tree into dist-br/, then compress compressible types.
 cp -a "$OUT/." "$OUTBR/"
 EXT='html|js|mjs|css|wasm|svg|json|txt'

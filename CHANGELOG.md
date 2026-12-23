@@ -2,6 +2,13 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.1
+
+- Pictures from image services that put commas in their addresses (common on news, blog and shop sites) load instead of showing as broken.
+- Pages whose own scripts contain picture or video code now run correctly.
+- Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
+- Live features such as chat and live scores work on more sites.
+
 ## 1.14.0
 
 - Sync (Cardinal and up): keep your bookmarks, favorites and settings the same on all your devices. It is off until you turn it on in Settings, and you can delete what is stored there at any time.
