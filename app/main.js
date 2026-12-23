@@ -8103,7 +8103,7 @@ ${rpBtn}
                         } catch { return false; }
                     })();
 
-                    const isNavigation = !pageUrl || url === pageUrl || _nav;
+                    const isNavigation = !pageUrl || _nav || (!_hyg && url === pageUrl);   // a page may fetch its own address
                     if (isNavigation) {
                         // Top-level document navigation
                         headers['Sec-Fetch-Mode'] = 'navigate';
@@ -10528,11 +10528,11 @@ try {
     writable: true, configurable: true
   });
 } catch {}
-try { Object.defineProperty(document, 'URL', { get: () => BASE }); } catch {}
-try { Object.defineProperty(document, 'documentURI', { get: () => BASE }); } catch {}
+try { Object.defineProperty(document, 'URL', { get: () => fakeLoc.href }); } catch {}
+try { Object.defineProperty(document, 'documentURI', { get: () => fakeLoc.href }); } catch {}
 // Spoof baseURI to the real page URL — but like a real browser, an author
 // <base href> (kept by the parent rewriter) wins; resolve() reads this.
-try { Object.defineProperty(document, 'baseURI', { get: () => { try { const b = document.querySelector('base'); const h = b && b.getAttribute('href'); if (h && /^https?:/i.test(h)) return h; } catch (e) {} return BASE; } }); } catch {}
+try { Object.defineProperty(document, 'baseURI', { get: () => { try { const b = document.querySelector('base'); const h = b && b.getAttribute('href'); if (h && /^https?:/i.test(h)) return h; } catch (e) {} return fakeLoc.href; } }); } catch {}
 try { Object.defineProperty(document, 'domain', { value: fakeLoc.hostname, writable: true }); } catch {}
 try { Object.defineProperty(document, 'referrer', { get: () => '' }); } catch {}
 try { Object.defineProperty(window, 'origin', { get: () => ORIGIN }); } catch {}
@@ -10844,7 +10844,9 @@ if (fakeLoc.hostname === 'chromewebstore.google.com') {
 // Bubble phase + defaultPrevented check: a SPA's own submit handler (search
 // boxes, JS-validated logins) runs first and its preventDefault wins — we only
 // proxy-navigate forms the page left to native submission.
-document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = resolve(form.action || BASE); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { lbPostForm(action, fd, e.submitter?.getAttribute('formenctype') || form.getAttribute('enctype'), { form: 1 }); } }, false);
+// A form without a target (or with "#") goes to the page's own address; form.action would be our blob: address there.
+const lbFormUrl = (form) => { const a = form.getAttribute('action'); return !a || a[0] === '#' ? fakeLoc.href.split('#')[0] : resolve(a); };
+document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = lbFormUrl(form); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { lbPostForm(action, fd, e.submitter?.getAttribute('formenctype') || form.getAttribute('enctype'), { form: 1 }); } }, false);
 
 // 1.2 Trusted Types: the app never applies the site's CSP (headers do not reach this document, parse-time meta CSPs are stripped), so a CSP
 // meta that the page's own script adds stays inert here; with require-trusted-types-for it made the next innerHTML or script write throw.
@@ -10875,7 +10877,7 @@ try {
       // are SPA hash/state updates, not real navigations. We still intercept if
       // origin+path are the same but the search string changed (e.g. new search query).
       try {
-        const du = new URL(dest); const bu = new URL(BASE);
+        const du = new URL(dest); const bu = new URL(fakeLoc.href);
         if (du.origin === bu.origin && du.pathname === bu.pathname && du.search === bu.search) return;
       } catch { if (dest === BASE) return; }
       // Send the navigation message FIRST so the parent can route it even
@@ -10956,7 +10958,7 @@ const _nativeFormSubmit = HTMLFormElement.prototype.submit;
 HTMLFormElement.prototype.submit = function() {
   try {
     const form = this;
-    const action = resolve(form.getAttribute('action') || BASE);
+    const action = lbFormUrl(form);
     const method = (form.getAttribute('method') || 'GET').toUpperCase();
     const fd = new FormData(form);
     if (method === 'POST') {
@@ -10974,8 +10976,13 @@ HTMLFormElement.prototype.submit = function() {
 
 const origPush = history.pushState;
 const origReplace = history.replaceState;
-history.pushState = function(s, t, u) { if (u) { try { Object.assign(fakeLoc, new URL(resolve(u))); } catch {} parent.postMessage({ t: 'uc', u: fakeLoc.href }, '*'); } return origPush.call(this, s, t, null); };
-history.replaceState = function(s, t, u) { if (u) { try { Object.assign(fakeLoc, new URL(resolve(u))); } catch {} parent.postMessage({ t: 'uc', u: fakeLoc.href }, '*'); } return origReplace.call(this, s, t, null); };
+// The document itself stays at its blob address, so the address of each history entry is kept here and put back when the page goes back.
+const lbEntryUrl = new Map(), lbEntry = () => { try { return window.navigation.currentEntry.key; } catch { return ''; } };
+const lbSetUrl = (u, r) => { try { const n = new URL(u, document.baseURI); if (n.origin === fakeLoc.origin) { fakeLoc.href = n.href; const b = document.querySelector('base[data-lb-base]'); if (b) b.setAttribute('href', n.href); } } catch {} parent.postMessage({ t: 'uc', u: fakeLoc.href, r }, '*'); };
+const lbMove = (orig) => function(s, t, u) { if (!lbEntryUrl.has(lbEntry())) lbEntryUrl.set(lbEntry(), fakeLoc.href); const r = orig.call(this, s, t, null); if (u) lbSetUrl(u, orig === origReplace); lbEntryUrl.set(lbEntry(), fakeLoc.href); return r; };
+history.pushState = lbMove(origPush);
+history.replaceState = lbMove(origReplace);
+window.addEventListener('popstate', () => { const u = lbEntryUrl.get(lbEntry()); if (u && u !== fakeLoc.href) lbSetUrl(u); }, true);
 
 // postMessage: this frame's real origin is opaque ("null") but pages pass their own (fake) origin, or the "null" they read from a
 // MessageEvent, as targetOrigin: the browser throws ("Invalid target origin 'null'") or silently drops the message. Calls on this
@@ -12019,6 +12026,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
                 if (d.t === "uc") {
+                    if (_replyTo !== frame.contentWindow) return;   // as in Chrome: a frame inside the page, or the page behind a popup, never changes the address shown
                     // Validate: only accept real http(s) URLs pushed via history API.
                     // Reject about:/blob:/data:/javascript: or unparseable values to
                     // prevent the omnibar from getting clobbered by a spurious
@@ -12027,6 +12035,12 @@ parent.postMessage({ t: 'ready' }, '*');
                     let parsed;
                     try { parsed = new URL(d.u); } catch { return; }
                     if (!/^https?:$/.test(parsed.protocol)) return;
+                    try { if (parsed.origin !== new URL(pageUrl).origin) return; } catch { return; }   // a page moves within its own site only
+                    if (d.u !== pageUrl) {
+                        const kept = lbBF.find(activeTabId, pageUrl);
+                        if (kept && d.r) kept.url = d.u;   // same view under a tidier address: Back still finds it
+                        if (hist[histIdx] === pageUrl) hist[histIdx] = d.u;   // Back returns to the last address inside the site
+                    }
                     urlInput.value = d.u;
                     pageUrl = d.u;
                     const navTab = getActiveTab();
@@ -14167,7 +14181,7 @@ _VIEWER_DL_JS +
                             const sc = (code) => '<script data-lb-injected="1">' + code + '</script>';
                             const pxy = makeProxyScript(url, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); const h = new URL(url).hostname; return al.includes(h); } catch (e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                             const prefix = '<!DOCTYPE html>\n<html><head><meta http-equiv="Content-Security-Policy" content="' + escA(lbFrameCsp()) + '">' + scratch.head.innerHTML + scratch.body.innerHTML
-                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + '<base href="' + escA(st.base) + '">';   // no cosmetic ad selectors: the complete-document path never applied them, and as live CSS div[class*="ad-"] hides keypad-, head-, thread-
+                                + '<meta name="viewport" content="width=device-width, initial-scale=1">' + sc(pxy) + sc(LB_CLICK_ROUTER) + (bt ? '<base href="' : '<base data-lb-base href="') + escA(st.base) + '">';   // no cosmetic ad selectors: the complete-document path never applied them, and as live CSS div[class*="ad-"] hides keypad-, head-, thread-
                             // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
@@ -14373,13 +14387,15 @@ _VIEWER_DL_JS +
                     // broke relative resolution on any page below the root.
                     let base = doc.querySelector('base');
                     let baseHref = url;
-                    if (base && base.getAttribute('href')) {
+                    const ownBase = !!(base && base.getAttribute('href'));
+                    if (ownBase) {
                         try { baseHref = new URL(base.getAttribute('href'), url).href; } catch (e) {}
                     }
                     if (!base) {
                         base = doc.createElement('base');
                         doc.head.prepend(base);
                     }
+                    if (!ownBase) base.setAttribute('data-lb-base', '');   // ours: follows the page when it moves (lbSetUrl)
                     base.href = baseHref;
                     // Remove any other base tags to prevent conflicts
                     doc.querySelectorAll('base').forEach(b => { if (b !== base) b.remove(); });

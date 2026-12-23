@@ -177,8 +177,13 @@ test.describe('relay', () => {
     await expect(page.frameLocator('#frame').locator('body')).toContainText('documentation examples', { timeout: 45000 });
   });
 
-  test('connections to our relay are spread over /wisp/N/ shards and version.json carries the feature switches', async ({ page }) => {
+  test('traffic to our relay is spread over several connections and version.json carries the feature switches', async ({ page }) => {
     test.skip(!internet, 'VM has no outbound internet (https://example.com unreachable)');
+    const keys = [];
+    page.on('websocket', (w) => {   // also those of the network worker
+      if (!w.url().includes('/wisp/')) return;
+      const k = { url: w.url(), sent: 0 }; keys.push(k); w.on('framesent', () => k.sent++);
+    });
     await signInAlice(page);
     const v = await (await page.request.get('/version.json')).json();
     // The rehearsal build (deploy/rehearsal/run.sh) turns on what 0.3.0 ships off: ownRelay, ownSockets 4, pageCache, warm.
@@ -187,9 +192,11 @@ test.describe('relay', () => {
     await page.locator('#url').fill('https://example.com');
     await page.keyboard.press('Enter');
     await expect(page.frameLocator('#frame').locator('body')).toContainText('documentation examples', { timeout: 45000 });
-    const keys = await page.evaluate(() => Object.keys(libcurl.wisp.wisp_connections));
-    expect(keys.length).toBeGreaterThan(0);
-    for (const k of keys) expect(k).toMatch(/\/wisp\/[1-4]\/$/);
+    // The page opened over the VPS relay: every socket goes to its one token address, so what shows the spreading is several that carry data.
+    // The startup probe (LB_probeOur) is a handshake that sends nothing.
+    const data = keys.filter((k) => k.sent > 0);
+    expect(data.length).toBeGreaterThan(1);
+    for (const k of data) expect(k.url).toMatch(/\/wisp\/([1-4]\/)?$/);
   });
 
   test('internal and blocked destinations are refused', async ({ page }) => {
