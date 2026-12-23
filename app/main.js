@@ -2478,7 +2478,7 @@ ${rpBtn}
             };
             window.LB_warm = lbWarm;
             // open the small stores once the app is idle, so the first navigation does not pay for creating them
-            setTimeout(() => { try { if (lbPcOn()) { lbPageKV.count(); lbRwKV.count(); } } catch (_) {} }, 2500);
+            setTimeout(() => { try { if (lbPcOn()) lbPageKV.count(); if (lbRwPersistOn()) lbRwKV.count(); } catch (_) {} }, 2500);   // the rewrite store is on without the page cache: unopened, the first scripts after every start were rewritten again
             window.addEventListener('online', () => lbWarm.run());
             lbWarm.start();
             (function wireSleepSetting() {

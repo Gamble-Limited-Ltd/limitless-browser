@@ -381,6 +381,7 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Speed receipt (needs `accountPage`, every tier): `limitless:receipt:v1` keeps the last 7 days, per day a page count and up to 200 open times (the `shown` mark of `__lbPerf`); http(s) pages only, no URL or site stored. Tile reads "This week: N pages, typical open X s" (median) or "No pages yet this week."
 
 ## Small fixes (branch `item/small-fixes`, no new switch)
+- Rewrite cache is opened 2.5 s after start even with the page cache off (before, the first scripts after every start were rewritten again). `tests/e2e/s3.spec.js` "page cache off"; numbers in `docs/2.0/results/REPEAT-VISITS-2026-12-22.md`.
 - SP-8: hovering (100 ms) the top result on `limitless://search` prefetches it cross-site through `LB_pf.hover(url, true)` (document, GET, LD-2 limits; needs `hoverPrefetch` and `searchPage`). Test `tests/e2e/bx8-search.spec.js`.
 - BF-12: the first `go()` after boot waits at most 300 ms for the cookie list when `cookieHide` is on. Test `tests/e2e/bf12-adblock.spec.js`.
 - BF-14: `page_crash` fires 2 s after `shown` when the page logged an uncaught error and the body shows nothing; `rewrite_fail` also fires when the rewrite Worker answers with an error. A dead renderer (frame load error) is not detected. Test `tests/e2e/bf14-autoreports.spec.js`.
