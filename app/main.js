@@ -2781,7 +2781,7 @@ ${rpBtn}
                     if (id === from) return 'ok';
                     const cur = getActiveTab();
                     if (cur) {
-                        try { const d = frame.contentDocument; if (d && cur.blobSrc) lbSleep.leaving(cur, d); cur.scrollY = frame.contentWindow.scrollY || 0; } catch (_) {}
+                        try { const d = frame.contentDocument; if ((d || window.LB_iso) && cur.blobSrc) lbSleep.leaving(cur, d); cur.scrollY = window.LB_iso ? frame.__lbY || 0 : frame.contentWindow.scrollY || 0; } catch (_) {}
                     }
                     if (!drop && !force) {
                         if (lbWs.readOnly(fi) && v.list[fi].tabs.map(t => t.url).join('\n') !== lbWs.live().map(t => t.url).join('\n')) return 'readonly';
@@ -4203,10 +4203,14 @@ ${rpBtn}
                     // live for the session, just not persisted. Cap origins to bound it.
                     try {
                         loadPageLS();
-                        const origins = Object.keys(pageLS);
+                        const origins = Object.keys(pageLS).filter(o => o !== 'moved');
                         if (origins.length > 200) origins.sort((a, b) => b.includes('^') - a.includes('^')).slice(0, origins.length - 200).forEach(o => delete pageLS[o]);   // framed widgets' stores go first
                         const s = JSON.stringify(pageLS);
-                        localStorage.setItem(PLS_KEY, s);
+                        try { localStorage.setItem(PLS_KEY, s); } catch (e) {   // full: the copies of what already moved make room
+                            const own = Object.keys((window.LB_iso && pageLS.moved) || {}).map(o => LB_PAGE_PFX + o + '_');
+                            for (const k of Object.keys(localStorage)) if (own.some(p => k.startsWith(p))) localStorage.removeItem(k);
+                            localStorage.setItem(PLS_KEY, s);
+                        }
                         _plsRaw = s; plsOps.clear();
                     } catch (e) { }
                 }, 400);
@@ -4219,12 +4223,18 @@ ${rpBtn}
             };
             function getPageLS(origin) {
                 if (_plsStale) loadPageLS();
-                // isolate: first visit copies what the site kept in our origin's localStorage (the pre-isolation store) into the app's per-site store
-                if (window.LB_iso && !pageLS[origin]) {
+                // isolate: once per site, what it kept in our origin's localStorage (the pre-isolation store) joins the app's per-site store, which may
+                // already hold what it kept while framed. `moved` lives in the same value, so the mark and the data are written together.
+                if (window.LB_iso && !(pageLS.moved && pageLS.moved[origin])) {
                     const pfx = LB_PAGE_PFX + origin + '_', old = {};
                     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(pfx)) old[k.slice(pfx.length)] = localStorage.getItem(k); }
-                    for (const k of Object.keys(old)) plsOp(origin).k.set(k, old[k]);
-                    if (Object.keys(old).length) { pageLS[origin] = old; savePageLS(); }
+                    if (Object.keys(old).length) {
+                        for (const k of Object.keys(old)) plsOp(origin).k.set(k, old[k]);
+                        pageLS[origin] = { ...pageLS[origin], ...old };
+                        plsOp('moved').k.set(origin, '1');
+                        (pageLS.moved = pageLS.moved || {})[origin] = '1';
+                        savePageLS();
+                    }
                 }
                 return pageLS[origin] || {};
             }

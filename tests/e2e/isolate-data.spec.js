@@ -173,3 +173,24 @@ test('a framed site keeps its own store per surrounding site; a listed game keep
   expect(await visit('https://poki.com')).toBe(43);
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('limitless:pagels:v1'))).sort())).toEqual([GAME, WIDGET + '^https:a.example', WIDGET + '^https:b.example']);
 });
+
+test('what a site kept in the app origin joins its store once, also when it already had one from being framed', async ({ page }) => {
+  await start(page);
+  await page.evaluate((o) => {
+    localStorage.setItem('_s_' + o + '_save', 'level 9');
+    localStorage.setItem('limitless:pagels:v1', JSON.stringify({ [o]: { framed: 'yes' } }));
+    dispatchEvent(new StorageEvent('storage', { key: 'limitless:pagels:v1' }));
+  }, SITE);
+  const both = (f) => f.evaluate(() => [localStorage.getItem('save'), localStorage.getItem('framed')]);
+  let f = await open(page);
+  expect(await both(f)).toEqual(['level 9', 'yes']);
+  await f.evaluate(() => localStorage.setItem('save', 'level 10'));
+  await page.waitForTimeout(700);
+  f = await open(page);
+  expect(await both(f)).toEqual(['level 10', 'yes']);   // the old copy does not come back
+  expect(await page.evaluate((o) => localStorage.getItem('_s_' + o + '_save'), SITE)).toBe('level 9');   // kept for a rollback
+  // storage full: the copies of what moved make room, and the site's data is still saved
+  await page.evaluate((o) => { let n = 1 << 20; while (n > 16) { try { localStorage.setItem('_s_' + o + '_pad' + n + Math.random(), 'x'.repeat(n)); } catch (_) { n >>= 1; } } }, SITE);
+  await f.evaluate(() => localStorage.setItem('save', 'y'.repeat(50000)));
+  await expect.poll(() => page.evaluate((o) => JSON.parse(localStorage.getItem('limitless:pagels:v1'))[o].save.length, SITE), { timeout: 5000 }).toBe(50000);
+});

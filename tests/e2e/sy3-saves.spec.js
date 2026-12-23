@@ -64,7 +64,7 @@ function gate() {
 }
 const member = () => ({ number: '0102', saves: { allowed: true } });
 
-async function device(browser, g, { who = member(), on = true, hosts = ['game.example'], isolated = false } = {}) {
+async function device(browser, g, { who = member(), on = true, hosts = ['game.example'], isolated = /isolate-sites/.test(process.env.LB_E2E_FEATURES || '') } = {}) {
   const context = await browser.newContext();
   await g.attach(context, who);
   await context.route('**/game-hosts.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ hosts }) }));
@@ -90,6 +90,8 @@ async function open(dev, url = GAME) {
   await expect.poll(async () => { fr = await (await dev.page.locator('#frame').elementHandle()).contentFrame(); return fr.evaluate(() => !!window.api).catch(() => false); }, { timeout: 15000 }).toBe(true);
   return fr;
 }
+// what the device holds for the game: its own key, or with isolation the app's store for the site
+const kept = (page, k) => page.evaluate((k) => localStorage.getItem('_s_https://game.example_' + k) ?? (JSON.parse(localStorage.getItem('limitless:pagels:v1') || '{}')['https://game.example'] || {})[k] ?? null, k);
 const play = async (dev, level) => (await open(dev)).evaluate((n) => window.api.play(n), level);
 const read = async (dev) => (await open(dev)).evaluate(() => window.api.read());
 const backUp = async (page) => { await page.locator('#securityChip').click(); await page.locator('#lbSpSave').click(); };
@@ -117,7 +119,7 @@ test('progress made on one device appears on the other, without the sign-in valu
   expect(sent).not.toContain('SECRET');
   expect(sent).not.toContain('noise');
   const b = await device(browser, g);
-  await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('7');
+  await expect.poll(() => kept(b.page, 'level')).toBe('7');
   const got = await read(b);
   expect(got).toEqual({ level: '7', token: null, when: 5000, bytes: [7, 2, 255], hero: [7, [7]], log: 'entry 7' });
   await expect(b.page.locator('#lbSaveBar')).toHaveCount(0);
@@ -139,7 +141,7 @@ for (const choice of ['#lbSaveCloud', '#lbSaveKeep']) {
     expect((await read(b)).level).toBe('3');
     await b.page.locator(choice).click();
     if (choice === '#lbSaveCloud') {
-      await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('9');
+      await expect.poll(() => kept(b.page, 'level')).toBe('9');
       const got = await read(b);
       expect([got.level, got.hero[0], got.token]).toEqual(['9', 9, 'SECRET-TOKEN-3']);   // this device's sign-in stays
       // what this device had went up before it was replaced, then the chosen save became the newest again
@@ -164,7 +166,7 @@ test('a site the member turned on (not a listed game) travels too', async ({ bro
   await backUp(a.page);
   await expect.poll(() => g.saves.length).toBe(1);
   const b = await device(browser, g, { hosts: [] });
-  await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('8');
+  await expect.poll(() => kept(b.page, 'level')).toBe('8');
   await a.context.close(); await b.context.close();
 });
 
@@ -215,7 +217,7 @@ test('account page: restore an older save, delete all', async ({ browser }) => {
   await tile.getByRole('button', { name: /^Restore/ }).last().click();
   await tile.locator('.lb-save-yes').click();
   await expect(tile).toContainText('Restored');
-  expect(await a.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('4');
+  expect(await kept(a.page, 'level')).toBe('4');
   await expect.poll(() => g.saves.length).toBe(3);   // the rolled back state is now the newest
   await tile.getByRole('button', { name: 'Delete all my saves' }).click();
   await tile.locator('.lb-save-yes').click();
@@ -321,7 +323,7 @@ test('a restore cut off half way is never uploaded, and what the device had surv
   expect(puts(g)).toBe(sent);
   await b.page.reload();
   await expect(b.page.locator('#url')).toBeVisible({ timeout: 30000 });
-  await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('3');
+  await expect.poll(() => kept(b.page, 'level')).toBe('3');
   await a.context.close(); await b.context.close();
 });
 
@@ -359,7 +361,7 @@ test('isolated: progress travels, to an isolated device and to one that is not',
   expect(await read(b)).toEqual({ level: '7', token: null, when: 5000, bytes: [7, 2, 255], hero: [7, [7]], log: 'entry 7' });
   await expect(b.page.locator('#lbSaveBar')).toHaveCount(0);
   const c = await device(browser, g);
-  await expect.poll(() => c.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('7');
+  await expect.poll(() => kept(c.page, 'level')).toBe('7');
   expect((await read(c)).hero).toEqual([7, [7]]);
   expect(a.errors.concat(b.errors, c.errors)).toEqual([]);
   await a.context.close(); await b.context.close(); await c.context.close();

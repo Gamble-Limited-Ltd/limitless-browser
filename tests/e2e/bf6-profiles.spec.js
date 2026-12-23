@@ -39,7 +39,7 @@ const keys = (page) => page.evaluate(() => Object.keys(localStorage).sort());
 async function site(page) {
   await page.evaluate((u) => LB_go(u), O + '/');
   await expect(page.frameLocator('#frame').locator('h1')).toHaveText('site', { timeout: 15000 });
-  return page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('blob:'));
+  return page.frames().find((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url()));
 }
 // Everything a site can keep, written from inside the page.
 const keep = (frame, who) => frame.evaluate(async (who) => {
