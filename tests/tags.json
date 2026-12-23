@@ -122,6 +122,7 @@
   "speed115.spec.js": ["rewrite", "core"],
   "ui-cards-keys.spec.js": ["ui"],
   "sites114.spec.js": ["rewrite"],
+  "two-windows.spec.js": ["core"],
   "checks-115.spec.js": [
    "botcheck"
   ],

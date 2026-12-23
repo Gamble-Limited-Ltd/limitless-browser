@@ -4,6 +4,8 @@ What changed, in plain language. Newest first.
 
 ## 1.14.1
 
+- Sync no longer loses entries when two devices change favourites, bookmarks or ad block rules before syncing: both sets of changes are kept.
+- Using two Limitless windows at once no longer erases what the other window saved, such as game progress or sign-ins.
 - Pictures from image services that put commas in their addresses (common on news, blog and shop sites) load instead of showing as broken.
 - Pages whose own scripts contain picture or video code now run correctly.
 - Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
