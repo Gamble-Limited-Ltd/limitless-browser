@@ -10,6 +10,7 @@ not listed fails the suite (new leak). A listed case that stops leaking fails th
 `LB_LEAKZOO_FEATURES='{"lockdown":true,"rwGaps":true}'` to run with switches on (no expected-fail then: failures are leaks that remain).
 
 ## Result, main 1.2.5 (`cec4d6f`), switches off: 34 of 65 leak
+- Since 1.14.2 `fontface` no longer leaks with the switches off (script-made FontFace goes through the proxy).
 - TL-1B (closed by lockdown and rwGaps): img-srcset-attr, audio-new, script-setattr-src, css-setproperty, css-style-prop, css-style-textnode,
   css-style-textcontent, css-style-import-js, css-static-style, css-static-import, css-style-attr, css-link-href-before-rel, fontface,
   static-input-image, body-background, svg-image-href, svg-image-xlink, object-data, embed-src, document-write.

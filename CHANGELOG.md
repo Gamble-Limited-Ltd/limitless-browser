@@ -2,6 +2,17 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.2
+
+- If the network changes while Limitless is opening (switching Wi-Fi, for example), it loads again by itself once instead of opening without its menu.
+- More sites' background tasks (module workers) now start, and messages sent to a new one right away are no longer lost.
+- Fonts that a site's script loads now come through Limitless. Before, some loaded straight from the site and others not at all.
+- Sites now get the address of what they downloaded and can tell they were redirected, which fixes some sign-in and paging flows.
+- Sites that read XML answers now get them.
+- Sites now see their own picture addresses instead of Limitless's internal ones.
+- Sending on a live connection before it is open now fails the way it does in Chrome, instead of silently losing the message.
+- Typing quickly in the command bar right after opening a new tab no longer sends the letters to the search box behind it.
+
 ## 1.14.1
 
 - Sync no longer loses entries when two devices change favourites, bookmarks or ad block rules before syncing: both sets of changes are kept.

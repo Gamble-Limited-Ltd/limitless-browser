@@ -29,6 +29,14 @@
             document.documentElement.setAttribute('data-lb-private', '');
         } catch (e) { window.close(); document.write('Private tabs are not available in this browser.'); window.stop(); }
     })();
+    // Chrome drops running downloads when the network changes (Wi-Fi switch): a start file lost that way left no menu or styles. One reload
+    // gets it back; a load that is already a reload is left as it is, so this cannot loop.
+    addEventListener('error', function (e) {
+        var t = e.target, u = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+        if (!u || document.readyState !== 'loading' || u.indexOf(location.origin + '/') !== 0) return;
+        var nav = performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type !== 'reload') location.reload();
+    }, true);
     </script>
     <!-- Vendored acorn 8.14.0 + acorn-walk 8.3.4 (MIT), minified. Powers the
          AST-based location rewriter in the page renderer (see rewriteLocationRefs).
