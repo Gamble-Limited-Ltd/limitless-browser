@@ -123,6 +123,8 @@
   "ui-cards-keys.spec.js": ["ui"],
   "sites114.spec.js": ["rewrite"],
   "two-windows.spec.js": ["core"],
+  "bf4-workspaces.spec.js": ["core", "ui"],
+  "sy3-saves.spec.js": ["core"],
   "checks-115.spec.js": [
    "botcheck"
   ],

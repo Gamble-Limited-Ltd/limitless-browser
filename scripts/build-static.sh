@@ -146,6 +146,7 @@ FEAT_SCREENS2="${LB_FEATURE_SCREENS2:-true}"   # Boss's screen picks 2026-12-22:
 FEAT_LABS="${LB_FEATURE_LABS:-true}"   # MB-8 (S7): limitless://labs, features a member may try; on since 1.13.0
 FEAT_CMDBAR="${LB_FEATURE_CMDBAR:-false}"   # BF-1: command bar (Ctrl+K); off
 FEAT_WORKSPACES="${LB_FEATURE_WORKSPACES:-false}"   # BF-4: workspaces; off
+FEAT_CLOUDSAVES="${LB_FEATURE_CLOUDSAVES:-false}"   # SY-3: cloud game saves (paid); off
 FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-true}"   # BC-9: quiet site status line under the address bar and on the cards; on since 1.5.0
 FEAT_AUTOREPORTS="${LB_FEATURE_AUTOREPORTS:-true}"   # BF-14: automatic problem reports (also needs the member switch limitless:autoreports:v1)
 FEAT_HEALTHREPORTS="${LB_FEATURE_HEALTHREPORTS:-true}"   # bot check outcomes and load-time buckets through the BF-14 queue and member switch; off (gate change ships first)
