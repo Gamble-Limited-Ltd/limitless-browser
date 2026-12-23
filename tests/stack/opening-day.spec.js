@@ -47,6 +47,8 @@ async function signIn(browser, who) {
   const page = await context.newPage();
   // The one-time public relay notice (Ordinal members) covers the page at any moment.
   await page.addLocatorHandler(page.locator('#lbRelayNotice'), (n) => n.locator('button').first().click());
+  // So does the "your new plan" card after a grant or a code.
+  await page.addLocatorHandler(page.locator('#lbGranted'), () => page.keyboard.press('Escape'));
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
   await page.waitForURL(`${MOCK}/oidc/authorize**`);
