@@ -9525,11 +9525,12 @@ this.removeAttribute('data-srcset-loading'); }, configurable: true }); });
 // clobbering it would overwrite their real lazy URL), then let the
 // MutationObserver + processEl() route them through the proxy once they land
 // in the real document, exactly like any other lazy image.
+const _ihSetNative = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML').set;   // the setter below calls this function: writing the template through it would recurse until the stack is full
 function _sanitizeMediaHTML(html) {
   if (!html || !(LB_RWGAPS ? /<(img|video|audio|source|iframe|link)[\\s>\\/]/i : /<(img|video|audio|source|iframe)\b/i).test(html)) return html;
   try {
     const tpl = document.createElement('template');
-    tpl.innerHTML = html;
+    _ihSetNative.call(tpl, html);
     tpl.content.querySelectorAll('img,video,audio,source').forEach(el => {
       ['src', 'poster'].forEach(attr => {
         const v = el.getAttribute(attr);

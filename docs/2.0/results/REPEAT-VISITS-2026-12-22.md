@@ -36,3 +36,7 @@ The rewrite cache database (`LimitlessRewrite`) was opened when idle only if the
 1. **Steam's long task, for the page runtime owner.** In the cold CPU profile (72 s task) the self time is: functions named `set` 50 s (our `innerHTML` override calls the native setter from a `set(v)`), `_sanitizeMediaHTML` 14 s. Another run of the same page showed native `innerHTML` set 46 s and get 11 s. `_sanitizeMediaHTML` (app/main.js) parses into a template, serialises and parses again for any markup with media. How much is Steam's own cost was not separated. Worth a fixture that times `innerHTML` with and without it (not touched here: page runtime).
 2. Kahoot warm: one 5 to 6 s task with nothing fetched and nothing rewritten. Earlier work (`docs/1.3/LONGTASKS-2026-12.md`) found this to be site code.
 3. Coolmath repeat loads sometimes take 30 to 60 s on this VM while the previous page is still busy (ads). Seen in both builds, not explained.
+
+## Steam: cause found and fixed (same day)
+
+Plain Chromium, 4x CPU: 209 `innerHTML` writes, 63 ms. Through the app: 4,510 writes, 142 MB of markup, 30 s. `_sanitizeMediaHTML` wrote its template through the overridden setter, which calls it again, until the stack was full (3,384 parses for one small write in the test). Live since 1.12.0: before `rwGaps` the pattern never matched. Fix: the native setter. Test: `tests/e2e/sites114.spec.js` "parsed twice".

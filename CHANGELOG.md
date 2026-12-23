@@ -6,6 +6,7 @@ What changed, in plain language. Newest first.
 
 - Sync (Cardinal and up): keep your bookmarks, favorites and settings the same on all your devices. It is off until you turn it on in Settings, and you can delete what is stored there at any time.
 - GitHub opens again instead of showing "Looks like something went wrong".
+- Pages that add pictures while they run, such as the Steam store, no longer freeze for a long time on slow devices.
 - Some pages were downloaded twice the first time you opened them. Now they are downloaded once, so they show sooner and use less data.
 - Speed test: check pages ("are you a robot") are marked and no longer count as fast loads.
 - Speed test: new Games only and Check only buttons.
