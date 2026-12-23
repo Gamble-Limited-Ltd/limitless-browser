@@ -11,6 +11,12 @@ All of these are built but not switched on yet, except the Sync fix.
 - Cloud game saves (paid plans): carry your progress to another device. The first time a game on our list has progress to save, you are asked once. Nothing is uploaded before you say yes. Turn any game off or delete its saves on your account page.
 - Before a save replaces the progress on a device, that progress is backed up first.
 - Profiles: Separate sets of cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. The number of profiles depends on the plan.
+
+## 1.14.4
+
+- The address bar now follows you around inside a site. Before, sites that change pages without a full load could keep showing the first address, so reload, bookmarks and Copy link could take you to the wrong page.
+- An ad or other box inside a page can no longer change the address shown.
+
 ## 1.14.2
 
 - If the network changes while Limitless is opening (switching Wi-Fi, for example), it loads again by itself once instead of opening without its menu.

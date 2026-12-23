@@ -276,6 +276,10 @@
   "plans.spec.js": [
    "admin"
   ],
+  "pageaddress.spec.js": [
+   "router",
+   "ui"
+  ],
   "popup.spec.js": [
    "ui"
   ],
