@@ -29,5 +29,16 @@
   { "name": "geoguessr", "cat": "game", "url": "https://www.geoguessr.com/", "sel": "h1, header, a[href]" },
   { "name": "chess-com", "cat": "game", "url": "https://www.chess.com/play/online", "sel": "chess-board, wc-chess-board, #board-layout-main, h1" },
   { "name": "lichess", "cat": "game", "game": true, "url": "https://lichess.org/", "sel": ".lobby, #main-wrap, cg-board" },
-  { "name": "wordle", "cat": "game", "url": "https://www.nytimes.com/games/wordle/index.html", "sel": "[class*=Board], [class*=Welcome], button, h1" }
+  { "name": "wordle", "cat": "game", "url": "https://www.nytimes.com/games/wordle/index.html", "sel": "[class*=Board], [class*=Welcome], button, h1" },
+  { "name": "coolmath-home", "cat": "game", "url": "https://www.coolmathgames.com/", "sel": "a[href*='/0-'], header" },
+  { "name": "coolmath-run3", "cat": "game", "game": true, "url": "https://www.coolmathgames.com/0-run-3", "sel": "iframe, canvas, h1" },
+  { "name": "steam-store", "cat": "game", "url": "https://store.steampowered.com/", "sel": "#global_header, .responsive_page_frame" },
+  { "name": "itch-web", "cat": "game", "url": "https://itch.io/games/platform-web", "sel": "a.game_link, .game_cell" },
+  { "name": "skribbl", "cat": "game", "game": true, "url": "https://skribbl.io/", "sel": "#home, input.input-name, canvas" },
+  { "name": "miniclip", "cat": "game", "url": "https://www.miniclip.com/", "sel": "header, h1, a[href]" },
+  { "name": "armorgames", "cat": "game", "url": "https://armorgames.com/", "sel": "header, h1, a[href*='/game/']" },
+  { "name": "2048", "cat": "game", "game": true, "url": "https://play2048.co/", "sel": "[class*=grid], canvas, h1" },
+  { "name": "tetrio", "cat": "game", "game": true, "url": "https://tetr.io/", "sel": "canvas, #return_button, h1, button" },
+  { "name": "newgrounds", "cat": "game", "url": "https://www.newgrounds.com/games", "sel": "header, a[href*='/portal/view/']" },
+  { "name": "monkeytype", "cat": "game", "game": true, "url": "https://monkeytype.com/", "sel": "#words, #typingTest" }
 ]

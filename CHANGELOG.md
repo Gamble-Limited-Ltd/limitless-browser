@@ -23,6 +23,9 @@ What changed, in plain language. Newest first.
 - Labs no longer lists Sync as coming soon, and reads properly on a narrow screen.
 - How asking for a plan works now says everything a request carries.
 - Settings > Connection no longer shows a wrong default number of connections.
+- Games and other pages that load many pictures no longer count each picture twice or draw it before it has arrived.
+- Downloads inside pages, such as a game's loading bar, work with more sites.
+- A missing file on a site no longer breaks the page's scripts, as happened on some game sites.
 
 ## 1.14.0
 
