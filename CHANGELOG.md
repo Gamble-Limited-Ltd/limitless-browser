@@ -8,6 +8,9 @@ What changed, in plain language. Newest first.
 - Pages whose own scripts contain picture or video code now run correctly.
 - Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
 - Live features such as chat and live scores work on more sites.
+- Games and other pages that load many pictures no longer count each picture twice or draw it before it has arrived.
+- Downloads inside pages, such as a game's loading bar, work with more sites.
+- A missing file on a site no longer breaks the page's scripts, as happened on some game sites.
 
 ## 1.14.0
 

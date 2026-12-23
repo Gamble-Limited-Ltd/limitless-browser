@@ -9382,7 +9382,7 @@ window.XMLHttpRequest = function() {
   let method = 'GET', url = '', async = true, reqH = {}, respType = '';
   let state = 0, status = 0, statusText = '', response = null, responseText = '', respH = {};
   const listeners = {}; const xhr = this; let uploadListeners = {};
-  const fire = (t, e) => { e = e || { type: t }; if (xhr['on' + t]) try { xhr['on' + t](e); } catch {} (listeners[t] || []).forEach(fn => { try { fn.call(xhr, e); } catch {} }); };
+  const fire = (t, e) => { e = e || { type: t }; e.target = e.currentTarget = xhr; if (xhr['on' + t]) try { xhr['on' + t](e); } catch {} (listeners[t] || []).forEach(fn => { try { fn.call(xhr, e); } catch {} }); };
   const setReady = s => { state = s; fire('readystatechange'); };
   xhr.upload = { addEventListener: (t, fn) => { if (!uploadListeners[t]) uploadListeners[t] = []; uploadListeners[t].push(fn); }, removeEventListener: (t, fn) => { if (uploadListeners[t]) uploadListeners[t] = uploadListeners[t].filter(f => f !== fn); } };
   xhr.open = function(m, u, a) { method = m; url = resolve(u); async = a !== false; reqH = {}; setReady(1); };
@@ -9390,7 +9390,7 @@ window.XMLHttpRequest = function() {
   xhr.getResponseHeader = k => respH[k.toLowerCase()] || null;
   xhr.getAllResponseHeaders = () => Object.entries(respH).map(([k,v]) => k + ': ' + v).join('\\r\\n');
   let abortUpload = null;
-  const up = (t, total, loaded) => { const e = { type: t, lengthComputable: true, loaded, total }; if (xhr.upload['on' + t]) try { xhr.upload['on' + t](e); } catch {} (uploadListeners[t] || []).forEach(fn => { try { fn.call(xhr.upload, e); } catch {} }); };
+  const up = (t, total, loaded) => { const e = { type: t, lengthComputable: true, loaded, total, target: xhr.upload, currentTarget: xhr.upload }; if (xhr.upload['on' + t]) try { xhr.upload['on' + t](e); } catch {} (uploadListeners[t] || []).forEach(fn => { try { fn.call(xhr.upload, e); } catch {} }); };
   xhr.overrideMimeType = () => {}; xhr.abort = () => { if (abortUpload) abortUpload(); else fire('abort'); };
   xhr.send = async function(body) {
     if (/^blob:/i.test(url)) { const native = new _XHR(); native.open(method, url, async); const syncRt = LB_SOLV && !async && respType; if (syncRt) native.overrideMimeType('text/plain; charset=x-user-defined'); else if (!(LB_SOLV && !async)) native.responseType = respType; /* BX-1: a window cannot set responseType on a sync XHR (hCaptcha does): read bytes as text and convert */ Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = syncRt ? null : native.response; try { responseText = native.responseText; } catch {} if (syncRt && state === 4) { const by = Uint8Array.from(native.responseText, c => c.charCodeAt(0) & 255); response = respType === 'arraybuffer' ? by.buffer : respType === 'blob' ? new Blob([by]) : respType === 'json' ? (() => { try { return JSON.parse(new TextDecoder().decode(by)); } catch { return null; } })() : responseText; } fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
@@ -9430,6 +9430,13 @@ const _mediaWaiters = [];
 function acquireMedia() { if (pendingLoadCount < MAX_CONCURRENT_MEDIA) { pendingLoadCount++; return Promise.resolve(); } return new Promise(r => _mediaWaiters.push(r)); }
 function releaseMedia() { const w = _mediaWaiters.shift(); if (w) w(); else pendingLoadCount--; }
 
+// An img whose bytes are still on their way through the proxy is not "complete" yet and cannot be decoded yet (game loaders ask both).
+const imgWait = new WeakMap();
+{ const IP = HTMLImageElement.prototype, cd = Object.getOwnPropertyDescriptor(IP, 'complete'), dec = IP.decode;
+  Object.defineProperty(IP, 'complete', { get() { return !imgWait.has(this) && cd.get.call(this); }, configurable: true });
+  if (dec) IP.decode = function() { const w = imgWait.get(this); return w ? w.p.then(() => this.decode()) : dec.call(this); };
+}
+
 function findPropertyDescriptor(proto, attr) { for (let cur = proto; cur; cur = Object.getPrototypeOf(cur)) { const d = Object.getOwnPropertyDescriptor(cur, attr); if (d) return d; } return null; }
 elMap.forEach(({ p, a }) => { a.forEach(attr => {
 // video/audio "src" (and img/source's, though those are already own props) live on
@@ -9450,8 +9457,16 @@ el.setAttribute('data-real-' + attr, absUrl);
 if (loadingEls.has(el)) loadingEls.get(el).cancel = true;
 const state = { cancel: false };
 loadingEls.set(el, state);
+let arrived = () => {};
+if (attr === 'src' && el.tagName === 'IMG') {
+  const before = imgWait.get(el), w = {};
+  w.p = new Promise(r => { w.done = r; });
+  imgWait.set(el, w);
+  if (before) before.done();
+  arrived = () => { if (imgWait.get(el) === w) imgWait.delete(el); w.done(); };
+}
 
-loadMedia();
+loadMedia().finally(() => arrived());
 // Every element with this src calls its own loadMedia — fetchBlob() below
 // already dedupes concurrent fetches of the same URL (one network request,
 // shared promise), so each duplicate element (same avatar/icon used twice
@@ -9491,7 +9506,8 @@ async function loadMedia() {
     if (el.tagName === 'SOURCE' && el.parentElement && typeof el.parentElement.load === 'function') {
         try { el.parentElement.load(); } catch (e) {}
     }
-    el.dispatchEvent(new Event('load'));
+    // An img fires its own load once the blob is decoded: a made-up one here came first, with no size yet, so loaders counted it twice.
+    if (el.tagName !== 'IMG') el.dispatchEvent(new Event('load'));
   } catch (e) {
     if (!state.cancel) el.dispatchEvent(new Event('error'));
   } finally {
@@ -11620,7 +11636,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     try {
                         const _late = lbLateJs.get(url); lbLateJs.delete(url);
                         const r = await (_late || queueFetch(url, { signal: msgSignal }, PRIORITY.js));
-                        if (r.skipped || !r.buf || !r.buf.byteLength) { lbPostTo(_replyTo, { t: 'r', i, e: 'empty' }, '*'); return; }
+                        if (r.skipped || !r.buf || !r.buf.byteLength || r.status >= 400) { lbPostTo(_replyTo, { t: 'r', i, e: 'empty' }, '*'); return; }   // Chrome never runs an error page as a script
                         // CL-10: chunkTasks moves the rewrite to the Worker and slices decode, encode and base64 (same bytes, no task of 1 to 4 s)
                         const _chunk = lbChunkOn() && r.buf.byteLength >= LB_CHUNK_MIN;
                         let jsText = await lbDecodeSliced(r.buf);
@@ -14677,6 +14693,8 @@ _VIEWER_DL_JS +
                                 new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))
                             ]);
                             if (activeTabId !== initiatorTabId) return;
+                            // Chrome never runs a script answered with an error status, it fires onerror: a blob: address that does not exist does the same.
+                            if (jsR.status >= 400) { scr.removeAttribute('integrity'); scr.setAttribute('src', 'blob:lb-http-error'); return; }
                             if (jsR.buf && jsR.buf.byteLength) {
                                 // Decode → rewrite location refs to __lbLoc → re-encode as UTF-8 bytes.
                                 const jsText = await lbImuAsync(await rewriteJsAsync(await lbDecodeSliced(jsR.buf), lbRwPub(jsR, jsUrl)), jsUrl);
