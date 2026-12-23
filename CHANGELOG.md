@@ -6,6 +6,7 @@ What changed, in plain language. Newest first.
 
 - The address bar now follows you around inside a site. Before, sites that change pages without a full load could keep showing the first address, so reload, bookmarks and Copy link could take you to the wrong page.
 - An ad or other box inside a page can no longer change the address shown.
+- Search boxes and other forms that send to the page they are on work now instead of showing "Cannot open".
 
 ## 1.14.2
 
