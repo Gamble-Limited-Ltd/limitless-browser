@@ -15,7 +15,9 @@ test('blocklist and custom filters never match challenge hosts or google.com/rec
 
 // A widget frame (data: URL, origin "null") and its page must be able to talk with real origins, the way Turnstile and reCAPTCHA do.
 const { SETUP } = require('./s3-helpers');
-const O = 'https://bx1.test', W = 'https://widget.test';
+// Run twice: an ordinary widget host (data: frame), and a check vendor host with features.secureChecks (sandboxed blob: frame).
+const O = 'https://bx1.test';
+for (const [W, secure] of [['https://widget.test', false], ['https://newassets.hcaptcha.com', true]]) test.describe(secure ? 'secure blob frame' : 'data frame', () => {
 const PAGE = '<html><head><title>p</title></head><body><div id="ok">ok</div><p id="res">waiting</p><script src="' + O + '/p.js"></script></body></html>';
 const PAGEJS = 'var log=[],f=document.createElement("iframe");window.addEventListener("message",function(e){if(typeof e.data!=="string")return;' +
   'log.push(["page",e.origin,e.data,e.source===f.contentWindow]);document.getElementById("res").textContent=JSON.stringify(log)});' +
@@ -27,7 +29,7 @@ const WIDGET = '<html><head><title>w</title></head><body><script>' +
   '</script></body></html>';
 
 async function run(page, on, pageJs = PAGEJS, widget = WIDGET, extra = {}) {
-  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on } });
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on, secureChecks: secure } });
   await page.evaluate(SETUP);
   await page.evaluate(([o, w, p, wi, pj]) => {
     __respond(o + '/', { headers: { 'content-type': 'text/html' }, body: p });
@@ -75,7 +77,7 @@ const WIDGET4 = '<html><body><script>fetch("' + W + '/api",{method:"POST",body:"
 const PAGEJS4 = 'var f=document.createElement("iframe");f.src="' + W + '/w4.html#h";document.body.appendChild(f);';
 
 async function widgetReq(page, on) {
-  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on } });
+  await boot(page, { features: { ownRelay: true, ownSockets: 4, pageCache: true, warm: true, solvableChecks: on, secureChecks: secure } });
   await page.evaluate(SETUP);
   await page.evaluate(([o, w, p, pj, wi]) => {
     __respond(o + '/', { headers: { 'content-type': 'text/html' }, body: p });
@@ -96,4 +98,5 @@ test('solvableChecks on: a request from a widget carries the widget origin, refe
 
 test('solvableChecks off: a request from a widget still carries the page origin', async ({ page }) => {
   expect((await widgetReq(page, false)).origin).toBe(O);
+});
 });

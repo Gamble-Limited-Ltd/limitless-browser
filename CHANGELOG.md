@@ -8,6 +8,10 @@ What changed, in plain language. Newest first.
 - Pages whose own scripts contain picture or video code now run correctly.
 - Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
 - Live features such as chat and live scores work on more sites.
+- A site that asked for a human check is now kept on one connection while the tab is open, so it should ask less often.
+- On those sites Limitless uses your browser's real identity, even if you set a custom one.
+- Sites now see the browser you really use. Before, pages were told it was Chrome on Windows, which could confuse sites and trigger human checks. A custom identity set in Settings still works.
+- The check page says more about why, when the site tells us, and shows the site's Ray ID with a Copy button.
 
 ## 1.14.0
 
