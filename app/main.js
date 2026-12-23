@@ -5067,7 +5067,7 @@ ${rpBtn}
                 const REQ_OPEN = { open: 1, waiting_cash: 1 };
                 const PL_ERR = { meet_text: 'Say where to meet (up to 100 characters).', email_required: 'Add an email so James can reach you.', bad_term: 'Pick 1 year or 2 years + 3 months.', not_found: 'That request can no longer be changed.', no_such_user: 'No GLL ID account with that username.', friend_self: "You can't name yourself." };   // gate codes in plain words
                 const STATUS_NAME = { open: 'Sent', waiting_cash: 'Sent', approved: 'Paid and active', declined: 'Not accepted', cancelled: 'Cancelled', expired: 'Expired' };
-                let plEditing = false;
+                let plEditing = false, plFriendNote = '';
 
                 // Cards and the length switch repaint themselves from S ({tier, months}); `set` updates S and repaints every part that listens.
                 function lbPlansCatalog(me, S, set, subs) {
@@ -5107,8 +5107,8 @@ ${rpBtn}
                             else { const on = S.tier === t; go.textContent = on ? 'Picked' : 'Pick ' + TIER_NAME[t]; go.setAttribute('aria-pressed', String(on)); go.onclick = () => { set({ tier: t }); const f = document.getElementById('lbPlansRequest'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
                             const pr = el('div', 'lb-pl-pr'), ln = plLaunch(me, t, S.months);
                             if (ln) {
-                                const old = el('s', '', '$' + ln.list); old.setAttribute('aria-label', 'was $' + ln.list);
-                                pr.append(old, ' ', termMoney({ ...ln.x, priceUsd: ln.now }), el('div', 'lb-pl-lab', 'Launch price, first year. Ends ' + plEnds(p.launchUntil)));
+                                const first = ln.x.months === 12 ? 'year' : termName(ln.x).replace(/ free$/, ''); // N96: never a "was" price
+                                pr.append('$' + ln.now + ' the first ' + first + ', then $' + ln.list, el('div', 'lb-pl-lab', 'Launch price. Ends ' + plEnds(p.launchUntil)));
                             } else pr.textContent = plPrice(me, t, S.months);
                             card.append(hd, pr, ul, go);
                             grid.appendChild(card);
@@ -5191,7 +5191,7 @@ ${rpBtn}
                 }
                 function lbPlansSteps() {
                     const w = el('div', 'lb-pl-steps'); w.id = 'lbPlansSteps';
-                    [['Choose', 'Read the plans and pick the one you want.'], ['Ask', 'Send a request. It carries your name and plan, nothing else.'], ['Meet', 'You get a reply and arrange payment in person. No card details, ever.'], ['Start', 'Your plan is switched on. Your year and your 3-day refund window start that day.']].forEach((s, i) => {
+                    [['Choose', 'Read the plans and pick the one you want.'], ['Ask', 'Send a request. It carries your name and plan, nothing else.'], ['Meet', 'You get a reply and arrange payment in person. No card details, ever.'], ['Start', 'Your plan is switched on. Its length and your 3-day refund window start that day.']].forEach((s, i) => {
                         const d = el('div'); d.append(el('b', '', String(i + 1)), el('h4', '', s[0]), el('p', '', s[1])); w.appendChild(d);
                     });
                     return w;
@@ -5308,7 +5308,7 @@ ${rpBtn}
                     const frIn = el('input', 'lb-pl-in'); frIn.id = 'lbPlansFriend'; frIn.type = 'text'; frIn.maxLength = 64; frIn.autocomplete = 'off'; frIn.value = ''; if (editing && r.friend) frIn.placeholder = 'Leave empty to keep ' + r.friend;
                     const frErr = el('p', 'lb-pl-msg'); frErr.id = 'lbPlansFriendErr'; frErr.setAttribute('role', 'status');
                     const frLab = el('label', 'lb-pl-lab'); frLab.append(el('span', '', 'Who told you about Limitless? (username)'), frIn);
-                    const frHelp = el('span', 'lb-pl-lab', "If they're on a paid plan, you both get a free month when your plan starts.");
+                    const frHelp = el('span', 'lb-pl-lab', "If they're a Limitless member, you get a free month when your first plan starts. They get one too if they're on a paid plan.");
                     const lab = el('label', 'lb-pl-row'); const box = el('input'); box.type = 'checkbox'; box.id = 'lbPlansAllowed'; lab.append(box, el('span', '', 'I am allowed to do this'));
                     // Plan 03 S3: the gate refuses a new request without this tick and stores the legal version; a change keeps that record.
                     const rlab = el('label', 'lb-pl-row'); const rbox = el('input'); rbox.type = 'checkbox'; rbox.id = 'lbPlansRules';
@@ -5316,6 +5316,8 @@ ${rpBtn}
                     const rtxt = el('span', '', 'I accept the '); rtxt.append(rlink, ': no reselling, renting, lending or sharing my plan, and no using Limitless to power, test or measure a rival service.'); rlab.append(rbox, rtxt);
                     const send = el('button', 'lb-pl-btn solid', editing ? 'Save changes' : 'Ask for this plan'); send.type = 'submit';
                     const msg = el('p', 'lb-pl-msg'); msg.id = 'lbPlansMsg'; msg.setAttribute('role', 'status');
+                    // N97: the request was saved without the friend; say so and leave the form open to change the name.
+                    if (editing && plFriendNote) { frErr.className = 'lb-pl-msg err'; frErr.textContent = plFriendNote + ' Your request was sent. Change the name and save, or keep it as it is.'; plFriendNote = ''; requestAnimationFrame(() => frIn.focus()); }
                     form.append(el('p', '', 'James answers every request himself and meets you to take the cash. Nothing is charged here and we never ask for card details. We aim to reply within 3 days.'), sum, meet, textLab, el('span', 'lb-pl-lab', 'Your email: James will email you here to set up where to meet.'), em, frLab, frHelp, frErr, lab, ...(editing ? [] : [rlab]), send);
                     if (editing) { const back = el('button', 'lb-pl-link', 'Keep my request as it is'); back.type = 'button'; back.onclick = () => { plEditing = false; rerender(true); }; form.appendChild(back); }
                     form.appendChild(msg);
@@ -5333,7 +5335,7 @@ ${rpBtn}
                         const x = termOf((p.catalog || {})[t], S.months);
                         const res = await planPost('/_lb/plan-request' + (editing ? '/change' : ''), { tier: t, months: x ? x.months : S.months, meet: k[2] ? { kind, text: mt } : { kind }, email: typed || null, allowed: true, ...(editing ? {} : { paidRules: true }), ...(frIn.value.trim() ? { friend: frIn.value.trim() } : {}) });
                         send.disabled = false;
-                        if (res.status === 200) { plEditing = false; rerender(); return; }
+                        if (res.status === 200) { plFriendNote = (res.json && res.json.friendError && res.json.message) || ''; plEditing = !!plFriendNote; rerender(); return; }
                         if (res.json && (res.json.error === 'no_such_user' || res.json.error === 'friend_self')) { frErr.className = 'lb-pl-msg err'; frErr.textContent = PL_ERR[res.json.error]; return; }
                         err(res.status === 0 ? 'You look to be offline. Try again when you are back.' : res.status === 429 ? 'You asked recently. Please try again a little later.' : res.status === 409 ? 'You already have a request waiting, or already hold this plan.' : (res.json && PL_ERR[res.json.error]) || 'The request could not be sent. Try again in a moment.');
                     };
@@ -5342,7 +5344,7 @@ ${rpBtn}
                 // Plain-words terms table (design: buy-terms). Wording approved by Boss 2026-11-16 (docs/1.1/TERMS-DRAFT.md).
                 function lbPlansTerms() {
                     const t = el('div', 'lb-pl-terms'); t.id = 'lbPlansTerms';
-                    [['What you get', 'One year of the plan from the day it is granted. After that you drop back to Ordinal and keep your settings.'], ['Refunds', 'Try the plan free for 24 hours. After you pay, ask for a full refund within 3 days. After that there is no refund, unless we shut the service down: then you get back the unused months.'], ['Extra data', 'Not refundable. It lasts to the end of your plan and carries over if you renew.'], ['When a plan can end', 'With no refund: a ban for breaking the rules, sharing or selling your account, or abusing the relay. If it ends by mistake, you get back the unused months.'], ['Changes', 'Limits can change, and you are told first. Under 18: a parent or guardian needs to agree.'], ['Paying', 'Cash, in person. We never ask for card details or a bank account.'], ['Replies', 'We aim to reply to every request within 3 days.'], ['More plans', 'Further plans are granted by invitation.']].forEach((r) => { const d = el('div'); d.append(el('b', '', r[0]), el('span', '', r[1])); t.appendChild(d); });
+                    [['What you get', 'Your plan for the length you picked, from the day it is granted. After that you drop back to Ordinal and keep your settings.'], ['Refunds', 'Try the plan free for 24 hours. After you pay, ask for a full refund within 3 days. After that there is no refund, unless we shut the service down: then you get back the unused months.'], ['Extra data', 'Not refundable. It lasts to the end of your plan and carries over if you renew.'], ['When a plan can end', 'With no refund: a ban for breaking the rules, sharing or selling your account, or abusing the relay. If it ends by mistake, you get back the unused months.'], ['Changes', 'Limits can change, and you are told first. Under 18: a parent or guardian needs to agree.'], ['Paying', 'Cash, in person. We never ask for card details or a bank account.'], ['Replies', 'We aim to reply to every request within 3 days.'], ['More plans', 'Further plans are granted by invitation.']].forEach((r) => { const d = el('div'); d.append(el('b', '', r[0]), el('span', '', r[1])); t.appendChild(d); });
                     return t;
                 }
                 function lbPlansRender(root, me, rerender) {
@@ -5351,9 +5353,9 @@ ${rpBtn}
                     const S = { tier: plEditing && r && higher.includes(r.tier) ? r.tier : higher.includes('prime') ? 'prime' : higher[0], months: plEditing && r && r.months ? r.months : 12 }, subs = [];
                     const set = (patch) => { Object.assign(S, patch); subs.forEach((f) => f()); };
                     const hero = el('div', 'lb-pl-hero');
-                    hero.append(el('span', 'lb-pl-eb', 'Plans'), el('h1', '', 'Faster loading on our own relay.'), el('p', '', 'Typical limits for each plan. They may change with notice.' + (open ? ' Paid in cash to James. Your plan turns on the moment he gets it.' : ' Paid plans are not open for sale yet.')));
+                    hero.append(el('span', 'lb-pl-eb', 'Plans'), el('h1', '', 'More room, on our own relay.'), el('p', '', 'Typical limits for each plan. They may change with notice.' + (open ? ' Paid in cash to James. Your plan turns on the moment he gets it.' : ' Paid plans are not open for sale yet.')));
                     inner.appendChild(hero);
-                    if (!open) { const nt = el('p', 'lb-wn-state', 'Plans are not on sale yet. Prices, data amounts and benefits can still change before they open. Estimated speeds will be added when they are ready.'); nt.id = 'lbPlansNotice'; inner.appendChild(nt); }
+                    if (!open) { const nt = el('p', 'lb-wn-state', 'Plans are not on sale yet. Prices, data amounts and benefits can still change before they open.'); nt.id = 'lbPlansNotice'; inner.appendChild(nt); }
                     inner.appendChild(lbPlansCatalog(me, S, set, subs));
                     const det = el('details', 'lb-pl-fold'); det.id = 'lbPlansCompare'; det.appendChild(el('summary', '', 'Full comparison')); det.appendChild(lbPlansTable(me)); inner.appendChild(det);
                     inner.appendChild(el('h2', 'lb-pl-h', 'What each step adds')); inner.appendChild(lbPlansAdds(me));

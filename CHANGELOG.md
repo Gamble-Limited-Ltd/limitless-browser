@@ -12,6 +12,9 @@ What changed, in plain language. Newest first.
 - On those sites Limitless uses your browser's real identity, even if you set a custom one.
 - Sites now see the browser you really use. Before, pages were told it was Chrome on Windows, which could confuse sites and trigger human checks. A custom identity set in Settings still works.
 - The check page says more about why, when the site tells us, and shows the site's Ray ID with a Copy button.
+- Plans page: the launch price now reads "$15 the first year, then $20" (and the same way for Prime and 2 years), with no crossed-out price.
+- Plans page: if the friend you name is not a Limitless member, you are told and can change the name. The friend month rule is spelled out.
+- Plans page: the headline and "How it works" wording are more exact.
 
 ## 1.14.0
 

@@ -203,7 +203,7 @@ test('plans not open: the page still informs, but there is no form and no trial 
   await expect(page.locator('#lbPlansTrial')).toHaveCount(0);
 });
 
-const NOTE = 'Plans are not on sale yet. Prices, data amounts and benefits can still change before they open. Estimated speeds will be added when they are ready.';
+const NOTE = 'Plans are not on sale yet. Prices, data amounts and benefits can still change before they open.';
 
 test('plans closed with catalog prices: cards and table show prices and amounts, note on top, buttons stay closed', async ({ page }) => {
   const posts = await mock(page, () => baseMe({ plansOpen: false, catalog: { ...catalog, cardinal: { ...catalog.cardinal, priceUsdYear: 15, weeklyGb: 10 }, prime: { ...catalog.prime, priceUsdYear: 25, weeklyGb: 20, monthlyGb: 0 } } }));
@@ -421,22 +421,20 @@ const LAUNCH = Date.UTC(2027, 0, 20, 18);   // Jan 20, 2027 noon Central
 const catL = { ...catT, cardinal: { ...catT.cardinal, launchUsdYear: 15 }, prime: { ...catT.prime, launchUsdYear: 30 }, executive: { ...catT.executive, launchUsdYear: 0 } };
 const launchMe = (extra = {}) => baseMe({ catalog: catL, contactEmail: 'kid@example.test', launchUntil: LAUNCH, ...extra });
 
-test('launch window on: list price crossed out, launch price, end date; 2 years is launch plus list; Executive never shown', async ({ page }) => {
+test('launch window on: "$X the first term, then $Y", no crossed-out or "was" price (N96); Executive never shown', async ({ page }) => {
   await mock(page, () => launchMe());
   const errors = await boot(page);
   await openPlans(page);
-  const c = page.locator('.lb-pl-card[data-tier="cardinal"]');
-  await expect(c.locator('.lb-pl-pr s')).toHaveText('$20');
-  await expect(c.locator('.lb-pl-pr s')).toHaveAttribute('aria-label', 'was $20');
-  await expect(c.locator('.lb-pl-pr')).toContainText('$15 per year');
-  await expect(c).toContainText('Launch price, first year. Ends Jan 20');
-  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr s')).toHaveText('$40');
-  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr')).toContainText('$30 per year');
+  const c = page.locator('.lb-pl-card[data-tier="cardinal"]'), p = page.locator('.lb-pl-card[data-tier="prime"]');
+  await expect(c.locator('.lb-pl-pr')).toContainText('$15 the first year, then $20');
+  await expect(c).toContainText('Launch price. Ends Jan 20');
+  await expect(p.locator('.lb-pl-pr')).toContainText('$30 the first year, then $40');
+  await expect(page.locator('#lbPlans s, #lbPlans [aria-label^="was"]')).toHaveCount(0);
+  await expect(page.locator('#lbPlansSummary')).toContainText('$30');
   await expect(page.locator('.lb-pl-card[data-tier="executive"]')).toHaveCount(0);
   await page.locator('#lbPlansTerm button[data-months="27"]').click();
-  await expect(c.locator('.lb-pl-pr s')).toHaveText('$40');
-  await expect(c.locator('.lb-pl-pr')).toContainText('$35, 2 years + 3 months free');
-  await expect(page.locator('.lb-pl-card[data-tier="prime"] .lb-pl-pr')).toContainText('$70');
+  await expect(c.locator('.lb-pl-pr')).toContainText('$35 the first 2 years + 3 months, then $40');
+  await expect(p.locator('.lb-pl-pr')).toContainText('$70 the first 2 years + 3 months, then $80');
   expect(errors).toEqual([]);
 });
 
@@ -460,7 +458,7 @@ test('friend field is optional, sent as friend, and the gate errors show next to
     else await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   await expect(page.locator('#lbPlansRequest')).toContainText('Who told you about Limitless? (username)');
-  await expect(page.locator('#lbPlansRequest')).toContainText("If they're on a paid plan, you both get a free month when your plan starts.");
+  await expect(page.locator('#lbPlansRequest')).toContainText("If they're a Limitless member, you get a free month when your first plan starts. They get one too if they're on a paid plan.");
   await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
   await page.locator('#lbPlansAllowed').check();
   await page.locator('#lbPlansRules').check();
@@ -525,3 +523,39 @@ for (const [name, list, open, rows] of [
     if (rows) await expect(row.locator('td')).toHaveText(['Not included', 'Not included', 'New features, early']);
   });
 }
+
+test('friend who is not a member: the gate message shows and the name can be changed (N97)', async ({ page }) => {
+  let me = open1();
+  const posts = await mock(page, () => me);
+  const msg = 'That username is not a Limitless member, so no friend month is added.';
+  await page.route(/\/_lb\/plan-request$/, (r) => {
+    me = open1({ request: { ref: 'R-0123', tier: 'prime', months: 12, priceUsd: 40, creditUsd: 0, amountUsd: 40, meet: { kind: 'after_school' }, email: 'kid@example.test', status: 'open', decidedAt: null } });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, friendCounted: false, friendError: 'not_member', message: msg }) });
+  });
+  await boot(page);
+  await openPlans(page);
+  await page.locator('label.lb-pl-tile', { hasText: 'After school' }).click();
+  await page.locator('#lbPlansFriend').fill('nobody');
+  await page.locator('#lbPlansAllowed').check();
+  await page.locator('#lbPlansRules').check();
+  await submit(page);
+  await expect(page.locator('#lbPlansFriendErr')).toContainText(msg);
+  await expect(page.locator('#lbPlansFriend')).toBeFocused();
+  await page.locator('#lbPlansFriend').fill('realfriend');
+  await page.locator('#lbPlansAllowed').check();
+  await submit(page);
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].path).toBe('/_lb/plan-request/change');
+  expect(posts[0].body.friend).toBe('realfriend');
+  await expect(page.locator('#lbPlansRequest')).toContainText('request open');
+  await expect(page.locator('#lbPlans')).not.toContainText(msg);
+});
+
+test('headline and terms make no unproven or wrong claim', async ({ page }) => {
+  await mock(page, () => open1({ plansOpen: false }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlans h1')).toHaveText('More room, on our own relay.');
+  await expect(page.locator('#lbPlansTerms')).toContainText('for the length you picked');
+  await expect(page.locator('#lbPlans')).not.toContainText(/faster|estimated speeds/i);
+});
