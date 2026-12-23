@@ -82,8 +82,11 @@ const days = (from, to) => Math.round((to - from) / DAY);
 async function openPage(s, url, sel) {
   await s.page.goto('/');
   await s.page.waitForFunction((u) => typeof window.LB_go === 'function' && window.LB_featuresReady, url);
-  await s.page.evaluate((u) => window.LB_featuresReady.then(() => window.LB_go(u)), url);
-  await expect(s.page.locator(sel)).toBeVisible({ timeout: 30000 });
+  // The app opens its own start page during boot, which can land after this call: ask again then.
+  await expect(async () => {
+    await s.page.evaluate((u) => window.LB_featuresReady.then(() => window.LB_go(u)), url);
+    await expect(s.page.locator(sel)).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 30000 });
 }
 const openPlans = (s) => openPage(s, 'limitless://plans', '#lbPlans');
 
