@@ -11708,6 +11708,7 @@ try {
     window.navigation.addEventListener('navigate', e => {
       const dest = e.destination?.url;
       if (!dest || /^(about:|blob:|javascript:)/i.test(dest) || lbOwnDoc(dest)) return;   // swDoc: the app setting frame.src to a lane document is not a page navigation
+      if (LB_ISO && dest.split('#')[0] === location.href.split('#')[0]) return;   // pushState: this document's own address on the view host
       // Only intercept real forward navigations (link clicks, programmatic navigate()).
       // 'replace' and 'reload' are used by SPAs for state management — intercepting
       // them causes pages like YouTube to reload mid-initialization.
