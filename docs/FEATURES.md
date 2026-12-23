@@ -412,8 +412,14 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Why: the 1.12.0 try of strict protection (`lockdown`) broke reCAPTCHA (a nested frame kept the real address of its scripts and styles) and sites with workers. `lockdown` must not go on without `frameNet`.
 - Nested frames (`lbFrameSubs` in `app/main.js`): scripts become data: addresses in place, so order and `defer` hold; modules go through `proxyEsmModule`; stylesheets load through `_proxyStylesheetLink` after DOMContentLoaded; inline `<style>` shows at once without its files and gets the full text back with every file proxied, font subsets the page does not need are dropped; preload and icon links are removed. A script slower than 12 s fails that script only.
 - Workers and shared workers (`lbWkStart`, `lbWkPort`, `lbWkIn`): importScripts, fetch, XHR and WebSocket go over a private port to the page. Literal importScripts addresses are fetched first; a computed one restarts the worker with that file while it has not spoken yet (at most 8 starts).
-- Not covered: imports of a module worker, workers made inside a worker.
+- Module worker imports: see "Page runtime gaps". Not covered: workers made inside a worker.
 - Tests: `tests/e2e/framenet.spec.js`; real sites with pictures: `tests/stack/lockdown-shots.spec.js` (`LB_SHOTS=1`). Look at the pictures before a turn-on: the first round had every check green and an unstyled reCAPTCHA.
+
+## Page runtime gaps (1.14.2, no switch; test `tests/e2e/pagegaps1142.spec.js`)
+- Module workers (`lbWkModule` + `lbWkStart`) run with or without `frameNet`, always with the worker fetch/XHR/WebSocket bridge; every import is fetched here and given a blob: URL (no computed `import()`, no cycles; those fail, nothing loads direct). Every `new Worker` keeps messages and listeners until the worker exists. SharedWorker: the script runs as a plain Worker and its `connect` never fires (unchanged).
+- Script-made `FontFace` with a url(): fetched through `req()`, a face built from the bytes takes its place in `document.fonts` on `add()` or `load()`. Workers' `FontFace` is not covered.
+- fetch and XHR answers carry `url`/`responseURL` (final, after redirects), `redirected`, `type`; `responseXML` works. Bodies are still buffered (only SSE and media stream).
+- Sync XHR: only blob: and data: can be answered (the relay is async on the thread the page blocks); http(s) sync requests still answer empty.
 
 ## Ad box hiding and own hide filters (`features.adHide`, build `LB_FEATURE_ADHIDE`, default TRUE since 1.13.0 (app fallback false); branch `item/113-adhide`)
 - Hide rules never worked before: they were written to a document that had no view, so every one was lost. They are now a `<style data-lb-adhide>` in the page, on both page paths (streamed and whole). `lbAdHideCss` in `app/main.js`.

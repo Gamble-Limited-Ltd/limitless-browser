@@ -131,7 +131,6 @@ const KNOWN_LEAKS = {
   'css-static-import': 'TL-1B',
   'css-style-attr': 'TL-1B',
   'css-link-href-before-rel': 'TL-1B',
-  'fontface': 'TL-1B',
   'static-input-image': 'TL-1B',
   'body-background': 'TL-1B',
   'svg-image-href': 'TL-1B',
@@ -174,6 +173,6 @@ const KNOWN_LEAKS = {
   'sharedworker-importscripts': 'TL-3',
 };
 // Cases that lockdown blocks even with rwGaps on (nothing routes them yet): the zoo accepts a CSP block for these only.
-const LOCK_BLOCKED = ['body-background', 'static-input-image', 'contextual-fragment', 'fontface', 'link-preload-imagesrcset', 'svg-image-href', 'svg-image-xlink', 'object-data', 'embed-src',
+const LOCK_BLOCKED = ['body-background', 'static-input-image', 'contextual-fragment', 'link-preload-imagesrcset', 'svg-image-href', 'svg-image-xlink', 'object-data', 'embed-src',
   'module-script-inline-import', 'importmap-runtime', 'img-attrs-setnameditem'];   // the last three are the TL-2 last-family cases not closed (see LEAKZOO.md)
 module.exports = { cases, KNOWN_LEAKS, LOCK_BLOCKED };
