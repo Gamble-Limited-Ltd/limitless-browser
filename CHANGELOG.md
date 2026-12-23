@@ -2,9 +2,26 @@
 
 What changed, in plain language. Newest first.
 
-## 1.14.1
+## 1.15.0
 
 - Fixed a way a page could slip its own content into the page inspector's box view.
+
+## 1.14.2
+
+- If the network changes while Limitless is opening (switching Wi-Fi, for example), it loads again by itself once instead of opening without its menu.
+- More sites' background tasks (module workers) now start, and messages sent to a new one right away are no longer lost.
+- Fonts that a site's script loads now come through Limitless. Before, some loaded straight from the site and others not at all.
+- Sites now get the address of what they downloaded and can tell they were redirected, which fixes some sign-in and paging flows.
+- Sites that read XML answers now get them.
+- Sites now see their own picture addresses instead of Limitless's internal ones.
+- Sending on a live connection before it is open now fails the way it does in Chrome, instead of silently losing the message.
+- A menu opened again right after it closed, such as two quick right-clicks, no longer closes itself.
+- Typing quickly in the command bar right after opening a new tab no longer sends the letters to the search box behind it.
+
+## 1.14.1
+
+- Sync no longer loses entries when two devices change favourites, bookmarks or ad block rules before syncing: both sets of changes are kept.
+- Using two Limitless windows at once no longer erases what the other window saved, such as game progress or sign-ins.
 - Pictures from image services that put commas in their addresses (common on news, blog and shop sites) load instead of showing as broken.
 - Pages whose own scripts contain picture or video code now run correctly.
 - Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
@@ -22,6 +39,9 @@ What changed, in plain language. Newest first.
 - Labs no longer lists Sync as coming soon, and reads properly on a narrow screen.
 - How asking for a plan works now says everything a request carries.
 - Settings > Connection no longer shows a wrong default number of connections.
+- Games and other pages that load many pictures no longer count each picture twice or draw it before it has arrived.
+- Downloads inside pages, such as a game's loading bar, work with more sites.
+- A missing file on a site no longer breaks the page's scripts, as happened on some game sites.
 
 ## 1.14.0
 

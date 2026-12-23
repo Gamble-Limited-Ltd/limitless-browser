@@ -24,7 +24,7 @@ against the site the app knows it is, with the same cross-site rules Chrome uses
 With one host, sites are not protected from each other, so it is not worth turning on for members that way.
 
 **Per-site names.** The label is random, made on the member's device and kept there (`limitless:isolabels:v1`), so a
-log line or a network filter does not say which site it was. The cost: that list is the only record of which host holds
+log line does not say which site it was. The cost: that list is the only record of which host holds
 which site's storage. If it is lost, a site starts with an empty host and the old storage is orphaned until the browser
 clears it. The list itself names visited sites on the device; "Reset everything" removes it, clearing history does not.
 Sites of one domain (`a.example.com`, `example.com`) share a host, using a short suffix list, not the full public one.

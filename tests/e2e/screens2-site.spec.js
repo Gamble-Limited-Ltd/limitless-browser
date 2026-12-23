@@ -212,3 +212,22 @@ for (const [name, opts] of [['1366', { width: 1366, height: 768 }], ['400', { wi
     });
   }
 }
+
+test('a menu opened again while it is still closing stays open', async ({ page }) => {
+  await load(page, LEGACY_FEATURES);
+  for (const [id, target] of [['contextMenu', '.navbar'], ['tabContextMenu', '#tabStrip .tab']]) {
+    const open = await page.evaluate(async ([id, target]) => {
+      const right = () => document.querySelector(target).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+      const has = () => document.getElementById(id).classList.contains('active');
+      right(); const first = has();
+      const away = () => { for (const t of ['mousedown', 'click']) document.body.dispatchEvent(new MouseEvent(t, { bubbles: true })); };
+      away(); right();
+      await new Promise((r) => setTimeout(r, 400));
+      const again = has();
+      away();
+      await new Promise((r) => setTimeout(r, 400));
+      return [first, again, has()];
+    }, [id, target]);
+    expect(open, id).toEqual([true, true, false]);
+  }
+});

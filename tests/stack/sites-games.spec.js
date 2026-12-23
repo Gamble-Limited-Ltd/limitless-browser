@@ -155,6 +155,7 @@ async function tryInner(browser, testInfo, site, st) {
       try { const b = await fh.boundingBox(); if (b) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.keyboard.press('Space'); } } catch (_) {}
     }
     await page.waitForTimeout(DWELL_MS / 2);
+    if (process.env.LB_GAMES_OUT) await page.screenshot({ path: path.join(process.env.LB_GAMES_OUT, `${site.name}.png`) }).catch(() => {});
     const marks = await page.evaluate(() => ({ ...window.__lbPerf.runs[window.__lbPerf.runs.length - 1].marks }));
     const fr = await frame.evaluate(() => {
       const g = window.__gm || {}; const b = document.body;

@@ -2,6 +2,18 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.14.2 (Patch)
+- **Live:** 2026-12-23 about 9:26 AM Central home, 9:27 AM VPS, `1e64fc9`, gate `2258fb7` (unchanged)
+- **Changed:** script-loaded fonts (`FontFace`) go through the relay (they went straight to the site before, showing it the member's address), module workers, `fetch` url and `responseXML`, `document.write` in parts, `WebSocket.send` before open, command bar focus, one reload when a start file is lost to a network change, a menu opened again while closing stays open. Record `docs/releases/1.14.2.md`.
+- **Gate:** item gate `03542fe` vs `4adbc01`: speed 0 fail, real sites equal, e2e 2 fails (cl10 timing, 3 of 3 alone; old popup race, also on 1.14.1, fixed). Full e2e on the final `1e64fc9`: 1158 pass, 0 fail.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 4adbc01` with the gate at `2258fb7`, VPS `deploy-vps.sh 4adbc01`
+
+## 1.14.1 (Patch)
+- **Live:** 2026-12-23 7:39 AM Central home, 7:41 AM VPS, `4adbc01`, gate `2258fb7`
+- **Changed:** page and game fixes, human checks (one relay per checked site, the browser's real identity on all sites, honest card), start files checked against the build, two windows and two devices keep each other's changes, plan speeds and plan rules N96 to N99 (plans closed), VPS `WISP_LEAN "1"`. Off: `plans_open`, `codes`, `devices`, `site_requests`, `visibleFirst`, `chromeMatch`, `secureChecks`. Record `docs/releases/1.14.1.md`.
+- **Gate:** item gate vs `3950ed3` said FAIL on one e2e case, speed 0 fail, sites equal; the case was the test setup (container networks cut a page load), full e2e rerun on the same commit 1143 of 1143.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 3950ed3` with the gate at `248c36f`, VPS `deploy-vps.sh 3950ed3`
+
 ## 1.14.0 (Minor)
 - **Live:** 2026-12-22 9:14 PM Central home, 9:16 PM VPS (`d659a74`, gate `71d6872`, sync off), then 9:22 PM home and 9:23 PM VPS with sync on: `3950ed3`, gate `248c36f`
 - **Changed:** `sync` on (bookmarks, favourites, settings; Cardinal and up, opt-in per device), picture markup parsed once instead of thousands of times (Steam freeze, live since 1.12.0), `URL.canParse` and `URL.parse` (GitHub), one download for pages that cannot stream, rewrite cache opened after a start, speed test marks check pages, money rules from the opening-day rehearsal (gate). Includes 1.13.1. Off: `plans_open`, `codes`, `devices`, `site_requests`, `visibleFirst`, `chromeMatch`, `WISP_LEAN`. Record `docs/releases/1.14.0.md`.
