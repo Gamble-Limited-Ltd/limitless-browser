@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title></title>
+<!--
+  View shell (features.isolate): the only file the view origin serves. Proxied pages run on that origin, so they cannot reach the app.
+  No sign-in, no data, keeps nothing. It accepts messages only from its parent, and only when the parent is the app origin.
+
+  Response headers the view host must send:
+    Content-Security-Policy: frame-ancestors https://limitless.taps-holdings.org
+      (frame-ancestors ONLY: blob: documents inherit this policy, so any other directive would apply to every proxied page)
+    X-Content-Type-Options: nosniff
+    Content-Type: text/html; charset=utf-8
+    Cache-Control: public, max-age=3600
+    Referrer-Policy: no-referrer
+    no Set-Cookie, no Permissions-Policy (the app's iframe allow= list decides), no Cross-Origin-Embedder/Opener-Policy
+  Every other path on the view host is 404.
+-->
+<script>
+(function () {
+  var APP = 'https://limitless.taps-holdings.org'; // @LB_APP_ORIGIN@
+  if (window.parent === window) return;
+  var nonce = location.hash.slice(1), done = false;
+  addEventListener('message', function (e) {
+    if (e.source !== parent || e.origin !== APP) return;
+    var d = e.data;
+    if (!d) return;
+    if (d.lbview === 'wipe') { wipe().then(function () { parent.postMessage({ lbview: 'wiped' }, APP); }); return; }
+    if (d.lbview === 'doc' && typeof d.html === 'string' && !done) { done = true; show(d.html, d.blobs || []); }
+  });
+  // The app's "Reset everything": only a script on this origin can remove what sites stored here.
+  async function wipe() {
+    try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}
+    try { var keys = await caches.keys(); for (var i = 0; i < keys.length; i++) await caches.delete(keys[i]); } catch (_) {}
+    try { (await indexedDB.databases()).forEach(function (x) { indexedDB.deleteDatabase(x.name); }); } catch (_) {}
+  }
+  // The page is written into this window, not navigated to: object URLs die with the document that made them, and the page needs the
+  // ones made here. d.blobs is [the app's URL, Blob, refers to earlier ones]; the runtime in the page takes the map over.
+  async function show(html, blobs) {
+    var map = new Map(), re = new RegExp('blob:' + APP.replace(/\./g, '\\.') + '/[0-9a-f-]{36}', 'g');
+    var swap = function (t) { return t.replace(re, function (u) { return map.get(u) || u; }); };
+    for (var i = 0; i < blobs.length; i++) {
+      var u = blobs[i][0], b = blobs[i][1];
+      if (blobs[i][2]) b = new Blob([swap(await b.text())], { type: b.type });
+      map.set(u, URL.createObjectURL(b));
+    }
+    window.__lbBlobMap = map;
+    document.open();
+    document.write(swap(html));
+    document.close();
+  }
+  // after this frame's own load event, so the app can tell it from the document's
+  addEventListener('load', function () { setTimeout(function () { parent.postMessage({ lbview: 'ready', n: nonce }, APP); }); });
+})();
+</script>
