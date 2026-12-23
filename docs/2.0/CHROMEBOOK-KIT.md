@@ -5,7 +5,7 @@ What to run on the Chromebook, and what to paste back. You need to be signed in 
 Every run ends with one line that starts with `LBK1.`. Press **Copy result code**, paste it into the chat, and Claude reads it. No screenshots needed.
 
 ## 15 minutes (after 1 PM, 2026-12-23)
-Charger in, nothing else open, signed in to Limitless as owner. Reload once first: the new tab page should say v1.14.2.
+Charger in, nothing else open, signed in to Limitless as owner. Reload once first: the new tab page should say v1.14.4.
 1. (5 min) New tab, `limitless://bench`, leave "Quick: no switch under test" selected, press **Quick test**, hands off. At "Results sent" press **Copy result code**, paste it here.
 2. (5 min) Same page, **Check only**. Click a "verify you are human" box once if one shows, otherwise **Skip**. Copy the code, paste it here.
 3. (2 min) Same page, **Games only**, hands off, copy, paste.
