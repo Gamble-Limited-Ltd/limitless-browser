@@ -14,6 +14,7 @@
 const SHA = 'dev'; // @LB_BUILD_SHA@
 const CACHE = 'lb-shell-' + SHA;
 const PRECACHE = []; // @LB_PRECACHE@
+const HASHES = null; // @LB_HASHES@  path -> SHA-256 of every file this worker may serve from its cache (null in the source tree)
 const NEVER = /^\/(wisp|auth|_lb|_gate|legal|verify)(\/|$)|^\/(version\.json|CHANGELOG\.md|sw\.js)$/;
 const FIRST = /^\/(app|vendor|fonts|theme\/fonts)\//;   // versioned or immutable: cache first
 const SWR = /^\/theme\//;                                // not versioned by URL: network first, cache only when offline
@@ -52,13 +53,23 @@ self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'lane?' && e.ports[0]) e.ports[0].postMessage({ lane: 1 });
 });
 
+// Proxied pages share our origin and can write to Cache Storage, so a cached file is served only when it is the build's own.
+async function cached(c, path) {
+  const hit = await c.match(self.location.origin + path);
+  if (!hit || !HASHES || path.endsWith('.woff2')) return hit;   // a font cannot run code: no hashing at every start
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await hit.clone().arrayBuffer()));
+  if (HASHES[path] === Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('')) return hit;
+  await c.delete(self.location.origin + path);
+  return undefined;
+}
+
 async function navigate(req) {
   try {
     const res = await fetch(req);
     if (storable(res, true)) { const c = await caches.open(CACHE); c.put('/index.html', res.clone()).catch(() => {}); }
     return res;
   } catch (err) {
-    const hit = await (await caches.open(CACHE)).match('/index.html');
+    const hit = await cached(await caches.open(CACHE), '/index.html');
     if (hit) return hit;
     throw err;
   }
@@ -69,8 +80,8 @@ async function shell(e, req, url) {
   const key = url.origin + url.pathname;   // query strings are not part of the identity of a versioned file
   const refresh = () => fetch(req).then((res) => { if (storable(res, false)) c.put(key, res.clone()); return res; });
   // Theme CSS changes under the same URL; serving the cached copy first painted a new release with the last release's styles.
-  if (!FIRST.test(url.pathname)) return refresh().catch(async (err) => (await c.match(key)) || Promise.reject(err));
-  return (await c.match(key)) || refresh();
+  if (!FIRST.test(url.pathname)) return refresh().catch(async (err) => (await cached(c, url.pathname)) || Promise.reject(err));
+  return (await cached(c, url.pathname)) || refresh();
 }
 
 // ---- Document lane (features.swDoc, docs/1.2/SWCURL-DESIGN.md 3) ----
