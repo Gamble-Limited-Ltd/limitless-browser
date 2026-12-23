@@ -366,7 +366,15 @@ test('workspaces sync names and addresses only; a pulled value never touches the
   const tab = (u) => ({ title: u, url: `https://${u}.example/`, history: ['https://secret.example/', `https://${u}.example/`], historyIndex: 1 });
   const g = gate(), a = await device(browser, g, { features: { workspaces: true }, local: { [WS]: { list: [{ id: 'w1', name: 'Main', tabs: [], active: 0 }, { id: 'wg', name: 'Games', tabs: [tab('game')], active: 0 }] } } });
   await turnOn(a.page); await isOn(a.page);
+  // Sync on is not enough: tab titles and addresses go up only after the member ticks workspaces, and the text says which.
+  await expect(a.page.locator('#lbSyncWs')).not.toBeChecked();
+  await expect(a.page.locator('#lbSyncPage')).toContainText('open tabs and cookies never leave this device');
+  await pull(a.page);
+  expect(g.items.has('workspaces')).toBe(false);
+  await a.page.locator('#lbSyncWs').check();
   await expect.poll(() => g.items.has('workspaces'), { timeout: 15000 }).toBe(true);
+  await expect(a.page.locator('#lbSyncPage')).not.toContainText('open tabs and cookies never leave');
+  await expect(a.page.locator('#lbSyncPage')).toContainText('open ones included');
   expect(g.items.get('workspaces').value).toContain('game.example');
   expect(g.items.get('workspaces').value).not.toContain('secret.example');
   await expect(a.page.locator('#lbSyncPage')).toContainText('Workspaces sync too');
@@ -385,3 +393,30 @@ test('workspaces sync names and addresses only; a pulled value never touches the
   await a.context.close();
 });
 
+
+test('workspaces changed on two devices keep both sets of tabs', async ({ browser }) => {
+  const WS = 'limitless:workspaces:v1';
+  const tab = (u) => ({ title: u, url: `https://${u}.example/`, history: [], historyIndex: -1 });
+  const space = (id, name, ...t) => ({ id, name, tabs: t.map(tab), active: 0 });
+  const start = { [WS]: { list: [space('w1', 'Main'), space('wg', 'Games', 'one')] } };
+  const g = gate(), opts = { features: { workspaces: true }, local: start };
+  const a = await device(browser, g, opts), b = await device(browser, g, opts);
+  for (const d of [a, b]) {
+    await turnOn(d.page); await isOn(d.page);
+    await d.page.locator('#lbSyncWs').check();
+    await expect.poll(() => g.items.has('workspaces'), { timeout: 15000 }).toBe(true);
+  }
+  await pull(a.page); await pull(b.page);
+  const change = (d, list) => d.page.evaluate(([k, v]) => localStorage.setItem('gi_test:' + k, JSON.stringify(v)), [WS, { list }]);
+  await change(a, [space('w1', 'Main'), space('wg', 'Games', 'one', 'from-a'), space('wa', 'School', 'school')]);
+  await change(b, [space('w1', 'Main'), space('wg', 'Play', 'one', 'from-b'), space('wb', 'Chill', 'chill')]);
+  await pull(a.page); await pull(b.page); await pull(a.page);
+  for (const d of [a, b]) {
+    const list = JSON.parse(await get(d.page, WS)).list;
+    const games = list.find((w) => w.id === 'wg');
+    expect(games.name).toBe('Play');
+    expect(games.tabs.map((t) => t.url)).toEqual(expect.arrayContaining(['https://one.example/', 'https://from-a.example/', 'https://from-b.example/']));
+    expect(list.map((w) => w.id)).toEqual(expect.arrayContaining(['w1', 'wg', 'wa', 'wb']));
+  }
+  await a.context.close(); await b.context.close();
+});

@@ -60,15 +60,16 @@ SQLite `DATA_DIR/gate.sqlite`, written fresh there); the VPS is not involved. Al
 - **Rules:**
   1. Step 1 (map, no product change): document where a proxied site's `localStorage` and IndexedDB data actually live today (the
      runtime's storage shims, key prefixes, database names) for three fixture games and Coolmath Games; write it in this spec.
-  2. Which games: hosts in `game-hosts.json` (SP-5) plus any site the member turns on with "Back up this game's progress" in the site
-     menu.
+  2. Which games: hosts in `game-hosts.json` (SP-5) after the member answers Yes to one question, plus any site the member turns on
+     with "Back up this game's progress" in the site menu (Boss, 2026-12-22: ask first; nothing leaves the device before Yes).
   3. What is saved: that site's localStorage keys and IndexedDB databases as one snapshot (JSON for localStorage, a structured-clone
      export per object store for IndexedDB), gzip, at most 5 MB per game.
   4. When: every 5 minutes while the game tab is visible and something changed (hash of the snapshot), and when the tab is left or
      closed (best effort, `pagehide`).
   5. Restore: opening the game on a device where its local data is empty restores the newest cloud snapshot silently; if both exist and
      differ, ask once: "Use the progress from <device>, <time>, or keep this device's?".
-  6. Up to 3 snapshots per game are kept (newest first) so a bad save can be rolled back from the account page.
+  6. Up to 3 snapshots per game are kept (the newest two and one from an earlier session, 6 h or more back) so a bad save can be
+     rolled back from the account page.
 ### Step 1 result: where a proxied site's data lives (mapped 2026-12-22, fixture page in the app, Chromium)
 
 | Where the page runs | localStorage | IndexedDB |
@@ -104,8 +105,6 @@ such a name is not backed up.
   devices. They are stored encrypted. Delete them any time from your account page; they are deleted 30 days after a paid plan ends."
 - Login sync: "If you turn on 'Keep me signed in' for a site, we store that site's login cookies on our server so you stay signed in on
   your other devices. Our server can read these to deliver them to you; we never use or share them. Remove a site any time."
-- Cloud saves: "On a paid plan, we store the saved progress of games on our listed game sites, and of any other site where you choose
-  'Back up this game's progress', on our server so it appears on your other devices. It is stored encrypted. Delete it any time from your
-  account page; it is deleted 30 days after a paid plan ends."
+- Cloud saves and workspaces: see `docs/2.0/115-TURN-ON.md`.
 
 Last verified: 2026-12-07

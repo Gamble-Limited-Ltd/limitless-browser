@@ -139,7 +139,10 @@ for (const choice of ['#lbSaveCloud', '#lbSaveKeep']) {
       await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('9');
       const got = await read(b);
       expect([got.level, got.hero[0], got.token]).toEqual(['9', 9, 'SECRET-TOKEN-3']);   // this device's sign-in stays
-      expect(g.saves.length).toBe(1);
+      // what this device had went up before it was replaced, then the chosen save became the newest again
+      await expect.poll(() => g.saves.length).toBe(3);
+      expect(g.saves.map((x) => g.text(x)).some((t) => t.includes('"level":"3"'))).toBe(true);
+      expect(g.text(g.newest())).toContain('"level":"9"');
     } else {
       await expect.poll(() => g.saves.length).toBe(2);
       expect(g.text(g.newest())).toContain('"level","3"'.replace(',', ':'));
@@ -233,5 +236,106 @@ test('free plan: the plan label, and nothing is loaded', async ({ browser }) => 
   await expect(a.page.locator('#lbAcSaves')).toContainText('Game saves start at Cardinal.');
   expect(await a.page.evaluate(() => !!window.LBSaves)).toBe(false);
   expect(g.calls).toEqual([]);
+  await a.context.close();
+});
+
+const tick = (dev) => dev.page.evaluate(() => window.LB_saves.tick());
+const bar = (dev) => dev.page.locator('#lbSaveBar');
+// A listed game is looked at once, then asked about when its progress has changed.
+const toQuestion = async (dev) => {
+  await play(dev, 1); await tick(dev);
+  await play(dev, 2); await tick(dev);
+};
+const ASK = 'Back up your progress in game.example so you can continue on another device?';
+const puts = (g) => g.calls.filter((m) => m === 'PUT').length;
+
+test('a listed game is asked about once it has progress; nothing leaves before Yes', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  await toQuestion(a);
+  await expect(bar(a)).toContainText(ASK);
+  expect(puts(g)).toBe(0);
+  await a.page.locator('#lbSaveYes').click();
+  await expect.poll(() => g.saves.length).toBe(1);
+  await play(a, 3); await tick(a);
+  await expect.poll(() => g.saves.length).toBe(2);   // yes holds for later progress
+  expect(a.errors).toEqual([]);
+  await a.context.close();
+});
+
+test('"Not now" waits seven days; "Never for this site" stays', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  await toQuestion(a);
+  await a.page.locator('#lbSaveNotNow').click();
+  await play(a, 3); await tick(a);
+  await expect(bar(a)).toHaveCount(0);
+  await a.page.evaluate(() => {
+    const k = Object.keys(localStorage).find((n) => n.endsWith('limitless:cloudsaves:v1')), s = JSON.parse(localStorage.getItem(k));
+    for (const site of Object.keys(s.later)) s.later[site] -= 7 * 86400000 + 1000;
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await play(a, 4); await tick(a);
+  await expect(bar(a)).toContainText(ASK);
+  await a.page.locator('#lbSaveNever').click();
+  await play(a, 5); await tick(a);
+  await expect(bar(a)).toHaveCount(0);
+  expect(puts(g)).toBe(0);
+  await a.context.close();
+});
+
+test('the question waits while the game has the keyboard', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  await play(a, 1); await tick(a);
+  const fr = await open(a);
+  await a.page.waitForTimeout(2500);   // the look after leaving the page has run
+  await fr.evaluate(() => window.api.play(2));
+  await a.page.locator('#frame').focus();
+  await tick(a);
+  await a.page.waitForTimeout(1500);
+  await expect(bar(a)).toHaveCount(0);
+  await a.page.locator('#url').focus();
+  await expect(bar(a)).toContainText(ASK);
+  await a.page.locator('#frame').focus();   // back to the game: out of the way again
+  await expect(bar(a)).toHaveCount(0);
+  await a.context.close();
+});
+
+test('a restore cut off half way is never uploaded, and what the device had survives', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g), b = await device(browser, g);
+  await play(b, 3);
+  await play(a, 9); await backUp(a.page);
+  await expect.poll(() => g.saves.length).toBe(1);
+  await open(b);
+  await b.page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === '_s_https://game.example_level' && v === '9') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+  });
+  await b.page.locator('#lbSaveCloud').click();
+  await expect(bar(b)).toContainText(/restore/i);
+  expect(g.text(g.newest())).toContain('"level":"3"');   // this device's own progress went up first
+  const sent = puts(g);
+  await tick(b);
+  await b.page.waitForTimeout(1000);
+  expect(puts(g)).toBe(sent);
+  await b.page.reload();
+  await expect(b.page.locator('#url')).toBeVisible({ timeout: 30000 });
+  await expect.poll(() => b.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('3');
+  await a.context.close(); await b.context.close();
+});
+
+test('account page: the switch turns a site off and on again', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  await play(a, 1); await backUp(a.page);
+  await expect.poll(() => g.saves.length).toBe(1);
+  await a.page.evaluate(() => window.LB_go('limitless://account'));
+  const tile = a.page.locator('#lbAcSaves'), sw = tile.getByRole('button', { name: 'Back up game.example on this device' });
+  await expect(tile).toContainText('Last backup');
+  await expect(sw).toHaveAttribute('aria-pressed', 'true');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-pressed', 'false');
+  await play(a, 2); await tick(a);
+  expect(g.saves).toHaveLength(1);
+  await a.page.evaluate(() => window.LB_go('limitless://account'));
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-pressed', 'true');
   await a.context.close();
 });

@@ -2,10 +2,11 @@
 // while the gate's switch is on. A proxied site's data is in this origin under `_s_<site origin>_` (localStorage and IndexedDB),
 // and in the app's frame mirror (pageLS) for framed sites. A save from the server is untrusted: it is validated whole and can
 // only ever be written back under those same prefixes. Cloud data never replaces device data without a question, unless the
-// device has none for that game.
+// device has none for that game. Nothing is uploaded before the member says yes for that site (here, or on the device whose
+// save is in the cloud), and no question is put up while a game has the keyboard.
 window.LBSaves = function (env) {
     'use strict';
-    const KEY = 'limitless:cloudsaves:v1', EVERY = 300000, MAX_GZ = 5 * 1024 * 1024, MAX_RAW = 40 * 1024 * 1024;
+    const KEY = 'limitless:cloudsaves:v1', EVERY = 300000, LATER = 7 * 86400000, MAX_GZ = 5 * 1024 * 1024, MAX_RAW = 40 * 1024 * 1024;
     // Never backed up and never overwritten: sign-in, session and bot-check data, then analytics noise (it changes on every visit).
     const SECRET_KEY = /token|auth|session|passw|secret|credential|jwt|bearer|csrf|xsrf|oauth|(^|[^a-z])sso|(^|[_.-])sid($|[_.-])|log[_-]?in|logged|sign[_-]?in|user[_-]?profile|account|firebase|msal|cognito|okta|supabase|refresh|cookie|captcha|datadome|incap_|aws-waf|^cf[_-]|^_px|device[_-]?id/i;
     const NOISE_KEY = /^(_ga|_gcl|_gid|_fbp|_hj|_pk_|_tt_|_uet|_scid|_czy|__recurly|__gads|__gpi|ajs_|amplitude|mp_|ph_|optimizely|sentry|snowplow|intercom|hubspot|ab\.storage|google_|goog_|FCNEC|splitTool|searchClicked|cmg_lpg|web2app_|lscache)/;
@@ -21,7 +22,8 @@ window.LBSaves = function (env) {
 
     const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     const json = (s) => { try { return JSON.parse(s); } catch (_) { return undefined; } };
-    const state = () => { const s = json(env.ls.getItem(KEY) || 'null'); return Object.assign({ who: null, on: [], base: {}, held: {} }, obj(s) ? s : {}); };
+    // yes, off, later (when "Not now" was said) and cut (a restore that did not finish) are the member's choices and marks.
+    const state = () => { const s = json(env.ls.getItem(KEY) || 'null'); return Object.assign({ who: null, yes: {}, off: {}, later: {}, seen: {}, base: {}, held: {}, cut: {} }, obj(s) ? s : {}); };
     const save = (fn) => { const s = state(); fn(s); env.ls.setItem(KEY, JSON.stringify(s)); return s; };
     const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
     const devId = () => state().dev || save((s) => { const sync = json(env.ls.getItem('limitless:sync:v1') || 'null'); s.dev = (sync && sync.dev) || newId(); }).dev;
@@ -29,7 +31,8 @@ window.LBSaves = function (env) {
     const seq = {};
     let refreshed = 0, allowed = false, gone = false, me = null, cloud = {}, maxGame = MAX_GZ, started = false, chain = Promise.resolve(), lastGame = false;
     const asked = {}, noted = {};
-    const queue = (fn) => { const p = chain.then(fn); chain = p.catch(() => {}); return p; };
+    // One at a time, across windows too: a second window must not read a game while this one is half way through a restore.
+    const queue = (fn) => { const p = chain.then(() => (navigator.locks ? navigator.locks.request('lb-saves', () => fn()) : fn())); chain = p.catch(() => {}); return p; };
     const breathe = () => new Promise((r) => setTimeout(r));
     const idle = (fn) => (window.requestIdleCallback || ((f) => setTimeout(f, 100)))(fn, { timeout: 5000 });
 
@@ -38,12 +41,16 @@ window.LBSaves = function (env) {
     const hostsReady = fetch('game-hosts.json', { cache: 'force-cache' }).then((r) => r.json()).then((j) => { hosts = (j.hosts || []).map((h) => String(h).toLowerCase()); }).catch(() => {});
     const under = (host, d) => host === d || host.endsWith('.' + d);
     const hostOf = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; } catch (_) { return ''; } };
-    const eligible = () => [...new Set([...hosts, ...state().on, ...Object.keys(cloud)])];
-    // The domains of the game on this host. A listed site pulls in every listed host: Poki's games keep their data on poki-gdn.com.
+    const eligible = () => { const s = state(); return [...new Set([...hosts, ...Object.keys({ ...s.yes, ...s.off }).filter((k) => k.includes('.')), ...Object.keys(cloud)])]; };
+    // What the member says yes to. Listed hosts of one family are one site: Poki's games keep their data on poki-gdn.com.
+    const site = (d) => (hosts.includes(d) ? d.split('.')[0].split('-')[0] : d);
+    const siteName = (k) => hosts.find((h) => site(h) === k) || k;
+    const isOn = (k, s = state()) => !s.off[k] && (!!s.yes[k] || Object.keys(cloud).some((d) => site(d) === k));
+    // The domains of the game on this host.
     const group = (host) => {
         if (!host) return [];
-        if (hosts.some((h) => under(host, h))) return eligible().filter((d) => hosts.includes(d));
-        return eligible().filter((d) => under(host, d));
+        const listed = hosts.find((h) => under(host, h));
+        return eligible().filter((d) => (listed ? hosts.includes(d) && site(d) === site(listed) : under(host, d)));
     };
     const domainFor = (host) => eligible().find((d) => under(host, d)) || host.replace(/^www\./, '');
     const originIn = (origin, d) => { try { const u = new URL(origin); return u.origin === origin && under(u.hostname, d); } catch (_) { return false; } };
@@ -259,17 +266,17 @@ window.LBSaves = function (env) {
                 for (const key of Object.keys(localStorage)) if (key.startsWith(p) && !skipKey(key.slice(p.length)) && !secret(localStorage.getItem(key))) put(key, null);
                 for (const [k, v] of x.ls) put(p + k, v);
             }
+            const frames = env.pageLS(), next = {};
+            for (const x of snap) {
+                const kept = Object.entries(frames[x.origin] || {}).filter(([k, v]) => skipKey(k) || secret(v));
+                const all = Object.fromEntries([...kept, ...x.fr]);
+                next[x.origin] = Object.keys(all).length ? all : null;
+            }
+            env.writePageLS(next);
         } catch (e) {   // device storage full: put the old progress back
             for (const [k, v] of undo.reverse()) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
             throw e;
         }
-        const frames = env.pageLS();
-        for (const x of snap) {
-            const kept = Object.entries(frames[x.origin] || {}).filter(([k, v]) => skipKey(k) || secret(v));
-            const all = Object.fromEntries([...kept, ...x.fr]);
-            if (Object.keys(all).length) frames[x.origin] = all; else delete frames[x.origin];
-        }
-        env.savePageLS();
     }
 
     // ----- server -----
@@ -309,6 +316,23 @@ window.LBSaves = function (env) {
         if (buttons) bar.dataset.ask = '1'; else barTimer = setTimeout(closeBar, 8000);
         document.body.appendChild(bar);
     }
+    // A question waits for a natural pause and gets out of the way while a game has the keyboard, the pointer or the screen.
+    let pending = null, pauseTimer = 0;
+    const busy = () => document.visibilityState !== 'visible' || !!document.fullscreenElement || !!document.pointerLockElement || (document.activeElement === env.frame && onGame());
+    function settle() {
+        const shown = bar && bar.dataset.ask;
+        if (!pending) { clearInterval(pauseTimer); pauseTimer = 0; return; }
+        if (busy()) { if (shown) closeBar(); }
+        else if (!shown) say(pending.text, pending.buttons.map(([id, label, fn]) => [id, label, () => { pending = null; fn(); }]));
+    }
+    function askLater(q) {
+        if (pending && !pending.first && q.first) return;   // "which progress?" comes before "back it up?"
+        if (bar && bar.dataset.ask) closeBar();
+        pending = q;
+        if (!pauseTimer) pauseTimer = setInterval(settle, 1000);
+        settle();
+    }
+    const dropQuestion = () => { if (pending && !pending.first) delete asked[pending.d]; pending = null; closeBar(); };
     const once = (key, text) => { if (!noted[key]) { noted[key] = 1; say(text); } };
     const when = (e) => (e.device || 'another device') + ', ' + new Date(e.createdAt).toLocaleString();
 
@@ -341,29 +365,68 @@ window.LBSaves = function (env) {
     function question(d, entry) {
         if (asked[d] === entry.hash) return;
         asked[d] = entry.hash;
-        say(d + ": use the progress from " + when(entry) + ", or keep this device's?", [
+        askLater({ d, text: d + ": use the progress from " + when(entry) + ", or keep this device's?", buttons: [
             ['lbSaveCloud', 'Use that one', () => queue(async () => {
-                try { const snap = await download(d, entry); save((s) => { s.base[d] = entry.hash; delete s.held[d]; }); await apply(d, snap); }
-                catch (_) { delete asked[d]; save((s) => { delete s.base[d]; }); say('Could not restore that save. Nothing was changed on the server.'); }
+                try { await restore(d, entry); }
+                catch (_) { delete asked[d]; say('Could not restore that save. Nothing was changed on the server.'); }
             })],
             ['lbSaveKeep', "Keep this device's", () => queue(async () => { const snap = await capture(d); if (snap) await push(d, snap, entry.hash); })],
             ['lbSaveLater', 'Not now', () => {}],
-        ]);
+        ] });
+    }
+    // The one question before a listed game is first backed up. "Progress worth saving" is data that has changed since
+    // this device first looked: a value a site writes once on every visit is not progress.
+    function consider(d, local) {
+        const k = site(d), s = state();
+        if (!hosts.includes(d) || s.held[d] || Date.now() - (s.later[k] || 0) < LATER) return;
+        if (!s.seen[d]) { save((x) => { x.seen[d] = local.hash; }); return; }
+        if (s.seen[d] === local.hash || asked['first:' + k]) return;
+        asked['first:' + k] = 1;
+        const name = siteName(k);
+        askLater({ d: 'first:' + k, first: true, text: 'Back up your progress in ' + name + ' so you can continue on another device?', buttons: [
+            ['lbSaveYes', 'Yes', () => backup(name)],
+            ['lbSaveNotNow', 'Not now', () => { delete asked['first:' + k]; save((x) => { x.later[k] = Date.now(); }); }],
+            ['lbSaveNever', 'Never for this site', () => save((x) => { x.off[k] = 1; delete x.yes[k]; })],
+        ] });
+    }
+    // Puts a cloud save on this device. What the device has now is uploaded first, so no answer is final. `cut` marks a
+    // restore that has started: until it finishes, what is on the device is half a save and is never uploaded.
+    async function restore(d, entry, nav) {
+        const snap = await download(d, entry), s = state();
+        let newest = cloud[d][0];
+        if (!s.held[d] && !s.cut[d]) {
+            const local = await capture(d);
+            if (local && !cloud[d].some((e) => e.hash === local.hash)) {
+                if (!(await push(d, local, newest.hash))) throw new Error('not_saved');
+                newest = cloud[d][0];
+            }
+        }
+        save((x) => { x.cut[d] = 1; });
+        await apply(d, snap, nav);
+        save((x) => { delete x.cut[d]; delete x.held[d]; x.base[d] = newest.hash; });
+        if (entry.hash !== newest.hash) { const now = await capture(d); if (now) await push(d, now, newest.hash); }   // the chosen save becomes the newest
     }
     async function reconcile(d, { ask, upload, nav, have }) {
-        const entry = cloud[d] && cloud[d][0];
+        const entry = cloud[d] && cloud[d][0], s = state();
+        if (s.off[site(d)]) return;
+        if (s.cut[d]) {
+            if (!entry) save((x) => { delete x.cut[d]; delete x.base[d]; x.held[d] = 1; });
+            else if (!asked['cut:' + d]) {   // once per load: a full device would otherwise reload for ever
+                asked['cut:' + d] = 1;
+                try { await restore(d, entry, nav); } catch (_) { say(d + ': a restore did not finish. Free some space on this device, then open the game again.'); }
+            }
+            return;
+        }
         let local = have;
         try { if (!local) local = await capture(d); }
         catch (e) { once('read:' + d, d + (e.code === 'too_large' ? ': this save is too big to back up (over 5 MB).' : ': this save could not be read, so it is not backed up.')); return; }
-        const s = state();
         if (!entry) {
             if (s.base[d]) save((x) => { delete x.base[d]; x.held[d] = 1; });   // deleted from somewhere else: not sent again by itself
-            else if (local && upload && !s.held[d]) await push(d, local, '');
+            else if (local && upload && !s.held[d]) { if (isOn(site(d), s)) await push(d, local, ''); else consider(d, local); }
         } else if (!local) {
             const snap = await download(d, entry);
             if (await clash(snap)) { if (ask) question(d, entry); return; }
-            save((x) => { x.base[d] = entry.hash; });
-            await apply(d, snap, nav);
+            await restore(d, entry, nav);
         } else if (local.hash === entry.hash) save((x) => { x.base[d] = entry.hash; });
         else if (s.base[d] === entry.hash) { if (upload && !s.held[d]) await push(d, local, entry.hash); }
         else if (ask) question(d, entry);
@@ -382,10 +445,10 @@ window.LBSaves = function (env) {
         let listed = false;
         for (const d of eligible()) {
             const s = state();
-            if (s.held[d]) continue;
+            if (s.held[d] || s.off[site(d)]) continue;
             let local = null;
             try { local = await capture(d); } catch (_) {}
-            if (!local || local.hash === s.base[d]) continue;
+            if (!local || local.hash === s.base[d] || (!s.yes[site(d)] && local.hash === s.seen[d])) continue;
             if (!listed) { await refresh(); listed = true; }
             await reconcile(d, { ask: group(hostOf(env.url())).includes(d), upload: true, have: local });
         }
@@ -402,7 +465,8 @@ window.LBSaves = function (env) {
             const held = {};
             // Progress already on this device may be the other account's: it is sent only when this member asks for it.
             if (s.who != null) for (const d of eligible()) if (await capture(d).catch(() => true)) held[d] = 1;
-            save((x) => { x.who = number; x.base = {}; x.held = held; x.on = []; });
+            cloud = {}; dropQuestion(); for (const k of Object.keys(asked)) delete asked[k];
+            save((x) => { x.who = number; x.base = {}; x.held = held; x.yes = {}; x.off = {}; x.later = {}; x.seen = {}; x.cut = {}; });
         }
         if (started) return;
         started = true;
@@ -425,7 +489,7 @@ window.LBSaves = function (env) {
         if (lastGame) setTimeout(() => idle(tick), 2000);   // leaving a game: back it up once the next page is under way
         const host = hostOf(url);
         lastGame = group(host).length > 0;
-        if (bar && bar.dataset.ask && !lastGame) closeBar();
+        if (pending && !pending.first && !lastGame) dropQuestion();
         // Other sites ask at most once a minute, which is how a game first backed up on another device is found.
         if (!lastGame && (!host || Date.now() - refreshed < 60000)) return true;
         const nav = { on: true };
@@ -439,15 +503,15 @@ window.LBSaves = function (env) {
         return seq[tab] === my;
     }
 
-    // The site menu's "Back up this game's progress".
+    // A yes for this site: the site menu, the question's "Yes", or the switch on the account page.
     const backup = (host) => queue(async () => {
         await hostsReady;
-        const d = domainFor(host);
-        save((s) => { if (!s.on.includes(d)) s.on.push(d); delete s.held[d]; });
-        delete asked[d];
+        const d = domainFor(host), k = site(d);
+        save((s) => { s.yes[k] = 1; delete s.off[k]; delete s.later[k]; for (const x of Object.keys(s.held)) if (site(x) === k) delete s.held[x]; delete s.held[d]; });
+        delete asked[d]; delete asked['first:' + k];
         await refresh();
         for (const x of group(host)) await reconcile(x, { ask: true, upload: true });
-        if (bar && bar.dataset.ask) return;
+        if (pending) return;
         if (cloud[d] && state().base[d] === cloud[d][0].hash) say(d + ': progress is backed up.');
         else if (!(await capture(d).catch(() => true))) say(d + ': nothing to back up yet. It will be backed up as you play.');
     }).catch(() => say('Could not back up right now. It will try again.'));
@@ -466,44 +530,58 @@ window.LBSaves = function (env) {
             row.replaceChildren(el('span', '', question), yes, btn('Cancel', () => row.replaceChildren(...old)));
             yes.focus();
         };
-        const remove = (d) => queue(async () => {
+        // Deleting also turns the site off here: nothing comes back by itself.
+        const sites = () => [...new Set([...Object.keys({ ...state().yes, ...state().off }), ...Object.keys(cloud).map(site)])].sort();
+        const remove = (k) => queue(async () => {
             try {
                 await hostsReady;
-                await api('DELETE', '', d ? { 'x-save-domain': d } : {});
+                const doomed = k ? Object.keys(cloud).filter((d) => site(d) === k) : Object.keys(cloud);
+                const off = k ? [k] : sites();
+                if (k) for (const d of doomed) await api('DELETE', '', { 'x-save-domain': d });
+                else await api('DELETE', '');
                 const local = [];
-                for (const x of d ? [d] : eligible()) if (cloud[x] || await capture(x).catch(() => true)) local.push(x);
-                save((s) => { for (const x of local) { delete s.base[x]; s.held[x] = 1; } s.on = d ? s.on.filter((x) => x !== d) : []; });
-                if (d) delete cloud[d]; else cloud = {};
-                msg.textContent = d ? 'Deleted. This game is no longer backed up.' : 'All your saves were deleted.';
+                for (const x of eligible()) if (off.includes(site(x)) && (cloud[x] || await capture(x).catch(() => true))) local.push(x);
+                save((s) => { for (const x of local) { delete s.base[x]; delete s.cut[x]; s.held[x] = 1; } for (const x of off) { delete s.yes[x]; s.off[x] = 1; } });
+                for (const d of doomed) delete cloud[d];
+                msg.textContent = k ? 'Deleted. This game is no longer backed up.' : 'All your saves were deleted.';
                 draw();
             } catch (_) { msg.textContent = 'Could not delete right now. Try again later.'; }
         });
-        const restore = (d, entry) => queue(async () => {
+        const roll = (d, entry) => queue(async () => {
             try {
-                const snap = await download(d, entry), newest = cloud[d][0];
-                await apply(d, snap);
-                save((s) => { s.base[d] = newest.hash; delete s.held[d]; });
-                const now = entry.slot === newest.slot ? null : await capture(d);
-                if (now) await push(d, now, newest.hash);   // the rolled back state becomes the newest
+                await restore(d, entry);
                 msg.textContent = 'Restored on this device.';
                 await refresh(); draw();
             } catch (_) { msg.textContent = 'Could not restore that save.'; }
         });
         function draw() {
             list.replaceChildren(); foot.replaceChildren();
-            const domains = Object.keys(cloud).sort();
-            if (!domains.length) list.appendChild(el('li', 'lb-ac-note', 'No saves yet. Open a game, then use "Back up this game\'s progress" in the site menu.'));
-            for (const d of domains) {
-                const head = el('li'); head.append(el('b', '', d));
-                const del = btn('Delete', () => confirm(head, 'Delete every save of ' + d + '?', 'Delete', () => remove(d)));
-                del.setAttribute('aria-label', 'Delete saves of ' + d); head.appendChild(del); list.appendChild(head);
-                for (const e of cloud[d]) {
-                    const li = el('li'); li.append(el('span', '', when(e) + ', ' + Math.max(1, Math.round((e.size || 0) / 1024)) + ' KB'));
-                    const b = btn('Restore', () => confirm(li, "Replace this device's progress with this save?", 'Restore', () => restore(d, e)));
+            const all = sites();
+            if (!all.length) list.appendChild(el('li', 'lb-ac-note', 'No saves yet. Open a game, then use "Back up this game\'s progress" in the site menu.'));
+            for (const k of all) {
+                const name = siteName(k), domains = Object.keys(cloud).filter((d) => site(d) === k).sort(), on = isOn(k) && !domains.some((d) => state().held[d]);
+                const last = Math.max(0, ...domains.map((d) => cloud[d][0].createdAt));
+                const head = el('li'); head.append(el('b', '', name), el('span', '', last ? 'Last backup ' + new Date(last).toLocaleString() : 'Not backed up'));
+                const sw = btn(on ? 'Backup: on' : 'Backup: off', async () => {
+                    sw.disabled = true;
+                    if (on) await queue(() => save((s) => { s.off[k] = 1; delete s.yes[k]; }));
+                    else await backup(name);
+                    draw();
+                });
+                sw.classList.add('lb-save-switch'); sw.setAttribute('aria-pressed', String(on)); sw.setAttribute('aria-label', 'Back up ' + name + ' on this device');
+                head.appendChild(sw);
+                if (domains.length) {
+                    const del = btn('Delete', () => confirm(head, 'Delete every save of ' + name + '?', 'Delete', () => remove(k)));
+                    del.setAttribute('aria-label', 'Delete saves of ' + name); head.appendChild(del);
+                }
+                list.appendChild(head);
+                for (const d of domains) for (const e of cloud[d]) {
+                    const li = el('li'); li.append(el('span', '', (d === name ? '' : d + ', ') + when(e) + ', ' + Math.max(1, Math.round((e.size || 0) / 1024)) + ' KB'));
+                    const b = btn('Restore', () => confirm(li, "Replace this device's progress with this save?", 'Restore', () => roll(d, e)));
                     b.setAttribute('aria-label', 'Restore ' + d + ' from ' + when(e)); li.appendChild(b); list.appendChild(li);
                 }
             }
-            if (domains.length) foot.appendChild(btn('Delete all my saves', () => confirm(foot, 'Delete all your saves from the server?', 'Delete', () => remove())));
+            if (Object.keys(cloud).length) foot.appendChild(btn('Delete all my saves', () => confirm(foot, 'Delete all your saves from the server?', 'Delete', () => remove())));
         }
         if (m.cloudSaves.allowed === true) queue(async () => { await hostsReady; await refresh(); draw(); }).catch(() => { list.replaceChildren(el('li', 'lb-ac-note', 'Your saves could not be loaded.')); });
         else {   // a lapsed member can still remove them

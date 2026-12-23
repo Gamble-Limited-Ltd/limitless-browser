@@ -6016,6 +6016,8 @@ ${rpBtn}
                 const stored = (k, check) => { const s = get(k); return s === null ? null : check(json(s)); };
                 // BF-4: names and tab addresses travel, never tab history.
                 const wsSlim = (v) => { const c = lbWsClean(v); return c && { list: c.list.map((w) => ({ id: w.id, name: w.name, active: w.active, tabs: w.tabs.map((t) => ({ title: t.title, url: t.url })) })) }; };
+                // Workspaces hold the titles and addresses of tabs, so they are a choice of their own inside Sync.
+                const wsSync = () => lbWs.on() && state().ws === true;
                 // read(): the device's value, null = never set, undefined = not something we can send. clean(): validate a pulled value.
                 const KEYS = {
                     favourites: {
@@ -6047,8 +6049,8 @@ ${rpBtn}
                         apply: (v) => LBTheme.set(v),   // a theme this plan does not cover is ignored there
                     },
                     workspaces: {
-                        read: () => { if (!lbWs.on()) return undefined; const s = get(WS_KEY); return s === null ? null : wsSlim(json(s)); },
-                        clean: (v) => (lbWs.on() ? wsSlim(v) : undefined),
+                        read: () => { if (!wsSync()) return undefined; const s = get(WS_KEY); return s === null ? null : wsSlim(json(s)); },
+                        clean: (v) => (wsSync() ? wsSlim(v) : undefined),
                         // Only the stored sets change, never the tabs that are open here. A deleted key never wipes them.
                         apply: (v) => {
                             if (!v) return;
@@ -6108,27 +6110,35 @@ ${rpBtn}
                 const save = (s) => ls.setItem(SKEY, JSON.stringify(s));
                 const dirty = (k, base) => { const v = KEYS[k].read(); return v !== undefined && (base[k] === undefined ? v !== null : base[k] !== hash(v)); };
                 // Lists merge instead of last writer wins. copy = the list as the server last had it, kept per key on this device.
-                const LISTS = { favourites: (x) => x.url, bookmarks: (x) => x.url, adblockAllow: (x) => x, adblockFilters: (x) => x };
+                const LISTS = { favourites: (x) => x.url, bookmarks: (x) => x.url, adblockAllow: (x) => x, adblockFilters: (x) => x, workspaces: (x) => x.id };
                 const COPY = (k) => 'limitless:sync:copy:' + k + ':v1';
                 const getCopy = (k) => { const s = get(COPY(k)); return s === null ? undefined : KEYS[k].clean(json(s)); };
                 const setCopy = (k, v) => { try { if (v === undefined) ls.removeItem(COPY(k)); else ls.setItem(COPY(k), JSON.stringify(v)); } catch (_) { try { ls.removeItem(COPY(k)); } catch (_) {} } };   // no copy = union next time
                 const dropCopies = () => Object.keys(LISTS).forEach((k) => setCopy(k));
                 // Three-way: additions from both sides stay; a removal wins unless the other side changed that entry. Without a
                 // copy (1.14.0) it is a union. This device's order, new remote entries after it. Returns undefined over the limit.
-                const merge = (k, copy, mine, theirs) => {
-                    const lines = k === 'adblockFilters';
+                const three = (base, mine, theirs, id, both) => {
                     const map = (v) => {   // entry identity, counted so repeated (blank) lines survive
                         const n = new Map(), m = new Map();
-                        for (const x of v === undefined || v === '' ? [] : lines ? v.split('\n') : v) { const id = LISTS[k](x), i = n.get(id) || 0; n.set(id, i + 1); m.set(i + '\0' + id, x); }
+                        for (const x of v) { const key = id(x), i = n.get(key) || 0; n.set(key, i + 1); m.set(i + '\0' + key, x); }
                         return m;
                     };
-                    const b = map(copy), l = map(mine), r = map(theirs), out = [];
-                    const changed = (id, x) => JSON.stringify(x) !== JSON.stringify(b.get(id));
-                    for (const [id, x] of l) {
-                        if (r.has(id)) out.push(b.has(id) && !changed(id, x) ? r.get(id) : x);
-                        else if (!b.has(id) || changed(id, x)) out.push(x);
+                    const b = map(base), l = map(mine), r = map(theirs), out = [];
+                    const changed = (key, x) => JSON.stringify(x) !== JSON.stringify(b.get(key));
+                    for (const [key, x] of l) {
+                        if (r.has(key)) out.push(both ? both(b.get(key), x, r.get(key)) : b.has(key) && !changed(key, x) ? r.get(key) : x);
+                        else if (!b.has(key) || changed(key, x)) out.push(x);
                     }
-                    for (const [id, x] of r) if (!l.has(id) && (!b.has(id) || changed(id, x))) out.push(x);
+                    for (const [key, x] of r) if (!l.has(key) && (!b.has(key) || changed(key, x))) out.push(x);
+                    return out;
+                };
+                // A workspace changed on both sides keeps the tabs of both: tabs merge by address, the same way lists do.
+                const oneSpace = (b, l, r) => ({ id: l.id, name: b && l.name === b.name ? r.name : l.name, active: l.active, tabs: three(b ? b.tabs : [], l.tabs, r.tabs, (t) => t.url) });
+                const merge = (k, copy, mine, theirs) => {
+                    if (k === 'workspaces') return KEYS[k].clean({ list: three(copy ? copy.list : [], mine ? mine.list : [], theirs.list, LISTS[k], oneSpace) });
+                    const lines = k === 'adblockFilters';
+                    const entries = (v) => (v === undefined || v === '' ? [] : lines ? v.split('\n') : v);
+                    const out = three(entries(copy), entries(mine), entries(theirs), LISTS[k]);
                     return KEYS[k].clean(lines ? out.join('\n') : out);
                 };
                 let gen = 0, applying = false, ask = null, note = '', gone = false, timer = 0, retry = 0, delay = 30000, chain = Promise.resolve(), tried = 0, started = false;
@@ -6148,7 +6158,7 @@ ${rpBtn}
                 };
                 const off = (why) => {
                     const s = state(); gen++; ask = null; clearTimeout(timer); clearTimeout(retry); note = why || '';
-                    save({ on: false, who: s.who, dev: s.dev }); dropCopies(); paint();
+                    save({ on: false, who: s.who, dev: s.dev }); dropCopies(); paint();   // the workspaces choice goes with it
                 };
                 const applyRemote = (k, value) => {   // returns the cleaned value, undefined when skipped
                     const d = KEYS[k];
@@ -6255,6 +6265,15 @@ ${rpBtn}
                     hook();
                     await exchange(false);
                 };
+                // On: everything is read again from the start, so sets already stored by another device merge with these.
+                const setWs = (on) => queue(async () => {
+                    const s = state(); if (!s.on) return;
+                    s.ws = on;
+                    if (on) delete s.since;
+                    if (s.base) delete s.base.workspaces;
+                    save(s); setCopy('workspaces');
+                    if (on) await exchange(true);
+                });
                 const forget = () => queue(async () => {
                     off();
                     try { await api('DELETE', ''); note = 'Your synced data was deleted.'; }
@@ -6300,7 +6319,7 @@ ${rpBtn}
                         body.appendChild(el('p', 'lb-ac-note', 'Sync starts at Cardinal.'));
                         if (s.who != null && s.who === me.number) { addDelete(); body.appendChild(row); }   // a lapsed member can still remove it
                     } else {
-                        body.appendChild(el('p', 'lb-ac-note', 'Keeps favourites, bookmarks, search engine, theme, tab layout, ad block rules and settings the same on your devices. ' + (window.LB_features.workspaces === true ? 'Workspaces sync too: their names and the addresses of their tabs. History and cookies never leave this device.' : 'History, open tabs and cookies never leave this device.')));
+                        body.appendChild(el('p', 'lb-ac-note', 'Keeps favourites, bookmarks, search engine, theme, tab layout, ad block rules and settings the same on your devices. ' + (wsSync() && s.on ? 'Workspaces sync too: their names, and the titles and addresses of their tabs, open ones included. History and cookies never leave this device.' : 'History, open tabs and cookies never leave this device.')));
                         if (ask) {
                             body.appendChild(el('p', '', "Use this device's settings or your synced ones?"));
                             const pick = (m) => () => queue(() => finish(m));
@@ -6308,6 +6327,12 @@ ${rpBtn}
                         } else {
                             const t = el('p', 'lb-ac-note', s.on ? 'Sync is on. ' + (s.at ? 'Last synced ' + new Date(s.at).toLocaleString() + '.' : 'Not synced yet.') : 'Sync is off on this device.');
                             t.id = 'lbSyncState'; body.appendChild(t);
+                            if (s.on && lbWs.on()) {
+                                const line = el('label', 'lb-ac-row'), box = el('input'); box.type = 'checkbox'; box.id = 'lbSyncWs'; box.checked = s.ws === true;
+                                box.onchange = () => { box.disabled = true; setWs(box.checked); };
+                                line.append(box, el('span', '', 'Sync workspaces too (the titles and addresses of their tabs)'));
+                                body.appendChild(line);
+                            }
                             row.appendChild(s.on ? btn('Turn off', 'lbSyncOff', () => off()) : btn('Turn on', 'lbSyncOn', turnOn));
                             addDelete();
                         }
@@ -6340,7 +6365,18 @@ ${rpBtn}
                     s.src = ms ? ms.src.replace(/main\.js$/, 'saves.js') : new URL('app/saves.js', document.baseURI).href;
                     s.onload = () => {
                         window.LB_saves = window.LBSaves({
-                            ls, pageLS: () => pageLS, savePageLS, url: () => pageUrl, go: (u) => go(u, true),
+                            ls, frame, url: () => pageUrl, go: (u) => go(u, true),
+                            pageLS: () => { loadPageLS(); return pageLS; },
+                            // Written at once and allowed to throw: a restore must not report success for what was never stored.
+                            writePageLS: (changes) => {
+                                loadPageLS();
+                                const next = { ...pageLS, ...changes };
+                                for (const o of Object.keys(changes)) if (!changes[o]) delete next[o];
+                                const text = JSON.stringify(next);
+                                localStorage.setItem(PLS_KEY, text);
+                                pageLS = next; _plsRaw = text;
+                                for (const o of Object.keys(changes)) plsOps.delete(o);
+                            },
                             visiblePage: () => /^https?:/i.test(pageUrl || '') && !newtab.classList.contains('active'),
                             blank: () => { frame.src = 'about:blank'; }, reload: () => go(pageUrl, false),
                         });

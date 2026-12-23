@@ -429,8 +429,9 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 
 ## Sync, app side (SY-1, `features.sync`, build `LB_FEATURE_SYNC`, default true since 1.14.0)
 - Settings > Sync, opt-in per device, needs `me.sync.allowed` from the gate. State in `limitless:sync:v1` (`on`, `who` = member number, `dev`, `since`, `base` = hash per key of what was last synced). Block `SY-1 sync` in `app/main.js`.
-- Favourites, bookmarks, ad block allowlist and filter lines merge (since 1.14.1): pull before push, three-way against the last server copy (`limitless:sync:copy:<key>:v1`; none yet = union), a removal loses to an edit, this device's order. A merged list over a limit stays as it is on the device, is not pushed, and shows "Too much to sync". Other keys are last writer wins. The gate has no conditional write, so two devices pushing within the same second can still overwrite each other.
-- Syncs favourites, bookmarks, search engine, theme, tab layout, ad block allowlist and filters, and the Settings switches in `SWITCHES` plus the language. Never history, tabs, cookies, caches, relay choice, data saver, game mode, device details, autoreports, wallpaper or font size. Workspaces wait for BF-4.
+- Favourites, bookmarks, ad block allowlist, filter lines and (1.15.0) workspaces merge (since 1.14.1): pull before push, three-way against the last server copy (`limitless:sync:copy:<key>:v1`; none yet = union), a removal loses to an edit, this device's order. A merged list over a limit stays as it is on the device, is not pushed, and shows "Too much to sync". Other keys are last writer wins. The gate has no conditional write, so two devices pushing within the same second can still overwrite each other.
+- Syncs favourites, bookmarks, search engine, theme, tab layout, ad block allowlist and filters, and the Settings switches in `SWITCHES` plus the language. Never history, cookies, caches, relay choice, data saver, game mode, device details, autoreports, wallpaper or font size.
+- Workspaces (tab titles and addresses) are their own choice, `#lbSyncWs`, off until ticked (`ws` in `limitless:sync:v1`; turning Sync off clears it). The Settings text follows that choice.
 - Pushes 5 s after a change, only changed keys; pulls at start (idle), every 10 minutes while visible. A value is compared by hash, so a pulled value is never pushed back. Pulled values are validated per key and applied through the same functions as the screen; a bad one is skipped whole.
 - First turn-on with different values on both sides asks "This device" or "Synced" before anything changes. Another GLL ID turns sync off here. A member whose plan lapsed keeps the delete button.
 - Limits: a second open tab updates on reload; after "Synced", local-only items stay until that key is next edited. The tour still says start page shortcuts stay on this device: change that line when sync turns on.
@@ -463,18 +464,25 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Stored in `limitless:workspaces:v1` `{list:[{id,name,tabs,active}]}`, written only after a second workspace is asked for. Each window mirrors its tabs into its workspace on every tab save and keeps stored tabs it never saw (second window, sync). The open workspace's id is `ws` inside `limitless:tabs:v1`, so tabs and id change in one write. An unreadable value is copied to `...:bad`.
 - Switch: the set being left is saved first; if either write fails (full storage) nothing changes. Tabs come back asleep except the active one; media stops; downloads go on. Asks first if a tab has typed text.
 - Limit: `plan.limits.workspaces` from `/_lb/me` (-1 unlimited, fallback 1); over it "New workspace" opens Plans. After a lapse, workspaces past the limit (list order) open but are not renamed or written; leaving one with changed tabs asks first.
-- Sync (SY-1 key `workspaces`): names, tab titles and addresses, never history. A pull changes stored sets only, never open tabs; a deleted key wipes nothing. Test `tests/e2e/bf4-workspaces.spec.js`, `sy1-sync.spec.js`.
+- Sync (SY-1 key `workspaces`, only if the member ticked it): names, tab titles and addresses, never history. A pull changes stored sets only, never open tabs; a deleted key wipes nothing. Changed on two devices: merged by workspace id, tabs by address, so both sets stay; a removal loses to an edit. Test `tests/e2e/bf4-workspaces.spec.js`, `sy1-sync.spec.js`.
 
 ## SY-3 cloud game saves (`features.cloudSaves`, build `LB_FEATURE_CLOUDSAVES`, default false, 1.15.0)
 
 - Code `app/saves.js`, loaded only when the switch is on and `/_lb/me` says the member's plan has `cloudSaves` (gate setting
   `cloud_saves_on`). Where the data lives and what is left out: `docs/2.0/specs/14-sync-and-saves.md` SY-3 step 1.
-- Games: hosts in `game-hosts.json` back up by themselves; any other site after "Back up this game's progress" (site menu, needs
-  `screens2`). A listed tab covers every listed host (Poki keeps saves on `poki-gdn.com`).
+- Nothing is uploaded before a yes for that site. A listed game (`game-hosts.json`) asks once, when its data has changed since
+  this device first looked: Yes / Not now (7 days) / Never for this site. Other sites: "Back up this game's progress" (site
+  menu, needs `screens2`). A save already in the cloud counts as yes on a device that has not said no. Listed hosts of one
+  family (poki.com, poki-cdn.com, poki-gdn.com) are one site.
+- No question while a game has the keyboard, pointer lock or full screen; it waits, and hides again if play resumes.
 - When: every 5 minutes on a visible game tab, when the tab is hidden or left, only if the data changed. State
-  `limitless:cloudsaves:v1`.
-- Restore: silent only when the device has no data for the game and database versions match; otherwise one question per load
-  with device and time. Unanswered means nothing is uploaded or replaced. 3 snapshots per game, restore and delete on the account page.
+  `limitless:cloudsaves:v1` (`yes`, `off`, `later`, `seen`, `base`, `held`, `cut`).
+- Restore: silent only when the device has no data for the game and database versions match; otherwise one question with
+  device and time. Unanswered means nothing is uploaded or replaced. Before a restore the device's own progress is uploaded;
+  `cut` marks a restore in progress, so half a save is never uploaded and is restored again on the next load. One window at a
+  time (`navigator.locks`).
+- Gate keeps 3 per game: the newest two and the newest from 6 hours or more before (else the oldest). Account page: per site
+  on/off (this device), last backup, restore, delete.
 - A save from the server is checked whole and written only under that site's own prefixes. A deleted save, or an account change
   on the device, stops automatic upload until the member asks.
 - nginx `location ~ ^/_lb/saves(/data)?$`. Tests `tests/e2e/sy3-saves.spec.js`.
