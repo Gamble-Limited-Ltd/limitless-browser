@@ -2,6 +2,11 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.14.0 (Minor)
+- **Live:** 2026-12-22 9:14 PM Central home, 9:16 PM VPS (`d659a74`, gate `71d6872`, sync off), then 9:22 PM home and 9:23 PM VPS with sync on: `3950ed3`, gate `248c36f`
+- **Changed:** `sync` on (bookmarks, favourites, settings; Cardinal and up, opt-in per device), picture markup parsed once instead of thousands of times (Steam freeze, live since 1.12.0), `URL.canParse` and `URL.parse` (GitHub), one download for pages that cannot stream, rewrite cache opened after a start, speed test marks check pages, money rules from the opening-day rehearsal (gate). Includes 1.13.1. Off: `plans_open`, `codes`, `devices`, `site_requests`, `visibleFirst`, `chromeMatch`, `WISP_LEAN`. Record `docs/releases/1.14.0.md`.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 80772fb` with the gate at `9bbb1d9`, VPS `deploy-vps.sh 80772fb`. Sync alone: admin settings `sync: false`
+
 ## 1.13.0 (Minor)
 - **Live:** 2026-12-22 11:51 AM Central home, 11:52 AM VPS, `80772fb`, gate `9bbb1d9`
 - **Changed:** new screens (`screens2`: Settings, main menu, site menu), Labs (command bar, private window, strict protection), ad space hiding, uploads fix, `frameNet`, automatic health reports; page titles could run code in the app (fixed); "Allow ads on this site" reaches the loading side; load times right for pages that cannot stream. Off: `sync`, `visibleFirst`, `WISP_LEAN`. Record `docs/releases/1.13.0.md`.
