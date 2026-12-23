@@ -837,7 +837,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, rwWasm: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -893,7 +893,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'rwWasm', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -12810,7 +12810,7 @@ _VIEWER_DL_JS +
             const lbRwPersistOn = () => { try { return window.LB_features.rewriteCache !== false && lbCacheOn(); } catch (_) { return false; } };
             const LB_RW_MIN = 16 * 1024;
             const lbRw = { pool: [], queue: [], disabled: false, timeoutMs: 3000, memo: new Map(), memoChars: 0,
-                stats: { worker: 0, sync: 0, memoHits: 0, fallback: 0, persistHits: 0, meriyahFallback: 0, tok: 0, tokFallback: 0, srvHit: 0, srvMiss: 0, srvPut: 0, srvFail: 0, srvMs: 0 }, peak: 0, idleMs: 60000 };
+                stats: { worker: 0, sync: 0, memoHits: 0, fallback: 0, persistHits: 0, meriyahFallback: 0, tok: 0, tokFallback: 0, wasm: 0, wasmFail: 0, srvHit: 0, srvMiss: 0, srvPut: 0, srvFail: 0, srvMs: 0 }, peak: 0, idleMs: 60000 };
             // CL-7 (features.rwPool): pool size from the device (2 on 4 cores or fewer), one more only while 4+ scripts of 256 KB or more wait; workers above 2 close after 60 s idle. Off = fixed 2.
             const lbRwCap = () => {
                 if (window.LB_game && LB_game.on()) return 1;   // SP-6 game mode
@@ -12845,6 +12845,15 @@ _VIEWER_DL_JS +
                     fetch(url).then(r => r.ok ? r.text() : '').then(t => { lbTokText = t; }).catch(() => {})
                 ]);
                 return lbTokP;
+            }
+            // EN-6 (features.rwWasm, default off): the same scanner as WebAssembly (app/tokwasm.js), in the rewrite Worker only. It never waits:
+            // until the module is compiled, or after any failure, the JS scanner answers. Same output, so the cache keys (lbRwVer) stay.
+            const lbWasmOn = () => window.LB_features.rwWasm === true && lbTokOn();
+            let lbWasm = null, lbWasmDead = false, lbWasmText = '';   // the compiled module; compile or fetch failed; app/tokwasm.js
+            function lbWasmLoad() {
+                fetch(new URL('vendor/rewriter/' + LB_TOKRW_V + '/tokrw.wasm', document.baseURI).href)
+                    .then(r => { if (!r.ok) throw new Error('wasm ' + r.status); return r.arrayBuffer(); })
+                    .then(b => WebAssembly.compile(b)).then(m => { lbWasm = m; }).catch(() => { lbWasmDead = true; });
             }
             function lbRewrite(src, imp) {
                 if (lbTokOn()) {
@@ -12972,6 +12981,12 @@ _VIEWER_DL_JS +
                             } catch (_) {}
                         }
                         if (lbTokOn()) { await lbTokLoad(); if (lbTokText) t += '\n;' + lbTokText + '\n'; }
+                        if (lbWasmOn()) {
+                            const ms = document.querySelector('script[src$="main.js"][src*="app/"]');
+                            const r = await fetch(ms ? ms.src.replace(/main\.js$/, 'tokwasm.js') : new URL('app/tokwasm.js', document.baseURI).href).catch(() => null);
+                            lbWasmText = r && r.ok ? await r.text() : '';
+                            if (lbWasmText) { t += '\n;' + lbWasmText + '\n'; lbWasmLoad(); } else lbWasmDead = true;
+                        }
                         // SV-4: the rewriter itself is app/rewriter.js (same text the page loaded), not rewriteLocationRefs.toString()
                         const rr = await fetch(new URL((document.querySelector('script[src$="rewriter.js"]') || {}).src || 'app/rewriter.js', document.baseURI).href);
                         if (!rr.ok) throw new Error('rewriter ' + rr.status);
@@ -12984,7 +12999,7 @@ _VIEWER_DL_JS +
                 const lib = lbRwLib;
                 if (!lib) throw new Error('acorn source not found');
                 return lib + '\n' +
-                    'onmessage = function (e) { var d = e.data; try { var o = null, tk = 0, tf = 0; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = LBRewriter.rewrite(d.src, d.imp); postMessage({ id: d.id, out: o, blob: d.keep && o.isWellFormed && o.isWellFormed() ? new Blob([o]) : null, mf: LBRewriter.rewrite.mf || 0, tk: tk, tf: tf }); LBRewriter.rewrite.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
+                    'var W = null; onmessage = function (e) { var d = e.data; try { var o, tk = 0, tf = 0, wk = 0, wf = 0; if (d.wm && self.LB_tokWasm) W = LB_tokWasm(d.wm); if (W) { o = W(d.src, d.imp); if (o === undefined) wf = 1; else wk = 1; } if (o === undefined) { o = null; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} } } if (self.LB_tokRewrite) { if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = LBRewriter.rewrite(d.src, d.imp); postMessage({ id: d.id, out: o, blob: d.keep && o.isWellFormed && o.isWellFormed() ? new Blob([o]) : null, mf: LBRewriter.rewrite.mf || 0, tk: tk, tf: tf, wk: wk, wf: wf }); LBRewriter.rewrite.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
             }
             function lbRwSpawn() {
                 const blob = new Blob([lbRwSource()], { type: 'text/javascript' });
@@ -12998,6 +13013,8 @@ _VIEWER_DL_JS +
                     if (e.data.mf) lbRw.stats.meriyahFallback += e.data.mf;
                     if (e.data.tk) lbRw.stats.tok++;
                     if (e.data.tf) lbRw.stats.tokFallback++;
+                    if (e.data.wk) lbRw.stats.wasm++;
+                    if (e.data.wf) lbRw.stats.wasmFail++;
                     if (e.data.err) { try { window.LB_autoReport('rewrite_fail', new URL(pageUrl).hostname); } catch (_) {} t.fail(new Error(e.data.err)); } else { t.blob = e.data.blob; t.ok(e.data.out); }
                     lbRwPump();
                     if (!slot.busy) lbRwIdle(slot);
@@ -13022,7 +13039,10 @@ _VIEWER_DL_JS +
                         lbRw.pool = lbRw.pool.filter(x => x !== slot);
                         t.fail(new Error('worker timeout')); lbRwPump();
                     }, lbRw.timeoutMs + t.src.length / 128);
-                    try { slot.w.postMessage({ id: t.id, src: t.src, imp: t.imp, keep: t.keep }); } catch (e) { clearTimeout(t.timer); slot.busy = null; t.fail(e); }
+                    const msg = { id: t.id, src: t.src, imp: t.imp, keep: t.keep };
+                    if (lbWasm && !slot.wm) { msg.wm = lbWasm; slot.wm = true; }
+                    else if (lbWasmDead) lbRw.stats.wasmFail++;
+                    try { slot.w.postMessage(msg); } catch (e) { clearTimeout(t.timer); slot.busy = null; t.fail(e); }
                 }
                 if (lbRw.disabled) { const q = lbRw.queue.splice(0); for (const t of q) t.fail(new Error('worker disabled')); }
             }

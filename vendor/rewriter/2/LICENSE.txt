@@ -1,0 +1,3 @@
+tokrw.wasm is Limitless Browser's own token scanner (app/tokrw.js) ported to Rust, source in rewriter/.
+License: GNU AGPL version 3, as the rest of this repository (see /LICENSE).
+It links the Rust standard library (MIT or Apache-2.0, https://www.rust-lang.org/policies/licenses).

@@ -66,3 +66,17 @@ downloads. Expect a few percent on heavy first visits, about nothing elsewhere, 
 `node bench.mjs <both> diff|all`, `node edge.mjs <both>`, `node tokpar.mjs <either>`, `node chrome.cjs <port> <both>`, `node site.cjs <port>`.
 
 Code: branch `item/112-en6-spike` (f0de2ac), not merged. Build decision: Boss, after the Chromebook run.
+
+## Port built and measured, 2026-12-22 (branch `item/116-en6`, parked, not merged)
+Full port with byte-for-byte parity (fixtures, vendored files, 36,000 fuzz snippets). 4x throttle, 9 pairs, median ms, JS to WebAssembly:
+| Script | First | Warm |
+|---|---|---|
+| 48 KB | 84 to 45 | 25 to 10 |
+| 297 KB | 238 to 165 | 160 to 55 |
+| 733 KB | 401 to 262 | 218 to 125 |
+| 4.5 MB | 1552 to 1071 | 1277 to 759 |
+
+First visit of a page: Discord-like (19.6 MB) 10425 to 10492, Kahoot + Spotify + Desmos (15.3 MB) 9941 to 9795: no gain that shows (CDP throttling does not
+slow Workers, so a slow Chromebook may differ). Memory 47 MiB for a 6 MB script, up to 171 MiB in the renderer until Chromium collects.
+**Decision (lead): parked.** 56 KB more code and a second scanner to keep in step for nothing a member would notice. Take it up again only if a
+Chromebook profile shows the rewrite Worker as the thing pages wait for.

@@ -1,0 +1,19 @@
+# The token scanner (app/tokrw.js) as WebAssembly. Built by scripts/build-rewriter.sh; no dependencies.
+[package]
+name = "lbtokrw"
+version = "2.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

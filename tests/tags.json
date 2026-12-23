@@ -380,6 +380,9 @@
   "themes.spec.js": [
    "ui"
   ],
+  "rwwasm.spec.js": [
+   "rewrite"
+  ],
   "tokrw.spec.js": [
    "rewrite"
   ],

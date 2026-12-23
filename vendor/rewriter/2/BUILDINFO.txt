@@ -1,0 +1,8 @@
+rustc 1.99.1, target wasm32-unknown-unknown, no crates. Rebuild: scripts/build-rewriter.sh
+8a08090df8a1b471baf2e86b28a4368d5400f0ab633ae3c0f4881c1fa4fef50c  app/tokrw.js
+5fa6d86303c9bea0962d6d6893e84035c34c8f4c874557dcd8628a35ad059ee3  rewriter/Cargo.toml
+4b4128dbf6b9d355c51624608e234c84deee79ba8f4c26f95e0487af894a1d9f  rewriter/Cargo.lock
+1086e46ed408b23439f90d45457909f171782c9744acfb289dc106eb1843a67b  rewriter/src/lib.rs
+4ca57de2e7cf7114d184bb9b7feabea211ad37c4dc63c9e27c5c06ffad23bbf8  rewriter/src/tok.rs
+027f28994ca135bdacea16a0fbf2253fd438721601ec9f88f6bd89126cce0c75  scripts/build-rewriter.sh
+dd059023f2af5f7d27f9a001b79b9028787519ba4abf604d5f4d9f8763b2e460  tokrw.wasm
