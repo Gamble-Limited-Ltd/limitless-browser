@@ -118,6 +118,9 @@
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
+  "checks-115.spec.js": [
+   "botcheck"
+  ],
   "bx1-solvable.spec.js": [
    "botcheck",
    "rewrite"

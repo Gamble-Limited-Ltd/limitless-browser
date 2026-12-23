@@ -2,6 +2,13 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.1
+
+- A site that asked for a human check is now kept on one connection while the tab is open, so it should ask less often.
+- On those sites Limitless uses your browser's real identity, even if you set a custom one.
+- Sites now see the browser you really use. Before, pages were told it was Chrome on Windows, which could confuse sites and trigger human checks. A custom identity set in Settings still works.
+- The check page says more about why, when the site tells us, and shows the site's Ray ID with a Copy button.
+
 ## 1.14.0
 
 - Sync (Cardinal and up): keep your bookmarks, favorites and settings the same on all your devices. It is off until you turn it on in Settings, and you can delete what is stored there at any time.

@@ -789,11 +789,23 @@
                     .filter(u => { const cd = wispHostCooldown.get(u + '|' + host); return !cd || cd <= now; })
                     .sort((a, b) => (wispHealth[a]?.latency ?? 5000) - (wispHealth[b]?.latency ?? 5000));
             }
+            // Sites that showed a human check (or a check widget) while this browser tab lives, plus the check vendors and any site holding a clearance
+            // cookie: no per-page relay rotation and no custom User-Agent for them. It only ever reduces how often the address or identity changes.
+            const lbCheckedSites = new Set();
+            function lbUrl(u) { try { return new URL(u); } catch (_) { return null; } }
+            function lbMarkChecked(url) { const u = lbUrl(url); if (u && /^https?:$/.test(u.protocol)) lbCheckedSites.add(u.hostname.replace(/^www\./, '')); }
+            function lbHasPass(url) { return /(^|; )cf_clearance=/.test(getCookieHeader(url)); }
+            function lbIsChecked(url) {
+                const u = lbUrl(url);
+                return !!u && (window.LB_isChallengeHost(u.hostname, u.pathname) || lbCheckedSites.has(u.hostname.replace(/^www\./, '')) || lbHasPass(url));
+            }
+            function lbCustomUA() { try { return !!(ls.getItem('limitless:ua:request:v1') || ls.getItem('limitless:ua:page:v1')); } catch (_) { return false; } }
             let wispRotationCursor = 0;
             // Weighted round-robin pick for a fresh (non-retry) navigation — faster
             // benchmarked servers get more turns in the rotation, slower/untested
             // ones still get picked occasionally so they stay benchmarked.
             function pickPoolWisp(host) {
+                if (lbIsChecked('https://' + host + '/')) return null;   // one exit per checked site: no rotation, everything stays on the primary relay (which only moves when it fails)
                 const ranked = rankPoolCandidates(host, null);
                 if (!ranked.length) return null;
                 const weights = ranked.map(u => {
@@ -806,6 +818,7 @@
                 for (let i = 0; i < ranked.length; i++) { if (r < weights[i]) return ranked[i]; r -= weights[i]; }
                 return ranked[0];
             }
+            window.LB_pickRelay = pickPoolWisp;   // test hook
             // ── Feature switches from version.json (0.2.0) ─────────────────────
             // scripts/build-static.sh writes {"features": {ownSockets, worker, respCache}} into version.json so a bad
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
@@ -824,7 +837,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -880,7 +893,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1959,6 +1972,7 @@ function lbPrivGuard(g, top) {
                 'Internal Server Error': ['The site had a problem', 'It answered with an error of its own. Try again in a little while.', 'Broken site'],
                 'Google Sign-in': ['Google sign-in is not available inside Limitless', 'Google blocks sign-in through any service that sits in the middle of the connection, on purpose, to protect accounts. Limitless is one, so it cannot be used to sign in.', 'Google sign-in'],
                 'Challenge Blocked': ['This site\'s check cannot run inside Limitless', 'The site asked to confirm you are a person, and that check does not work here. You can try again, or open the address outside Limitless.', 'Bot check'],
+                'Address Blocked': ['This site blocks the address Limitless connects from', 'Trying again will not help. Open it outside Limitless.', 'Bot check'],
                 'Human Check': ['This site asked for a human check', 'It may not work through a shared relay.', 'Bot check'],
                 'YouTube Blocked': ['YouTube is not available in Limitless.', 'Videos and pages from YouTube are not allowed on any plan.', 'Not available'],
                 'Site Refused': ['This site sent back an empty page', 'Its protection may reject connections like this one, or the page may be gone.', 'Broken site']
@@ -2034,7 +2048,7 @@ function lbPrivGuard(g, top) {
                 return { load, find, hostOf };
             })();
             window.LB_siteHints = LB_siteHints;
-            function renderErrorPage(url, errorType, errorCode, errorDescription, errorSuggestions, ctx) {
+            function renderErrorPage(url, errorType, errorCode, errorDescription, errorSuggestions, ctx, chk) {
                 const _esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
                 const calm = (LB_CALM[errorType] || ['This page could not be loaded', 'Something went wrong while loading it.', 'Broken site']).slice();
                 let host = ''; try { host = new URL(url).hostname; } catch (_) {}
@@ -2049,8 +2063,17 @@ function lbPrivGuard(g, top) {
                 const rest = (errorSuggestions || []).slice(0, 4).map(x => `<li>${_esc(x)}</li>`).join('');
                 const rs = (() => { try { const s = window.LB_relayStatus && window.LB_relayStatus(); return s ? (s.ours ? 'own' : 'public') : ''; } catch (_) { return ''; } })();
                 const tech = [['Type', errorType], ['Code', errorCode], ['Address', url], ['Detail', errorDescription], ['Relay', rs]].filter(r => r[1]).map(r => `<dt>${_esc(r[0])}</dt><dd>${_esc(r[1])}</dd>`).join('');
-                const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in', ch = errorType === 'Challenge Blocked';
+                const bot = errorType === 'Human Check', gs = errorType === 'Google Sign-in', blocked = errorType === 'Address Blocked', ch = errorType === 'Challenge Blocked' || blocked;
                 if (ch) window.__lbChallengeUrl = url;
+                // Honest reason (chk = { status, headers, hadPass }): only what the answer proves; anything else keeps the general text
+                let ray = '', asked = false;
+                if (chk) {
+                    const h = {}; for (const k in chk.headers || {}) h[k.toLowerCase()] = String(chk.headers[k]);
+                    ray = /^[\w-]{8,40}$/.test(h['cf-ray'] || '') ? h['cf-ray'] : '';
+                    asked = /challenge/i.test(h['cf-mitigated'] || '') || /challenge|captcha/i.test(h['x-amzn-waf-action'] || '');
+                    if (asked) calm[1] = chk.hadPass ? 'The site did not accept the pass. Open it outside Limitless.' : 'This site wants to check you are a person. Limitless shares one address between members, so sites ask more often.';
+                }
+                const uaNote = (bot || ch) && !blocked && lbCustomUA() ? 'You changed your browser identity in Settings. Checks often fail with that, so Limitless uses your real one on this site. Try again.' : '';
                 // BX-6: a report button on the challenge, Site Refused and error cards (not Human Check, Google or YouTube); the parent posts it
                 const rp = !bot && !gs && errorType !== 'YouTube Blocked' && !window.LB_PRIVATE;
                 if (rp) window.__lbCardUrl = url;
@@ -2094,12 +2117,15 @@ dt{color:var(--mut)}dd{word-break:break-all;font-family:var(--fm)}
 <div class="body">
 <h1>${_esc(calm[0])}</h1>
 <p class="cause">${_esc(calm[1])}</p>
+${uaNote ? `<p class="cause" id="uaNote">${_esc(uaNote)}</p>` : ''}
+${ray ? `<p class="cause" id="ray">Ray ID <code>${ray}</code> <button id="rayCopy" onclick="navigator.clipboard.writeText('${ray}').then(()=>{this.textContent='Copied'})">Copy</button></p>` : ''}
 ${siteHint ? `<p class="cause" id="siteHint">${_esc(siteHint)}</p>` : ''}
 ${hops}
 ${bot ? '' : (rest ? '<ul>' + rest + '</ul>' : '')}
 <div class="row">
 ${gs ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button>` : ''}
-${ch ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', card:'challenge', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button><button id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>` : ''}
+${ch ? `<button class="p" id="outside" onclick="window.parent.postMessage({type:'lbOpenOutside', card:'challenge', url:${_esc(JSON.stringify(url))}}, '*')">Open outside Limitless</button>` : ''}
+${ch && !blocked ? `<button id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>` : ''}
 ${bot || gs || ch ? '' : `<button class="p" id="retry" onclick="window.parent.postMessage({type:'reloadPage'}, '*')">Try again</button>`}
 ${gs || ch ? '' : `<button class="${bot ? 'p' : ''}" id="report" onclick="window.parent.postMessage({type:'lbReport', cat:'${_esc(calm[2])}'}, '*')">Report a problem</button>`}
 ${rpBtn}
@@ -7937,8 +7963,9 @@ ${rpBtn}
 
                 // User-Agent — prefer saved UA, fall back to a current Chrome string
                 if (!headers['User-Agent'] && !headers['user-agent']) {
-                    const _savedReqUA = (() => { try { return ls.getItem('limitless:ua:request:v1'); } catch { return null; } })();
-                    headers['User-Agent'] = _savedReqUA || (_hyg && navigator.userAgent) || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36';
+                    const _own = lbIsChecked(url) || (!!_fromUrl && lbIsChecked(_fromUrl));   // checked sites and check vendors get the browser's own identity
+                    const _savedReqUA = _own ? null : (() => { try { return ls.getItem('limitless:ua:request:v1'); } catch { return null; } })();
+                    headers['User-Agent'] = _savedReqUA || ((_own || _hyg) && navigator.userAgent) || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36';
                 }
 
                 // Accept-Language
@@ -8596,8 +8623,9 @@ const BLOCK_ENABLED = ${JSON.stringify(!!blockEnabled)};
 const YT_BLOCK = ${JSON.stringify(window.LB_features.ytBlock !== false)};
 const YT_HOSTS = ${JSON.stringify(LB_YT)};
 const WEBRTC_BLOCK = ${JSON.stringify(!!webrtcBlock)};
-const SPOOF_UA = ${JSON.stringify(pageUA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36')};
+const SPOOF_UA = ${JSON.stringify(pageUA || '')};   // only a User-Agent the member set in Settings; empty = the page reads the browser's own navigator, which is also what requests send
 const SPELLCHECK = ${JSON.stringify(!!spellcheck)};
+const LB_OWN_UA = ${JSON.stringify(lbIsChecked(baseUrl))};   // checked site or check vendor: the page reads the browser's own navigator, nothing overridden
 const LB_LAZY = ${JSON.stringify(lbLazyConfig())};
 const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
 ${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: css + reviewed scriptlets for this host (empty unless features.fixPacks)
@@ -9734,6 +9762,17 @@ function proxyIframe(node, rawUrl) {
   try { abs = resolve(rawUrl); } catch (e) { return false; }
   if (!/^https?:/i.test(abs) || shouldSkip(abs)) return false;   // caller blanks it
   const setSrc = (u) => { try { _iframeSrcDesc.set.call(node, u); } catch (e) {} };
+  // secureChecks: a check vendor's frame is a blob: URL (secure context, so crypto.subtle exists) sandboxed WITHOUT allow-same-origin: it stays an opaque origin
+  const boxed = (on) => {
+    if (on) {
+      if (node.__lbSbx === undefined) node.__lbSbx = node.getAttribute('sandbox');
+      node.setAttribute('sandbox', (node.__lbSbx === null ? 'allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock' : node.__lbSbx).split(/\\s+/).filter(t => t && t.toLowerCase() !== 'allow-same-origin').join(' '));
+    } else if (node.__lbSbx !== undefined) {
+      if (node.__lbSbx === null) node.removeAttribute('sandbox'); else node.setAttribute('sandbox', node.__lbSbx);
+      node.__lbSbx = undefined;
+    }
+    if (node.__lbBlob) { URL.revokeObjectURL(node.__lbBlob); node.__lbBlob = null; }   // the one this replaces; the last one goes with the page
+  };
   if (LB_UPFIX && LB_SOLV && !node.__lbHold) {   // EN-5: messages posted before the proxied document loads wait in __lbQ (flushed by the first load after the real src is set)
     node.__lbHold = true; node.__lbQ = [];
     node.addEventListener('load', () => {
@@ -9747,10 +9786,12 @@ function proxyIframe(node, rawUrl) {
   const i = ++rid;
   const tm = setTimeout(() => { pending.delete(i); setSrc('about:blank'); }, 20000);
   pending.set(i, { rs: (r) => {
-    if (r && r.u) setSrc(r.u + (abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));
+    boxed(!!(r && r.s && r.d));
+    if (r && r.s && r.d) { node.__lbBlob = URL.createObjectURL(new Blob([r.d], { type: 'text/html;charset=utf-8' })); setSrc(node.__lbBlob + (abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : '')); }
+    else if (r && r.u) setSrc(r.u + (abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));
     else if (r && r.d) setSrc('data:text/html;charset=utf-8;base64,' + Base64.encode(new TextEncoder().encode(r.d)) + (LB_SOLV && abs.indexOf('#') > 0 ? abs.slice(abs.indexOf('#')) : ''));   /* BX-1: hCaptcha's frames read their id and host from location.hash, which a data: URL keeps as its fragment */
     else setSrc('about:blank');                                  // not HTML / blocked → blank
-  }, rj: () => setSrc('about:blank'), tm });
+  }, rj: () => { boxed(false); setSrc('about:blank'); }, tm });
   parent.postMessage({ t: 'proxyframe', i, url: abs, po: LB_SOLV ? ORIGIN : undefined }, '*');
   return true;
 }
@@ -10971,7 +11012,7 @@ document.addEventListener('mousedown', e => {
 
 try {
   const _navProto = Object.getPrototypeOf(navigator);
-  [
+  if (SPOOF_UA && !LB_OWN_UA) [
     ['userAgent', SPOOF_UA],
     ['appVersion', SPOOF_UA.replace(/^Mozilla\\//, '')],
     ['platform', 'Win32'],
@@ -11636,8 +11677,11 @@ parent.postMessage({ t: 'ready' }, '*');
                     const { i, url } = d;
                     try {
                         const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
-                        const lu = html && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
-                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined }, '*');
+                        const vu = lbUrl(url), vendor = !!vu && window.LB_isChallengeHost(vu.hostname, vu.pathname);
+                        if (vendor) lbMarkChecked(pageUrl);   // a page with a check widget keeps one relay and the browser's own identity
+                        const sec = vendor && window.LB_features.secureChecks === true;
+                        const lu = html && !sec && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
+                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined, s: sec || undefined }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
                         lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*');
@@ -13560,6 +13604,7 @@ _VIEWER_DL_JS +
 
                 try {
                     log(`<i class="fas fa-arrow-right" style="color:var(--ac)"></i>` + url + ` <span style="color:var(--tx3);font-size:11px;font-family:var(--mono)">via ${WISP.replace(/^wss?:\/\//, '').split('/')[0]}</span>`, "info");
+                    const hadPass = lbHasPass(url);   // was a clearance cookie sent with this request? (read before the answer can set one)
                     const opts = {
                         signal: tabCtrl.signal,
                         __nav: true   // top-level document (request hygiene)
@@ -14002,9 +14047,18 @@ _VIEWER_DL_JS +
                     window.LB_liteSeen(url, html, r.status, method);
                     // BC-4 (features.challengeCards, off = the old card below): a kind per check; all cannot-run-here until LB_CHALLENGE_PASSABLE says an interstitial can finish
                     const _bk = window.LB_features.challengeCards === true && window.LB_botKind ? window.LB_botKind(r.status, html, r.headers) : '';
+                    const _isCheck = !!_bk || !!(window.LB_botCheck && window.LB_botCheck(r.status, html, r.headers));
+                    // before the page script is built: a page with a check on it keeps one relay and reads the browser's own identity
+                    if (_isCheck || /challenges\.cloudflare\.com\/turnstile|class=["'][^"']*\b(cf-turnstile|g-recaptcha|h-captcha)\b/i.test(html)) lbMarkChecked(url);
+                    const _chk = { status: r.status, headers: r.headers, hadPass };
+                    // Cloudflare's own ban codes (1005 network, 1006 to 1008 address) prove the address is refused
+                    if (window.LB_features.challengeCards === true && r.status === 403 && /class="cf-error-code">\s*100[5-8]\s*</.test(html)) {
+                        lbChallengeBar(false); hideOverlay(); setStatus("error", "Error"); setTabTitle("Blocked"); currentDoc = null;
+                        renderErrorPage(url, 'Address Blocked', 'address-blocked', '', [], undefined, _chk); tabAbortControllers.delete(initiatorTabId); return;
+                    }
                     if (_bk && window.LB_features.checkRetry === true && !_isRetry && method === "GET" && !lbPopups.size && !tabCtrl.signal.aborted && lbCheckRetryOk(new URL(url).hostname, _bk)) {
                         try {
-                            const _h = new URL(url).hostname, _pub = LB_ownRelay ? [] : rankPoolCandidates(_h, WISP).slice(0, 1);
+                            const _h = new URL(url).hostname, _pub = LB_ownRelay || lbHasPass(url) ? [] : rankPoolCandidates(_h, WISP).slice(0, 1);
                             if (_pub.length) { await LB_swapSession(_pub[0], { pin: true }); } else await lbReconnect();
                             if (!tabCtrl.signal.aborted) { await go(url, false, method, body, true); if (_pub.length) { try { await LB_swapSession(WISP); } catch (_) {} } return; }
                         } catch (_) {}
@@ -14012,11 +14066,11 @@ _VIEWER_DL_JS +
                     if (_bk) lbChallengeBar(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial')); else if (window.LB_features.challengeCards === true) lbChallengeBar(false);
                     if (_bk && !(_bk === 'interstitial' && window.LB_CHALLENGE_PASSABLE.has('interstitial'))) {
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
-                        renderErrorPage(url, 'Challenge Blocked', 'bot-check-' + _bk, '', []); tabAbortControllers.delete(initiatorTabId); return;
+                        renderErrorPage(url, 'Challenge Blocked', 'bot-check-' + _bk, '', [], undefined, _chk); tabAbortControllers.delete(initiatorTabId); return;
                     }
-                    if (!_bk && window.LB_botCheck && window.LB_botCheck(r.status, html, r.headers)) {   // S6: plain card, never a way around it (UI.md, TESTING 10; 1.1: real interstitials only)
+                    if (!_bk && _isCheck) {   // S6: plain card, never a way around it (UI.md, TESTING 10; 1.1: real interstitials only)
                         hideOverlay(); setStatus("error", "Error"); setTabTitle("Human check"); currentDoc = null;
-                        renderErrorPage(url, 'Human Check', 'bot-check', '', []); tabAbortControllers.delete(initiatorTabId); return;
+                        renderErrorPage(url, 'Human Check', 'bot-check', '', [], undefined, _chk); tabAbortControllers.delete(initiatorTabId); return;
                     }
                     if (!_bk && r.status < 400 && window.LB_health) window.LB_health.passed(url);
                     if (window.LB_features.errCard !== false && r.status >= 400 && lbBlankError(html)) {   // M: an empty 4xx/5xx page is a card, not a blank tab at "Ready"
