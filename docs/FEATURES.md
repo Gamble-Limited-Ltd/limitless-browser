@@ -516,6 +516,9 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
   time (`navigator.locks`).
 - Gate keeps 3 per game: the newest two and the newest from 6 hours or more before (else the oldest). Account page: per site
   on/off (this device), last backup, restore, delete.
+- With `features.isolate`: IndexedDB is read and written on the site's view host through the shell (old data moved first),
+  localStorage through the app's per-site store (saved as `ls`, so a device without isolation restores it too). With one
+  shared view host (no `{site}`) cloud saves are off.
 - A save from the server is checked whole and written only under that site's own prefixes. A deleted save, or an account change
   on the device, stops automatic upload until the member asks.
 - nginx `location ~ ^/_lb/saves(/data)?$`. Tests `tests/e2e/sy3-saves.spec.js`.
@@ -547,8 +550,10 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
   answers). A frame from another site than its page gets none of that site's cookies or storage. Downloads, popups, extension
   controls and location need a click or a yes. Each refusal is counted in `window.LB_refused` and noted in the console.
 - Storage: site localStorage moves to the app's per-site store (old values are copied on first visit); sessionStorage, IndexedDB,
-  Cache and service worker emulation run on the view origin with the per-site prefixes. **IndexedDB data a site saved before the
-  switch stays on the app origin and is not copied** (game saves, some logins).
+  Cache and service worker emulation run on the view origin with the per-site prefixes. IndexedDB data a site saved before the
+  switch is copied to its view host once, before its first document there (`move` in `lbIsoInstall`; mark
+  `limitless:idbmoved:v1`, per profile). The old data is never changed. Limits: `docs/2.0/ISOLATION-TURN-ON.md`.
+- The shell answers a second hidden frame of the app with `idb` messages (list, read, write, drop) for the move and cloud saves.
 - Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
 - **One host per site:** `viewOrigin` may hold `{site}` (`https://v-{site}.taps-holdings.org`): a random label per registrable
   site, kept on the device in `limitless:isolabels:v1`. A host speaks only for its own site. Without `{site}`, one host for all.

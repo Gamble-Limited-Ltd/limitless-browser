@@ -4,6 +4,8 @@
 <!--
   View shell (features.isolate): the only file the view origin serves. Proxied pages run on that origin, so they cannot reach the app.
   No sign-in, no data, keeps nothing. It accepts messages only from its parent, and only when the parent is the app origin.
+  Messages: 'doc' (the page to show), and from a separate hidden shell only: 'wipe' (empty this origin) and 'idb' (op list, read,
+  write or drop on this origin's IndexedDB: the app's one-time move of old databases and its cloud game saves).
 
   Response headers the view host must send:
     Content-Security-Policy: frame-ancestors https://limitless.taps-holdings.org
@@ -25,6 +27,7 @@
     var d = e.data;
     if (!d) return;
     if (d.lbview === 'wipe') { wipe().then(function () { parent.postMessage({ lbview: 'wiped' }, APP); }); return; }
+    if (d.lbview === 'idb') { idb(d).then(function (v) { answer(d.i, true, v); }).catch(function (x) { answer(d.i, false, String((x && x.name) || x)); }); return; }
     if (d.lbview === 'doc' && typeof d.html === 'string' && !done) { done = true; show(d.html, d.blobs || []); }
   });
   // The app's "Reset everything": only a script on this origin can remove what sites stored here.
@@ -32,6 +35,63 @@
     try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}
     try { var keys = await caches.keys(); for (var i = 0; i < keys.length; i++) await caches.delete(keys[i]); } catch (_) {}
     try { (await indexedDB.databases()).forEach(function (x) { indexedDB.deleteDatabase(x.name); }); } catch (_) {}
+  }
+  function answer(i, ok, v) {
+    try { parent.postMessage({ lbview: 'idb', i: i, ok: ok, v: v }, APP); } catch (x) { parent.postMessage({ lbview: 'idb', i: i, ok: false, v: x.name }, APP); }
+  }
+  var wait = function (r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = r.onblocked = function () { rej(r.error || new Error('blocked')); }; }); };
+  var finish = function (tx) { return new Promise(function (res, rej) { tx.oncomplete = function () { res(); }; tx.onabort = function () { rej(tx.error || new Error('aborted')); }; }); };
+  function put(tx, s) { var st = tx.objectStore(s.n); s.r.forEach(function (r) { if (s.kp === null) st.put(r[1], r[0]); else st.put(r[1]); }); }
+  // A database as { ver, s: [{ n, kp, ai, ix, r: [[key, value]] }] }, the raw form of app/saves.js's dump.
+  async function idb(d) {
+    if (d.op === 'list') return (await indexedDB.databases()).map(function (x) { return x.name; });
+    if (d.op === 'drop') { await wait(indexedDB.deleteDatabase(d.name)); return; }
+    if (d.op === 'read') {
+      var open = indexedDB.open(d.name);
+      open.onupgradeneeded = function () { open.transaction.abort(); };   // it did not exist: stay that way
+      var db = await wait(open);
+      try {
+        var names = Array.from(db.objectStoreNames);
+        if (!names.length) return { ver: db.version, s: [] };
+        var tx = db.transaction(names, 'readonly'), ended = finish(tx);
+        var got = names.map(function (n) {
+          var st = tx.objectStore(n);
+          return { n: n, kp: st.keyPath, ai: st.autoIncrement, ix: Array.from(st.indexNames).map(function (i) { var x = st.index(i); return { n: i, kp: x.keyPath, u: x.unique, m: x.multiEntry }; }), k: wait(st.getAllKeys()), v: wait(st.getAll()) };
+        });
+        await ended;
+        for (var i = 0; i < got.length; i++) {
+          var keys = await got[i].k, values = await got[i].v;
+          got[i] = { n: got[i].n, kp: got[i].kp, ai: got[i].ai, ix: got[i].ix, r: keys.map(function (k, j) { return [k, values[j]]; }) };
+        }
+        return { ver: db.version, s: got };
+      } finally { db.close(); }
+    }
+    if (d.op !== 'write') throw new Error('bad_op');
+    var want = d.db;
+    if (d.mode === 'into') {   // same shape: replace what is in these stores, in one transaction
+      var had = await wait(indexedDB.open(d.name));
+      try {
+        if (!want.s.length) return;
+        var rw = had.transaction(want.s.map(function (s) { return s.n; }), 'readwrite'), over = finish(rw);
+        want.s.forEach(function (s) { rw.objectStore(s.n).clear(); put(rw, s); });
+        await over;
+      } finally { had.close(); }
+      return;
+    }
+    if (d.mode === 'drop') await wait(indexedDB.deleteDatabase(d.name));
+    // Records go in with the upgrade itself: the database appears complete or not at all, and an existing one is never touched.
+    var make = indexedDB.open(d.name, want.ver), fresh = false;
+    make.onupgradeneeded = function (e) {
+      if (e.oldVersion) { make.transaction.abort(); return; }
+      fresh = true;
+      want.s.forEach(function (s) {
+        var st = make.result.createObjectStore(s.n, { keyPath: s.kp, autoIncrement: s.ai });
+        s.ix.forEach(function (i) { st.createIndex(i.n, i.kp, { unique: !!i.u, multiEntry: !!i.m }); });
+        put(make.transaction, s);
+      });
+    };
+    (await wait(make)).close();
+    if (!fresh) throw new Error('exists');
   }
   // The page is written into this window, not navigated to: object URLs die with the document that made them, and the page needs the
   // ones made here. d.blobs is [the app's URL, Blob, refers to earlier ones]; the runtime in the page takes the map over.

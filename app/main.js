@@ -901,6 +901,27 @@ function lbPrivGuard(g, top) {
                 try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
                 try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
             }
+            // One of this origin's databases, raw: the shape view/frame.html reads and writes (app/saves.js encodes it for a cloud save).
+            window.LB_idbRead = async function (name) {
+                const wait = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = (e) => { e.preventDefault(); rej(r.error); }; });
+                const open = indexedDB.open(name);
+                open.onupgradeneeded = () => open.transaction.abort();   // it did not exist
+                const db = await Promise.race([wait(open), new Promise((_, rej) => setTimeout(() => rej(new Error('blocked')), 5000))]);
+                db.onversionchange = () => db.close();
+                try {
+                    const names = Array.from(db.objectStoreNames).sort();
+                    if (!names.length) return { ver: db.version, s: [] };
+                    const tx = db.transaction(names, 'readonly'), ended = new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onabort = () => rej(tx.error || new Error('aborted')); });
+                    const got = names.map((n) => {
+                        const st = tx.objectStore(n);
+                        return { n, kp: st.keyPath, ai: st.autoIncrement, ix: Array.from(st.indexNames).sort().map((i) => { const x = st.index(i); return { n: i, kp: x.keyPath, u: x.unique, m: x.multiEntry }; }), k: wait(st.getAllKeys()), v: wait(st.getAll()) };
+                    });
+                    await ended;
+                    const s = [];
+                    for (const g of got) { const keys = await g.k, values = await g.v; s.push({ n: g.n, kp: g.kp, ai: g.ai, ix: g.ix, r: keys.map((k, i) => [k, values[i]]) }); }
+                    return { ver: db.version, s };
+                } finally { db.close(); }
+            };
             // features.isolate: page documents run on the view origin (view/frame.html), not on ours. Callers keep using app-origin blob: URLs:
             // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
             function lbIsoInstall(view) {
@@ -955,13 +976,18 @@ function lbPrivGuard(g, top) {
                         const rec = { url: v, n, wait: true, origin: per ? null : view };
                         rec.doc = fetch(v).then(r => r.text()).then(async html => {
                             const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
-                            if (per) rec.origin = originFor(k && lbKeys.get(k[1]));
+                            rec.id = k && lbKeys.get(k[1]);
+                            if (per) rec.origin = originFor(rec.id);
                             return { lbview: 'doc', html, blobs: await pack(html) };
                         });
                         st.set(this, rec);
                         this.__lbY = 0; this.__lbMedia = false; this.__lbTyped = false; this.__lbBlank = false; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
                         const load = () => src.set.call(this, rec.origin + '/view/frame.html?' + side + '#' + n);
-                        if (!per) load(); else rec.doc.then(() => { if (st.get(this) === rec) load(); }, () => {});   // the host depends on whose document it is
+                        // the host depends on whose document it is; the site's old databases go there before its document does
+                        const show = () => { if (st.get(this) === rec) load(); };
+                        const moved = () => rec.doc.then(() => move(rec.origin, rec.id)).then(show, () => {});
+                        // one shared host: nothing to wait for unless this device has old databases at all
+                        if (per) moved(); else oldNames().then((l) => (l.length ? moved() : show()));
                     },
                 });
                 const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
@@ -987,6 +1013,94 @@ function lbPrivGuard(g, top) {
                     addEventListener('message', on);
                     f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
                 });
+                // Where a document's localStorage is kept: its origin, or for a frame from another site that origin per surrounding site, as Chrome
+                // does. A listed game keeps its own store wherever it is framed: that is where its progress was before the switch.
+                let games = [];
+                fetch('game-hosts.json', { cache: 'force-cache' }).then((r) => r.json()).then((j) => { games = (j.hosts || []).map(String); }).catch(() => {});
+                const box = (url, top) => {
+                    const { origin: o, hostname: h } = new URL(url);
+                    return lbSiteOf(url) === top || games.some((g) => h === g || h.endsWith('.' + g)) ? o : o + '^' + top;
+                };
+                // A hidden shell of its own on one view origin, for the app's work on that origin's IndexedDB.
+                const shell = (o, job) => new Promise((res, rej) => {
+                    const f = document.createElement('iframe'), n = Math.random().toString(36).slice(2), calls = new Map();
+                    const end = () => { removeEventListener('message', on); clearTimeout(t); f.remove(); calls.forEach((c) => c.rej(new Error('closed'))); };
+                    const call = (m) => new Promise((ok, no) => { const i = calls.size + 1 + Math.random(); calls.set(i, { res: ok, rej: no }); send(f.contentWindow, Object.assign({ lbview: 'idb', i }, m), o); });
+                    const on = (e) => {
+                        if (e.source !== f.contentWindow || e.origin !== o || !e.data) return;
+                        const d = e.data;
+                        if (d.lbview === 'ready') {
+                            clearTimeout(t); t = setTimeout(() => { end(); rej(new Error('slow')); }, 30000);
+                            job(call).then(res, rej).finally(end); return;
+                        }
+                        const c = d.lbview === 'idb' && calls.get(d.i);
+                        if (c) { calls.delete(d.i); if (d.ok) c.res(d.v); else c.rej(new Error(d.v)); }
+                    };
+                    let t = setTimeout(() => { end(); rej(new Error('no_shell')); }, 5000);
+                    addEventListener('message', on);
+                    f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
+                });
+                // Databases a site kept on our origin before the switch are copied to its view host once, all or nothing. The old ones stay.
+                // A mark per host and site: true (moved), 'big' (over the caps, left), or the number of failed tries.
+                // shortcut: only databases under the page prefix; one a page's worker opened without it cannot be told apart and stays.
+                const MOVED = window.LB_pk('limitless:idbmoved:v1'), MOVE_BYTES = 50 * 1024 * 1024, MOVE_MS = 5000;
+                const marks = () => { try { return JSON.parse(localStorage.getItem(MOVED)) || {}; } catch (_) { return {}; } };
+                let olds = null;
+                const oldNames = () => olds || (olds = Promise.resolve(indexedDB.databases ? indexedDB.databases() : []).then((l) => l.map((x) => String(x.name)).filter((n) => n.startsWith(LB_PAGE_PFX)), () => []));
+                const siteOfDb = (name) => { const m = /^(https?:\/\/[^/]+?)_/.exec(name.slice(LB_PAGE_PFX.length)); return m ? lbSiteOf(m[1]) : ''; };
+                const weigh = (v, seen = new Set()) => {
+                    if (typeof v === 'string') return v.length;
+                    if (v instanceof Blob) return v.size;
+                    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) return v.byteLength;
+                    if (!v || typeof v !== 'object') return 8;
+                    if (seen.has(v)) return 0;
+                    seen.add(v);
+                    let n = 0;
+                    for (const x of v instanceof Map ? [...v.keys(), ...v.values()] : v instanceof Set ? v : Object.values(v)) n += weigh(x, seen);
+                    return n;
+                };
+                async function move(origin, id) {
+                    if (!id || id.viewer || (id.nocred && id.box !== id.origin) || window.LB_PRIVATE) return;   // a private window keeps nothing
+                    try {
+                        const site = lbSiteOf(id.url), names = (await oldNames()).filter((n) => siteOfDb(n) === site);
+                        if (!names.length) return;
+                        const key = origin + ' ' + site, note = (v) => localStorage.setItem(MOVED, JSON.stringify(Object.assign(marks(), { [key]: v })));
+                        const run = async () => {
+                            const was = marks()[key] || 0;
+                            if (was === true || was === 'big' || was >= 3) return;
+                            const made = [];
+                            let over = false, timer = 0, doing = '';
+                            try {
+                                await shell(origin, (call) => Promise.race([
+                                    new Promise((_, rej) => { timer = setTimeout(() => { over = true; rej(new Error('slow')); }, MOVE_MS); }),
+                                    (async () => {
+                                        const have = new Set(await call({ op: 'list' }));
+                                        let bytes = 0;
+                                        for (const name of names) {
+                                            if (have.has(name)) continue;   // never over one that is there
+                                            const db = await window.LB_idbRead(name);
+                                            for (const s of db.s) for (const r of s.r) bytes += weigh(r);
+                                            if (bytes > MOVE_BYTES) { over = true; throw new Error('big'); }
+                                            if (over) return;
+                                            doing = name;
+                                            await call({ op: 'write', mode: 'new', name, db });   // fails whole: nothing to remove
+                                            made.push(name); doing = '';
+                                        }
+                                    })(),
+                                ]).finally(() => clearTimeout(timer)));
+                                note(true);
+                            } catch (e) {
+                                if (over && doing) made.push(doing);   // cut off mid-write: it may still have landed
+                                if (made.length) await shell(origin, async (call) => { for (const name of made) await call({ op: 'drop', name }); }).catch(() => {});
+                                note(over ? 'big' : was + 1);
+                            }
+                        };
+                        await (navigator.locks ? navigator.locks.request('lb-idbmove:' + key, run) : run());
+                    } catch (_) {}   // the site opens either way
+                }
+                // For app/saves.js: the sites that may hold data on a view host, and the work on one of them (old data moved first).
+                const sites = async () => [...new Set([...Object.keys(labels()), ...(await oldNames()).map(siteOfDb)])].filter((s) => /^https?:/.test(s)).map((s) => s.replace(':', '://'));
+                const data = async (url, job) => { const o = originFor({ url }); await move(o, { url }); return shell(o, job); };
                 // profile n only (BF-6, being deleted), or everything
                 async function wipe(n) {
                     if (n && !per) return;   // one shared host: not one profile's to empty
@@ -996,7 +1110,7 @@ function lbPrivGuard(g, top) {
                     for (const k of keys) localStorage.removeItem(k);
                     if (!n) for (const k in mine) delete mine[k];
                 }
-                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, blobRe: blobRe.source };
+                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, wipe, sites, data, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -1161,6 +1275,7 @@ function lbPrivGuard(g, top) {
             // BF-5: in the private window everything that writes to the device, reports to the server or loads around the proxy is off.
             window.LB_featuresReady = lbFeaturesLoad.then((f) => {
                 if (LB_PROFILE > 1) f.cloudSaves = false;   // BF-6: cloud saves are the first profile's (app/saves.js reads its '_s_' stores)
+                if (window.LB_iso && !window.LB_iso.per) f.cloudSaves = false;   // one shared view host: every site's data is in one place
                 if (window.LB_PRIVATE) Object.assign(f, { cloudSaves: false, sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
                 return f;
             });
@@ -4089,7 +4204,7 @@ ${rpBtn}
                     try {
                         loadPageLS();
                         const origins = Object.keys(pageLS);
-                        if (origins.length > 200) origins.slice(0, origins.length - 200).forEach(o => delete pageLS[o]);
+                        if (origins.length > 200) origins.sort((a, b) => b.includes('^') - a.includes('^')).slice(0, origins.length - 200).forEach(o => delete pageLS[o]);   // framed widgets' stores go first
                         const s = JSON.stringify(pageLS);
                         localStorage.setItem(PLS_KEY, s);
                         _plsRaw = s; plsOps.clear();
@@ -6927,6 +7042,7 @@ ${rpBtn}
                         window.LB_saves = window.LBSaves({
                             ls, frame, url: () => pageUrl, go: (u) => go(u, true),
                             pageLS: () => { loadPageLS(); return pageLS; },
+                            iso: () => window.LB_iso, siteLS: (o) => getPageLS(o),   // getPageLS copies in what our origin still holds
                             // Written at once and allowed to throw: a restore must not report success for what was never stored.
                             writePageLS: (changes) => {
                                 loadPageLS();
@@ -9515,9 +9631,10 @@ ${rpBtn}
                 const proxySkipList = getCustomFilters().network;
                 let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
                 try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
-                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: none of that site's storage)
+                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: no cookies, and its own store per surrounding site)
                 const nocred = !!(window.LB_iso && lbDocFor && (lbDocFor.nocred || lbOriginOf(baseUrl) !== lbOriginOf(lbDocFor.by)));
-                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred }) + "' }, '*');" : '';
+                const top = (lbDocFor && lbDocFor.top) || lbSiteOf(baseUrl), box = window.LB_iso ? window.LB_iso.box(baseUrl, top) : '';
+                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred, top, box }) + "' }, '*');" : '';
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -9650,7 +9767,7 @@ function lbResp(r, asked, final) {
 }
 const LB_NODIRECT = ${JSON.stringify(window.LB_features.noDirect !== false)};   // L1: a script the proxy cannot fetch is never loaded directly
 const INIT_COOKIES = ${JSON.stringify((() => { try { return nocred ? '' : getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
-const INIT_LS = ${JSON.stringify((() => { try { return nocred ? {} : getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
+const INIT_LS = ${JSON.stringify((() => { try { return getPageLS(box || new URL(baseUrl).origin); } catch (e) { return {}; } })())};
 
 function shouldSkip(url) {
   if (YT_BLOCK) { try { const y = new URL(url).hostname.toLowerCase(); if (YT_HOSTS.some(d => y === d || y.endsWith('.' + d))) return true; } catch {} }
@@ -12501,7 +12618,7 @@ parent.postMessage({ t: 'ready' }, '*');
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
             // the runtime 'proxyframe' handler so NO iframe, static or created at
             // runtime, ever loads a real cross-origin URL directly.
-            async function buildProxiedIframeHtml(iu, signal, po, by, nocred) {
+            async function buildProxiedIframeHtml(iu, signal, po, by, nocred, top) {
                 if (shouldSkip(iu)) return null;
                 let ir;
                 try {
@@ -12520,7 +12637,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 const icsp = idoc.createElement('meta'); icsp.setAttribute('http-equiv', 'Content-Security-Policy'); icsp.setAttribute('content', lbFrameCsp()); idoc.head.insertBefore(icsp, idoc.head.firstChild);   // recurse the no-direct-frame-load guarantee
                 const iBlock = blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch (e) { return false; } })());
                 const ips = idoc.createElement('script');
-                lbDocFor = by ? { by, nocred } : null;
+                lbDocFor = by ? { by, nocred, top } : null;
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                 lbDocFor = null;
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
@@ -12565,7 +12682,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         if (acted && confirm(who.origin + ' wants to know your location.')) lbGeoOk.add(who.origin);
                         else { lbRefused('location', who.origin); lbPostTo(_replyTo, { t: 'geoResp', i: d.i, code: 1, message: 'User denied Geolocation' }, '*'); return; }
                     }
-                    if (who.nocred && /^(cookieSet|lsSet|lsRemove|lsClear)$/.test(d.t)) return;
+                    if (who.nocred && d.t === 'cookieSet') return;
                 }
                 const stillThere = () => !who || lbWhoIs(ev) === who;   // a late answer never reaches the next page in the same frame
 
@@ -12788,7 +12905,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
-                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined);
+                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined, who ? who.top : undefined);
                         if (!stillThere()) return;
                         const vu = lbUrl(url), vendor = !!vu && window.LB_isChallengeHost(vu.hostname, vu.pathname);
                         if (vendor) lbMarkChecked(pageUrl);   // a page with a check widget keeps one relay and the browser's own identity
@@ -12825,9 +12942,9 @@ parent.postMessage({ t: 'ready' }, '*');
                     }
                     return;
                 }
-                if (d.t === "lsSet") { const o = who ? who.origin : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
-                if (d.t === "lsRemove") { const o = who ? who.origin : d.origin; if (o) removePageLSItem(o, d.k); return; }
-                if (d.t === "lsClear") { const o = who ? who.origin : d.origin; if (o) clearPageLS(o); return; }
+                if (d.t === "lsSet") { const o = who ? who.box : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
+                if (d.t === "lsRemove") { const o = who ? who.box : d.origin; if (o) removePageLSItem(o, d.k); return; }
+                if (d.t === "lsClear") { const o = who ? who.box : d.origin; if (o) clearPageLS(o); return; }
                 if (d.t === 'extinstall') {
                     // In-page "Add to Limitless" button on Chrome Web Store detail pages.
                     try { if (typeof LimitlessExt !== 'undefined' && LimitlessExt._installUI) LimitlessExt._installUI(d.u || pageUrl, _replyTo); } catch (e) {}

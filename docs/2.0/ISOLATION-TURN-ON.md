@@ -114,7 +114,9 @@ site data is cleared.
 | Image lane, stream display, code cache, lane workers | **off**: each needs a service worker on the view host, which would have to serve more than one static file |
 
 Behaviour that differs from today: cross-origin requests without CORS permission fail (workers too); frames from other
-sites start signed out, and are loaded by the page rather than built in advance.
+sites start signed out, keep their own localStorage per surrounding site (as Chrome does), and are loaded by the page rather
+than built in advance. Games on `game-hosts.json` keep one store wherever they are framed, with the progress they had; a framed
+game that is not listed starts empty once.
 
 ## Not done
 
@@ -122,11 +124,21 @@ sites start signed out, and are loaded by the page rather than built in advance.
 210 ms), within it in the last full run. The page now goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell frame per view origin is
 the likely cure (not measured).
 
-**Old IndexedDB data.** localStorage is copied; IndexedDB is not. Members can lose offline data and game saves, and sites
-that keep their sign-in there (common with some app frameworks) ask them to sign in once. The data stays on the app
-origin, not deleted, so rollback brings it back. A one-time move would have the app read a site's databases and the view
-shell recreate them (stores, keys, indexes, blobs) before the site first opens them: estimate one to two days with
-tests, and a half-copied database is worse than an empty one, so it was not built.
+## Old IndexedDB data
+
+Copied, once per site and profile, before the site's first document is shown on its view host
+(localStorage is copied too). Stores, keys, indexes, autoIncrement and records (files, dates, typed arrays, maps) go with
+it. The old data on the app origin is never changed or deleted, so rollback brings it back.
+- All or nothing per site: on an error the copies made in that try are removed, the site opens empty, and the next visit
+  tries again (3 tries). **A site that has made a database of the same name meanwhile keeps its own**: the old one of that
+  name is then not copied, because an existing database is never overwritten.
+- Over 50 MB or 5 seconds for one site: skipped for good, the site starts empty.
+- Not copied: a database a page's worker opened without the page prefix (only where there is one profile), since it cannot
+  be told which site it was. A frame from another site than its page gets none of its own site's storage under isolation, so a
+  game inside such a frame still starts empty (read from the code, not tried).
+- The autoIncrement counter continues after the highest key copied, not after deleted higher ones.
+- A record that cannot be structured-cloned across origins fails its whole database, and so the site's try.
+- "Success" is remembered in `limitless:idbmoved:v1` (per view host and site).
 
 ## Check on a Chromebook (4 GB)
 
