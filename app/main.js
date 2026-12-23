@@ -891,7 +891,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false, cloudSaves: false, workspaces: false, profiles: false };
+            window.LB_features = { isolate: false, splitView: false, privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false, cloudSaves: false, workspaces: false, profiles: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -900,6 +900,203 @@ function lbPrivGuard(g, top) {
             async function LB_offlineHomeForget() {
                 try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
                 try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
+            }
+            // features.isolate: page documents run on the view origin (view/frame.html), not on ours. Callers keep using app-origin blob: URLs:
+            // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
+            function lbIsoInstall(view) {
+                if (window.LB_iso || (location.protocol !== 'http:' && location.protocol !== 'https:') || view === location.origin) return;
+                // `{site}` in viewOrigin: one host per site. The label is random and only kept on this device, so a server log never says
+                // which site it was. Losing the list loses nothing of the app's, only what sites kept in the view hosts' own storage.
+                const per = view.includes('{site}'), KEY = window.LB_pk('limitless:isolabels:v1');
+                const viewRe = new RegExp('^' + view.replace(/[.\[\]$*+?()|^]/g, '\\$&').replace('{site}', '[a-z2-7]{12}') + '$');
+                const labels = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
+                const mine = {};
+                function originFor(id) {   // id: what the app wrote down for a document ({url, viewer}), or nothing
+                    if (!per) return view;
+                    const site = !id ? '' : id.viewer ? 'viewer' : lbSiteOf(id.url);
+                    if (!mine[site]) {
+                        const all = labels();   // another tab of the app may have named this site already
+                        if (!all[site]) { all[site] = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join(''); try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (_) {} }
+                        mine[site] = all[site];
+                    }
+                    return view.replace('{site}', mine[site]);
+                }
+                const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+                const st = new WeakMap();
+                const blobRe = new RegExp('blob:' + location.origin.replace(/[.\[\]]/g, '\\$&') + '/[0-9a-f-]{36}', 'g');
+                const send = (w, m, o) => { if (w) window.postMessage.call(w, m, o); };
+                // A view-origin page cannot load our blob: URLs, so the Blobs a text refers to (scripts, styles, fonts, images) travel with it and
+                // the receiving frame makes its own URLs. Dependencies come first: [url, blob, refersToEarlierOnes].
+                async function pack(text) {
+                    const out = [], seen = new Set();
+                    async function walk(t) {
+                        const found = t.match(blobRe) || [];
+                        for (const u of found) {
+                            if (seen.has(u)) continue;
+                            seen.add(u);
+                            try {
+                                const blob = await (await fetch(u)).blob();
+                                const nested = /javascript|css/.test(blob.type) && await walk(await blob.text());
+                                out.push([u, blob, nested]);
+                            } catch (_) {}
+                        }
+                        return found.length > 0;
+                    }
+                    await walk(String(text));
+                    return out;
+                }
+                Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+                    configurable: true, enumerable: true,
+                    get() { const s = st.get(this); return s ? s.url : src.get.call(this); },
+                    set(v) {
+                        v = String(v);
+                        if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
+                        const n = Math.random().toString(36).slice(2), side = this.__lbSide = this.__lbSide ? 0 : 1;
+                        const rec = { url: v, n, wait: true, origin: per ? null : view };
+                        rec.doc = fetch(v).then(r => r.text()).then(async html => {
+                            const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
+                            if (per) rec.origin = originFor(k && lbKeys.get(k[1]));
+                            return { lbview: 'doc', html, blobs: await pack(html) };
+                        });
+                        st.set(this, rec);
+                        this.__lbY = 0; this.__lbMedia = false; this.__lbTyped = false; this.__lbBlank = false; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
+                        const load = () => src.set.call(this, rec.origin + '/view/frame.html?' + side + '#' + n);
+                        if (!per) load(); else rec.doc.then(() => { if (st.get(this) === rec) load(); }, () => {});   // the host depends on whose document it is
+                    },
+                });
+                const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
+                window.addEventListener('message', (e) => {
+                    const d = e.data;
+                    if (!d || d.lbview !== 'ready') return;
+                    const f = frameOf(e.source), s = f && st.get(f);
+                    if (!s || !s.wait || s.n !== d.n || e.origin !== s.origin) return;
+                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin); }, () => {});
+                });
+                // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
+                document.addEventListener('load', (e) => {
+                    const s = st.get(e.target);
+                    if (!s) return;
+                    if (s.wait && !e.target.hasAttribute('srcdoc')) { e.stopImmediatePropagation(); return; }
+                    e.target.__lbOurs = !!s.first; s.first = false;
+                }, true);
+                // What sites kept in the view origins' own storage can only be removed from there: each shell is asked to empty itself.
+                const wipeOne = (o) => new Promise((done) => {
+                    const f = document.createElement('iframe'), n = Math.random().toString(36).slice(2), end = () => { removeEventListener('message', on); clearTimeout(t); f.remove(); done(); };
+                    const on = (e) => { if (e.source !== f.contentWindow || e.origin !== o || !e.data) return; if (e.data.lbview === 'ready') send(f.contentWindow, { lbview: 'wipe' }, o); else if (e.data.lbview === 'wiped') end(); };
+                    const t = setTimeout(end, 5000);
+                    addEventListener('message', on);
+                    f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
+                });
+                // profile n only (BF-6, being deleted), or everything
+                async function wipe(n) {
+                    if (n && !per) return;   // one shared host: not one profile's to empty
+                    const keys = Object.keys(localStorage).filter((k) => (n ? k === 'limitless:isolabels:v1:p' + n : k.startsWith('limitless:isolabels:v1')));
+                    const names = keys.flatMap((k) => { try { return Object.values(JSON.parse(localStorage.getItem(k))); } catch (_) { return []; } });
+                    await Promise.all((per ? names.map((l) => view.replace('{site}', l)) : [view]).map(wipeOne));
+                    for (const k of keys) localStorage.removeItem(k);
+                    if (!n) for (const k in mine) delete mine[k];
+                }
+                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, blobRe: blobRe.source };
+            }
+            // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
+            // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
+            // random key, the runtime sends it first ('lbhello'), and the window is bound to what the app wrote down for that key.
+            var lbWho = new WeakMap(), lbKeys = new Map(), lbPreflights = new Map(), lbNavFrom = null, lbDocFor = null, lbGeoOk = new Set();
+            function lbKey(url, extra) {
+                const k = crypto.randomUUID();
+                lbKeys.set(k, Object.assign({ url, origin: new URL(url, location.href).origin }, extra));
+                if (lbKeys.size > 4000) lbKeys.delete(lbKeys.keys().next().value);
+                return k;
+            }
+            function lbWhoIs(ev) {
+                const iso = window.LB_iso, view = !!iso && iso.isView(ev.origin);
+                if (iso && !view && ev.origin !== 'null') return undefined;   // a frame that left for a real page is nobody
+                let w = ev.source, who = lbWho.get(w);
+                // about:blank and srcdoc children are their parent's origin; a null-origin (data:) frame must have said hello itself
+                if (view) for (let i = 0; !who && i < 5 && w && w.parent && w.parent !== w; i++) { w = w.parent; who = lbWho.get(w); }
+                return who && (!view || iso.originFor(who) === ev.origin) ? who : undefined;   // one site's host never speaks for another's
+            }
+            // Refused under the new rules: counted and noted, so the sites suite can show which real sites relied on the old behaviour.
+            function lbRefused(kind, detail) {
+                const c = window.LB_refused || (window.LB_refused = {});
+                c[kind] = (c[kind] || 0) + 1;
+                console.info('[isolate] refused ' + kind + (detail ? ' ' + String(detail).slice(0, 120) : ''));
+            }
+            const lbOriginOf = (u) => { try { return new URL(u).origin; } catch (_) { return ''; } };
+            // shortcut: no full public suffix list (common two-part and hosting suffixes only); add the list if a wrong same-site pair shows up
+            function lbSiteOf(u) {
+                try {
+                    const x = new URL(u), h = x.hostname, p = h.split('.');
+                    if (/^[\d.]+$|:/.test(h) || p.length < 3) return x.protocol + h;
+                    const two = /^([^.]+\.)?(co|com|net|org|gov|ac|edu)\.[a-z]{2}$|(github|gitlab)\.io$|(pages|workers)\.dev$|(vercel|netlify|web|firebaseapp|herokuapp)\.app$|(herokuapp|firebaseapp|blogspot|cloudfront|amazonaws|azurewebsites)\.(com|net)$/.test(p.slice(-2).join('.'));
+                    return x.protocol + p.slice(two ? -3 : -2).join('.');
+                } catch (_) { return ''; }
+            }
+            // The Cookie header for one hop of a request a document asked for. opts: __by (its URL), __mode (cors, same-origin, no-cors,
+            // frame), __cred (include, same-origin, omit), __nocred (a cross-site frame: never cookies), __nav (top-level navigation).
+            function lbJar(opts, url) {
+                if (!window.LB_iso || !opts.__by) return getCookieHeader(url);
+                if (opts.__nocred) return '';
+                if (!opts.__nav) {
+                    const same = lbOriginOf(url) === lbOriginOf(opts.__by), cred = opts.__cred || (opts.__mode === 'cors' || opts.__mode === 'same-origin' ? 'same-origin' : 'include');
+                    if (cred === 'omit' || (!same && (cred !== 'include' || opts.__mode === 'frame'))) return '';
+                }
+                return getCookieHeader(url, { from: opts.__by, lax: !!opts.__nav && /^(GET|HEAD)?$/i.test(opts.method || '') });
+            }
+            const LB_SAFE_REQ = /^(accept|accept-language|content-language|content-type|range)$/i;
+            const LB_FORBIDDEN_REQ = /^(cookie2?|origin|referer|host|connection|content-length|date|dnt|expect|keep-alive|te|trailer|transfer-encoding|upgrade|via|proxy-.*|sec-.*|access-control-request-.*)$/i;
+            const lbSimpleType = (v) => /^\s*(application\/x-www-form-urlencoded|multipart\/form-data|text\/plain)\s*(;|$)/i.test(v);
+            function lbUnsafeHeaders(h) { return Object.keys(h).filter(k => k !== '__body_b64__' && (!LB_SAFE_REQ.test(k) || (/^content-type$/i.test(k) && !lbSimpleType(h[k])))).map(k => k.toLowerCase()).sort(); }
+            // Before a page's request leaves: what Chrome would not let it set or send. Returns the options to use, or throws.
+            async function lbCorsOut(url, opts) {
+                const by = lbOriginOf(opts.__by), cross = lbOriginOf(url) !== by, method = String(opts.method || 'GET').toUpperCase();
+                const headers = {};
+                for (const [k, v] of Object.entries(opts.headers || {})) { if (LB_FORBIDDEN_REQ.test(k)) continue; headers[k] = v; }
+                const mode = opts.__mode === 'opaque' ? 'no-cors' : opts.__mode || 'no-cors', out = { ...opts, headers, __from: opts.__by.split('#')[0] };
+                if (!cross) return out;
+                const no = (why) => { lbRefused(why, lbOriginOf(url)); throw new TypeError('Failed to fetch'); };
+                if (mode === 'same-origin') no('same-origin mode');
+                const unsafe = lbUnsafeHeaders(headers), simple = /^(GET|HEAD|POST)$/.test(method) && !unsafe.length;
+                if (mode === 'no-cors' && !simple) no('no-cors request with unsafe method or header');
+                if (mode !== 'cors') return out;
+                headers.Origin = by;
+                if (simple) return out;
+                const cred = opts.__cred === 'include', key = [by, url, method, unsafe.join(), cred].join(' ');
+                if ((lbPreflights.get(key) || 0) > Date.now()) return out;
+                let res;
+                try {
+                    res = await curl.fetch(url, { method: 'OPTIONS', redirect: 'manual', signal: opts.signal, headers: { Origin: by, 'Access-Control-Request-Method': method, ...(unsafe.length ? { 'Access-Control-Request-Headers': unsafe.join(',') } : {}) } });
+                } catch (e) { no('preflight failed'); }
+                const g = (n) => (res.headers && res.headers.get(n)) || '', list = (n) => g(n).split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+                const origin = g('access-control-allow-origin'), methods = list('access-control-allow-methods'), allowed = list('access-control-allow-headers');
+                if (res.status < 200 || res.status > 299 || !(cred ? origin === by && g('access-control-allow-credentials') === 'true' : origin === by || origin === '*')) no('preflight refused');
+                if (!/^(GET|HEAD|POST)$/.test(method) && !methods.includes(method.toLowerCase()) && !(!cred && methods.includes('*'))) no('preflight method');
+                if (unsafe.some(h => !allowed.includes(h) && !(!cred && h !== 'authorization' && allowed.includes('*')))) no('preflight header');
+                lbPreflights.set(key, Date.now() + Math.min(600, Number(g('access-control-max-age')) || 5) * 1000);
+                return out;
+            }
+            // Chrome's opaque answers (ORB): media, styles, fonts and scripts load cross-origin; documents and data never do.
+            function lbOpaqueOk(url, headers, mime) {
+                const t = String(headers['content-type'] || mime || '').split(';')[0].trim().toLowerCase(), nosniff = /nosniff/i.test(headers['x-content-type-options'] || '');
+                if (/^(image|audio|video|font)\/|^text\/css$|(java|ecma)script|^application\/(x-)?font|^application\/(vnd\.ms-fontobject|wasm|vnd\.apple\.mpegurl|x-mpegurl|dash\+xml)$/.test(t)) return true;
+                return !nosniff && /^(|text\/plain|(binary|application)\/octet-stream)$/.test(t) && /\.(m?js|css|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp4|webm|m4s|m4v|m4a|mp3|ogg|ts|wasm)(\?|#|$)/i.test(url);
+            }
+            // What of an answer the page may see. r: {status, headers (lower case), mime, buf, finalUrl}. Returns it, maybe with less, or throws.
+            function lbCorsIn(url, opts, r) {
+                if (r.skipped) return r;
+                const by = lbOriginOf(opts.__by), same = lbOriginOf(url) === by && (!r.finalUrl || lbOriginOf(r.finalUrl) === by), mode = opts.__mode || 'no-cors';
+                if (same || mode === 'frame') return r;
+                if (mode === 'opaque') return { ...r, status: 200, mime: '', headers: {}, buf: new ArrayBuffer(0), opaque: true };   // fetch(mode: 'no-cors'): sent, never readable
+                const h = r.headers || {}, cred = opts.__cred === 'include', acao = h['access-control-allow-origin'];
+                const ok = cred ? acao === by && h['access-control-allow-credentials'] === 'true' : acao === by || acao === '*';
+                if (mode === 'cors' && ok) {
+                    const seen = String(h['access-control-expose-headers'] || '').toLowerCase().split(',').map(x => x.trim());
+                    if (!cred && seen.includes('*')) return r;
+                    return { ...r, headers: Object.fromEntries(Object.entries(h).filter(([k]) => /^(cache-control|content-language|content-length|content-type|expires|last-modified|pragma)$/.test(k) || seen.includes(k))) };
+                }
+                if (mode === 'no-cors' && (ok || lbOpaqueOk(r.finalUrl || url, h, r.mime))) return r;
+                lbRefused(mode === 'cors' ? 'no CORS permission' : 'cross-origin document or data', lbOriginOf(url));
+                throw new TypeError('Failed to fetch');
             }
             const lbFeaturesLoad = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -947,11 +1144,16 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['cloudSaves', 'adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'workspaces', 'profiles']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['isolate', 'splitView', 'cloudSaves', 'adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'workspaces', 'profiles']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
+                        if (window.LB_features.isolate === true) {
+                            // these need the app and the page on one origin (document.write from the app, our service worker, lane URLs, kept live frames)
+                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, streamDoc: false, imgLane: false });
+                            lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\/[^\/]+\/?$/.test(j.viewOrigin) ? j.viewOrigin.replace(/\/$/, '').toLowerCase() : 'https://limitless-view.taps-holdings.org');
+                        }
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -993,6 +1195,7 @@ function lbPrivGuard(g, top) {
                 }
                 // Every store of profile n (docs/FEATURES.md "Profiles" lists them). n is never 1.
                 async function wipe(n) {
+                    if (window.LB_iso) await window.LB_iso.wipe(n);   // first: the list of its hosts is one of the keys below
                     const own = (k) => k.startsWith(BASE + '.p' + n + ':') || k.startsWith('_p' + n + '_s_') || (k.startsWith('limitless:') && k.endsWith(':p' + n));
                     for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (own(k)) s.removeItem(k);
                     if (indexedDB.databases) for (const d of await indexedDB.databases()) {
@@ -1594,9 +1797,11 @@ function lbPrivGuard(g, top) {
             // (e.g. Brave search redirect links that bypass the postMessage
             // click intercept), catch the load event, read the landed URL,
             // and re-route it through the proxy immediately.
-            const lbFrameGuard = () => {
+            const lbFrameGuard = (e) => {
+                if (e && e.target !== frame) return;   // the split view's other side, or a popup's parked opener
                 const _wasBlobLoad = _blobLoadPending;
                 _blobLoadPending = false;
+                if (window.LB_iso && frame.__lbOurs) return;
                 try {
                     const landed = frame.contentWindow?.location?.href;
                     if (!landed || landed === 'about:blank' || landed === 'about:srcdoc' || landed.startsWith('blob:') || (window.LB_features.streamDoc === true && landed === location.href) || (window.LB_swDoc && window.LB_swDoc.isDoc(landed))) return;   // a swDoc lane document is ours too
@@ -2566,7 +2771,7 @@ ${rpBtn}
                 },
                 leave(tabId, url) {   // remember where the member was on the page being left
                     const e = this.find(tabId, url);
-                    if (e && frame.src === e.blob) { try { e.scrollY = frame.contentWindow.scrollY || 0; } catch (_) {} }
+                    if (e && frame.src === e.blob) { try { e.scrollY = lbScrollY(frame); } catch (_) {} }
                 },
             };
             window.LB_bf = lbBF;
@@ -2603,8 +2808,8 @@ ${rpBtn}
                     const e = lbBF.find(a.tabId, a.url), t = tabs.find(x => x.id === a.tabId);
                     if (!e || !t || e.blob !== frame.src || t.hasAudio) return null;
                     try {
-                        const d = frame.contentDocument; if (!d) return null;
-                        if ([...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended)) return null;
+                        const d = window.LB_iso ? null : frame.contentDocument; if (!window.LB_iso && !d) return null;
+                        if (window.LB_iso ? frame.__lbMedia : [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended)) return null;
                         if (wsMap.size) return null; // go() closes every socket on navigation, so a kept page would come back with dead sockets
                     } catch (_) { return null; }
                     return e;
@@ -2614,7 +2819,8 @@ ${rpBtn}
                     const e = this.canKeep(); this.armed = null;
                     if (!e) return;
                     const old = frame, nf = old.cloneNode(false);
-                    try { const d = old.contentDocument; if (window.LB_pauseMedia) window.LB_pauseMedia(d); else d.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (_) {} }); } catch (_) {}
+                    if (window.LB_iso) lbPostTo(old.contentWindow, { type: 'limitless:pause' }, '*');
+                    else try { const d = old.contentDocument; if (window.LB_pauseMedia) window.LB_pauseMedia(d); else d.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (_) {} }); } catch (_) {}
                     nf.removeAttribute('src'); nf.removeAttribute('srcdoc');
                     old.removeAttribute('id'); old.setAttribute('inert', ''); old.setAttribute('aria-hidden', 'true'); old.tabIndex = -1; old.style.display = 'none';
                     nf.id = 'frame'; old.after(nf); frame = nf; nf.addEventListener('load', lbFrameGuard, true);
@@ -2631,6 +2837,154 @@ ${rpBtn}
             };
             window.LB_live = lbLive;
             setInterval(() => lbLive.sweep(), 60000);
+            // ── BF-3 Split view (features.splitView, off; Cardinal and up) ────────────────────────────────────────
+            // Two tabs side by side. `frame` is always the focused side's (and the active tab's); lbSplit.el holds the other tab's
+            // live page. Focusing that side swaps the two elements' roles, so neither page reloads. Not kept over a reload.
+            // shortcut: find, mute, audio icon and pushState titles act on the focused side only; navigating one side also stops the
+            // other side's requests still in flight (live sockets stay). Per-side request owners when members ask for more.
+            var lbSplit = {
+                pair: null, el: null, bar: null, pct: 50, wide: window.matchMedia('(min-width: 700px)'),
+                on() { return window.LB_features.splitView === true; },
+                allowed() { const m = window.LB_member, t = m && m.membership === 'on' && m.plan && m.plan.tier; return t === 'cardinal' || t === 'prime' || t === 'executive'; },
+                web(t) { return !!t && /^https?:\/\//i.test(t.url) && !t.popupPid; },
+                both() { const p = this.pair; if (!p) return null; const l = tabs.find(t => t.id === p[0]), r = tabs.find(t => t.id === p[1]); return l && r ? [l, r] : null; },
+                showing() { return !!(this.pair && this.pair.includes(activeTabId) && this.wide.matches && !lbPopups.size && this.both()?.every(t => this.web(t))); },
+                other() { return this.pair && this.pair.find(id => id !== activeTabId); },
+                partner() { return this.showing() ? this.other() : null; },   // the side tab: never slept, one off the awake budget
+                isSide(win) { return !!(this.el && this.el.contentWindow && lbInside(win, this.el.contentWindow)); },
+                // live data for a page goes back to the frame that asked, wherever focus has moved to since
+                elOf(win) { return this.isSide(win) ? this.el : frame; },
+                dest(win) { if (!this.on()) return () => frame.contentWindow; const el = this.elOf(win); return () => el.contentWindow; },
+                open(id) {
+                    if (!this.allowed()) { go(LB_PLANS_URL); return; }
+                    const a = tabs.find(t => t.id === activeTabId), b = tabs.find(t => t.id === id);
+                    if (a === b || !this.web(a) || !this.web(b)) return;
+                    this.end();
+                    this.pair = [a.id, b.id];
+                    switchToTab(b.id);
+                },
+                // switchToTab, moving between the two sides: true = their frames change places
+                between(from, to) { const p = this.pair; return !!(p && from !== to && p.includes(from) && p.includes(to) && this.wide.matches && !lbPopups.size && this.both()?.every(t => this.web(t))); },
+                swap(left) {   // `left` is the tab being left; its live page stays where it is and becomes the side
+                    const next = this.el || this.make(), old = frame;
+                    old.onload = null; old.__lbTab = left.id; old.__lbBlob = left.blobSrc || null;
+                    old.id = 'lbSplitFrame'; next.id = 'frame'; next.style.display = 'block';
+                    frame = next; this.el = old;
+                    if (document.activeElement === old) old.blur();
+                },
+                make() {
+                    const el = frame.cloneNode(false);
+                    el.removeAttribute('src'); el.removeAttribute('srcdoc');
+                    el.id = 'lbSplitFrame'; el.title = 'Other side of the split view';
+                    frame.after(el); el.addEventListener('load', lbFrameGuard, true);
+                    return (this.el = el);
+                },
+                load(t) {
+                    const el = this.el || this.make();
+                    el.__lbTab = t.id; el.__lbBlob = t.blobSrc || null;
+                    el.onload = t.blobSrc ? () => {
+                        el.onload = null;
+                        if (t.scrollY) try { lbScrollTo(el, t.scrollY); } catch (_) {}
+                        if (t.muted) lbPostTo(el.contentWindow, { type: 'limitless:setMuted', muted: true }, '*');
+                    } : null;
+                    el.removeAttribute('srcdoc');
+                    el.src = t.blobSrc || 'about:blank';
+                },
+                drop() {   // the side's live page goes; its tab keeps the built page like any background tab
+                    const el = this.el;
+                    if (!el) return;
+                    this.el = null;
+                    const t = tabs.find(x => x.id === el.__lbTab);
+                    if (t && el.__lbBlob) {
+                        try { t.scrollY = lbScrollY(el); } catch (_) {}
+                        lbSleep.leaving(t, el.contentDocument, el);
+                    }
+                    for (const ws of wsMap) if (ws.lbEl === el) { try { ws.close(1000, 'Navigation'); } catch (_) {} wsMap.delete(ws); }
+                    el.remove();
+                },
+                end() { this.pair = null; this.sync(); },
+                swapSides() { if (this.pair) { this.pair.reverse(); this.sync(); } },
+                closeSide(i) {   // 0 left, 1 right: back to one normal tab, the other side's
+                    if (!this.pair) return;
+                    const keep = this.pair[1 - i];
+                    if (keep !== activeTabId) switchToTab(keep);
+                    this.end();
+                },
+                closing(id) {   // closeTab: the focused side's tab goes, so the other side takes over first (its page stays live)
+                    if (!this.pair || !this.pair.includes(id)) return;
+                    if (id === activeTabId && this.showing()) switchToTab(this.other());
+                    this.end();
+                },
+                focus() { if (this.showing() && this.el) switchToTab(this.other()); },
+                checkFocus() { if (this.el && document.activeElement === this.el) this.focus(); },
+                // the one place that brings the page in line with the pair; safe to call at any time
+                sync() {
+                    if (!this.on()) return;
+                    if (this.pair && (!this.both() || !this.allowed())) this.pair = null;
+                    const show = this.showing(), root = document.documentElement;
+                    document.querySelectorAll('iframe.lb-sl, iframe.lb-sr').forEach(f => f.classList.remove('lb-sl', 'lb-sr'));
+                    root.classList.toggle('lb-split', show);
+                    if (!show) { this.drop(); if (this.bar) this.bar.hidden = true; clearInterval(this.timer); this.timer = 0; return; }
+                    const t = tabs.find(x => x.id === this.other());
+                    if (!this.el || this.el.__lbTab !== t.id || this.el.__lbBlob !== (t.blobSrc || null)) this.load(t);
+                    const left = this.pair[0] === activeTabId;
+                    frame.classList.add(left ? 'lb-sl' : 'lb-sr'); this.el.classList.add(left ? 'lb-sr' : 'lb-sl');
+                    this.paintBar(t);
+                    if (!this.timer) this.timer = setInterval(() => this.checkFocus(), 200);   // focus moving from one frame to another tells the app nothing
+                },
+                ratio(n) {
+                    this.pct = Math.round(Math.min(70, Math.max(30, n)));
+                    document.querySelector('.view').style.setProperty('--lb-split', this.pct + '%');
+                    this.sep.setAttribute('aria-valuenow', this.pct);
+                },
+                paintBar(t) {
+                    const view = document.querySelector('.view');
+                    if (!this.bar) {
+                        const mk = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
+                        const bar = mk('div', ''), sep = mk('div', 'lb-split-sep'), tools = mk('div', 'lb-split-tools'), wait = mk('button', 'lb-btn lb-split-load');
+                        bar.id = 'lbSplitBar';
+                        for (const [k, v] of Object.entries({ role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Split view divider', 'aria-valuemin': '30', 'aria-valuemax': '70' })) sep.setAttribute(k, v);
+                        tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Split view');
+                        for (const [label, icon, run] of [['Close left side', 'fa-angles-left', () => this.closeSide(0)], ['Swap sides', 'fa-right-left', () => this.swapSides()], ['Close right side', 'fa-angles-right', () => this.closeSide(1)]]) {
+                            const b = mk('button', 'lb-btn'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+                            b.appendChild(mk('i', 'fas ' + icon)).setAttribute('aria-hidden', 'true');
+                            b.addEventListener('click', run); tools.appendChild(b);
+                        }
+                        wait.type = 'button'; wait.textContent = 'Load this side';
+                        wait.addEventListener('click', () => this.focus());
+                        sep.addEventListener('keydown', (e) => {
+                            const to = { ArrowLeft: this.pct - 2, ArrowRight: this.pct + 2, Home: 30, End: 70 }[e.key];
+                            if (to === undefined) return;
+                            e.preventDefault(); this.ratio(to);
+                        });
+                        sep.addEventListener('pointerdown', (e) => { e.preventDefault(); sep.setPointerCapture(e.pointerId); view.classList.add('lb-split-drag'); });
+                        sep.addEventListener('pointermove', (e) => { if (!sep.hasPointerCapture(e.pointerId)) return; const r = view.getBoundingClientRect(); this.ratio((e.clientX - r.left) / r.width * 100); });
+                        sep.addEventListener('lostpointercapture', () => view.classList.remove('lb-split-drag'));
+                        bar.append(sep, tools, wait); view.appendChild(bar);
+                        this.bar = bar; this.sep = sep; this.wait = wait;
+                        this.ratio(this.pct);
+                    }
+                    this.bar.hidden = false;
+                    this.wait.hidden = !!t.blobSrc;
+                    this.wait.dataset.side = this.pair[0] === t.id ? 'l' : 'r';
+                },
+                // what the tab menu and the command bar offer for a tab
+                items(id) {
+                    const t = tabs.find(x => x.id === id);
+                    if (!this.on() || !t) return [];
+                    if (!this.allowed()) return [{ label: 'Split view (Cardinal)', run: () => go(LB_PLANS_URL) }];
+                    if (this.showing() && this.pair.includes(id)) return [{ label: 'Swap split sides', run: () => this.swapSides() }, { label: 'Close split view', run: () => this.end() }];
+                    const cur = tabs.find(x => x.id === activeTabId);
+                    if (!this.web(cur) || !this.web(t) || !this.wide.matches) return [];
+                    if (t !== cur) return [{ label: 'Split with current tab', run: () => this.open(t.id) }];
+                    return tabs.filter(o => o !== cur && this.web(o)).slice(0, 6).map(o => ({ label: 'Split with: ' + (o.title || o.url), run: () => this.open(o.id) }));
+                },
+            };
+            const LB_PLANS_URL = 'limitless://plans';
+            window.addEventListener('blur', () => setTimeout(() => lbSplit.checkFocus()));
+            lbSplit.wide.addEventListener('change', () => lbSplit.sync());
+            window.LB_split = lbSplit;
+
             // ── Tab sleeping (1.0 S3, features.tabSleep) ───────────────────────────
             // Only the active tab has a live document; a background tab keeps its rendered blob (and lbBF entries) in memory.
             // After `limitless:tabsleep:v1` minutes (0 off, 10 default, 30, 60) out of view, the blob and the stored entries are
@@ -2652,8 +3006,9 @@ ${rpBtn}
                 // beyond the plan's awake count the least recently left background tab sleeps now (same exclusions as run)
                 trim(max = lbAwakeTabs()) {
                     if (!max) return 0;
-                    const awake = tabs.filter(t => t.id !== activeTabId && !t.sleeping && (t.blobSrc || lbBF.map.has(t.id))).sort((x, y) => (x._leftAt || 0) - (y._leftAt || 0));
-                    let n = 0, over = awake.length - max;
+                    const side = lbSplit.partner();
+                    const awake = tabs.filter(t => t.id !== activeTabId && t.id !== side && !t.sleeping && (t.blobSrc || lbBF.map.has(t.id))).sort((x, y) => (x._leftAt || 0) - (y._leftAt || 0));
+                    let n = 0, over = awake.length - max + (side ? 1 : 0);
                     for (const t of awake) {
                         if (over <= 0) break;
                         if (t._media || t._dirty || t.hasAudio) continue;
@@ -2666,7 +3021,7 @@ ${rpBtn}
                     let n = lbSleep.trim();
                     if (!minutes || (window.LB_features && window.LB_features.tabSleep === false)) return n;
                     for (const t of tabs) {
-                        if (t.id === activeTabId || t.sleeping || !t._leftAt || t._dirty || t._media || t.hasAudio) continue;
+                        if (t.id === activeTabId || t.id === lbSplit.partner() || t.sleeping || !t._leftAt || t._dirty || t._media || t.hasAudio) continue;
                         if (!t.blobSrc && !lbBF.map.has(t.id)) continue;
                         if (now - t._leftAt < minutes * 60000) continue;
                         freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++;
@@ -2678,16 +3033,17 @@ ${rpBtn}
                 now() {
                     let n = 0;
                     for (const t of tabs) {
-                        if (t.id === activeTabId || t.sleeping || t._dirty || t._media || t.hasAudio || (!t.blobSrc && !lbBF.map.has(t.id))) continue;
+                        if (t.id === activeTabId || t.id === lbSplit.partner() || t.sleeping || t._dirty || t._media || t.hasAudio || (!t.blobSrc && !lbBF.map.has(t.id))) continue;
                         freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++;
                     }
                     if (n) renderTabs();
                     return n;
                 },
                 // called as the member leaves a tab, before the media is paused
-                leaving(t, d) {
+                leaving(t, d, el = frame) {
                     t._leftAt = Date.now(); t._media = false; t._dirty = false;
                     setTimeout(() => lbSleep.trim(), 50);
+                    if (window.LB_iso) { t._media = !!el.__lbMedia; t._dirty = !!el.__lbTyped; return; }   // the page's runtime says
                     try {
                         t._media = [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended);
                         t._dirty = [...d.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) ||
@@ -2696,7 +3052,7 @@ ${rpBtn}
                 },
                 state() { return tabs.map(t => ({ id: t.id, sleeping: !!t.sleeping, blob: !!t.blobSrc, dirty: !!t._dirty, media: !!t._media })); },
                 wake(t) { if (t.sleeping) { t.sleeping = false; t._wake = t.scrollY || 0; } },
-                scroll(t) { if (t && t._wake) { try { frame.contentWindow.scrollTo(0, t._wake); } catch (_) {} t._wake = 0; } },
+                scroll(t) { if (t && t._wake) { try { lbScrollTo(frame, t._wake); } catch (_) {} t._wake = 0; } },
             };
             window.LB_sleep = lbSleep;
             // ===== SP-6 game mode + SP-5 game files (features.gameMode, features.gameCache; build LB_FEATURE_GAMEMODE / LB_FEATURE_GAMECACHE, off by default) =====
@@ -2714,6 +3070,7 @@ ${rpBtn}
                 const tabHost = () => { const t = getActiveTab(); return t ? hostOf(t.url) : ''; };
                 const gameHost = (h) => !!hosts && !!match(h, hosts);
                 function bigCanvas() {
+                    if (window.LB_iso) return !!frame.__lbBig;
                     try {
                         const d = frame.contentDocument;
                         if (!d || !(document.fullscreenElement || d.fullscreenElement)) return false;
@@ -2817,6 +3174,12 @@ ${rpBtn}
             // window.postMessage (own property), so frame.postMessage(...) would run that wrapper and arrive with the frame
             // itself as event.source, which the runtime's `e.source !== parent` check drops (every reply lost).
             function lbPostTo(w, m, o, t) { if (w) window.postMessage.call(w, m, o, t); }
+            // The page frame's scroll position, read and set; with features.isolate the runtime pushes and applies it.
+            function lbScrollY(f) { return window.LB_iso ? f.__lbY || 0 : f.contentWindow.scrollY || 0; }
+            function lbScrollTo(f, y) { if (window.LB_iso) lbPostTo(f.contentWindow, { type: 'limitless:scrollY', y }, '*'); else f.contentWindow.scrollTo(0, y); }
+            function lbPrintFrame() { if (window.LB_iso) lbPostTo(frame.contentWindow, { type: 'limitless:print' }, '*'); else (frame.contentWindow || window).print(); }
+            let lbHtmlWait = null, lbPcCur = null;
+            function lbPcTouch(f) { if (f === frame && f.__lbTouched && lbPcCur) lbPcCur.touched = true; }
             // L6: script blob: URLs of a page blob, revoked with it. A stored page (page cache) must not hold blob: URLs,
             // so lbBlobsToData swaps them for data: URLs first (same bytes the pre-blob path made).
             const lbScriptBlobs = new Map();
@@ -2880,7 +3243,7 @@ ${rpBtn}
                 tab.memBytes = 0;
             }
             function enforceBlobCap() {
-                const warm = tabs.filter(t => t.id !== activeTabId && t.blobSrc);
+                const warm = tabs.filter(t => t.id !== activeTabId && t.id !== lbSplit.partner() && t.blobSrc);
                 if (warm.length <= MAX_WARM_TABS) return;
                 warm.sort((a, b) => (a._lastActive || 0) - (b._lastActive || 0));
                 warm.slice(0, warm.length - MAX_WARM_TABS).forEach(freeTabBlob);
@@ -2975,6 +3338,7 @@ ${rpBtn}
                 const index = tabs.findIndex(t => t.id === tabId);
                 if (index !== -1 && tabs.length === 1 && window.LB_PRIVATE) { window.close(); return; }   // last private tab: the window and all it held go
                 if (index === -1 || tabs.length === 1) return;
+                lbSplit.closing(tabId);
                 if (lbPopups.size) {
                     if (tabs[index].popupPid && lbPopups.has(tabs[index].popupPid)) { lbPopupEnd(tabs[index].popupPid, true); return; }
                     for (const pe of [...lbPopups.values()]) if (pe.openerTabId === tabId) lbPopupEnd(pe.pid, false);
@@ -3074,9 +3438,9 @@ ${rpBtn}
             if (ls.getItem('limitless:tabMute:v1') !== 'false') setInterval(() => {
                 const tab = getActiveTab();
                 if (!tab || tab.url === HOME_INTERNAL || isSettingsPage(tab.url)) return;
-                let playing = false;
+                let playing = !!(window.LB_iso && frame.__lbAudio);
                 try {
-                    const doc = frame.contentDocument || frame.contentWindow?.document;
+                    const doc = window.LB_iso ? null : frame.contentDocument || frame.contentWindow?.document;
                     if (doc) {
                         const els = doc.querySelectorAll('video, audio');
                         // Check for any non-muted playing media (even if we've muted via tab.muted,
@@ -3135,6 +3499,13 @@ ${rpBtn}
                     }
                 }
 
+                // BF-3: moving to the other side of a split, both pages stay on screen and playing
+                if (lbSplit.between(activeTabId, tabId)) {
+                    const left = tabs.find(t => t.id === activeTabId);
+                    try { left.scrollY = lbScrollY(frame); } catch (e) {}
+                    if (frame.src.startsWith('blob:')) left.blobSrc = frame.src;
+                    lbSplit.swap(left);
+                } else
                 // Silence the current tab's media before switching away
                 if (activeTabId !== null && activeTabId !== tabId) {
                     const currentTab = tabs.find(t => t.id === activeTabId);
@@ -3143,6 +3514,7 @@ ${rpBtn}
                         // tab, so without this the icon stays lit on the tab we're leaving.
                         currentTab.hasAudio = false;
                         // Pause all media so audio doesn't bleed into the next tab
+                        if (window.LB_iso) lbSleep.leaving(currentTab, null);
                         try {
                             const doc = frame.contentDocument || frame.contentWindow?.document;
                             if (doc) lbSleep.leaving(currentTab, doc);
@@ -3151,7 +3523,8 @@ ${rpBtn}
                             }
                         } catch (e) {}
                         // Save scroll position and blob URL
-                        try { currentTab.scrollY = frame.contentWindow?.scrollY || 0; } catch(e) {}
+                        try { currentTab.scrollY = lbScrollY(frame); } catch(e) {}
+                        if (window.LB_iso && frame.__lbAudio) currentTab.hasAudio = true;
                         const src = frame.src;
                         if (src && src.startsWith('blob:')) currentTab.blobSrc = src;
                     }
@@ -3177,6 +3550,7 @@ ${rpBtn}
                 updateTabScrollBtns();
                 saveTabs();
                 if (typeof updatePauseSiteBtn === 'function') updatePauseSiteBtn();
+                lbSplit.sync();
 
                 applyMuteToFrame(!!tab.muted);
 
@@ -3209,7 +3583,7 @@ ${rpBtn}
                         frame.onload = () => {
                             applyMuteToFrame(!!restoreTab.muted);
                             if (restoreTab.scrollY) {
-                                try { frame.contentWindow?.scrollTo(0, restoreTab.scrollY); } catch(e) {}
+                                try { lbScrollTo(frame, restoreTab.scrollY); } catch(e) {}
                             }
                             frame.onload = null;
                         };
@@ -3244,6 +3618,7 @@ ${rpBtn}
             }
 
             function renderTabs() {
+                if (lbSplit) lbSplit.sync();
                 const tabStrip = document.querySelector('.tab-strip');
                 const addBtn = document.getElementById('newTab');
 
@@ -3697,7 +4072,7 @@ ${rpBtn}
                 _plsRaw = raw;
                 pageLS = lbParse(raw, {});
                 for (const [origin, o] of plsOps) {
-                    if (o.clear) delete pageLS[origin];
+                    if (o.clear) { if (window.LB_iso) pageLS[origin] = {}; else delete pageLS[origin]; }
                     for (const [k, v] of o.k) {
                         if (v !== null) (pageLS[origin] = pageLS[origin] || {})[k] = v;
                         else if (pageLS[origin]) delete pageLS[origin][k];
@@ -3727,7 +4102,17 @@ ${rpBtn}
                 clearTimeout(_plsSaveT); _plsSaveT = null;
                 try { loadPageLS(); const s = JSON.stringify(pageLS); localStorage.setItem(PLS_KEY, s); _plsRaw = s; plsOps.clear(); } catch (_) {}
             };
-            function getPageLS(origin) { if (_plsStale) loadPageLS(); return pageLS[origin] || {}; }
+            function getPageLS(origin) {
+                if (_plsStale) loadPageLS();
+                // isolate: first visit copies what the site kept in our origin's localStorage (the pre-isolation store) into the app's per-site store
+                if (window.LB_iso && !pageLS[origin]) {
+                    const pfx = LB_PAGE_PFX + origin + '_', old = {};
+                    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(pfx)) old[k.slice(pfx.length)] = localStorage.getItem(k); }
+                    for (const k of Object.keys(old)) plsOp(origin).k.set(k, old[k]);
+                    if (Object.keys(old).length) { pageLS[origin] = old; savePageLS(); }
+                }
+                return pageLS[origin] || {};
+            }
             // Pending ops after the timer fired mean the write failed: any later call retries it.
             function setPageLSItem(origin, k, v) {   // games re-save the same value often; each save serialises every site's data
                 if (_plsStale) loadPageLS();
@@ -3745,7 +4130,7 @@ ${rpBtn}
             }
             function clearPageLS(origin) {
                 if (_plsStale) loadPageLS();
-                if (pageLS[origin]) { delete pageLS[origin]; plsOps.set(origin, { clear: true, k: new Map() }); }
+                if (pageLS[origin]) { if (window.LB_iso) pageLS[origin] = {}; else delete pageLS[origin]; plsOps.set(origin, { clear: true, k: new Map() }); }   // isolate: {} keeps the old copy from coming back
                 else if (!plsOps.size) return;
                 savePageLS();
             }
@@ -3799,6 +4184,8 @@ ${rpBtn}
                     p: (attrs.path && attrs.path.startsWith("/")) ? attrs.path : "/",
                     exp: null, http: ("httponly" in attrs) ? 1 : 0
                 };
+                const ss = String(attrs.samesite || '').toLowerCase();
+                if (ss === 'none' || ss === 'strict') c.ss = ss;   // unset is Lax, as in Chrome
                 if (attrs.domain) {
                     const dom = attrs.domain.replace(/^\./, "").toLowerCase();
                     // a cookie may only widen its domain to a suffix of the setting host
@@ -3815,7 +4202,7 @@ ${rpBtn}
                 const old = cookieList.find(same), dead = !!(c.exp && c.exp <= Date.now());
                 cookieList = cookieList.filter(x => !same(x));
                 if (!dead) cookieList.push(c);
-                const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http;
+                const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http && old.ss === c.ss;
                 if (!unchanged) cjOps.set(cjId(c), dead ? null : c);
                 if (!unchanged || cjOps.size) saveCookieJar();
             }
@@ -3861,11 +4248,14 @@ ${rpBtn}
                     .filter(c => c.ho ? host === c.d : (host === c.d || host.endsWith("." + c.d)))
                     .filter(c => !path || path === c.p || (path.startsWith(c.p) && (c.p.endsWith("/") || path[c.p.length] === "/")))
                     .filter(c => !(opts.forDocument && c.http))
+                    // opts.from: the requesting document (features.isolate). Cross-site: only SameSite=None, plus Lax on a top-level GET.
+                    .filter(c => !opts.from || lbSiteOf(opts.from) === lbSiteOf(u.href) || c.ss === 'none' || (opts.lax && c.ss !== 'strict'))
                     .map(c => c.n + "=" + c.v).join("; ");
             }
 
             function syncCookiesToFrame(origin) {
                 if (!frame.contentWindow) return;
+                if (window.LB_iso) { const who = lbWho.get(frame.contentWindow); if (!who || who.nocred || who.origin !== lbOriginOf(origin)) return; }
                 const cookie = getCookieHeader(origin, { forDocument: true });
                 lbPostTo(frame.contentWindow, {
                     t: "cookieSync",
@@ -3875,7 +4265,7 @@ ${rpBtn}
             }
 
             let wsSeq = 0;
-            const wsMap = new Map();
+            const wsMap = new Set();
 
             // F1 (0.2.0): 24 parallel requests by default, 6 per host. Saved values from earlier versions are kept.
             const LB_CONN_DEFAULT = 24, LB_CONN_MAX = 32, LB_HOST_CONN = 6;
@@ -5126,6 +5516,7 @@ ${rpBtn}
                 setTimeout(() => {
                     try {
                         if (window.__lbPerf.cur !== c || !/^https?:/.test(c.url || '')) return;
+                        if (window.LB_iso) { if (frame.__lbBlank) window.LB_autoReport('page_crash', new URL(c.url).host); return; }
                         const w = frame.contentWindow, b = w.document.body;
                         if (w.__perr && w.__perr.length && b && !b.innerText.trim() && !b.querySelector(':not(script,style,noscript,link,meta)')) window.LB_autoReport('page_crash', new URL(c.url).hostname);
                     } catch (_) {}
@@ -6997,7 +7388,7 @@ ${rpBtn}
                 try { liveDoc = frame.contentDocument || frame.contentWindow?.document; } catch(e) {}
 
                 if (!liveDoc) {
-                    elementsTree.innerHTML = '<li style="color: var(--tx3); padding: 8px;">No page loaded</li>';
+                    elementsTree.innerHTML = '<li style="color: var(--tx3); padding: 8px;">' + (window.LB_iso ? 'The inspector cannot read pages while they run isolated.' : 'No page loaded') + '</li>';
                     return;
                 }
 
@@ -7299,7 +7690,7 @@ ${rpBtn}
                     if (currentDetailTab !== 'box') return;
                     const content = $('elemDetailContent');
                     if (!content) return;
-                    const b = e.data.box || {};
+                    const b = Object.fromEntries(Object.entries(e.data.box || {}).map(([k, v]) => [k, Number(v) || 0]));   // numbers only: this goes into markup
                     const mt = b.marginTop ?? 0, mr = b.marginRight ?? 0, mb = b.marginBottom ?? 0, ml = b.marginLeft ?? 0;
                     const pt = b.paddingTop ?? 0, pr = b.paddingRight ?? 0, pb = b.paddingBottom ?? 0, pl = b.paddingLeft ?? 0;
                     const w = b.width?.toFixed(1) ?? '-';
@@ -8044,7 +8435,11 @@ ${rpBtn}
             }
             // MS-8: bytes received and response cache hits for the current load (kb, hit in the field sample)
             async function queueFetch(url, opts, priority) {
-                const r = await queueFetchRaw(url, opts, priority), c = window.__lbPerf.cur;
+                const gated = !!(window.LB_iso && opts && opts.__by && !opts.__nav);
+                if (gated && !shouldSkip(url)) opts = await lbCorsOut(url, opts);
+                let r = await queueFetchRaw(url, opts, priority);
+                const c = window.__lbPerf.cur;
+                if (gated) r = lbCorsIn(url, opts, r);
                 if (c && r && r.buf) { c.fetches = (c.fetches || 0) + 1; if (r.fromCache) c.hits = (c.hits || 0) + 1; else c.bytes = (c.bytes || 0) + r.buf.byteLength; }
                 return r;
             }
@@ -8101,7 +8496,8 @@ ${rpBtn}
 
                 // On-device cache: a fresh entry is served as is; a stale one with a validator is revalidated below
                 // (If-None-Match / If-Modified-Since); anything else goes to the network.
-                const _cacheable = lbCacheableRequest(opts);
+                const _solo = !!(window.LB_iso && opts.__by) && lbJar(opts, url) !== getCookieHeader(url);
+                const _cacheable = !_solo && lbCacheableRequest(opts);
                 if (!_cacheable && lbHC2() && lbCacheOn() && /^(POST|PUT|DELETE|PATCH)$/i.test(String(opts.method || ''))) lbCacheForget(url);   // httpCache2: a write to this URL drops its entry
                 if (_cacheable) {
                     const hit = await lbCacheLookup(url, opts);
@@ -8133,7 +8529,7 @@ ${rpBtn}
 
                 // BF-8: only reads are shared. A PUT or PATCH to a URL already in flight used to get the other answer and was never sent.
                 const _read = /^(GET|HEAD)?$/i.test(opts.method || '');
-                if (inFlight.has(url) && _read && !opts.__lbStream) {
+                if (inFlight.has(url) && _read && !opts.__lbStream && !_solo) {
                     const entry = inFlight.get(url);
                     // stallRescue: an aborted entry that has not settled yet is dead, start a new request
                     if (entry && !(window.LB_features.stallRescue === true && entry.controller.signal.aborted)) {
@@ -8166,7 +8562,7 @@ ${rpBtn}
 
                 // 1.2 M (features.scriptDedup): the same script URL asked for again during one page load is answered from this memo (uncacheable
                 // scripts were fetched up to four times: Gemini 58 MB for 15 MB unique). Per navigation, bounded by bytes, GET 200 without Range.
-                const _sd = window.LB_features.scriptDedup !== false && priority === PRIORITY.js && _read && !(opts.headers && (opts.headers.Range || opts.headers.range));
+                const _sd = !_solo && window.LB_features.scriptDedup !== false && priority === PRIORITY.js && _read && !(opts.headers && (opts.headers.Range || opts.headers.range));
                 if (_sd) {
                     const nav = window.__lbPerf && window.__lbPerf.cur;
                     if (lbScriptMemo.nav !== nav) { lbScriptMemo.nav = nav; lbScriptMemo.map.clear(); lbScriptMemo.bytes = 0; }
@@ -8446,7 +8842,7 @@ ${rpBtn}
                     (opts.__img || /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(url.split(/[?#]/)[0]))) headers.Accept = LB_IMG_ACCEPT;
                 if (window.LB_features.compress === false && !headers['Accept-Encoding'] && !headers['accept-encoding']) headers['Accept-Encoding'] = 'identity';
                 let origin = new URL(url).origin;
-                const cookieHeader = opts.__nocookie ? '' : getCookieHeader(url);   // BX-8: the search page fetch sends and stores no cookies
+                const cookieHeader = opts.__nocookie ? '' : lbJar(opts, url);   // BX-8: the search page fetch sends and stores no cookies
                 let usedJarCookie = false;
                 if (cookieHeader && !headers.Cookie && !headers.cookie) {
                     headers.Cookie = cookieHeader;
@@ -8669,7 +9065,7 @@ ${rpBtn}
                 while (resp.status >= 300 && resp.status < 400 && resp.headers?.get?.("location") && redirectCount < 12) {
                     // Capture Set-Cookie from each redirect hop before following (logins
                     // and consent flows set their cookie on the 3xx, not the final 200).
-                    if (!opts.__nocookie) captureSetCookies(origin, resp);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by))) captureSetCookies(origin, resp);
                     // 307/308 preserve method + body; 301/302/303 downgrade POST→GET.
                     const _preserve = resp.status === 307 || resp.status === 308;
                     const loc = resp.headers.get("location");
@@ -8677,7 +9073,7 @@ ${rpBtn}
                     log(`<i class="fas fa-arrow-right-arrow-left" style="color:var(--warn)"></i><span style="color:var(--tx3)">${resp.status}</span> → ${nextUrl.slice(0, 60)}`, "warn");
                     url = nextUrl;
                     origin = new URL(url).origin;
-                    const nextCookie = getCookieHeader(url);
+                    const nextCookie = opts.__nocookie ? '' : lbJar(opts, url);
                     if (usedJarCookie) headers.Cookie = nextCookie;
                     else if (nextCookie && !headers.Cookie && !headers.cookie) {
                         headers.Cookie = nextCookie;
@@ -8710,7 +9106,7 @@ ${rpBtn}
                         skip = +m[1]; const end = Math.min(tot - 1, m[2] ? +m[2] : tot - 1); left = end - skip + 1; status = 206;
                         hd['content-range'] = 'bytes ' + skip + '-' + end + '/' + tot; hd['content-length'] = String(left);
                     }
-                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by)) && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
                     st.start(status, hd, mime);
                     const feed = async (v) => {
                         const from = Math.max(0, skip - pos), to = Math.min(v.length, skip + left - pos); pos += v.length;
@@ -8745,7 +9141,7 @@ ${rpBtn}
                 } else if (opts.__streamDoc && resp.status === 200 && mime === 'text/html' && resp.body && resp.body.getReader && (_ahead = await lbStreamAhead(resp.body.getReader())).rd) {
                     // LD-3b (features.streamDoc): the document body is read by the caller as it arrives; the cookies are taken now
                     const _sh = {}; resp.headers?.forEach?.((v, k) => _sh[k.toLowerCase()] = v);
-                    if (!opts.__nocookie && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
+                    if (!opts.__nocookie && (!window.LB_iso || !opts.__by || lbJar(opts, origin) || lbOriginOf(origin) === lbOriginOf(opts.__by)) && captureSetCookies(origin, resp)) syncCookiesToFrame(origin);
                     return { status: 200, mime, buf: new ArrayBuffer(0), headers: _sh, finalUrl: url, stream: _ahead.rd };
                 } else {
                     buf = _ahead ? _ahead.buf : await resp.arrayBuffer();
@@ -8881,51 +9277,56 @@ ${rpBtn}
             }
 
             function closeAllSockets() {
-                for (const ws of wsMap.values()) {
+                for (const ws of wsMap) {
+                    if (lbSplit.el && ws.lbEl === lbSplit.el) continue;   // the split view's other side stays connected
                     try {
                         ws.close(1000, "Navigation");
                     } catch { }
+                    wsMap.delete(ws);
                 }
-                wsMap.clear();
             }
+            // ids are each page's own counter, so with two live pages a socket is found by its frame too
+            function lbSocket(id, el) { for (const ws of wsMap) if (ws.lbId === id && (!lbSplit.on() || ws.lbEl === el)) return ws; return null; }
 
-            function handleWsOpen(id, url, protocols) {
+            function handleWsOpen(id, url, protocols, el) {
+                const to = () => (lbSplit.on() ? el : frame).contentWindow;
                 try {
                     const ws = new libcurl.WebSocket(url, protocols || undefined);
                     ws.binaryType = "arraybuffer";
-                    wsMap.set(id, ws);
+                    ws.lbId = id; ws.lbEl = el;
+                    wsMap.add(ws);
                     const wsShort = url.replace(/^wss?:\/\//, '').slice(0, 50);
                     log(`<i class="fas fa-plug" style="color:#c084fc"></i><span style="color:#c084fc">WS</span> ${wsShort}`, "stream");
                     ws.onopen = () => {
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "open", protocol: ws.protocol }, "*");
+                        lbPostTo(to(), { t: "ws", i: id, a: "open", protocol: ws.protocol }, "*");
                     };
                     ws.onmessage = async e => {
-                        if (!frame.contentWindow) return;
+                        if (!to()) return;
                         if (typeof e.data === "string") {
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", d: e.data }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", d: e.data }, "*");
                         } else if (e.data instanceof ArrayBuffer) {
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", b64: 1, d: toB64(e.data) }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", b64: 1, d: toB64(e.data) }, "*");
                         } else if (e.data instanceof Blob) {
                             const buf = await e.data.arrayBuffer();
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", b64: 1, d: toB64(buf) }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", b64: 1, d: toB64(buf) }, "*");
                         }
                     };
                     ws.onerror = () => {
                         log(`<i class="fas fa-plug-circle-xmark" style="color:var(--err)"></i><span style="color:var(--err)">WS error:</span> ${wsShort}`, "err");
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "error" }, "*");
+                        lbPostTo(to(), { t: "ws", i: id, a: "error" }, "*");
                     };
                     ws.onclose = e => {
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "close", code: e.code, reason: e.reason, wasClean: e.wasClean }, "*");
-                        wsMap.delete(id);
+                        lbPostTo(to(), { t: "ws", i: id, a: "close", code: e.code, reason: e.reason, wasClean: e.wasClean }, "*");
+                        wsMap.delete(ws);
                     };
                 } catch (e) {
                     log(`<i class="fas fa-plug-circle-xmark" style="color:var(--err)"></i><span style="color:var(--err)">WS failed:</span> ${e.message}`, "err");
-                    lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "error", message: e.message }, "*");
+                    lbPostTo(to(), { t: "ws", i: id, a: "error", message: e.message }, "*");
                 }
             }
 
-            function handleWsSend(id, data, isB64) {
-                const ws = wsMap.get(id);
+            function handleWsSend(id, data, isB64, el) {
+                const ws = lbSocket(id, el);
                 if (!ws) return;
                 if (isB64) {
                     const arr = fromB64(data);
@@ -8935,20 +9336,22 @@ ${rpBtn}
                 }
             }
 
-            function handleWsClose(id, code, reason) {
-                const ws = wsMap.get(id);
+            function handleWsClose(id, code, reason, el) {
+                const ws = lbSocket(id, el);
                 if (!ws) return;
                 try {
                     ws.close(code || 1000, reason || "");
                 } catch { }
             }
 
-            async function handleSSE(id, url, headers, tabSignal) {
+            async function handleSSE(id, url, headers, tabSignal, by, to) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> SSE: ${url.slice(0, 50)}`, "stream");
                 try {
-                    const _sseCookie = getCookieHeader(url);
+                    const gate = by ? await lbCorsOut(url, { ...by, headers: {} }) : null;
+                    if (gate) headers = gate.headers;
+                    const _sseCookie = gate ? lbJar(gate, url) : getCookieHeader(url);
                     const resp = await curl.fetch(url, {
                         method: "GET",
                         headers: {
@@ -8958,10 +9361,11 @@ ${rpBtn}
                         },
                         signal: tabSignal || abortCtrl?.signal
                     });
+                    if (gate) lbCorsIn(url, gate, { headers: Object.fromEntries(resp.headers), finalUrl: resp.url });
                     const reader = resp.body?.getReader?.();
                     if (!reader) {
                         const buf = await resp.arrayBuffer();
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'sse',
                             i: id,
                             d: toB64(buf),
@@ -8983,25 +9387,25 @@ ${rpBtn}
                         const lines = buffer.split("\n\n");
                         buffer = lines.pop() || "";
                         for (const chunk of lines) {
-                            if (chunk.trim()) lbPostTo(frame.contentWindow, {
+                            if (chunk.trim()) lbPostTo(to(), {
                                 t: 'sse',
                                 i: id,
                                 chunk: chunk + "\n\n"
                             }, '*');
                         }
                     }
-                    if (buffer.trim()) lbPostTo(frame.contentWindow, {
+                    if (buffer.trim()) lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         chunk: buffer
                     }, '*');
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         done: true
                     }, '*');
                 } catch (e) {
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         error: e.message
@@ -9017,17 +9421,18 @@ ${rpBtn}
             // request is aborted and the slot is freed.
             const lbMediaAborts = new Map();
             const lbQAborts = new Map();   // BF-8: uploads the page may still abort, by request id
-            async function lbMediaStream(id, url, opts, tabSignal) {
+            async function lbMediaStream(id, url, opts, tabSignal, by, to) {
                 const ac = new AbortController(); lbMediaAborts.set(id, ac);
                 if (tabSignal) { if (tabSignal.aborted) ac.abort(); else tabSignal.addEventListener('abort', () => ac.abort(), { once: true }); }
-                const post = (m, x) => lbPostTo(frame.contentWindow, { i: id, ...m }, '*', x);
+                const post = (m, x) => lbPostTo(to(), { i: id, ...m }, '*', x);
                 let started = false;
                 try {
                     const h = { ...(opts.headers || {}) };
-                    const ck = getCookieHeader(url); if (ck && !h.Cookie && !h.cookie) h.Cookie = ck;
+                    if (!by) { const ck = getCookieHeader(url); if (ck && !h.Cookie && !h.cookie) h.Cookie = ck; }
+                    let ok = !by;   // isolate: no byte goes to the page before the answer's headers have passed
                     await queueFetch(url, {
-                        method: 'GET', headers: h, signal: ac.signal,
-                        __lbStream: { start: (status, headers) => { started = true; post({ t: 'streamStart', status, headers }); }, chunk: (u8) => { const b = u8.buffer; post({ t: 'streamData', b }, [b]); } }
+                        method: 'GET', headers: h, signal: ac.signal, ...by,
+                        __lbStream: { start: (status, headers) => { if (by) { try { headers = lbCorsIn(url, by, { headers }).headers; ok = true; } catch (e) { post({ t: 'streamError', error: e.message }); ac.abort(); return; } } started = true; post({ t: 'streamStart', status, headers }); }, chunk: (u8) => { const b = u8.buffer; if (ok) post({ t: 'streamData', b }, [b]); } }
                     }, PRIORITY.other);
                     post({ t: 'streamEnd' });
                 } catch (e) {
@@ -9036,13 +9441,14 @@ ${rpBtn}
                 } finally { lbMediaAborts.delete(id); }
             }
 
-            async function handleStreamFetch(id, url, opts, tabSignal) {
+            async function handleStreamFetch(id, url, opts, tabSignal, by, to) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> Stream: ${url.slice(0, 50)}`, "stream");
                 try {
-                    const _stHeaders = { ...(opts.headers || {}) };
-                    const _stCookie = getCookieHeader(url);
+                    const gate = by ? await lbCorsOut(url, { ...by, method: opts.method, headers: opts.headers }) : null;
+                    const _stHeaders = { ...((gate || opts).headers || {}) };
+                    const _stCookie = gate ? lbJar(gate, url) : getCookieHeader(url);
                     if (_stCookie && !_stHeaders.Cookie && !_stHeaders.cookie) _stHeaders.Cookie = _stCookie;
                     const _stB64 = _stHeaders.__body_b64__ === '1';
                     delete _stHeaders.__body_b64__;
@@ -9054,8 +9460,9 @@ ${rpBtn}
                     });
                     const hdrs = {};
                     resp.headers?.forEach?.((v, k) => hdrs[k.toLowerCase()] = v);
-                    try { if (captureSetCookies(new URL(url).origin, resp)) syncCookiesToFrame(new URL(url).origin); } catch (e) {}
-                    lbPostTo(frame.contentWindow, {
+                    try { if ((!gate || lbJar(gate, url) || lbOriginOf(url) === lbOriginOf(gate.__by)) && captureSetCookies(new URL(url).origin, resp)) syncCookiesToFrame(new URL(url).origin); } catch (e) {}
+                    if (gate) lbCorsIn(url, gate, { headers: hdrs, finalUrl: resp.url });
+                    lbPostTo(to(), {
                         t: 'streamStart',
                         i: id,
                         status: resp.status,
@@ -9064,12 +9471,12 @@ ${rpBtn}
                     const reader = resp.body?.getReader?.();
                     if (!reader) {
                         const buf = await resp.arrayBuffer();
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamData',
                             i: id,
                             d: toB64(buf)
                         }, '*');
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamEnd',
                             i: id
                         }, '*');
@@ -9081,18 +9488,18 @@ ${rpBtn}
                             value
                         } = await reader.read();
                         if (done) break;
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamData',
                             i: id,
                             d: toB64(value)
                         }, '*');
                     }
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'streamEnd',
                         i: id
                     }, '*');
                 } catch (e) {
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'streamError',
                         i: id,
                         error: e.message
@@ -9108,6 +9515,9 @@ ${rpBtn}
                 const proxySkipList = getCustomFilters().network;
                 let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
                 try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
+                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: none of that site's storage)
+                const nocred = !!(window.LB_iso && lbDocFor && (lbDocFor.nocred || lbOriginOf(baseUrl) !== lbOriginOf(lbDocFor.by)));
+                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred }) + "' }, '*');" : '';
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -9120,7 +9530,7 @@ addEventListener('unhandledrejection', e => { try { window.__perr.push('REJECT: 
 // and streams route to the real proxy instead of a middle frame that ignores
 // them. Limitless replies to ev.source, so each frame gets its own responses.
 const parent = window.top;
-
+${hello}
 const Base64=(()=>{const C='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';const E=new Uint8Array(256);for(let i=0;i<C.length;i++)E[C.charCodeAt(i)]=i;E['='.charCodeAt(0)]=0;function encode(input){let bytes=typeof input==='string'?(()=>{const b=new Uint8Array(input.length);for(let i=0;i<input.length;i++)b[i]=input.charCodeAt(i)&0xff;return b;})():input instanceof ArrayBuffer?new Uint8Array(input):input;const len=bytes.length,rem=len%3,end=len-rem,out=new Array((Math.floor(len/3)*4)+(rem?4:0));let o=0;for(let i=0;i<end;i+=3){const b0=bytes[i],b1=bytes[i+1],b2=bytes[i+2];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4|b1>>4];out[o++]=C[(b1&15)<<2|b2>>6];out[o++]=C[b2&63];}if(rem===1){const b0=bytes[end];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4];out[o++]='=';out[o++]='=';}else if(rem===2){const b0=bytes[end],b1=bytes[end+1];out[o++]=C[b0>>2];out[o++]=C[(b0&3)<<4|b1>>4];out[o++]=C[(b1&15)<<2];out[o++]='=';}return out.join('');}function decode(b64){if(b64 instanceof ArrayBuffer)return new Uint8Array(b64);if(!b64)return new Uint8Array(0);b64=b64.replace(/\\s/g,'');const r=b64.length%4;if(r===2)b64+='==';else if(r===3)b64+='=';const len=b64.length;let bl=(len/4)*3;if(b64[len-1]==='=')bl--;if(b64[len-2]==='=')bl--;const out=new Uint8Array(bl);let o=0;for(let i=0;i<len;i+=4){const e0=E[b64.charCodeAt(i)],e1=E[b64.charCodeAt(i+1)],e2=E[b64.charCodeAt(i+2)],e3=E[b64.charCodeAt(i+3)];out[o++]=(e0<<2)|(e1>>4);if(o<bl)out[o++]=((e1&15)<<4)|(e2>>2);if(o<bl)out[o++]=((e2&3)<<6)|e3;}return out;}function decodeToString(b64){const bytes=decode(b64);let s='';const CH=32768;for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return s;}return{encode,decode,decodeToString};})();
 
 const BASE = ${JSON.stringify(baseUrl)};
@@ -9139,6 +9549,35 @@ const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
 ${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: css + reviewed scriptlets for this host (empty unless features.fixPacks)
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
 const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
+const LB_ISO = ${JSON.stringify(!!window.LB_iso)};   // features.isolate: this document is on the view origin and cannot touch the app
+const LB_CHALLENGE = ${JSON.stringify(LB_CHALLENGE_HOSTS)};
+const LB_VISFIRST = ${JSON.stringify(window.LB_features.visibleFirst === true)};
+const lbBlobMap = window.__lbBlobMap || new Map(); delete window.__lbBlobMap;   // isolate: app blob: URL -> the one made on this origin
+async function lbMint(list) {
+  const re = new RegExp(${JSON.stringify(window.LB_iso ? window.LB_iso.blobRe : '(?!)')}, 'g'), swap = t => t.replace(re, u => lbBlobMap.get(u) || u);
+  for (const [u, b, nested] of list) if (!lbBlobMap.has(u)) lbBlobMap.set(u, URL.createObjectURL(nested ? new Blob([swap(await b.text())], { type: b.type }) : b));
+  return swap;
+}
+if (LB_ISO) {   // what the app used to read from this document, pushed instead; and what it used to call on it
+  const st = { y: 0, audio: false, touched: false, big: false };
+  const push = () => { st.y = window.scrollY || 0; window.top.postMessage({ t: 'lbst', ...st }, '*'); };
+  addEventListener('scroll', push, { passive: true });
+  addEventListener('input', () => { st.typed = [...document.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) || [...document.querySelectorAll('[contenteditable=""], [contenteditable="true"]')].some(e => (e.textContent || '').trim() !== ''); push(); }, true);
+  let muted = false; addEventListener('play', e => { if (muted && e.target) e.target.muted = true; }, true);
+  addEventListener('load', () => setTimeout(() => { const b = document.body; if (window.__perr && window.__perr.length && b && !b.innerText.trim() && !b.querySelector(':not(script,style,noscript,link,meta)')) { st.blank = true; push(); } }, 1500));
+  for (const ev of ['play', 'pause', 'volumechange']) addEventListener(ev, () => { const on = [...document.querySelectorAll('video, audio')].filter(m => !m.paused && !m.ended); st.media = on.length > 0; st.audio = on.some(m => !m.muted); push(); }, true);
+  document.addEventListener('fullscreenchange', () => { st.big = !!document.fullscreenElement && [...document.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight / 2; }); push(); });
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) addEventListener(ev, () => { st.touched = true; push(); }, { capture: true, once: true, passive: true });
+  addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window.top || !d) return;
+    if (d.type === 'limitless:scrollY') window.scrollTo(0, Number(d.y) || 0);
+    else if (d.type === 'limitless:print') window.print();
+    else if (d.type === 'limitless:setMuted') { muted = !!d.muted; document.querySelectorAll('video, audio').forEach(m => { m.muted = muted; }); }
+    else if (d.type === 'limitless:pause') document.querySelectorAll('video, audio').forEach(m => m.pause());
+    else if (d.type === 'limitless:getHtml') window.top.postMessage({ t: 'lbhtml', html: '<!doctype html>\\n' + document.documentElement.outerHTML }, '*');
+  });
+}
 const LB_MEDIASTREAM = ${JSON.stringify(LBF.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
 const LB_MEMTRIM = ${JSON.stringify(window.LB_features.memTrim === true)};   // EN-9: a runtime stylesheet blob is revoked once its link loaded
@@ -9210,18 +9649,18 @@ function lbResp(r, asked, final) {
   return copy(r);
 }
 const LB_NODIRECT = ${JSON.stringify(window.LB_features.noDirect !== false)};   // L1: a script the proxy cannot fetch is never loaded directly
-const INIT_COOKIES = ${JSON.stringify((() => { try { return getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
-const INIT_LS = ${JSON.stringify((() => { try { return getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
+const INIT_COOKIES = ${JSON.stringify((() => { try { return nocred ? '' : getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
+const INIT_LS = ${JSON.stringify((() => { try { return nocred ? {} : getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
 
 function shouldSkip(url) {
   if (YT_BLOCK) { try { const y = new URL(url).hostname.toLowerCase(); if (YT_HOSTS.some(d => y === d || y.endsWith('.' + d))) return true; } catch {} }
   if (!BLOCK_ENABLED) return false;
   try {
     const uo = new URL(url), h = uo.hostname.toLowerCase();
-    try { if (window.top.LB_isChallengeHost(h, uo.pathname)) return false; } catch {}
-    let bl = null; try { bl = window.top.LB_blocklist; } catch {}
+    if (LB_CHALLENGE.some(d => h === d || h.endsWith('.' + d)) || ((h === 'google.com' || h === 'www.google.com') && /^\\/recaptcha\\//.test(uo.pathname))) return false;
+    let bl = null; try { bl = window.top.LB_blocklist; } catch {}   // isolate: throws, the app blocks by its full list when the request arrives
     const hit = SKIP.some(d => h.includes(d)) || (bl && bl.loaded() ? bl.hostBlocked(h) : SKIP_LEGACY.some(d => h.includes(d)));
-    if (hit) { try { window.top.LB_adstats.hit(url); } catch {} }
+    if (hit) { if (LB_ISO) parent.postMessage({ t: 'adhit', u: String(url) }, '*'); else try { window.top.LB_adstats.hit(url); } catch {} }
     return hit;
   } catch { return false; }
 }
@@ -9341,7 +9780,7 @@ if (LB_PF_MANY) lbPfGuard(window, pfx, LB_PF);
 // (sessionStorage): stays in-memory/ephemeral, matching real session semantics.
 const mkStore = (getNative, persist) => {
   let nat = null;
-  try { nat = LB_PRIVATE ? null : getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
+  try { nat = LB_PRIVATE || (LB_ISO && persist) ? null : getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
   const mem = new Map();
   if (persist && !nat) { try { for (const k in INIT_LS) mem.set(k, String(INIT_LS[k])); } catch (e) {} }
   const post = m => { if (persist) { try { parent.postMessage(m, '*'); } catch (e) {} } };
@@ -9538,7 +9977,7 @@ window.addEventListener('message', e => {
       else if (g.err) { try { g.err({ code: d.code || 2, message: d.message || '', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); } catch(err) {} }
     }
   }
-  if (d.t === 'r') { const p = pending.get(d.i); if (p) { pending.delete(d.i); clearTimeout(p.tm); d.e ? p.rj(new Error(d.e)) : p.rs(d); } }
+  if (d.t === 'r') { const p = pending.get(d.i); if (p) { pending.delete(d.i); clearTimeout(p.tm); if (d.e) p.rj(new Error(d.e)); else if (d.lbBlobs && d.lbBlobs.length) lbMint(d.lbBlobs).then(swap => { d.d = swap(d.d); p.rs(d); }, p.rj); else p.rs(d); } }
   if (d.t === 'ext:bridgeResp') { const rr = __extPending.get(d.i); if (rr) { __extPending.delete(d.i); rr(d.result); } }
   if (d.t === 'ext:tabMsg') { const arr = __extMsgListeners[d.extId] || []; arr.slice().forEach(fn => { try { fn(d.msg, { id: d.extId }, function(){}); } catch(e){} }); }
   if (d.t === 'sse') { const h = sseHandlers.get(d.i); if (h) { if (d.error) { h.onerror?.(new Event('error')); sseHandlers.delete(d.i); } else if (d.done) { sseHandlers.delete(d.i); } else if (d.chunk) { h.onchunk?.(d.chunk); } } }
@@ -9807,7 +10246,7 @@ async function lbPostForm(action, fd, enctype, extra) {
 // the images the frame promoted from the lazy margin. Off: false, the request is byte for byte what it was.
 function _lbInView(el) {
   try {
-    if (el.tagName !== 'IMG' || window.top.LB_features.visibleFirst !== true) return false;
+    if (el.tagName !== 'IMG' || !LB_VISFIRST) return false;
     const r = el.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && (r.width > 0 || r.height > 0);
   } catch (e) { return false; }
@@ -9870,13 +10309,14 @@ window.fetch = async function(input, init = {}) {
       parent.postMessage({ t: 'stream', media: 1, i, url, opts: { method, headers } }, '*');
     });
   }
+  const lbHow = () => { const m = init.mode || (isRequest && input.mode) || 'cors'; return { mode: m === 'no-cors' ? 'opaque' : m, credentials: init.credentials || (isRequest && input.credentials) || 'same-origin' }; };
   const wantsStream = headers['accept']?.includes('text/event-stream') || headers['Accept']?.includes('text/event-stream');
   if (wantsStream) {
     return new Promise((resolve, reject) => {
       const i = ++rid; let responseHeaders = {}; let status = 200; let controller;
       const stream = new ReadableStream({ start(c) { controller = c; }, cancel() { streamHandlers.delete(i); } });
       streamHandlers.set(i, { onstart: (s, h) => { status = s; responseHeaders = h; }, ondata: (arr) => { controller?.enqueue(arr); }, onend: () => { controller?.close(); }, onerror: (e) => { controller?.error(e); reject(e); } });
-      parent.postMessage({ t: 'stream', i, url, opts: { method, headers, body } }, '*');
+      parent.postMessage({ t: 'stream', i, url, opts: { method, headers, body, ...lbHow() } }, '*');
       setTimeout(() => { resolve(lbResp(new Response(stream, { status, headers: new Headers(responseHeaders) }), url)); }, 50);
     });
   }
@@ -9884,10 +10324,11 @@ window.fetch = async function(input, init = {}) {
   // fetches don't hang on a promise that only settles after the 45s req() timeout.
   const signal = init.signal || (isRequest ? input.signal : null);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const reqPromise = req(url, { method, headers, body }, body != null ? signal : null);   // BF-8: an aborted upload stops on the network too
+  const reqPromise = req(url, { method, headers, body, ...lbHow() }, body != null ? signal : null);   // BF-8: an aborted upload stops on the network too
   const r = await (signal
     ? Promise.race([reqPromise, new Promise((_, rj) => signal.addEventListener('abort', () => rj(new DOMException('Aborted', 'AbortError')), { once: true }))])
     : reqPromise);
+  if (r.o) { const o = new Response(null); Object.defineProperties(o, { type: { value: 'opaque' }, status: { value: 0 }, ok: { value: false } }); return o; }
   const arr = Base64.decode(r.d || '');
   const st = r.s || 200;
   return lbResp(new Response([204, 205, 304].includes(st) ? null : arr, { status: st, headers: new Headers(r.h || {}) }), url, r.u);   // a null-body status with a body throws
@@ -9900,7 +10341,7 @@ window.EventSource = class extends EventTarget {
     const i = ++rid; this._id = i; let buffer = ''; let lastEventId = ''; let eventType = 'message'; let data = '';
     const processLine = (line) => { if (line === '') { if (data) { const evt = new MessageEvent(eventType, { data: data.slice(0, -1), lastEventId }); this.dispatchEvent(evt); if (eventType === 'message' && this.onmessage) this.onmessage(evt); } data = ''; eventType = 'message'; } else if (line.startsWith('data:')) { data += line.slice(5).trim() + '\\n'; } else if (line.startsWith('event:')) { eventType = line.slice(6).trim(); } else if (line.startsWith('id:')) { lastEventId = line.slice(3).trim(); } };
     sseHandlers.set(i, { onchunk: (chunk) => { buffer += chunk; const lines = buffer.split('\\n'); buffer = lines.pop() || ''; lines.forEach(processLine); }, onerror: (e) => { this.readyState = 2; this.dispatchEvent(new Event('error')); if (this.onerror) this.onerror(e); } });
-    parent.postMessage({ t: 'sse', i, url: this.url, headers: {} }, '*');
+    parent.postMessage({ t: 'sse', i, url: this.url, headers: {}, cred: this.withCredentials }, '*');
     setTimeout(() => { this.readyState = 1; this.dispatchEvent(new Event('open')); if (this.onopen) this.onopen(new Event('open')); }, 100);
   }
   close() { this.readyState = 2; sseHandlers.delete(this._id); }
@@ -9993,7 +10434,7 @@ window.XMLHttpRequest = function() {
     if (body) { const total = body.size || body.byteLength || body.length || 1000; up('loadstart', total, 0); up('progress', total, total); up('load', total, total); up('loadend', total, total); }
     setReady(1);
     try {
-      const r = await req(url, { method, headers: reqH, body }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {}; respUrl = String(r.u || url).split('#')[0];
+      const r = await req(url, { method, headers: reqH, body, mode: 'cors', credentials: xhr.withCredentials ? 'include' : 'same-origin' }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {}; respUrl = String(r.u || url).split('#')[0];
       setReady(2); setReady(3);
       const arr = Base64.decode(r.d || '');
       fire('progress', { lengthComputable: true, loaded: arr.length, total: arr.length });
@@ -10653,7 +11094,7 @@ if (window.parent !== window) {
 }
 
 // LD-14: embeds the app held back (data-lb-lazyframe) start near the viewport (LB_LAZY.margin percent) or 8 s after load.
-const LB_LAZYFRAMES = ${JSON.stringify(window.LB_features.lazyFrames === true)};
+const LB_LAZYFRAMES = ${JSON.stringify(window.LB_features.lazyFrames === true || !!window.LB_iso)};
 if (LB_LAZYFRAMES) {
   const pend = new Set(); let raf = 0;
   const start = el => { pend.delete(el); const u = el.getAttribute('data-lb-lazyframe'); el.removeAttribute('data-lb-lazyframe'); if (u) el.src = u; };
@@ -10667,7 +11108,8 @@ if (LB_LAZYFRAMES) {
     }
   };
   const sched = () => { if (!raf) raf = requestAnimationFrame(check); };
-  const scan = () => { document.querySelectorAll('iframe[data-lb-lazyframe]').forEach(el => pend.add(el)); sched(); };
+  // isolate holds cross-site frames back too, only so they are built as separate origins: eager ones, and all with lazyFrames off, start at once
+  const scan = () => { document.querySelectorAll('iframe[data-lb-lazyframe]').forEach(el => (${window.LB_features.lazyFrames !== true} || el.getAttribute('loading') === 'eager') ? start(el) : pend.add(el)); sched(); };
   addEventListener('scroll', sched, true); addEventListener('resize', sched);
   addEventListener('load', () => { scan(); setTimeout(() => [...pend].forEach(start), 8000); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
@@ -11439,7 +11881,7 @@ function lbWkIn(map, base) {
     const isR = input instanceof Request, u = isR ? input.url : abs(input); if (own(u)) return nFetch.call(S, input, init);
     const rq = isR ? new Request(input, init) : new Request(u, init), h = {}; rq.headers.forEach((v, k) => { h[k] = v; });
     const b = /^(GET|HEAD)$/i.test(rq.method) ? null : await rq.arrayBuffer(), sg = rq.signal; if (sg.aborted) throw new DOMException('Aborted', 'AbortError');
-    const i = ++n, d = await new Promise((rs, rj) => { calls.set(i, { rs, rj }); sg.addEventListener('abort', () => { calls.delete(i); rj(new DOMException('Aborted', 'AbortError')); }, { once: true }); send({ k: 'f', i, u, m: rq.method, h, b }, b ? [b] : []); });
+    const i = ++n, d = await new Promise((rs, rj) => { calls.set(i, { rs, rj }); sg.addEventListener('abort', () => { calls.delete(i); rj(new DOMException('Aborted', 'AbortError')); }, { once: true }); send({ k: 'f', i, u, m: rq.method, h, b, c: rq.credentials }, b ? [b] : []); });
     const r = new Response(d.b, { status: d.s, headers: d.h }); try { Object.defineProperty(r, 'url', { value: u }); } catch (e) {} return r;
   };
   S.XMLHttpRequest = class XMLHttpRequest extends EventTarget {
@@ -11454,7 +11896,7 @@ function lbWkIn(map, base) {
     async send(body) {
       const a = this._a = new AbortController(); let tm, late = false; if (this.timeout) tm = setTimeout(() => { late = true; a.abort(); }, this.timeout);
       try {
-        const r = this._r = await S.fetch(this._u, { method: this._m, headers: this._h, body: /^(GET|HEAD)$/i.test(this._m) ? undefined : body, signal: a.signal });
+        const r = this._r = await S.fetch(this._u, { method: this._m, headers: this._h, body: /^(GET|HEAD)$/i.test(this._m) ? undefined : body, signal: a.signal, credentials: this.withCredentials ? 'include' : 'same-origin' });
         this.status = r.status; this.statusText = r.statusText; this.responseURL = this._u; this._s(2);
         const buf = await r.arrayBuffer(); if (a.signal.aborted) throw new DOMException('Aborted', 'AbortError'); this._s(3); this._f('progress', { lengthComputable: true, loaded: buf.byteLength, total: buf.byteLength });
         const t = this.responseType; if (t === 'arraybuffer') this.response = buf; else if (t === 'blob') this.response = new Blob([buf], { type: r.headers.get('content-type') || '' });
@@ -11478,7 +11920,7 @@ function lbWkPort(port) {   // the page's side: everything goes through the hook
   port.onmessage = async (ev) => { const d = ev.data, i = d.i;
     if (d.k === 'f') { try {
       const h = d.h; let body; if (d.b && d.b.byteLength) { body = Base64.encode(new Uint8Array(d.b)); h['__body_b64__'] = '1'; }
-      const r = await window.fetch(d.u, { method: d.m, headers: h, body }), rh = {}; r.headers.forEach((v, k) => { rh[k] = v; });
+      const r = await window.fetch(d.u, { method: d.m, headers: h, body, credentials: d.c || 'same-origin' }), rh = {}; r.headers.forEach((v, k) => { rh[k] = v; });
       port.postMessage({ i, s: r.status, h: rh, b: r.body }, r.body ? [r.body] : []);
     } catch (e) { port.postMessage({ i, e: e.message || 'Failed to fetch' }); } return; }
     if (d.k === 'wo') { const s = new window.WebSocket(d.u, d.p); s.binaryType = 'arraybuffer'; ws.set(i, s);
@@ -12030,7 +12472,7 @@ parent.postMessage({ t: 'ready' }, '*');
 
             // features.frameNet: a nested frame's own <script src> and stylesheets come through the proxy too (reCAPTCHA's box loads its code this way).
             // Scripts become data: URLs in place, so order, defer and async stay; the frame runtime loads the marked stylesheets.
-            async function lbFrameSubs(idoc, iu, signal) {
+            async function lbFrameSubs(idoc, iu, signal, by) {
                 const abs = (v) => { try { const u = new URL(v, iu).href; return /^https?:/i.test(u) ? u : null; } catch (e) { return null; } };
                 idoc.querySelectorAll('link[rel~="stylesheet" i][href]').forEach(l => { const u = abs(l.getAttribute('href')); if (!u) return; l.removeAttribute('href'); if (!shouldSkip(u)) { l.setAttribute('data-original-href', u); l.setAttribute('data-lb-css', ''); } });
                 idoc.querySelectorAll('style').forEach(st => {   // shown at once without its files; the runtime puts the full text back with every file proxied
@@ -12045,7 +12487,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     if (shouldSkip(u)) { sc.remove(); return; }
                     if ((sc.getAttribute('type') || '').toLowerCase() === 'module') { try { const m = await proxyEsmModule(u); if (m !== u) sc.setAttribute('src', m); } catch (e) {} return; }
                     let tm; try {
-                        const r = await Promise.race([queueFetch(u, signal ? { signal } : {}, PRIORITY.js), new Promise((_, rj) => { tm = setTimeout(() => rj(new Error('script fetch timeout')), 12000); })]);
+                        const r = await Promise.race([queueFetch(u, { ...(signal ? { signal } : {}), ...(by ? { __by: by } : {}) }, PRIORITY.js), new Promise((_, rj) => { tm = setTimeout(() => rj(new Error('script fetch timeout')), 12000); })]);
                         if (r.buf && r.buf.byteLength && (r.status || 200) < 400) sc.setAttribute('src', 'data:text/javascript;charset=utf-8;base64,' + Base64.encode(new Uint8Array(r.buf)));
                     } catch (e) { sc.setAttribute('data-lb-late', '1'); } finally { clearTimeout(tm); }
                 }));
@@ -12056,12 +12498,12 @@ parent.postMessage({ t: 'ready' }, '*');
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
             // the runtime 'proxyframe' handler so NO iframe, static or created at
             // runtime, ever loads a real cross-origin URL directly.
-            async function buildProxiedIframeHtml(iu, signal, po) {
+            async function buildProxiedIframeHtml(iu, signal, po, by, nocred) {
                 if (shouldSkip(iu)) return null;
                 let ir;
                 try {
                     ir = await Promise.race([
-                        queueFetch(iu, signal ? { signal } : {}, PRIORITY.html),
+                        queueFetch(iu, { ...(signal ? { signal } : {}), ...(by ? { __by: by, __mode: 'frame', __nocred: nocred } : {}) }, PRIORITY.html),
                         new Promise((_, rj) => setTimeout(() => rj(new Error('iframe fetch timeout')), 12000))
                     ]);
                 } catch (e) { return null; }
@@ -12075,10 +12517,12 @@ parent.postMessage({ t: 'ready' }, '*');
                 const icsp = idoc.createElement('meta'); icsp.setAttribute('http-equiv', 'Content-Security-Policy'); icsp.setAttribute('content', lbFrameCsp()); idoc.head.insertBefore(icsp, idoc.head.firstChild);   // recurse the no-direct-frame-load guarantee
                 const iBlock = blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch (e) { return false; } })());
                 const ips = idoc.createElement('script');
+                lbDocFor = by ? { by, nocred } : null;
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
+                lbDocFor = null;
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
                 if (po) { const pos = idoc.createElement('script'); pos.textContent = 'window.__lbPO=' + JSON.stringify(po) + ';'; idoc.head.insertBefore(pos, idoc.head.firstChild); }   // BX-1: the page's origin, for the widget's postMessage hooks
-                if (window.LB_features.frameNet === true) await lbFrameSubs(idoc, iu, signal);
+                if (window.LB_features.frameNet === true) await lbFrameSubs(idoc, iu, signal, by);
                 try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                 idoc.querySelectorAll('img, video, audio, source').forEach(el => {
                     ['src', 'poster'].forEach(attr => { const v = el.getAttribute(attr); if (v && !/^(data:|blob:)/i.test(v)) { el.removeAttribute(attr); el.setAttribute('data-lb-' + attr, v); } });
@@ -12100,11 +12544,42 @@ parent.postMessage({ t: 'ready' }, '*');
                 // frame receives only its own responses.
                 const _replyTo = ev.source;
 
+                // isolate: who is asking comes from the app's own notes about the window, never from the message
+                let who = null;
+                if (window.LB_iso && ev.origin !== location.origin) {
+                    if (d.t === 'lbhello') { const id = lbKeys.get(d.k); if (id && (ev.origin === 'null' || window.LB_iso.originFor(id) === ev.origin)) lbWho.set(ev.source, id); return; }
+                    who = lbWhoIs(ev);
+                    if (!who) { lbRefused('unknown window', d.t); return; }
+                    if (d.t === 'n' && !who.viewer && !/^https?:\/\//i.test(String(d.u))) return lbRefused('navigation to a non-web address', d.t);
+                    if (d.t === 'uc' && lbOriginOf(d.u) !== who.origin) return lbRefused('address of another origin', who.origin);
+                    const acted = !navigator.userActivation || navigator.userActivation.isActive;
+                    if (d.t === 'popen' && !acted) { lbRefused('popup without a click', who.origin); lbPostTo(_replyTo, { t: 'pclosed', pid: d.pid }, '*'); return; }
+                    if (d.t === 'limitless:download' && !acted) { if (who.downloaded) return lbRefused('second download without a click', who.origin); who.downloaded = true; }   // Chrome allows one
+                    if (/^ext(install|query|remove)$/.test(d.t) && (who.origin !== 'https://chromewebstore.google.com' || (d.t !== 'extquery' && !acted))) return lbRefused('extension control', who.origin);
+                    if (d.t === 'ext:bridge' && !(typeof LimitlessExt !== 'undefined' && LimitlessExt.runsOn(d.payload && d.payload.id, who.url))) return lbRefused('extension bridge', who.origin);
+                    if (d.t === 'lbw') return lbRefused('lane worker', who.origin);
+                    if (d.t === 'geo' && !lbGeoOk.has(who.origin)) {
+                        if (acted && confirm(who.origin + ' wants to know your location.')) lbGeoOk.add(who.origin);
+                        else { lbRefused('location', who.origin); lbPostTo(_replyTo, { t: 'geoResp', i: d.i, code: 1, message: 'User denied Geolocation' }, '*'); return; }
+                    }
+                    if (who.nocred && /^(cookieSet|lsSet|lsRemove|lsClear)$/.test(d.t)) return;
+                }
+                const stillThere = () => !who || lbWhoIs(ev) === who;   // a late answer never reaches the next page in the same frame
+
+                if (d.t === 'adhit') { LB_adstats.hit(String(d.u)); return; }
+                if (d.t === 'lbvnote') { window.LB_videoNote?.(window.LB_videoConfig?.(pageUrl).cap); return; }
+                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBlank = d.blank === true; f.__lbTyped = d.typed === true; f.__lbMedia = d.media === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
+                if (d.t === 'lbhtml') { if (ev.source === frame.contentWindow && lbHtmlWait) lbHtmlWait(String(d.html)); return; }
                 if (d.t === 'cspblock') { if (window.LB_features.lockdown === true) lbLockdownNote(d.u); return; }
                 if (d.t === 'popen') { lbPopupOpen(_replyTo, d.pid, d.u); return; }
                 if (d.t === 'popnav' || d.t === 'pmo' || d.t === 'pclose') { lbPopupMsg(_replyTo, d); return; }
                 // A parked opener keeps its page alive but must not steer the active (popup) tab: only fetch and storage traffic passes.
                 if ((lbPopups.size && lbIsParked(_replyTo) || lbLive.isKept(_replyTo)) && !LB_PARK_OK.has(d.t)) return;
+                // BF-3: a click or key in the other side makes it the active one first; otherwise it may only fetch and store
+                if (lbSplit.isSide(_replyTo)) {
+                    if (document.activeElement === lbSplit.el) lbSplit.focus();
+                    else if (!LB_PARK_OK.has(d.t) || d.t === 'uc' || d.t === 'rl') return;
+                }
 
                 if (d.t === 'vpimg' || d.t === 'cls') { if (ev.source === frame.contentWindow) lbPerfVp(d); return; }
                 if (d.t === 'hp') { if (ev.source === frame.contentWindow && typeof d.u === 'string') lbPf.hover(d.u); return; }
@@ -12129,7 +12604,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 if (d.t === 'notify') {
                     // Generic page notification (Notification shim + SW registration.showNotification).
                     if (!('Notification' in window) || Notification.permission === 'denied') return;
-                    const show = () => { try { new Notification(String(d.title || ''), { body: String(d.body || '') }); } catch (e) {} };
+                    const show = () => { try { new Notification((who ? new URL(who.url).host + ': ' : '') + String(d.title || ''), { body: String(d.body || '') }); } catch (e) {} };
                     if (Notification.permission === 'granted') show();
                     else Notification.requestPermission().then(p => { if (p === 'granted') show(); });
                     return;
@@ -12196,16 +12671,20 @@ parent.postMessage({ t: 'ready' }, '*');
                         lbQAborts.set(i, { ac, src: _replyTo });
                         msgSignal = ac.signal;
                     }
+                    const by = who ? { __by: who.url, __mode: opts?.mode || 'no-cors', __cred: opts?.credentials, __nocred: who.nocred } : null;
                     try {
-                        let r = await lbPrewarmTake(url, opts);
+                        let r = by && by.__mode !== 'no-cors' ? undefined : await lbPrewarmTake(url, opts);
+                        if (r && by) r = lbCorsIn(url, by, r);
                         if (!r) r = await queueFetch(url, {
                             method: opts?.method,
                             headers: opts?.headers,
                             body: opts?.body,
                             signal: msgSignal,
                             ...(opts?.vp && window.LB_features.visibleFirst === true ? { __vp: 2 } : {}),
-                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {})   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-Site follow its URL
+                            ...(window.LB_features.solvableChecks === true && typeof d.fu === 'string' && /^https?:\/\//i.test(d.fu) ? { __from: d.fu.split('#')[0] } : {}),   // BX-1: a widget's request is made from the widget, so Origin, Referer and Sec-Fetch-
+                            ...by   // isolate: the sender's own URL wins over anything the message saidSite follow its URL
                         }, priority);
+                        if (!stillThere()) return;
                         if (r.skipped) {
                             lbPostTo(_replyTo, {
                                 t: 'r',
@@ -12225,17 +12704,18 @@ parent.postMessage({ t: 'ready' }, '*');
                         else log(`<i class="fas fa-check" style="color:var(--ok)"></i>${url.slice(0, 45)} (${(r.buf.byteLength / 1024).toFixed(0)}K)`, "ok");
                         if (_xfer) {
                             const transferBuf = r.buf.slice(0);
-                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, u: r.finalUrl, d: transferBuf }, '*', [transferBuf]);
+                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, u: r.opaque ? undefined : r.finalUrl, d: transferBuf, o: r.opaque }, '*', [transferBuf]);
                         } else lbPostTo(_replyTo, {
                             t: 'r',
                             i,
                             s: r.status,
                             h: r.headers,
                             m: r.mime,
-                            d: b64
+                            d: b64,
+                            o: r.opaque
                         }, '*');
                     } catch (e) {
-                        if (e.name === 'AbortError') return;
+                        if (e.name === 'AbortError' || !stillThere()) return;
                         log(`<i class="fas fa-xmark" style="color:var(--err)"></i>${url.slice(0, 45)} - ${e.message}`, "err");
                         lbPostTo(_replyTo, {
                             t: 'r',
@@ -12253,7 +12733,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         if (!window.__lbEsmDyn) throw new Error('no module loader');
                         const u = await window.__lbEsmDyn(url);
                         if (!u || u === url) throw new Error('module not proxied');
-                        lbPostTo(_replyTo, { t: 'r', i, d: u }, '*');
+                        lbPostTo(_replyTo, { t: 'r', i, d: u, lbBlobs: window.LB_iso ? await window.LB_iso.pack(u) : undefined }, '*');
                     } catch (e) { lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*'); }
                     return;
                 }
@@ -12269,7 +12749,10 @@ parent.postMessage({ t: 'ready' }, '*');
                     const msgSignal = tabAbortControllers.get(msgTabId)?.signal || abortCtrl?.signal;
                     try {
                         const _late = lbLateJs.get(url); lbLateJs.delete(url);
-                        const r = await (_late || queueFetch(url, { signal: msgSignal }, PRIORITY.js));
+                        const by = who ? { __by: who.url, __nocred: who.nocred } : null;
+                        let r = await (_late || queueFetch(url, { signal: msgSignal, ...by }, PRIORITY.js));
+                        if (_late && by) r = lbCorsIn(url, by, r);
+                        if (!stillThere()) return;
                         if (r.skipped || !r.buf || !r.buf.byteLength || r.status >= 400) { lbPostTo(_replyTo, { t: 'r', i, e: 'empty' }, '*'); return; }   // Chrome never runs an error page as a script
                         // CL-10: chunkTasks moves the rewrite to the Worker and slices decode, encode and base64 (same bytes, no task of 1 to 4 s)
                         const _chunk = lbChunkOn() && r.buf.byteLength >= LB_CHUNK_MIN;
@@ -12302,12 +12785,13 @@ parent.postMessage({ t: 'ready' }, '*');
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
-                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? d.po : '');
+                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined);
+                        if (!stillThere()) return;
                         const vu = lbUrl(url), vendor = !!vu && window.LB_isChallengeHost(vu.hostname, vu.pathname);
                         if (vendor) lbMarkChecked(pageUrl);   // a page with a check widget keeps one relay and the browser's own identity
                         const sec = vendor && window.LB_features.secureChecks === true;
                         const lu = html && !sec && window.LB_features.swDoc === true && window.LB_swDoc ? await window.LB_swDoc.put(html) : null;   // swDoc: the frame is its own lane document
-                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined, s: sec || undefined }, '*');
+                        lbPostTo(_replyTo, { t: 'r', i, d: lu ? '' : (html || ''), u: lu || undefined, s: sec || undefined, lbBlobs: window.LB_iso && html ? await window.LB_iso.pack(html) : undefined }, '*');
                     } catch (e) {
                         if (e.name === 'AbortError') return;
                         lbPostTo(_replyTo, { t: 'r', i, e: e.message }, '*');
@@ -12315,32 +12799,32 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
                 if (d.t === "sse") {
-                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
+                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'cors', __cred: d.cred ? 'include' : 'same-origin', __nocred: who.nocred }, lbSplit.dest(_replyTo));
                     return;
                 }
                 if (d.t === "streamCancel") { lbMediaAborts.get(d.i)?.abort(); return; }
                 if (d.t === "stream") {
-                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal); return; }
-                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal);
+                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'no-cors', __nocred: who.nocred }, lbSplit.dest(_replyTo)); return; }
+                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: d.opts?.mode || 'cors', __cred: d.opts?.credentials, __nocred: who.nocred }, lbSplit.dest(_replyTo));
                     return;
                 }
                 if (d.t === "ws") {
-                    if (d.a === "open") handleWsOpen(d.i, d.url, d.protocols);
-                    else if (d.a === "send") handleWsSend(d.i, d.d, d.b64);
-                    else if (d.a === "close") handleWsClose(d.i, d.code, d.reason);
+                    if (d.a === "open") handleWsOpen(d.i, d.url, d.protocols, lbSplit.elOf(_replyTo));
+                    else if (d.a === "send") handleWsSend(d.i, d.d, d.b64, lbSplit.elOf(_replyTo));
+                    else if (d.a === "close") handleWsClose(d.i, d.code, d.reason, lbSplit.elOf(_replyTo));
                     return;
                 }
                 if (d.t === "cookieSet") {
-                    const origin = d.origin || (pageUrl ? new URL(pageUrl).origin : "");
+                    const origin = who ? who.origin : d.origin || (pageUrl ? new URL(pageUrl).origin : "");
                     if (origin && d.cookie) {
                         updateCookie(origin, d.cookie);
                         syncCookiesToFrame(origin);
                     }
                     return;
                 }
-                if (d.t === "lsSet") { if (d.origin) setPageLSItem(d.origin, d.k, d.v); return; }
-                if (d.t === "lsRemove") { if (d.origin) removePageLSItem(d.origin, d.k); return; }
-                if (d.t === "lsClear") { if (d.origin) clearPageLS(d.origin); return; }
+                if (d.t === "lsSet") { const o = who ? who.origin : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
+                if (d.t === "lsRemove") { const o = who ? who.origin : d.origin; if (o) removePageLSItem(o, d.k); return; }
+                if (d.t === "lsClear") { const o = who ? who.origin : d.origin; if (o) clearPageLS(o); return; }
                 if (d.t === 'extinstall') {
                     // In-page "Add to Limitless" button on Chrome Web Store detail pages.
                     try { if (typeof LimitlessExt !== 'undefined' && LimitlessExt._installUI) LimitlessExt._installUI(d.u || pageUrl, _replyTo); } catch (e) {}
@@ -12407,6 +12891,7 @@ parent.postMessage({ t: 'ready' }, '*');
                             try { updateBookmarkButton(); } catch {}
                         }
                     }
+                    if (who) lbNavFrom = { url: normUrl(d.u), by: who.url };
                     go(d.u, true, d.m, d.b);
                     return;
                 }
@@ -13040,7 +13525,28 @@ _VIEWER_DL_JS +
 
 
             // ── Load a viewer page into the iframe ────────────────────────
+            const lbAssetBlobs = new Map();
+            async function lbAssetBlob(u) {
+                if (!lbAssetBlobs.has(u)) lbAssetBlobs.set(u, (async () => {
+                    let r = await fetch(u); if (!r.ok) throw new Error('asset ' + r.status);
+                    let b = await r.blob();
+                    if (/css/.test(b.type)) {   // its fonts first: they are refused to another origin
+                        let css = await b.text();
+                        for (const m of new Set(Array.from(css.matchAll(/url\((['"]?)((?!data:)[^'")]+\.woff2)\1\)/g), (x) => x[2]))) css = css.split(m).join(await lbAssetBlob(new URL(m, u).href));
+                        b = new Blob([css], { type: 'text/css' });
+                    }
+                    return URL.createObjectURL(b);
+                })());
+                return lbAssetBlobs.get(u);
+            }
             async function loadViewerPage(html, title, url, initiatorTabId) {
+                if (window.LB_iso) for (const u of [LB_FA, LB_PDFJS + 'pdf.min.mjs', LB_PDFJS + 'pdf.worker.min.mjs']) {
+                    if (html.includes(u)) { try { html = html.split(u).join(await lbAssetBlob(u)); } catch (_) {} }
+                }
+                if (window.LB_iso) {   // our viewer page: no network of its own, but it may download and open File Settings
+                    const hi = '<script>window.top.postMessage({t:"lbhello",k:"' + lbKey(url, { viewer: true, nocred: true }) + '"},"*")</scr' + 'ipt>';
+                    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + hi) : hi + html;
+                }
                 const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
                 const blobUrl = (window.LB_features.swDoc === true && window.LB_swDoc && await window.LB_swDoc.put(html)) || URL.createObjectURL(blob);
                 // Navigated away while this loaded → attribute the result to ITS tab,
@@ -13225,6 +13731,7 @@ _VIEWER_DL_JS +
                 } catch (_) { return 'x'; }
             }
             function lbPcWatch(pc) {   // note the first touch of the page by the member
+                lbPcCur = pc;
                 try {
                     const d = frame.contentDocument; if (!d) return;
                     const t = () => { pc.touched = true; };
@@ -14080,7 +14587,7 @@ _VIEWER_DL_JS +
                         _blobLoadPending = true;
                         frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                         frame.onload = () => {
-                            try { if (hit.scrollY) frame.contentWindow.scrollTo(0, hit.scrollY); } catch (_) {}
+                            try { if (hit.scrollY) lbScrollTo(frame, hit.scrollY); } catch (_) {}
                             lbSleep.scroll(bt);
                             if (bt) applyMuteToFrame(!!bt.muted);
                             frame.onload = null;
@@ -14244,7 +14751,8 @@ _VIEWER_DL_JS +
                     const hadPass = lbHasPass(url);   // was a clearance cookie sent with this request? (read before the answer can set one)
                     const opts = {
                         signal: tabCtrl.signal,
-                        __nav: true   // top-level document (request hygiene)
+                        __nav: true,   // top-level document (request hygiene)
+                        ...(lbNavFrom && lbNavFrom.url === url ? { __by: lbNavFrom.by } : {}),   // isolate: a page sent us here, its SameSite rules apply
                     };
                     // LD-3b: stream the document into the frame as it arrives (once per navigation: a fallback sets lbStreamOff)
                     if (window.LB_features.streamDoc === true && method === "GET" && !_isRetry && lbStreamOff !== url && !lbStreamSeen.has(url) && activeTabId === initiatorTabId && !lbPcOn() && !lbPopups.size) opts.__streamDoc = true;
@@ -14425,7 +14933,7 @@ _VIEWER_DL_JS +
                             const _faceNo = isFont ? ++_cssFaces : 0;
                             if (!p) _cssBlobByUrl.set(abs, p = (async () => {
                                 try {
-                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal } : { signal: tabCtrl.signal, __img: true }, PRIORITY.font);
+                                    const r = await queueFetch(abs, isFont ? { signal: tabCtrl.signal, __by: url } : { signal: tabCtrl.signal, __by: url, __img: true }, PRIORITY.font);
                                     if (!r.buf || !r.buf.byteLength) return null;
                                     // LD-13: Data saver or the speed cap: a big face after the first two is not worth the bytes, text uses the fallback family
                                     if (isFont && _faceNo > 2 && r.buf.byteLength > 150 * 1024 && window.LB_features.fontSwap === true && (lbDataSaver() || (window.LB_speedCap && window.LB_speedCap.mbps() > 0))) return 'data:,';
@@ -14462,11 +14970,11 @@ _VIEWER_DL_JS +
                         const tagStr = (e) => '<' + e.localName + [...e.attributes].map(a => ' ' + a.name + '="' + escA(a.value) + '"').join('') + '>';
                         const abs = (v) => new URL(v, st.base).href;
                         const cssText = async (u) => {
-                            const cr = await queueFetch(u, { signal: tabCtrl.signal }, PRIORITY.css);
+                            const cr = await queueFetch(u, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                             let css = new TextDecoder().decode(cr.buf);
                             for (const im of [...css.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)['"]?\)?/gi)]) {
                                 try {
-                                    const iu = new URL(im[1], u).href, ir = await queueFetch(iu, { signal: tabCtrl.signal }, PRIORITY.css);
+                                    const iu = new URL(im[1], u).href, ir = await queueFetch(iu, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                                     if (ir.buf.byteLength > 0) css = css.replace(im[0], await rewriteCssUrls(new TextDecoder().decode(ir.buf), iu));
                                 } catch { }
                             }
@@ -14537,7 +15045,7 @@ _VIEWER_DL_JS +
                                 if (window.LB_features.blobScripts === false) fb('blobScripts off');
                                 e.setAttribute('data-original-src', js); e.removeAttribute('integrity');
                                 return (async () => {
-                                    const jsR = await Promise.race([queueFetch(js, { signal: tabCtrl.signal }, PRIORITY.js), new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))]);
+                                    const jsR = await Promise.race([queueFetch(js, { signal: tabCtrl.signal, __by: url }, PRIORITY.js), new Promise((_, rj) => setTimeout(() => rj(new Error('script fetch timeout')), window.LB_features.scriptTimeoutMs || 12000))]);
                                     if (!jsR.buf || !jsR.buf.byteLength) { e.removeAttribute('src'); return tagStr(e); }
                                     const jsText = await lbImuAsync(await rewriteJsAsync(await lbDecodeSliced(jsR.buf), lbRwPub(jsR, js)), js);
                                     const bytes = lbChunkOn() && jsText.length >= LB_CHUNK_MIN ? await lbEncodeSliced(jsText, true) : new TextEncoder().encode(jsText);
@@ -14981,7 +15489,7 @@ _VIEWER_DL_JS +
                                 if (!raw || /^(data:|blob:|javascript:|about:|#)/i.test(raw) || shouldSkip(raw)) return;
                                 const u = new URL(raw, url).href;
                                 if (_pf.has(u) || shouldSkip(u)) return;
-                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal }, prio), _progTok);
+                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __by: url, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal, __by: url, ...(prio === PRIORITY.html ? { __mode: 'frame' } : {}) }, prio), _progTok);   // only frames are fetched as html
                                 pr.catch(() => {});
                                 _pf.set(u, pr);
                                 if (prio === PRIORITY.image) {
@@ -14994,7 +15502,7 @@ _VIEWER_DL_JS +
                         cssLinks.slice(0, 60).forEach(l => kick(l.getAttribute('href'), PRIORITY.css));
                         const _sl = Math.max(1, parseInt((() => { try { return ls.getItem('limitless:render:scriptlimit'); } catch (e) { return null; } })() || '250', 10));
                         [...doc.querySelectorAll('script[src]')].slice(0, _sl).forEach(sc => kick(sc.getAttribute('src'), PRIORITY.js));
-                        doc.querySelectorAll('iframe[src]').forEach(f => { if (!lbLazyFrame(f, url)) kick(f.getAttribute('src'), PRIORITY.html); });
+                        doc.querySelectorAll('iframe[src]').forEach(f => { if (!lbLazyFrame(f, url) && !(window.LB_iso && lbSiteOf(new URL(f.getAttribute('src'), url).href) !== lbSiteOf(url))) kick(f.getAttribute('src'), PRIORITY.html); });
                         const _il = Math.max(0, parseInt((() => { try { return ls.getItem('limitless:render:imglimit'); } catch (e) { return null; } })() || (_saver ? '100' : '300'), 10));
                         const _pre = (_saver || LB_imgLane.on()) ? 0 : (window.LB_features.lazyImg === false ? _il : Math.min(_il, 24));
                         // features.lazyPrefetch (with lazyImg): only the first LB_PREWARM_TOP images in document order (likely above the fold),
@@ -15019,7 +15527,7 @@ _VIEWER_DL_JS +
                             try {
                                 const cssUrl = new URL(href, url).href;
                                 const cssR = await qf(cssUrl, {
-                                    signal: tabCtrl.signal
+                                    signal: tabCtrl.signal, __by: url
                                 }, PRIORITY.css);
                                 if (activeTabId !== initiatorTabId) return;
                                 const _cssKb = (cssR.buf.byteLength / 1024).toFixed(1);
@@ -15030,7 +15538,7 @@ _VIEWER_DL_JS +
                                 for (const im of importMatches) {
                                     try {
                                         const importUrl = new URL(im[1], cssUrl).href;
-                                        const importR = await queueFetch(importUrl, { signal: tabCtrl.signal }, PRIORITY.css);
+                                        const importR = await queueFetch(importUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.css);
                                         if (importR.buf.byteLength > 0) {
                                             let importCss = new TextDecoder().decode(importR.buf);
                                             importCss = await rewriteCssUrls(importCss, importUrl);
@@ -15184,7 +15692,7 @@ _VIEWER_DL_JS +
                             let src, pub = false, modUrl = absUrl;
                             try {
                                 const r = await Promise.race([
-                                    qf(absUrl, { signal: tabCtrl.signal }, PRIORITY.js),
+                                    qf(absUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.js),
                                     new Promise((_, rj) => setTimeout(() => rj(new Error('module fetch timeout')), 12000))
                                 ]);
                                 if (!r.buf || !r.buf.byteLength) throw new Error('empty');
@@ -15346,7 +15854,7 @@ _VIEWER_DL_JS +
                     const _blobOn = window.LB_features.blobScripts !== false;
                     const _blobScr = [];
                     await Promise.all(_toProxy.map(async ({ scr, jsUrl }) => {
-                        const fp = qf(jsUrl, { signal: tabCtrl.signal }, PRIORITY.js);
+                        const fp = qf(jsUrl, { signal: tabCtrl.signal, __by: url }, PRIORITY.js);
                         try {
                             const jsR = await Promise.race([
                                 fp,
@@ -15418,7 +15926,7 @@ _VIEWER_DL_JS +
                             try {
                                 const iu = new URL(s, url).href;
                                 if (shouldSkip(iu)) ifr.removeAttribute('src');
-                                else if (lbLazyFrame(ifr, url)) { ifr.setAttribute('data-lb-lazyframe', iu); ifr.removeAttribute('src'); }   // the runtime sets .src later, through proxyIframe
+                                else if ((window.LB_iso && lbSiteOf(iu) !== lbSiteOf(url)) || lbLazyFrame(ifr, url)) { ifr.setAttribute('data-lb-lazyframe', iu); ifr.removeAttribute('src'); }   // the runtime sets .src later, through proxyIframe
                                 else _iframesToProxy.push({ ifr, iu });
                             } catch { ifr.removeAttribute('src'); }
                         }
@@ -15436,7 +15944,7 @@ _VIEWER_DL_JS +
                     await Promise.all(_iframesToProxy.map(async ({ ifr, iu }) => {
                         try {
                             const ir = await Promise.race([
-                                qf(iu, { signal: tabCtrl.signal }, PRIORITY.html),
+                                qf(iu, { signal: tabCtrl.signal, __by: url, __mode: 'frame' }, PRIORITY.html),
                                 new Promise((_, rj) => setTimeout(() => rj(new Error('iframe fetch timeout')), 12000))
                             ]);
                             if (activeTabId !== initiatorTabId) return;
@@ -15448,7 +15956,9 @@ _VIEWER_DL_JS +
                             if (!idoc.head) idoc.documentElement.insertBefore(idoc.createElement('head'), idoc.documentElement.firstChild);
                             const ibase = idoc.createElement('base'); ibase.href = iu; idoc.head.prepend(ibase);
                             const ips = idoc.createElement('script');
+                            lbDocFor = { by: url };
                             ips.textContent = makeProxyScript(iu, blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch(e) { return false; } })()), mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
+                            lbDocFor = null;
                             idoc.head.insertBefore(ips, idoc.head.firstChild);
                             try { if (typeof LimitlessExt !== 'undefined') await LimitlessExt.injectContentScripts(idoc, iu); } catch (e) {}
                             // Same native-parser-fetch leak as the top-level doc (see comment
@@ -15497,7 +16007,7 @@ _VIEWER_DL_JS +
                             loadedImageUrls.add(imgUrl);
 
                             const imgR = await queueFetch(imgUrl, {
-                                signal: tabCtrl.signal
+                                signal: tabCtrl.signal, __by: url
                             }, PRIORITY.image);
                             if (!imgR.fromCache) {
                                 const _imgKb = (imgR.buf.byteLength / 1024).toFixed(1);
@@ -16036,6 +16546,7 @@ _VIEWER_DL_JS +
             window.addEventListener('message', function (e) {
                 // Only accept from our own frame (error pages post these)
                 if (e.source !== frame.contentWindow && e.source !== window) return;
+                if (window.LB_iso && e.origin !== location.origin) return;   // only our own error cards send these
                 if (e.data && e.data.type === 'goBack') {
                     if (histIdx > 0) {
                         histIdx--;
@@ -16669,6 +17180,7 @@ _VIEWER_DL_JS +
                 adPaused: () => isSitePaused(),
                 toggleAd: () => { updatePauseSiteBtn(); $('adblockPauseSiteBtn').click(); },
                 gameOn: () => LB_game.on(),
+                split: () => lbSplit.items(activeTabId),
             };
             try { recentSites = JSON.parse(ls.getItem('limitless:recent') || '[]'); } catch { }
             recentSites = recentSites.map(e => typeof e === 'string' ? { url: e, time: Date.now() } : e);
@@ -17841,6 +18353,7 @@ _VIEWER_DL_JS +
                             await clearCache();
                             clearTabCache();
                             updateStats();
+                            if (window.LB_iso) await window.LB_iso.wipe();
                             ls.clear();
                             log("Browser reset initiated...", "warn");
                             setTimeout(() => window.location.reload(), 500);
@@ -18605,6 +19118,18 @@ _VIEWER_DL_JS +
                 closeBtn.disabled = !canClose;
                 closeBtn.classList.toggle('disabled', !canClose);
 
+                const splitBox = $('tabCtxSplit');
+                splitBox.textContent = '';
+                const splitItems = lbSplit.items(tabId);
+                if (splitItems.length) splitBox.appendChild(Object.assign(document.createElement('div'), { className: 'tab-ctx-separator' }));
+                for (const it of splitItems) {
+                    const b = Object.assign(document.createElement('button'), { className: 'tab-ctx-item' });
+                    b.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-table-columns' }));
+                    b.appendChild(Object.assign(document.createElement('span'), { textContent: it.label }));
+                    b.onclick = () => { closeTabContextMenu(); it.run(); };
+                    splitBox.appendChild(b);
+                }
+
                 tabContextMenu.style.left = x + 'px';
                 tabContextMenu.style.top = y + 'px';
                 tabContextMenu.classList.remove('closing'); tabContextMenu.classList.add('active');
@@ -19175,15 +19700,22 @@ _VIEWER_DL_JS +
 
                 function savePageAs() {
                     try {
+                        const save = (html, title) => {
+                            const a = document.createElement('a');
+                            a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+                            a.download = ((title || 'page').replace(/[\\/:*?"<>|]/g, '_')) + '.html';
+                            a.click();
+                            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                        };
+                        if (window.LB_iso) {   // the page hands over its own markup; the name comes from the tab
+                            const title = (getActiveTab() || {}).title;
+                            lbHtmlWait = (html) => { lbHtmlWait = null; save(html, title); };
+                            lbPostTo(frame.contentWindow, { type: 'limitless:getHtml' }, '*');
+                            return;
+                        }
                         const d = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
                         if (!d) return;
-                        const html = '<!doctype html>\n' + d.documentElement.outerHTML;
-                        const b = new Blob([html], { type: 'text/html' });
-                        const a = document.createElement('a');
-                        a.href = URL.createObjectURL(b);
-                        a.download = ((d.title || 'page').replace(/[\\/:*?"<>|]/g, '_')) + '.html';
-                        a.click();
-                        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                        save('<!doctype html>\n' + d.documentElement.outerHTML, d.title);
                     } catch (_) {}
                 }
                 function copyPageUrl() {
@@ -19255,7 +19787,7 @@ _VIEWER_DL_JS +
                     SEP,
                     { zoom: true },
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) { try { window.print(); } catch (__) {} } }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) { try { window.print(); } catch (__) {} } }, { accel: 'Ctrl+P' }),
                     mi('mi:photo-camera', 'Search this tab with Google Lens', () => createTab('https://www.google.com/imghp')),
                     mi('mi:find-in-page', 'Find and edit', null, { sub: [
                         mi('mi:find-in-page', 'Find...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
@@ -20377,7 +20909,7 @@ _VIEWER_DL_JS +
                     const others = tabs.filter(o => o.id !== t.id && zenTabWsId(o) === zws.active);
                     zenMenuAt(x, y, [
                         mi('', 'New Tab Below', () => createTab()),
-                        mi('', 'Add split view...', () => zenSplit(t.id === activeTabId ? (others[0] && others[0].id) : t.id), { disabled: tabs.length < 2 }),
+                        mi('', 'Add split view...', () => (lbSplit.on() && lbSplit.allowed() ? lbSplit.open : zenSplit).call(lbSplit, t.id === activeTabId ? (others[0] && others[0].id) : t.id), { disabled: tabs.length < 2 }),
                         SEP,
                         mi('', 'Reload Tab', () => { if (t.id === activeTabId) { const r = $('reload') || $('refresh'); if (r) r.click(); else go(t.url, false); } else switchToTab(t.id); }),
                         mi('', t.muted ? 'Unmute Tab' : 'Mute Tab', () => {
@@ -20437,7 +20969,7 @@ _VIEWER_DL_JS +
                     mi('mi:key', 'Passwords', () => go('limitless://settings/privacy')),
                     mi('mi:extension', 'Extensions and Themes', () => go('limitless://settings/skins'), { accel: 'Ctrl+Shift+A' }),
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('mi:download', 'Save Page As...', savePageAs, { accel: 'Ctrl+Shift+Alt+S' }),
                     mi('mi:find-in-page', 'Find in Page...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                     { zoom: true },
@@ -21482,7 +22014,7 @@ _VIEWER_DL_JS +
                     SEP,
                     { zoom: true },
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('mi:find-in-page', 'Find and edit', null, { sub: [
                         mi('mi:find-in-page', 'Find...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                         mi('mi:content-copy', 'Copy URL', copyPageUrl)
@@ -21516,7 +22048,7 @@ _VIEWER_DL_JS +
                     mi('', 'Passwords', () => go('limitless://settings/privacy')),
                     mi('', 'Add-ons and themes', () => openPuzzlePanel($('skinPuzzleBtn')), { accel: 'Ctrl+Shift+A' }),
                     SEP,
-                    mi('', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('', 'Save page as...', savePageAs, { accel: 'Ctrl+S' }),
                     mi('', 'Find in page...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                     { zoom: true },
@@ -22867,6 +23399,7 @@ _VIEWER_DL_JS +
                     // Called from queueFetch: DNR + host_permissions-agnostic block.
                     shouldBlock(url, initiator) { if (!registry.size) return false; const d = dnrDecision(url, initiator); return !!(d && d.action === 'block'); },
                     // Content-script bridge (postMessage from opaque proxied page).
+                    runsOn: (id, url) => { const ext = registry.get(id); return !!(ext && ext.enabled && ext.contentScripts.some(cs => urlMatches(url, cs.matches, cs.excludeMatches))); },
                     async handleBridge(kind, payload) {
                         const id = payload && payload.id;
                         if (kind === 'storageGet') return stGet(id, payload.area, payload.keys);

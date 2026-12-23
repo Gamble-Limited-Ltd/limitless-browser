@@ -11,6 +11,8 @@ All of these are built but not switched on yet, except the Sync fix.
 - Cloud game saves (paid plans): carry your progress to another device. The first time a game on our list has progress to save, you are asked once. Nothing is uploaded before you say yes. Turn any game off or delete its saves on your account page.
 - Before a save replaces the progress on a device, that progress is backed up first.
 - Profiles: Separate sets of cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. The number of profiles depends on the plan.
+- Built but not on yet: split view, two tabs side by side (Cardinal plan and up). Open it from a tab's right-click menu or the command bar.
+- Fixed a way a page could slip its own content into the page inspector's box view.
 
 ## 1.14.4
 

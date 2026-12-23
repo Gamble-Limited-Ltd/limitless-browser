@@ -23,7 +23,7 @@ async function game(page) {
       return set.call(this, k, v);
     };
   });
-  const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().startsWith('blob:'));
+  const frame = page.frames().find((f) => f !== page.mainFrame() && /^blob:|\/view\/frame\.html/.test(f.url()));
   const run = async (js) => { await frame.evaluate(js); await page.waitForTimeout(700); return page.evaluate(() => ({ ...__writes })); };
   const stored = () => page.evaluate((o) => (JSON.parse(localStorage.getItem('limitless:pagels:v1') || '{}')[o] || {}), O);
   return { errors, run, stored };

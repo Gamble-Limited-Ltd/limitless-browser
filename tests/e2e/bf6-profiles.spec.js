@@ -1,6 +1,6 @@
 // BF-6 profiles (features.profiles, off by default; docs/2.0/specs/12-browser-features.md).
 const { test, expect } = require('@playwright/test');
-const { boot, LEGACY_FEATURES } = require('./helpers');
+const { boot, isolate, LEGACY_FEATURES } = require('./helpers');
 const { SETUP } = require('./s3-helpers');
 
 const O = 'https://pf.test';
@@ -300,4 +300,30 @@ test('switching the feature off again shows the first profile as before, and the
   await expect(page.locator('#lbMenu [data-id="profile"]')).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('.p2:limitless:favorites')))).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('isolation on: each profile has its own page addresses, and deleting a profile empties them', async ({ page, context }) => {
+  await isolate(page, { sites: true });
+  await setup(page);
+  await member(page, 3);
+  const view = async () => {
+    await page.evaluate((u) => LB_go(u), O + '/');
+    await expect(page.frameLocator('#frame').locator('h1')).toHaveText('site', { timeout: 15000 });
+    const f = page.frames().find((x) => /\/view\/frame\.html/.test(x.url()) && x.parentFrame() === page.mainFrame());
+    await f.evaluate(() => new Promise((ok) => { const q = indexedDB.open('kept'); q.onsuccess = () => { q.result.close(); ok(); }; }));
+    return new URL(f.url()).origin;
+  };
+  const stored = async (origin) => { const p = await context.newPage(); await p.goto(origin + '/view/frame.html'); const n = (await p.evaluate(() => indexedDB.databases())).length; await p.close(); return n; };
+  const one = await view();
+  const id = await create(page, 'Two');
+  await go(page, id);
+  const two = await view();
+  expect(two).not.toBe(one);
+  await go(page, 1);
+  expect(await view()).toBe(one);
+  expect([await stored(one), await stored(two)].map((n) => n > 0)).toEqual([true, true]);
+  expect(await page.evaluate((i) => LB_profiles.remove(i), id)).toBe('ok');
+  expect(await stored(two)).toBe(0);
+  expect(await stored(one)).toBeGreaterThan(0);
+  expect((await keys(page)).filter((k) => k.startsWith('limitless:isolabels'))).toEqual(['limitless:isolabels:v1']);
 });

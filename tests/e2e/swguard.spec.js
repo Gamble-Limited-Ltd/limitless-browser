@@ -7,7 +7,7 @@ const { setup } = require('./s3-helpers');
 // TL-7: proxied code never reaches the real navigator.serviceWorker through a child window; the boot sweep removes foreign workers;
 // sw.js answers 404 to /~lb/ requests made by a worker.
 const O = 'https://sg.test';
-const pageFrame = (page) => page.frames().find((f) => f.url().startsWith('blob:'));
+const pageFrame = (page) => page.frames().find((f) => /^blob:|\/view\/frame\.html/.test(f.url()));
 async function inFrame(page, fn, arg) {
   for (let i = 0; i < 100; i++) { const f = pageFrame(page); if (f) return f.evaluate(fn, arg); await page.waitForTimeout(50); }
   throw new Error('no page frame');

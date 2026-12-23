@@ -160,7 +160,7 @@ test('a module still gets import.meta.url patched after a server hit', async ({ 
     LB_go(O + '/');
   }, [O, script('esm', 100) + ' import.meta.url;']);
   let v = null;
-  for (let i = 0; i < 60 && !v; i++) { const f = page.frames().find((x) => x.url().startsWith('blob:')); if (f) v = await f.evaluate(() => window.__ran).catch(() => null); if (!v) await page.waitForTimeout(100); }
+  for (let i = 0; i < 60 && !v; i++) { const f = page.frames().find((x) => /^blob:|\/view\/frame\.html/.test(x.url())); if (f) v = await f.evaluate(() => window.__ran).catch(() => null); if (!v) await page.waitForTimeout(100); }
   expect(v).toBe(O + '/m.js');
   expect((await stats(page)).srvHit).toBe(1);
 });

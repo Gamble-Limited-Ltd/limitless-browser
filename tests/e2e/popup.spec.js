@@ -52,7 +52,7 @@ async function setup(page, features) {
 }
 // the live proxied frame whose document title matches
 function frameWith(page, title) {
-  return Promise.all(page.frames().filter((f) => f.url().startsWith('blob:')).map((f) => f.title().then((t) => (t === title ? f : null), () => null))).then((l) => l.find(Boolean) || null);
+  return Promise.all(page.frames().filter((f) => /^blob:|\/view\/frame\.html/.test(f.url())).map((f) => f.title().then((t) => (t === title ? f : null), () => null))).then((l) => l.find(Boolean) || null);
 }
 async function frameOf(page, title) { await expect.poll(() => frameWith(page, title), { timeout: 15000 }).toBeTruthy(); return frameWith(page, title); }
 

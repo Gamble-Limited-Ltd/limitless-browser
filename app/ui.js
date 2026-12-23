@@ -362,6 +362,7 @@
             add('New workspace', function () { openWs(); wsNew(); });
             add('Manage workspaces', openWs);
         }
+        if (c.split) c.split().forEach(function (i) { add(i.label, i.run); });
         add('Open Downloads', openDownloads);
         add('Open Plans', function () { if (window.LB_go) window.LB_go('limitless://plans'); });
         if (host) add('Report this site', function () { window.LBReport.open('broken', host); });
@@ -1376,7 +1377,7 @@
         if (!C || (!C.cap && !C.one && !C.fit)) return;
         var Q = [['tiny', 144], ['small', 240], ['medium', 360], ['large', 480], ['hd720', 720], ['hd1080', 1080], ['hd1440', 1440], ['hd2160', 2160], ['highres', 4320]];
         var noted = false;
-        function note() { if (noted || !C.cap) return; noted = true; try { window.top.LB_videoNote(C.cap); } catch (_) {} }
+        function note() { if (noted || !C.cap) return; noted = true; try { window.top.LB_videoNote(C.cap); } catch (_) { try { window.top.postMessage({ t: 'lbvnote' }, '*'); } catch (__) {} } }   // features.isolate: ask the app
         function each(sel, fn) { [].forEach.call(document.querySelectorAll(sel), fn); }
         var timer = 0, jobs = [];
         function later(fn) { jobs.push(fn); if (!timer) timer = setTimeout(function () { timer = 0; jobs.forEach(function (f) { try { f(); } catch (_) {} }); }, 100); }

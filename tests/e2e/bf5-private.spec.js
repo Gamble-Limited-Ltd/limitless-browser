@@ -42,7 +42,7 @@ async function serve(p) {
   }, [html('one', KEEP), html('two'), 'ok']);
 }
 function frameWith(p, title) {
-  return Promise.all(p.frames().filter((f) => f.url().startsWith('blob:')).map((f) => f.title().then((t) => (t === title ? f : null), () => null))).then((l) => l.find(Boolean) || null);
+  return Promise.all(p.frames().filter((f) => /^blob:|\/view\/frame\.html/.test(f.url())).map((f) => f.title().then((t) => (t === title ? f : null), () => null))).then((l) => l.find(Boolean) || null);
 }
 async function frameOf(p, title) { await expect.poll(() => frameWith(p, title), { timeout: 20000 }).toBeTruthy(); return frameWith(p, title); }
 async function visit(p, url, title) { await p.evaluate((u) => LB_go(u), url); return frameOf(p, title); }

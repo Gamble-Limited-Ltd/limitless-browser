@@ -28,6 +28,9 @@
   "bf1-cmdbar.spec.js": [
    "ui"
   ],
+  "bf3-split.spec.js": [
+   "ui"
+  ],
   "framenet.spec.js": [
    "router",
    "botcheck"
@@ -232,6 +235,9 @@
   ],
   "ld9-discard.spec.js": [
    "ui"
+  ],
+  "isolate.spec.js": [
+   "core"
   ],
   "leakzoo.spec.js": [
    "rewrite"

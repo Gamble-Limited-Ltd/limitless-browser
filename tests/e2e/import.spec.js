@@ -23,7 +23,7 @@ const SETUP = `
 const O = 'https://compat.test';
 const HTML = { 'content-type': 'text/html' };
 const JS = { 'content-type': 'application/javascript' };
-const pageFrame = (page) => page.frames().find((f) => f.url().startsWith('blob:'));
+const pageFrame = (page) => page.frames().find((f) => /^blob:|\/view\/frame\.html/.test(f.url()));
 async function inFrame(page, fn, arg) {
   for (let i = 0; i < 100; i++) { const f = pageFrame(page); if (f) return f.evaluate(fn, arg); await page.waitForTimeout(50); }
   throw new Error('no page frame');

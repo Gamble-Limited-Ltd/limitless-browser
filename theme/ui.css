@@ -469,3 +469,22 @@ html[data-lb-tabs="side"][data-lb-rail-min][data-lb-theme]:not([data-skin]) #lbW
 .lb-pf-colours label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 #lbPf .lb-ws-go[aria-disabled="true"] { cursor: default; color: var(--tx2); }
 @media (max-width: 480px) { #lbPf .lb-ws-row { flex-wrap: wrap; } #lbPf .lb-ws-go { flex-basis: 100%; } }
+/* BF-3 split view (features.splitView): `.lb-sl` and `.lb-sr` are the two sides, `--lb-split` is the left side's width */
+.view { --lb-split: 50%; }
+#lbSplitFrame { display: none; border: 0; }
+#lbSplitBar[hidden], #lbSplitBar [hidden] { display: none; }
+@media (min-width: 700px) {
+  html.lb-split .view > iframe:is(.lb-sl, .lb-sr) { display: block !important; position: absolute !important; top: 0; bottom: 0; height: 100% !important; border: 0; }
+  html.lb-split .view > iframe.lb-sl { left: 0; width: calc(var(--lb-split) - 3px) !important; }
+  html.lb-split .view > iframe.lb-sr { left: calc(var(--lb-split) + 3px); width: calc(100% - var(--lb-split) - 3px) !important; }
+  html.lb-split .view > iframe#frame { outline: 2px solid var(--ac); outline-offset: -2px; }
+}
+@media (max-width: 699px) { #lbSplitBar { display: none; } }
+.lb-split-sep { position: absolute; z-index: 31; top: 0; bottom: 0; left: calc(var(--lb-split) - 3px); width: 6px; background: var(--bd); cursor: col-resize; touch-action: none; }
+.lb-split-sep:hover, .lb-split-sep:focus-visible { background: var(--ac); outline: none; }
+.lb-split-tools { position: absolute; z-index: 32; top: 8px; left: var(--lb-split); transform: translateX(-50%); display: flex; gap: 2px; }
+.lb-split-tools .lb-btn { width: 28px; height: 28px; padding: 0; font-size: 12px; }
+.lb-split-load { position: absolute; z-index: 30; top: 50%; transform: translate(-50%, -50%); }
+.lb-split-load[data-side="l"] { left: calc(var(--lb-split) / 2); }
+.lb-split-load[data-side="r"] { left: calc(50% + var(--lb-split) / 2); }
+.view.lb-split-drag iframe { pointer-events: none; }
