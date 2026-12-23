@@ -2,6 +2,12 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.1
+
+- Plans page: the launch price now reads "$15 the first year, then $20" (and the same way for Prime and 2 years), with no crossed-out price.
+- Plans page: if the friend you name is not a Limitless member, you are told and can change the name. The friend month rule is spelled out.
+- Plans page: the headline and "How it works" wording are more exact.
+
 ## 1.14.0
 
 - Sync (Cardinal and up): keep your bookmarks, favorites and settings the same on all your devices. It is off until you turn it on in Settings, and you can delete what is stored there at any time.
