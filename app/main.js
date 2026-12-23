@@ -3333,7 +3333,12 @@ ${rpBtn}
             // profile, every Limitless window shares one cookie jar — and the per-tab
             // instance prefix would orphan the jar on every fresh launch.
             let cookieList = (() => { try { return JSON.parse(localStorage.getItem('limitless:cookies:v1') || '[]'); } catch (e) { return []; } })();
-            let _cjSaveT = null;
+            // A save that would store what is already stored is skipped. Stale: another tab wrote the key or our write failed.
+            let _cjSaveT = null, _cjStale = false, _plsStale = false;
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'limitless:cookies:v1' || e.key === null) _cjStale = true;
+                if (e.key === 'limitless:pagels:v1' || e.key === null) _plsStale = true;
+            });
             function saveCookieJar() {
                 if (_cjSaveT) return;
                 _cjSaveT = setTimeout(() => {
@@ -3341,7 +3346,7 @@ ${rpBtn}
                     const now = Date.now();
                     cookieList = cookieList.filter(c => !c.exp || c.exp > now);
                     if (cookieList.length > 3000) cookieList = cookieList.slice(-3000); // ponytail: drop-oldest cap
-                    try { localStorage.setItem('limitless:cookies:v1', JSON.stringify(cookieList)); } catch (e) {}
+                    try { localStorage.setItem('limitless:cookies:v1', JSON.stringify(cookieList)); _cjStale = false; } catch (e) { _cjStale = true; }
                 }, 300);
             }
 
@@ -3378,12 +3383,17 @@ ${rpBtn}
                         const origins = Object.keys(pageLS);
                         if (origins.length > 200) origins.slice(0, origins.length - 200).forEach(o => delete pageLS[o]);
                         localStorage.setItem('limitless:pagels:v1', JSON.stringify(pageLS));
-                    } catch (e) {}
+                        _plsStale = false;
+                    } catch (e) { _plsStale = true; }
                 }, 400);
             }
             function getPageLS(origin) { return pageLS[origin] || {}; }
-            function setPageLSItem(origin, k, v) { (pageLS[origin] = pageLS[origin] || {})[String(k)] = String(v); savePageLS(); }
-            function removePageLSItem(origin, k) { if (pageLS[origin]) { delete pageLS[origin][String(k)]; savePageLS(); } }
+            function setPageLSItem(origin, k, v) {   // games re-save the same value often; each save serialises every site's data
+                const o = pageLS[origin] = pageLS[origin] || {}, key = String(k), val = String(v);
+                if (o[key] === val && !_plsStale) return;
+                o[key] = val; savePageLS();
+            }
+            function removePageLSItem(origin, k) { if (pageLS[origin] && (Object.hasOwn(pageLS[origin], String(k)) || _plsStale)) { delete pageLS[origin][String(k)]; savePageLS(); } }
             function clearPageLS(origin) { if (pageLS[origin]) { delete pageLS[origin]; savePageLS(); } }
 
             function splitSetCookie(header) {
@@ -3446,9 +3456,12 @@ ${rpBtn}
                     const t = Date.parse(attrs.expires);
                     if (!Number.isNaN(t)) c.exp = t;
                 }
-                cookieList = cookieList.filter(x => !(x.n === c.n && x.d === c.d && x.p === c.p));
-                if (!(c.exp && c.exp <= Date.now())) cookieList.push(c);
-                saveCookieJar();
+                const same = (x) => x.n === c.n && x.d === c.d && x.p === c.p;
+                const old = cookieList.find(same), dead = !!(c.exp && c.exp <= Date.now());
+                cookieList = cookieList.filter(x => !same(x));
+                if (!dead) cookieList.push(c);
+                const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http;
+                if (!unchanged || _cjStale) saveCookieJar();
             }
 
             function updateCookiesFromSetCookie(origin, setCookieHeader) {
@@ -12872,7 +12885,7 @@ _VIEWER_DL_JS +
                 const lib = lbRwLib;
                 if (!lib) throw new Error('acorn source not found');
                 return lib + '\n' +
-                    'onmessage = function (e) { var d = e.data; try { var o = null, tk = 0, tf = 0; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = LBRewriter.rewrite(d.src, d.imp); postMessage({ id: d.id, out: o, mf: LBRewriter.rewrite.mf || 0, tk: tk, tf: tf }); LBRewriter.rewrite.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
+                    'onmessage = function (e) { var d = e.data; try { var o = null, tk = 0, tf = 0; if (self.LB_tokRewrite) { try { o = LB_tokRewrite(d.src, d.imp); } catch (x) {} if (typeof o === \'string\') tk = 1; else { o = null; tf = 1; } } if (o === null) o = LBRewriter.rewrite(d.src, d.imp); postMessage({ id: d.id, out: o, blob: d.keep && o.isWellFormed && o.isWellFormed() ? new Blob([o]) : null, mf: LBRewriter.rewrite.mf || 0, tk: tk, tf: tf }); LBRewriter.rewrite.mf = 0; } catch (err) { postMessage({ id: d.id, err: String(err) }); } };';
             }
             function lbRwSpawn() {
                 const blob = new Blob([lbRwSource()], { type: 'text/javascript' });
@@ -12886,7 +12899,7 @@ _VIEWER_DL_JS +
                     if (e.data.mf) lbRw.stats.meriyahFallback += e.data.mf;
                     if (e.data.tk) lbRw.stats.tok++;
                     if (e.data.tf) lbRw.stats.tokFallback++;
-                    if (e.data.err) { try { window.LB_autoReport('rewrite_fail', new URL(pageUrl).hostname); } catch (_) {} t.fail(new Error(e.data.err)); } else { t.ok(e.data.out); }
+                    if (e.data.err) { try { window.LB_autoReport('rewrite_fail', new URL(pageUrl).hostname); } catch (_) {} t.fail(new Error(e.data.err)); } else { t.blob = e.data.blob; t.ok(e.data.out); }
                     lbRwPump();
                     if (!slot.busy) lbRwIdle(slot);
                 };
@@ -12910,7 +12923,7 @@ _VIEWER_DL_JS +
                         lbRw.pool = lbRw.pool.filter(x => x !== slot);
                         t.fail(new Error('worker timeout')); lbRwPump();
                     }, lbRw.timeoutMs + t.src.length / 128);
-                    try { slot.w.postMessage({ id: t.id, src: t.src, imp: t.imp }); } catch (e) { clearTimeout(t.timer); slot.busy = null; t.fail(e); }
+                    try { slot.w.postMessage({ id: t.id, src: t.src, imp: t.imp, keep: t.keep }); } catch (e) { clearTimeout(t.timer); slot.busy = null; t.fail(e); }
                 }
                 if (lbRw.disabled) { const q = lbRw.queue.splice(0); for (const t of q) t.fail(new Error('worker disabled')); }
             }
@@ -12995,15 +13008,18 @@ _VIEWER_DL_JS +
                     pkey = await lbRwKey(src) + (imp ? 'i' : '');
                     // never wait for the store to be created or opened on the page's critical path: the first visit opens it for the next
                     if (lbRwKV.isOpen) {
-                        const got = await lbRwKV.get(pkey);
+                        let got = await lbRwKV.get(pkey);
+                        if (got instanceof Blob) got = await got.text().catch(() => null);   // records from before 1.14.1 are strings
                         if (typeof got === 'string') { lbRw.stats.persistHits++; lbRwMemoPut(key, got); return got; }
                     } else lbRwKV.open();
                 }
                 const dev = async () => {
-                    let out, skipped = false;
+                    let out, blob = null, skipped = false;
                     if (!lbRw.disabled && window.LB_features.worker !== false && typeof Worker !== 'undefined') {
                         try {
-                            out = await new Promise((ok, fail) => { lbRw.queue.push({ id: ++_lbRwSeq, src, imp, ok, fail }); lbRwPump(); });
+                            const job = { id: ++_lbRwSeq, src, imp, keep: !!pkey };
+                            out = await new Promise((ok, fail) => { job.ok = ok; job.fail = fail; lbRw.queue.push(job); lbRwPump(); });
+                            blob = job.blob;   // made in the Worker, so storing it costs the main thread almost nothing
                             lbRw.stats.worker++;
                         } catch (e) {
                             lbRw.stats.fallback++;
@@ -13017,7 +13033,7 @@ _VIEWER_DL_JS +
                         lbRw.stats.sync++;
                         out = lbRewrite(src, imp);
                     }
-                    return { out, skipped };
+                    return { out, blob, skipped };
                 };
                 const q = {}, big = src.length >= 256 * 1024;
                 let r, srvOut = null;
@@ -13034,7 +13050,7 @@ _VIEWER_DL_JS +
                 out = r.out; skipped = r.skipped;
                 if (skipped) { lbRw.stats.skipped = (lbRw.stats.skipped || 0) + 1; return out; }   // not cached: the next visit tries the worker again
                 lbRwMemoPut(key, out);
-                if (pkey) lbRwKV.put(pkey, out, out.length * 2);
+                if (pkey) lbRwKV.put(pkey, r.blob || out, out.length * 2);
                 if (q.miss && pub && !skipped) lbSrv.put(q, imp);
                 return out;
             }
