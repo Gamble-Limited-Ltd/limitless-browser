@@ -142,3 +142,34 @@ test('the view shell tells another origin nothing about its databases', async ({
   const view = other.frames().find((f) => f.url() === shell);
   expect(await view.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual([]);
 });
+
+test('a framed site keeps its own store per surrounding site; a listed game keeps the progress it had, framed or not', async ({ page }) => {
+  await start(page);
+  const GAME = 'https://g1.poki-gdn.com', WIDGET = 'https://w.example';
+  const inner = '<!doctype html><title>i</title><script>var n=Number(localStorage.getItem("n")||0)+1;localStorage.setItem("n",n);parent.postMessage({n:n,cookie:document.cookie},"*")</script>';
+  const outer = (src) => `<!doctype html><title>o</title><script>window.got=null;addEventListener("message",function(e){if(e.data&&e.data.n)window.got=e.data})</script><iframe src="${src}/"></iframe>`;
+  await page.evaluate(([pages, game]) => {
+    for (const [u, body] of pages) __respond(u + '/', { headers: { 'content-type': 'text/html' }, body });
+    const pl = JSON.parse(localStorage.getItem('limitless:pagels:v1') || '{}');
+    pl[game] = { n: '41' };   // from before the switch
+    localStorage.setItem('limitless:pagels:v1', JSON.stringify(pl));
+  }, [[[GAME, inner], [WIDGET, inner], ['https://poki.com', outer(GAME)], ['https://a.example', outer(WIDGET)], ['https://b.example', outer(WIDGET)]], GAME]);
+  await page.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'limitless:pagels:v1' })));
+  const visit = async (u) => {
+    await page.evaluate((u) => window.LB_go(u), u + '/');
+    let v = null;
+    await expect.poll(async () => {
+      const f = await (await page.$('#frame')).contentFrame();
+      v = f && (await f.evaluate((h) => (document.title === 'o' && window.got && document.baseURI.startsWith(h) ? window.got : null), u).catch(() => null));
+      return !!v;
+    }, { timeout: 15000 }).toBe(true);
+    await page.waitForTimeout(600);   // the store is written 400 ms after a change
+    return v.n;
+  };
+  expect(await visit('https://poki.com')).toBe(42);
+  expect(await visit('https://a.example')).toBe(1);
+  expect(await visit('https://b.example')).toBe(1);   // the widget cannot recognise the member across sites
+  expect(await visit('https://a.example')).toBe(2);
+  expect(await visit('https://poki.com')).toBe(43);
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('limitless:pagels:v1'))).sort())).toEqual([GAME, WIDGET + '^https:a.example', WIDGET + '^https:b.example']);
+});

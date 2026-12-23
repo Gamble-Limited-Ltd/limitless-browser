@@ -1013,6 +1013,14 @@ function lbPrivGuard(g, top) {
                     addEventListener('message', on);
                     f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
                 });
+                // Where a document's localStorage is kept: its origin, or for a frame from another site that origin per surrounding site, as Chrome
+                // does. A listed game keeps its own store wherever it is framed: that is where its progress was before the switch.
+                let games = [];
+                fetch('game-hosts.json', { cache: 'force-cache' }).then((r) => r.json()).then((j) => { games = (j.hosts || []).map(String); }).catch(() => {});
+                const box = (url, top) => {
+                    const { origin: o, hostname: h } = new URL(url);
+                    return lbSiteOf(url) === top || games.some((g) => h === g || h.endsWith('.' + g)) ? o : o + '^' + top;
+                };
                 // A hidden shell of its own on one view origin, for the app's work on that origin's IndexedDB.
                 const shell = (o, job) => new Promise((res, rej) => {
                     const f = document.createElement('iframe'), n = Math.random().toString(36).slice(2), calls = new Map();
@@ -1052,7 +1060,7 @@ function lbPrivGuard(g, top) {
                     return n;
                 };
                 async function move(origin, id) {
-                    if (!id || id.viewer || id.nocred || window.LB_PRIVATE) return;   // a private window keeps nothing
+                    if (!id || id.viewer || (id.nocred && id.box !== id.origin) || window.LB_PRIVATE) return;   // a private window keeps nothing
                     try {
                         const site = lbSiteOf(id.url), names = (await oldNames()).filter((n) => siteOfDb(n) === site);
                         if (!names.length) return;
@@ -1102,7 +1110,7 @@ function lbPrivGuard(g, top) {
                     for (const k of keys) localStorage.removeItem(k);
                     if (!n) for (const k in mine) delete mine[k];
                 }
-                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, sites, data, blobRe: blobRe.source };
+                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, wipe, sites, data, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -4196,7 +4204,7 @@ ${rpBtn}
                     try {
                         loadPageLS();
                         const origins = Object.keys(pageLS);
-                        if (origins.length > 200) origins.slice(0, origins.length - 200).forEach(o => delete pageLS[o]);
+                        if (origins.length > 200) origins.sort((a, b) => b.includes('^') - a.includes('^')).slice(0, origins.length - 200).forEach(o => delete pageLS[o]);   // framed widgets' stores go first
                         const s = JSON.stringify(pageLS);
                         localStorage.setItem(PLS_KEY, s);
                         _plsRaw = s; plsOps.clear();
@@ -9623,9 +9631,10 @@ ${rpBtn}
                 const proxySkipList = getCustomFilters().network;
                 let LBF = window.LB_features;   // BF-10: per-host flags from the fix pack (allowlisted names only)
                 try { const fx = window.LB_fixes && window.LB_fixes.flags(new URL(baseUrl).hostname); if (fx && Object.keys(fx).length) LBF = Object.assign({}, LBF, fx); } catch (_) {}
-                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: none of that site's storage)
+                // isolate: the key this document says hello with, and what it may be seeded with (a cross-site frame: no cookies, and its own store per surrounding site)
                 const nocred = !!(window.LB_iso && lbDocFor && (lbDocFor.nocred || lbOriginOf(baseUrl) !== lbOriginOf(lbDocFor.by)));
-                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred }) + "' }, '*');" : '';
+                const top = (lbDocFor && lbDocFor.top) || lbSiteOf(baseUrl), box = window.LB_iso ? window.LB_iso.box(baseUrl, top) : '';
+                const hello = window.LB_iso ? "parent.postMessage({ t: 'lbhello', k: '" + lbKey(baseUrl, { nocred, top, box }) + "' }, '*');" : '';
                 return `(function(){
 if(window.__P) return;
 window.__P = true;
@@ -9758,7 +9767,7 @@ function lbResp(r, asked, final) {
 }
 const LB_NODIRECT = ${JSON.stringify(window.LB_features.noDirect !== false)};   // L1: a script the proxy cannot fetch is never loaded directly
 const INIT_COOKIES = ${JSON.stringify((() => { try { return nocred ? '' : getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
-const INIT_LS = ${JSON.stringify((() => { try { return nocred ? {} : getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
+const INIT_LS = ${JSON.stringify((() => { try { return getPageLS(box || new URL(baseUrl).origin); } catch (e) { return {}; } })())};
 
 function shouldSkip(url) {
   if (YT_BLOCK) { try { const y = new URL(url).hostname.toLowerCase(); if (YT_HOSTS.some(d => y === d || y.endsWith('.' + d))) return true; } catch {} }
@@ -12606,7 +12615,7 @@ parent.postMessage({ t: 'ready' }, '*');
             // HTML / is blocked / fetch fails. Shared by the static render pass AND
             // the runtime 'proxyframe' handler so NO iframe, static or created at
             // runtime, ever loads a real cross-origin URL directly.
-            async function buildProxiedIframeHtml(iu, signal, po, by, nocred) {
+            async function buildProxiedIframeHtml(iu, signal, po, by, nocred, top) {
                 if (shouldSkip(iu)) return null;
                 let ir;
                 try {
@@ -12625,7 +12634,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 const icsp = idoc.createElement('meta'); icsp.setAttribute('http-equiv', 'Content-Security-Policy'); icsp.setAttribute('content', lbFrameCsp()); idoc.head.insertBefore(icsp, idoc.head.firstChild);   // recurse the no-direct-frame-load guarantee
                 const iBlock = blockEnabled && !((() => { try { const al = JSON.parse(ls.getItem('limitless:adblock:allowlist:v1') || '[]'); return al.includes(new URL(iu).hostname); } catch (e) { return false; } })());
                 const ips = idoc.createElement('script');
-                lbDocFor = by ? { by, nocred } : null;
+                lbDocFor = by ? { by, nocred, top } : null;
                 ips.textContent = makeProxyScript(iu, iBlock, mediaPref('limitless:webrtc:block:v1'), (() => { try { return ls.getItem('limitless:ua:page:v1') || null; } catch { return null; } })(), (() => { try { return ls.getItem('limitless:spellcheck:v1') === 'true'; } catch { return false; } })());
                 lbDocFor = null;
                 idoc.head.insertBefore(ips, idoc.head.firstChild);
@@ -12670,7 +12679,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         if (acted && confirm(who.origin + ' wants to know your location.')) lbGeoOk.add(who.origin);
                         else { lbRefused('location', who.origin); lbPostTo(_replyTo, { t: 'geoResp', i: d.i, code: 1, message: 'User denied Geolocation' }, '*'); return; }
                     }
-                    if (who.nocred && /^(cookieSet|lsSet|lsRemove|lsClear)$/.test(d.t)) return;
+                    if (who.nocred && d.t === 'cookieSet') return;
                 }
                 const stillThere = () => !who || lbWhoIs(ev) === who;   // a late answer never reaches the next page in the same frame
 
@@ -12893,7 +12902,7 @@ parent.postMessage({ t: 'ready' }, '*');
                     // through WISP and hand back proxied HTML so it never loads directly.
                     const { i, url } = d;
                     try {
-                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined);
+                        const html = await buildProxiedIframeHtml(url, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, window.LB_features.solvableChecks === true && typeof d.po === 'string' && /^https?:\/\/[^\/]+$/i.test(d.po) ? (who ? who.origin : d.po) : '', who ? who.url : undefined, who ? who.nocred : undefined, who ? who.top : undefined);
                         if (!stillThere()) return;
                         const vu = lbUrl(url), vendor = !!vu && window.LB_isChallengeHost(vu.hostname, vu.pathname);
                         if (vendor) lbMarkChecked(pageUrl);   // a page with a check widget keeps one relay and the browser's own identity
@@ -12930,9 +12939,9 @@ parent.postMessage({ t: 'ready' }, '*');
                     }
                     return;
                 }
-                if (d.t === "lsSet") { const o = who ? who.origin : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
-                if (d.t === "lsRemove") { const o = who ? who.origin : d.origin; if (o) removePageLSItem(o, d.k); return; }
-                if (d.t === "lsClear") { const o = who ? who.origin : d.origin; if (o) clearPageLS(o); return; }
+                if (d.t === "lsSet") { const o = who ? who.box : d.origin; if (o) setPageLSItem(o, d.k, d.v); return; }
+                if (d.t === "lsRemove") { const o = who ? who.box : d.origin; if (o) removePageLSItem(o, d.k); return; }
+                if (d.t === "lsClear") { const o = who ? who.box : d.origin; if (o) clearPageLS(o); return; }
                 if (d.t === 'extinstall') {
                     // In-page "Add to Limitless" button on Chrome Web Store detail pages.
                     try { if (typeof LimitlessExt !== 'undefined' && LimitlessExt._installUI) LimitlessExt._installUI(d.u || pageUrl, _replyTo); } catch (e) {}

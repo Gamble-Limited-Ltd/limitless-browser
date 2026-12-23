@@ -114,7 +114,9 @@ site data is cleared.
 | Image lane, stream display, code cache, lane workers | **off**: each needs a service worker on the view host, which would have to serve more than one static file |
 
 Behaviour that differs from today: cross-origin requests without CORS permission fail (workers too); frames from other
-sites start signed out, and are loaded by the page rather than built in advance.
+sites start signed out, keep their own localStorage per surrounding site (as Chrome does), and are loaded by the page rather
+than built in advance. Games on `game-hosts.json` keep one store wherever they are framed, with the progress they had; a framed
+game that is not listed starts empty once.
 
 ## Not done
 
