@@ -4,11 +4,12 @@ What changed, in plain language. Newest first.
 
 ## 1.15.0
 
-Both of these are built but not switched on yet.
+All of these are built but not switched on yet.
 
 - Workspaces: keep named sets of tabs (School, Games) and switch between them. With Sync you can choose to have them on your other devices too; it is off until you tick it. If two devices changed them, you keep the tabs from both.
 - Cloud game saves (paid plans): carry your progress to another device. The first time a game on our list has progress to save, you are asked once. Nothing is uploaded before you say yes. Turn any game off or delete its saves on your account page.
 - Before a save replaces the progress on a device, that progress is backed up first.
+- Profiles: Separate sets of cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. The number of profiles depends on the plan.
 
 ## 1.14.1
 

@@ -211,6 +211,118 @@
         window.LBUI.openMenu = openMenu; window.LBUI.closeMenu = closeMenu;
     }
 
+    /* ---------- Profiles (BF-6, features.profiles, off): a row under the menu header and one dialog. Data and limits: LB_profiles (app/main.js). ---------- */
+    var PF_COLOURS = ['Accent', 'Blue', 'Red', 'Gold', 'Silver'];
+    function pfOn() { return !!(window.LB_profiles && window.LB_profiles.on()); }
+    function pfDot(c) { var d = el('span', 'lb-pf-dot'); d.dataset.c = String((c | 0) % PF_COLOURS.length); d.setAttribute('aria-hidden', 'true'); return d; }
+    function paintPf() {
+        if (!menu) return;
+        var row = menu.querySelector('[data-id="profile"]'), cur = pfOn() ? window.LB_profiles.current() : null;
+        if (!cur) { if (row) row.remove(); if (menuBtn) delete menuBtn.dataset.pf; return; }
+        if (!row) {
+            row = el('button', 'lb-mi'); row.type = 'button'; row.dataset.id = 'profile'; row.setAttribute('role', 'menuitem'); row.tabIndex = -1;
+            row.addEventListener('click', function () { closeMenu(false); openProfiles(); });
+            menu.insertBefore(row, menu.querySelector('.lb-mh').nextSibling);
+        }
+        row.textContent = ''; row.append(pfDot(cur.color), el('span', 'lb-mi-l', 'Profile: ' + cur.name), icon('chevron-right'));
+        // the toolbar button says which profile this window is in once there is more than one
+        if (window.LB_profiles.list().length > 1) { menuBtn.dataset.pf = String(cur.color % PF_COLOURS.length); menuBtn.title = 'Limitless menu (profile: ' + cur.name + ')'; }
+        else { delete menuBtn.dataset.pf; menuBtn.title = 'Limitless menu'; }
+    }
+    function openProfiles(note) {
+        if (!pfOn() || $('lbPf')) return;
+        var P = window.LB_profiles, root = el('div', 'lb-dlg'); root.id = 'lbPf'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'lbPfT');
+        var card = el('div', 'lb-dlg-card lb-ws-card'); root.appendChild(card);
+        if (menuBtn) menuBtn.focus();   // where focus goes back to
+        document.body.appendChild(root);
+        var close = modal(root);
+        root.addEventListener('mousedown', function (e) { if (e.target === root) close(); });
+        function button(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+        function title(text) { var h = el('h2', 'lb-dlg-t', text); h.id = 'lbPfT'; card.textContent = ''; card.appendChild(h); }
+        function footer() { var f = el('div', 'lb-dlg-row'); f.append.apply(f, arguments); card.appendChild(f); }
+        function paint(msg) {
+            title('Profiles');
+            var box = el('div', 'lb-ws-list'), list = P.list(), max = P.limit(), focus = null;
+            list.forEach(function (p, i) {
+                var row = el('div', 'lb-ws-row'); row.dataset.pf = String(p.id);
+                var go = button('lb-ws-go', null, function () { if (p.current) close(); else if (!p.locked) P.go(p.id); });
+                var name = el('span', 'lb-ws-n'); name.append(pfDot(p.color), document.createTextNode(p.name));
+                var sub = p.locked ? 'Locked: your plan covers ' + Math.max(1, max) : p.current ? 'Open now' : 'Switch to this profile';
+                go.append(name, el('span', 'lb-ws-s', sub + (i === 0 && list.length > 1 ? '. First profile' : '')));
+                if (p.current) { go.setAttribute('aria-current', 'true'); focus = go; }
+                if (p.locked) go.setAttribute('aria-disabled', 'true');
+                row.appendChild(go);
+                function act(cls, text, fn) { var b = button('lb-btn ' + cls, text, fn); b.setAttribute('aria-label', text + ' ' + p.name); row.appendChild(b); }
+                if (p.locked) act('lb-pf-exp', 'Export', function () { exportPf(p); });
+                else act('lb-pf-ren', 'Rename', function () { form(p); });
+                if (i > 0 && !p.current) act('lb-pf-del', 'Delete', function () { ask(p); });
+                box.appendChild(row);
+            });
+            card.appendChild(box);
+            card.appendChild(el('p', 'lb-note', 'A profile has its own cookies, sign-ins, site data, favourites, history, settings and extensions on this device. Your account, the theme and where the tabs sit are the same in all of them.' + (list.length > 1 ? ' The first and the open profile cannot be deleted.' : '')));
+            var f = window.LB_features;
+            if (f.sync === true || f.cloudSaves === true || window.LB_profile > 1) card.appendChild(el('p', 'lb-note', 'Sync and cloud game saves use your first profile only, for now.'));
+            var status = el('p', 'lb-note', msg || ''); status.setAttribute('role', 'status'); card.appendChild(status);
+            var add = button('lb-btn lb-btn-p', 'New profile', function () { if (P.full()) { close(); if (window.LB_go) window.LB_go('limitless://plans'); } else form(null); }); add.id = 'lbPfNew';
+            footer(button('lb-btn', 'Close', close), add);
+            (focus || add).focus();
+        }
+        function form(p) {
+            title(p ? 'Rename profile' : 'New profile');
+            var f = el('form', 'lb-pf-form'), input = el('input', 'lb-dlg-in'); input.id = 'lbPfName'; input.type = 'text'; input.maxLength = 30; input.autocomplete = 'off'; input.value = p ? p.name : '';
+            input.placeholder = 'Name, for example School'; input.setAttribute('aria-label', 'Profile name');
+            var set = el('fieldset', 'lb-pf-colours'); set.appendChild(el('legend', 'lb-note', 'Colour'));
+            var chosen = p ? p.color : P.list().length % PF_COLOURS.length;
+            PF_COLOURS.forEach(function (label, c) {
+                var l = el('label'), r = el('input'); r.type = 'radio'; r.name = 'lbPfC'; r.value = c; r.checked = c === chosen; r.setAttribute('aria-label', label); l.title = label;
+                l.append(r, pfDot(c)); set.appendChild(l);
+            });
+            var row = el('div', 'lb-dlg-row'), ok = el('button', 'lb-btn lb-btn-p', p ? 'Save' : 'Create'); ok.type = 'submit';
+            row.append(button('lb-btn', 'Cancel', function () { paint(); }), ok);
+            f.append(input, set, row); card.appendChild(f);
+            f.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var c = Number((f.querySelector('input[name="lbPfC"]:checked') || {}).value) || 0;
+                if (p) { P.rename(p.id, input.value, c); paintPf(); paint(); return; }
+                var id = P.create(input.value, c);
+                if (id === 'plans') { close(); if (window.LB_go) window.LB_go('limitless://plans'); return; }
+                paintPf(); paint('Profile created. Choose it to switch.');
+            });
+            input.focus();
+        }
+        function ask(p) {
+            function step(head, text, label, next) {
+                title(head); card.appendChild(el('p', 'lb-note', text));
+                var no = button('lb-btn', 'Cancel', function () { paint(); }), yes = button('lb-btn lb-btn-p', label, next); yes.id = 'lbPfYes';
+                footer(no, yes); no.focus();
+            }
+            step('Delete ' + p.name + '?', 'This wipes ' + p.name + ' on this device: its cookies and sign-ins, saved site data, favourites, bookmarks, history and tabs, settings, extensions and cached pages.', 'Delete', function () {
+                step('Delete ' + p.name + ' for good?', 'Nothing of it can be brought back.', 'Delete for good', function () {
+                    title('Deleting ' + p.name);
+                    P.remove(p.id).then(function (r) { paintPf(); paint(r === 'open' ? p.name + ' is open in another window. Close that window, then delete it.' : r === 'ok' ? p.name + ' was deleted.' : ''); },
+                        function () { paint('Could not delete ' + p.name + '. Try again.'); });
+                });
+            });
+        }
+        paint(note);
+    }
+    function exportPf(p) {
+        var url = URL.createObjectURL(new Blob([JSON.stringify(window.LB_profiles.exported(p.id), null, 2)], { type: 'application/json' })), a = el('a');
+        a.href = url; a.download = 'limitless-' + (p.name.replace(/[^\w-]+/g, '-') || 'profile') + '-favourites.json'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    }
+    if (window.LB_featuresReady) window.LB_featuresReady.then(function () {
+        if (!pfOn()) return;
+        paintPf();
+        document.addEventListener('lb-member', paintPf);
+        var clear = $('settingsClearCache');   // "Clear Cache" and "Reset All" act on the open profile: say which
+        if (clear) {
+            var hint = el('div', 'settings-hint', 'These clear the profile you are in (' + window.LB_profiles.current().name + '). Other profiles are not touched.'); hint.id = 'lbPfClearNote';
+            clear.parentElement.parentElement.after(hint);
+        }
+        var note = window.LB_profiles.takeNote(); if (note) openProfiles(note);
+    });
+
     /* ---------- Command bar (BF-1, features.cmdBar, off): Ctrl/Cmd+K or the menu. A page that handles the key itself keeps it. ---------- */
     var CMD_MAX = 50, cmd = null;
     function cmdOn() { return !!(window.LB_features && window.LB_features.cmdBar === true && window.LB_cmd) && !document.documentElement.hasAttribute('data-skin'); }
@@ -385,7 +497,7 @@
     };
 
     /* BX-6: "Report this site" on error cards. One report per site per day per device; the kind rides in the note (the gate has no kind field). */
-    var SR = 'limitless:sitereport:v1';
+    var SR = window.LB_pk('limitless:sitereport:v1');
     function srRead() { var d = null; try { d = JSON.parse(store(SR) || 'null'); } catch (_) {} var t = dayKey(); return d && d.day === t && Array.isArray(d.hosts) ? d : { day: t, hosts: [] }; }
     window.LBUI.siteReported = function (url) { try { return srRead().hosts.indexOf(siteOf(new URL(url).hostname)) >= 0; } catch (_) { return true; } };
     window.LBUI.reportSite = function (url, kind) {
@@ -554,7 +666,7 @@
     }
     function buildWs() {
         var tb = document.querySelector('.titlebar'); if (!tb || $('lbWsBtn')) return;
-        var b = el('button', 'tool-btn'); b.id = 'lbWsBtn'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog');
+        var b = el('button', 'tool-btn'); b.id = 'lbWsBtn'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-label', 'Workspaces');
         var i = el('i', 'fas fa-layer-group'); i.setAttribute('aria-hidden', 'true'); b.append(i, el('span', 'lb-ws-cur'));
         b.addEventListener('click', openWs);
         tb.insertBefore(b, tb.querySelector('.tab-strip-wrapper'));
@@ -1384,7 +1496,7 @@
     }
 
     /* Per-site usage on this device (never sent anywhere) */
-    var SU = 'limitless:siteusage:v1';
+    var SU = window.LB_pk('limitless:siteusage:v1');
     var PRIV = ['github.io', 'gitlab.io', 'pages.dev', 'netlify.app', 'vercel.app', 'herokuapp.com', 'blogspot.com', 'workers.dev', 'web.app', 'firebaseapp.com', 'azurewebsites.net', 'cloudfront.net'];
     function siteOf(host) {
         host = String(host).toLowerCase().replace(/\.$/, '');
