@@ -152,3 +152,13 @@ it. The old data on the app origin is never changed or deleted, so rollback brin
 
 A suggestion, chosen for different behaviour: Google and DuckDuckGo search, Wikipedia, YouTube, Twitch, Reddit,
 Discord, a Microsoft sign-in, a news site with many ads, a site behind a Cloudflare check, a browser game that saves.
+
+## Full test with the switch on (2026-12-23, `e0c8e13`, host per site)
+
+1158 passed, 77 failed, 12 skipped. By cause, read from the failing line and the app code, not each fixed and rerun:
+- **Off by design:** streamDoc (19), swDoc (14), image lane (10), codeCache (3), most of directloads. streamDoc and the image lane are live today, so this is a real speed cost, not measured.
+- **Cross-origin without CORS is refused, as in Chrome:** framenet (3), pagegaps1142 (1): the stubs send no CORS header.
+- **The test reads the page through `contentDocument`, looks for a `blob:` frame, or fakes state the page now reports itself:** adblock-allow-site, cl11 (2), fetchcore (2), savings, swguard, two-windows (2), s3-sleep and sp10-bf7 (value set by script, not typed), sp7-liveback (faked video), ui-video, bf6-profiles (2), bx1-solvable (2), cl6a, sy3-saves:307.
+- **Real, small:** widget checks are not counted (health-reports, 2; listed above); the speed test cannot tell a check page from a site (ms2-bench-real), so its times are wrong for those.
+- **Timing under load:** cl10-chunktasks.
+- **Not proven with the switch on:** a cloud restore cut off half way (sy3-saves:307 breaks the app's own store, which is not where the data goes now).
