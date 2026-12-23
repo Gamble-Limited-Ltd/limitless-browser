@@ -3332,34 +3332,54 @@ ${rpBtn}
             // Raw localStorage, NOT the per-instance `ls` wrapper: like a real browser
             // profile, every Limitless window shares one cookie jar — and the per-tab
             // instance prefix would orphan the jar on every fresh launch.
-            let cookieList = (() => { try { return JSON.parse(localStorage.getItem('limitless:cookies:v1') || '[]'); } catch (e) { return []; } })();
-            // A save that would store what is already stored is skipped. Stale: another tab wrote the key or our write failed.
-            let _cjSaveT = null, _cjStale = false, _plsStale = false;
+            // Two windows share both stores, so a window never writes back its whole copy: it keeps its own changes since its last
+            // good write (ops) and replays them on what is stored now. A save that would store what is already stored is skipped.
+            const CJ_KEY = 'limitless:cookies:v1', PLS_KEY = 'limitless:pagels:v1';
+            const lbStored = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+            const lbParse = (s, empty) => { try { return JSON.parse(s) || empty; } catch (e) { return empty; } };
+            const cjId = (c) => c.n + '\0' + c.d + '\0' + c.p;
+            const cjOps = new Map(), plsOps = new Map();   // cookie id -> cookie | null; origin -> { clear, k: Map key -> value | null }
+            let _cjSaveT = null, _cjStale = false, _plsSaveT = null, _plsStale = false;   // stale: another window wrote the key
+            let _cjRaw = lbStored(CJ_KEY), cookieList = lbParse(_cjRaw, []);
+            // A private window has its own in-memory storage, yet still hears the real one change: it must take nothing from it.
             window.addEventListener('storage', (e) => {
-                if (e.key === 'limitless:cookies:v1' || e.key === null) _cjStale = true;
-                if (e.key === 'limitless:pagels:v1' || e.key === null) _plsStale = true;
+                if (window.LB_PRIVATE) return;
+                if (e.key === CJ_KEY || e.key === null) { _cjStale = true; if (e.newValue === null) cjOps.clear(); }
+                if (e.key === PLS_KEY || e.key === null) { _plsStale = true; if (e.newValue === null) plsOps.clear(); }
             });
-            function saveCookieJar() {
-                if (_cjSaveT) return;
-                _cjSaveT = setTimeout(() => {
-                    _cjSaveT = null;
-                    const now = Date.now();
-                    cookieList = cookieList.filter(c => !c.exp || c.exp > now);
-                    if (cookieList.length > 3000) cookieList = cookieList.slice(-3000); // ponytail: drop-oldest cap
-                    try { localStorage.setItem('limitless:cookies:v1', JSON.stringify(cookieList)); _cjStale = false; } catch (e) { _cjStale = true; }
-                }, 300);
+            // Parsing is skipped while the stored text is still what this window last read or wrote.
+            function loadCookieJar() {
+                _cjStale = false;
+                const raw = lbStored(CJ_KEY);
+                if (raw === _cjRaw) return;
+                _cjRaw = raw;
+                cookieList = lbParse(raw, []).filter(c => !cjOps.has(cjId(c)));
+                for (const c of cjOps.values()) if (c) cookieList.push(c);
+            }
+            function writeCookieJar() {
+                clearTimeout(_cjSaveT); _cjSaveT = null;
+                loadCookieJar();
+                const now = Date.now();
+                cookieList = cookieList.filter(c => !c.exp || c.exp > now);
+                if (cookieList.length > 3000) cookieList = cookieList.slice(-3000); // ponytail: drop-oldest cap
+                try { const s = JSON.stringify(cookieList); localStorage.setItem(CJ_KEY, s); _cjRaw = s; cjOps.clear(); } catch (e) { }
+            }
+            function saveCookieJar() { if (!_cjSaveT) _cjSaveT = setTimeout(writeCookieJar, 300); }
+            function dropCookies(match) {
+                loadCookieJar();
+                cookieList = cookieList.filter(c => { if (!match(c)) return true; cjOps.set(cjId(c), null); return false; });
             }
 
             // Screens 2 site menu: drop one site's cookies (the host without www, its subdomains, and parent-domain cookies it is sent).
-            // shortcut: no public suffix list and other open windows keep their own copy of the jar; add one if a shared-suffix or two-window case shows up.
+            // shortcut: no public suffix list; add one if a shared-suffix case shows up.
             function clearSiteCookies(host) {
                 const site = host.replace(/^www\./, '');
                 const mine = (c) => {
                     const d = String(c.d).replace(/^\./, '').toLowerCase();
                     return d === site || d.endsWith('.' + site) || (!c.ho && host.endsWith('.' + d) && !/^([^.]+|(co|com|net|org|gov|ac|edu)\.[a-z]{2})$/.test(d));
                 };
-                cookieList = cookieList.filter(c => !mine(c));
-                saveCookieJar();
+                dropCookies(mine);
+                writeCookieJar();   // at once, so other windows see the clear
             }
 
             // ── Per-origin page localStorage ────────────────────────────────────
@@ -3371,8 +3391,22 @@ ${rpBtn}
             // browser, so the durable per-origin store lives HERE, mirrored to the
             // child at build time and written through on every set (same pattern as
             // the cookie jar). Persists across navigation, reload and restart.
-            let pageLS = (() => { try { return JSON.parse(localStorage.getItem('limitless:pagels:v1') || '{}'); } catch (e) { return {}; } })();
-            let _plsSaveT = null;
+            let _plsRaw = lbStored(PLS_KEY), pageLS = lbParse(_plsRaw, {});
+            function loadPageLS() {
+                _plsStale = false;
+                const raw = lbStored(PLS_KEY);
+                if (raw === _plsRaw) return;
+                _plsRaw = raw;
+                pageLS = lbParse(raw, {});
+                for (const [origin, o] of plsOps) {
+                    if (o.clear) delete pageLS[origin];
+                    for (const [k, v] of o.k) {
+                        if (v !== null) (pageLS[origin] = pageLS[origin] || {})[k] = v;
+                        else if (pageLS[origin]) delete pageLS[origin][k];
+                    }
+                }
+            }
+            function plsOp(origin) { let o = plsOps.get(origin); if (!o) plsOps.set(origin, o = { clear: false, k: new Map() }); return o; }
             function savePageLS() {
                 if (_plsSaveT) return;
                 _plsSaveT = setTimeout(() => {
@@ -3380,21 +3414,37 @@ ${rpBtn}
                     // ponytail: on quota overflow the write silently fails — data stays
                     // live for the session, just not persisted. Cap origins to bound it.
                     try {
+                        loadPageLS();
                         const origins = Object.keys(pageLS);
                         if (origins.length > 200) origins.slice(0, origins.length - 200).forEach(o => delete pageLS[o]);
-                        localStorage.setItem('limitless:pagels:v1', JSON.stringify(pageLS));
-                        _plsStale = false;
-                    } catch (e) { _plsStale = true; }
+                        const s = JSON.stringify(pageLS);
+                        localStorage.setItem(PLS_KEY, s);
+                        _plsRaw = s; plsOps.clear();
+                    } catch (e) { }
                 }, 400);
             }
-            function getPageLS(origin) { return pageLS[origin] || {}; }
+            function getPageLS(origin) { if (_plsStale) loadPageLS(); return pageLS[origin] || {}; }
+            // Pending ops after the timer fired mean the write failed: any later call retries it.
             function setPageLSItem(origin, k, v) {   // games re-save the same value often; each save serialises every site's data
+                if (_plsStale) loadPageLS();
                 const o = pageLS[origin] = pageLS[origin] || {}, key = String(k), val = String(v);
-                if (o[key] === val && !_plsStale) return;
-                o[key] = val; savePageLS();
+                if (o[key] !== val) { o[key] = val; plsOp(origin).k.set(key, val); }
+                else if (!plsOps.size) return;
+                savePageLS();
             }
-            function removePageLSItem(origin, k) { if (pageLS[origin] && (Object.hasOwn(pageLS[origin], String(k)) || _plsStale)) { delete pageLS[origin][String(k)]; savePageLS(); } }
-            function clearPageLS(origin) { if (pageLS[origin]) { delete pageLS[origin]; savePageLS(); } }
+            function removePageLSItem(origin, k) {
+                if (_plsStale) loadPageLS();
+                const key = String(k);
+                if (pageLS[origin] && Object.hasOwn(pageLS[origin], key)) { delete pageLS[origin][key]; plsOp(origin).k.set(key, null); }
+                else if (!plsOps.size) return;
+                savePageLS();
+            }
+            function clearPageLS(origin) {
+                if (_plsStale) loadPageLS();
+                if (pageLS[origin]) { delete pageLS[origin]; plsOps.set(origin, { clear: true, k: new Map() }); }
+                else if (!plsOps.size) return;
+                savePageLS();
+            }
 
             function splitSetCookie(header) {
                 if (!header) return [];
@@ -3457,11 +3507,13 @@ ${rpBtn}
                     if (!Number.isNaN(t)) c.exp = t;
                 }
                 const same = (x) => x.n === c.n && x.d === c.d && x.p === c.p;
+                if (_cjStale) loadCookieJar();
                 const old = cookieList.find(same), dead = !!(c.exp && c.exp <= Date.now());
                 cookieList = cookieList.filter(x => !same(x));
                 if (!dead) cookieList.push(c);
                 const unchanged = dead ? !old : !!old && old.v === c.v && old.exp === c.exp && old.ho === c.ho && old.http === c.http;
-                if (!unchanged || _cjStale) saveCookieJar();
+                if (!unchanged) cjOps.set(cjId(c), dead ? null : c);
+                if (!unchanged || cjOps.size) saveCookieJar();
             }
 
             function updateCookiesFromSetCookie(origin, setCookieHeader) {
@@ -3499,6 +3551,7 @@ ${rpBtn}
                 const host = u.hostname.toLowerCase();
                 const path = (u.pathname && u.pathname !== "/") ? u.pathname : null;
                 const now = Date.now();
+                if (_cjStale) loadCookieJar();
                 return cookieList
                     .filter(c => !(c.exp && c.exp <= now))
                     .filter(c => c.ho ? host === c.d : (host === c.d || host.endsWith("." + c.d)))
@@ -5888,6 +5941,30 @@ ${rpBtn}
                 const state = () => { const v = json(get(SKEY) || 'null'); return obj(v) ? v : {}; };
                 const save = (s) => ls.setItem(SKEY, JSON.stringify(s));
                 const dirty = (k, base) => { const v = KEYS[k].read(); return v !== undefined && (base[k] === undefined ? v !== null : base[k] !== hash(v)); };
+                // Lists merge instead of last writer wins. copy = the list as the server last had it, kept per key on this device.
+                const LISTS = { favourites: (x) => x.url, bookmarks: (x) => x.url, adblockAllow: (x) => x, adblockFilters: (x) => x };
+                const COPY = (k) => 'limitless:sync:copy:' + k + ':v1';
+                const getCopy = (k) => { const s = get(COPY(k)); return s === null ? undefined : KEYS[k].clean(json(s)); };
+                const setCopy = (k, v) => { try { if (v === undefined) ls.removeItem(COPY(k)); else ls.setItem(COPY(k), JSON.stringify(v)); } catch (_) { try { ls.removeItem(COPY(k)); } catch (_) {} } };   // no copy = union next time
+                const dropCopies = () => Object.keys(LISTS).forEach((k) => setCopy(k));
+                // Three-way: additions from both sides stay; a removal wins unless the other side changed that entry. Without a
+                // copy (1.14.0) it is a union. This device's order, new remote entries after it. Returns undefined over the limit.
+                const merge = (k, copy, mine, theirs) => {
+                    const lines = k === 'adblockFilters';
+                    const map = (v) => {   // entry identity, counted so repeated (blank) lines survive
+                        const n = new Map(), m = new Map();
+                        for (const x of v === undefined || v === '' ? [] : lines ? v.split('\n') : v) { const id = LISTS[k](x), i = n.get(id) || 0; n.set(id, i + 1); m.set(i + '\0' + id, x); }
+                        return m;
+                    };
+                    const b = map(copy), l = map(mine), r = map(theirs), out = [];
+                    const changed = (id, x) => JSON.stringify(x) !== JSON.stringify(b.get(id));
+                    for (const [id, x] of l) {
+                        if (r.has(id)) out.push(b.has(id) && !changed(id, x) ? r.get(id) : x);
+                        else if (!b.has(id) || changed(id, x)) out.push(x);
+                    }
+                    for (const [id, x] of r) if (!l.has(id) && (!b.has(id) || changed(id, x))) out.push(x);
+                    return KEYS[k].clean(lines ? out.join('\n') : out);
+                };
                 let gen = 0, applying = false, ask = null, note = '', gone = false, timer = 0, retry = 0, delay = 30000, chain = Promise.resolve(), tried = 0, started = false;
 
                 const api = async (method, query, body) => {
@@ -5905,7 +5982,7 @@ ${rpBtn}
                 };
                 const off = (why) => {
                     const s = state(); gen++; ask = null; clearTimeout(timer); clearTimeout(retry); note = why || '';
-                    save({ on: false, who: s.who, dev: s.dev }); paint();
+                    save({ on: false, who: s.who, dev: s.dev }); dropCopies(); paint();
                 };
                 const applyRemote = (k, value) => {   // returns the cleaned value, undefined when skipped
                     const d = KEYS[k];
@@ -5924,24 +6001,42 @@ ${rpBtn}
                     const me = await freshMe();
                     if (g !== gen || !me) return;
                     if (me.number !== s.who) { off('Sync was turned off: a different account signed in.'); return; }
-                    const sent = {}, items = [];
-                    for (const k of Object.keys(KEYS)) if (dirty(k, s.base || {})) { const v = KEYS[k].read(); sent[k] = hash(v); items.push({ key: k, value: v === null ? null : JSON.stringify(v) }); }
-                    let refused = null;
-                    if (items.length) {
-                        try { await api('PUT', '', { deviceId: s.dev, items }); if (g !== gen) return; s = state(); s.base = { ...s.base, ...sent }; s.at = Date.now(); save(s); }
-                        catch (e) { if (e.status !== 409) throw e; refused = e; }   // over the limit: still pull
-                    }
-                    if (pull) {
-                        const j = await api('GET', s.since != null ? '?since=' + encodeURIComponent(s.since) : '');
-                        if (g !== gen) return;
-                        s = state(); const base = { ...s.base };
-                        for (const it of Array.isArray(j.items) ? j.items : []) {
-                            if (!known(it) || it.deviceId === s.dev || dirty(it.key, base)) continue;   // a local change not yet sent wins
-                            if (applyRemote(it.key, it.value) !== undefined) { const v = KEYS[it.key].read(); if (v !== undefined) base[it.key] = hash(v); }
+                    // Pull before push, so a list changed on both devices is merged, not overwritten.
+                    const j = await api('GET', s.since != null ? '?since=' + encodeURIComponent(s.since) : '');
+                    if (g !== gen) return;
+                    s = state(); const base = { ...s.base }, held = new Set();
+                    for (const it of Array.isArray(j.items) ? j.items : []) {
+                        if (!known(it) || it.deviceId === s.dev) continue;
+                        const k = it.key, d = KEYS[k];
+                        if (!LISTS[k]) {   // last writer wins: a local change not yet sent wins
+                            if (!dirty(k, base) && applyRemote(k, it.value) !== undefined) { const v = d.read(); if (v !== undefined) base[k] = hash(v); }
+                            continue;
                         }
-                        s.base = base; if (j.since != null) s.since = j.since; s.at = Date.now(); save(s);
+                        const theirs = it.value === null ? d.empty : d.clean(parse(it.value));
+                        if (theirs === undefined) continue;
+                        const mine = d.read(), copy = getCopy(k);
+                        // Without a copy (a 1.14.0 install has only the hash) it is a union, never a delete.
+                        if (mine === null || (copy !== undefined && mine !== undefined && !dirty(k, base))) {
+                            if (applyRemote(k, it.value) === undefined) continue;
+                            const v = d.read(); if (v !== undefined) base[k] = hash(v);
+                        } else {
+                            const both = mine === undefined ? undefined : merge(k, copy, mine, theirs);
+                            if (both === undefined || (hash(both) !== hash(mine) && applyRemote(k, JSON.stringify(both)) === undefined)) { held.add(k); continue; }   // keep the device as is
+                            base[k] = hash(theirs);
+                        }
+                        setCopy(k, theirs);
                     }
-                    if (refused) throw refused;
+                    // A held list is fetched again next time, so the server's version is not forgotten.
+                    s.base = base; if (j.since != null && !held.size) s.since = j.since; s.at = Date.now(); save(s);
+                    const sent = {}, values = {}, items = [];
+                    for (const k of Object.keys(KEYS)) if (!held.has(k) && dirty(k, base)) { const v = values[k] = KEYS[k].read(); sent[k] = hash(v); items.push({ key: k, value: v === null ? null : JSON.stringify(v) }); }
+                    if (items.length) {
+                        await api('PUT', '', { deviceId: s.dev, items });   // 409 = over the limit, already pulled
+                        if (g !== gen) return;
+                        s = state(); s.base = { ...s.base, ...sent }; s.at = Date.now(); save(s);
+                        for (const k of Object.keys(sent)) if (LISTS[k]) setCopy(k, values[k] === null ? KEYS[k].empty : values[k]);
+                    }
+                    if (held.size) throw Object.assign(new Error('sync over limit'), { status: 409 });
                 };
                 const failed = (e) => {
                     if (e.status === 404) { gone = true; gen++; ask = null; }
@@ -5980,12 +6075,15 @@ ${rpBtn}
                     ask = null;
                     if (!me || me.number !== a.who) return;
                     const base = {};
+                    dropCopies();
                     for (const k of Object.keys(KEYS)) {
                         const before = KEYS[k].read();
                         if (k in a.remote && !(mode === 'device' && before != null)) applyRemote(k, a.remote[k]);
                         else if (mode !== 'server' && !(k in a.remote && hash(KEYS[k].clean(parse(a.remote[k]))) === hash(before))) continue;   // left out of base = gets sent
                         const v = KEYS[k].read(); if (v != null) base[k] = hash(v);
                     }
+                    // A copy only for what the server really has: claiming more would turn it into removals later.
+                    for (const k of Object.keys(LISTS)) if (k in a.remote) setCopy(k, KEYS[k].clean(parse(a.remote[k])));
                     const s = state();
                     save({ on: true, who: me.number, dev: s.dev || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)), since: a.since, base, at: Date.now() });
                     hook();
@@ -13280,7 +13378,7 @@ _VIEWER_DL_JS +
                         if (p[host] !== cur) { p[host] = cur; wr(PF, p); }
                     },
                     dropClearance(host) {
-                        cookieList = cookieList.filter(c => !(CLEAR.test(c.n) && (host === c.d || host.endsWith('.' + String(c.d).replace(/^\./, '')))));
+                        dropCookies(c => CLEAR.test(c.n) && (host === c.d || host.endsWith('.' + String(c.d).replace(/^\./, ''))));
                         saveCookieJar();
                     },
                     failed(host, e) {   // matched-path load failed: tls, cert or a handshake reset counts
@@ -15765,6 +15863,7 @@ _VIEWER_DL_JS +
                     try {
                         const host = new URL(origin).hostname.toLowerCase();
                         const now = Date.now();
+                        if (_cjStale) loadCookieJar();
                         return cookieList.filter(c => !(c.exp && c.exp <= now) && (c.ho ? host === c.d : (host === c.d || host.endsWith("." + c.d)))).length;
                     } catch { return 0; }
                 }

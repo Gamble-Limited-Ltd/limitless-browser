@@ -118,6 +118,7 @@
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
+  "two-windows.spec.js": ["core"],
   "checks-115.spec.js": [
    "botcheck"
   ],

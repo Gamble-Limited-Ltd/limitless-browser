@@ -275,3 +275,88 @@ test('turning sync on while it fails says so, and does not promise a retry that 
   await expect(a.page.locator('#lbSyncState')).toContainText('Sync is off');
   await a.context.close();
 });
+
+// Lists merge: two devices that both changed a list keep both changes (live bug: the last push erased the other's).
+const urls = async (page, key) => JSON.parse(await get(page, key)).map((x) => x.name);
+const setList = (page, key, names) => page.evaluate(([k, v]) => localStorage.setItem('gi_test:' + k, v), [key, JSON.stringify(names.map(fav))]);
+const copyKey = 'limitless:sync:copy:bookmarks:v1';
+const names = (g) => g.value('bookmarks').map((x) => x.name);
+// The second device: take the synced values if it is asked.
+const join = async (page) => {
+  await turnOn(page);
+  await page.locator('#lbSyncServer').or(page.locator('#lbSyncState', { hasText: 'Sync is on' })).first().waitFor();
+  if (await page.locator('#lbSyncServer').isVisible()) await page.locator('#lbSyncServer').click();
+  await isOn(page);
+};
+async function pair(browser, start = ['x']) {
+  const g = gate(), local = { [BM]: start.map(fav) }, a = await device(browser, g, { local }), b = await device(browser, g, { local });
+  await turnOn(a.page); await isOn(a.page);
+  await expect.poll(() => g.items.has('bookmarks')).toBe(true);
+  await join(b.page);
+  return { g, a, b, done: async () => { expect(a.errors.concat(b.errors)).toEqual([]); await a.context.close(); await b.context.close(); } };
+}
+
+test('both devices add before syncing: both bookmarks stay, and the two settle', async ({ browser }) => {
+  const { g, a, b, done } = await pair(browser);
+  await setList(a.page, BM, ['x', 'from-a']);
+  await setList(b.page, BM, ['x', 'from-b']);
+  await pull(a.page); await pull(b.page); await pull(a.page);
+  expect(await urls(a.page, BM)).toEqual(['x', 'from-b', 'from-a']);
+  expect(await urls(b.page, BM)).toEqual(['x', 'from-b', 'from-a']);
+  expect(names(g).sort()).toEqual(['from-a', 'from-b', 'x']);
+  const puts = g.puts.length;
+  for (let i = 0; i < 2; i++) { await pull(a.page); await pull(b.page); }
+  expect(g.puts.length).toBe(puts);
+  await done();
+});
+
+test('one removes while the other adds; an edit beats a removal; both edit one: the device syncing last wins', async ({ browser }) => {
+  const { g, a, b, done } = await pair(browser, ['gone', 'edited', 'both']);
+  const url = (n) => fav(n).url;
+  await a.page.evaluate(([k, v]) => localStorage.setItem('gi_test:' + k, v), [BM, JSON.stringify([{ name: 'both-a', url: url('both') }])]);   // removes gone and edited
+  await b.page.evaluate(([k, v]) => localStorage.setItem('gi_test:' + k, v), [BM, JSON.stringify([fav('gone'), { name: 'renamed', url: url('edited') }, { name: 'both-b', url: url('both') }, fav('new')])]);
+  await pull(a.page); await pull(b.page); await pull(a.page);
+  for (const d of [a, b]) expect((await urls(d.page, BM)).sort()).toEqual(['both-b', 'new', 'renamed']);
+  expect(names(g).sort()).toEqual(['both-b', 'new', 'renamed']);
+  await done();
+});
+
+test('a 1.14.0 state without a copy merges as a union', async ({ browser }) => {
+  const { g, a, b, done } = await pair(browser);
+  await b.page.evaluate((k) => localStorage.removeItem('gi_test:' + k), copyKey);
+  g.seed('bookmarks', [fav('remote')]);
+  await pull(b.page);
+  expect(await urls(b.page, BM)).toEqual(['x', 'remote']);
+  expect(names(g)).toEqual(['x', 'remote']);
+  await done();
+});
+
+test('a merged list over the limit: this device keeps its list, nothing is pushed over the other, and it says so', async ({ browser }) => {
+  const many = (p) => Array.from({ length: 300 }, (_, i) => p + i);
+  const { g, a, b, done } = await pair(browser);
+  await setList(a.page, BM, many('a'));
+  await setList(b.page, BM, many('b'));
+  await pull(a.page); await pull(b.page); await pull(b.page);
+  expect(await urls(b.page, BM)).toEqual(many('b'));
+  expect(names(g)).toEqual(many('a'));
+  await section(b.page);
+  await expect(b.page.locator('#lbSyncMsg')).toContainText('Too much to sync');
+  await done();
+});
+
+test('ad block allowlist and filter lines merge too', async ({ browser }) => {
+  const g = gate(), local = { 'limitless:adblock:allowlist:v1': ['x.example'], 'limitless:custom-filters:v1': '.x\n\n.y' };
+  const a = await device(browser, g, { local }), b = await device(browser, g);
+  await turnOn(a.page); await isOn(a.page);
+  await expect.poll(() => g.items.has('adblockFilters')).toBe(true);
+  await join(b.page);
+  const set = (page, allow, filters) => page.evaluate(([al, f]) => { localStorage.setItem('gi_test:limitless:adblock:allowlist:v1', al); localStorage.setItem('gi_test:limitless:custom-filters:v1', f); }, [JSON.stringify(allow), filters]);
+  await set(a.page, ['x.example', 'a.example'], '.x\n\n.y\n.a');
+  await set(b.page, ['b.example'], '.x\n\n.b');
+  await pull(a.page); await pull(b.page); await pull(a.page);
+  for (const d of [a, b]) {
+    expect(JSON.parse(await get(d.page, 'limitless:adblock:allowlist:v1')).sort()).toEqual(['a.example', 'b.example']);
+    expect((await get(d.page, 'limitless:custom-filters:v1')).split('\n').sort()).toEqual(['', '.a', '.b', '.x']);
+  }
+  await a.context.close(); await b.context.close();
+});
