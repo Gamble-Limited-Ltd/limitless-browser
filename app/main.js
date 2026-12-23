@@ -5974,7 +5974,7 @@ ${rpBtn}
                             const c = cat[t]; if (!c) continue;
                             const held = p.paidTier || p.tier; // a trial raises p.tier but is not a plan
                             const card = el('div', 'lb-pl-card' + (p.tier === t ? ' now' : '') + (t === 'prime' ? ' feat' : '')); card.dataset.tier = t;
-                            if (t === 'prime') card.appendChild(el('span', 'lb-pl-flag', 'Best for most'));
+                            if (t === 'prime') card.appendChild(el('span', 'lb-pl-flag', 'Most data'));
                             const hd = el('div', 'lb-pl-hd'); hd.append(plMark(t), el('h3', '', TIER_NAME[t]));
                             const ul = el('ul');
                             const add = (txt) => { const li = el('li'); li.append(plIcon('check'), el('span', '', txt)); ul.appendChild(li); };

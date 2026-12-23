@@ -81,7 +81,7 @@ test('open: pick Cardinal, meet at lunch, ask; the card shows amount, number and
   const posts = await mock(page, () => me);
   await boot(page);
   await openPlans(page);
-  await expect(page.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Best for most');
+  await expect(page.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Most data');
   await expect(page.locator('.lb-pl-card')).toHaveCount(3);
   await page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go').click();
   await page.locator('#lbPlansTerm button[data-months="27"]').click();

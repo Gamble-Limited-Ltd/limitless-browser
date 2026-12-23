@@ -29,7 +29,7 @@ test.describe('plans page', () => {
     const cards = page.locator('#lbPlans .lb-pl-card');
     await expect(cards.nth(2)).toHaveAttribute('data-tier', 'prime');
     await expect(cards.nth(2)).toHaveClass(/feat/);
-    await expect(cards.nth(2)).toContainText('Best for most');
+    await expect(cards.nth(2)).toContainText('Most data');
     await expect(page.locator('#lbPlansCompare')).not.toHaveAttribute('open', '');
     for (let i = 0; i < 3; i++) await expect(cards.nth(i).locator('svg.lb-tier-mark')).toHaveCount(1);
     await expect(cards.nth(2).locator('li svg.lb-i')).not.toHaveCount(0);
