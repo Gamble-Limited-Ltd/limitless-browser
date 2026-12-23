@@ -118,6 +118,10 @@
   "en5-upfixes.spec.js": [
    "botcheck"
   ],
+  "pagecore1141.spec.js": ["core", "rewrite"],
+  "speed115.spec.js": ["rewrite", "core"],
+  "ui-cards-keys.spec.js": ["ui"],
+  "sites114.spec.js": ["rewrite"],
   "checks-115.spec.js": [
    "botcheck"
   ],
