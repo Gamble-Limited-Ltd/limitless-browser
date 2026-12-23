@@ -456,3 +456,18 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Main menu A (`app/ui.js`, `arrange2`): the same buttons as the old menu, moved into tiles, rows and More. A new menu item goes in `ITEMS` and in one of those lists, or it is lost with the switch on.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
 - When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, the Plans page Labs row then appears by itself (HALL hides its own while Labs is empty).
+
+## Isolation (`features.isolate`, build `LB_FEATURE_ISOLATE`, default FALSE; branch `item/116-isolation`, stage 1 of 2)
+- Proxied page documents run on the view origin: build `LB_VIEW_ORIGIN` (default `https://limitless-view.taps-holdings.org`,
+  in `version.json` as `viewOrigin`). The app origin is pinned into `view/frame.html` at build (`LB_APP_ORIGIN`).
+- How: with the switch on, `lbIsoInstall` (app/main.js) turns every `iframe.src = <app blob:>` into "load the view shell, send it
+  the HTML". Blob URLs inside a page (scripts, fonts, images) get a twin made by a hidden shell frame (`#lbIsoMint`).
+- The view host serves ONLY `/view/frame.html`, no sign-in, no cookies, everything else 404. Headers: see the comment in
+  `view/frame.html` (`Content-Security-Policy: frame-ancestors <app origin>` and no other directive, `nosniff`, cache 1 h).
+- Storage: site localStorage moves to the app's per-site store (old values are copied on first visit); sessionStorage, IndexedDB,
+  Cache and service worker emulation run on the view origin with the per-site prefixes. **IndexedDB data a site saved before the
+  switch stays on the app origin and is not copied** (game saves, some logins).
+- Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
+- NOT closed yet (stage 2): the app still answers any page's messages (`q`, `stream`, `ws`, cookie and storage writes for any
+  origin), so a page can still read other sites with the member's cookies. Proxied sites share the view origin with each other.
+- Tests: `tests/e2e/isolate.spec.js`; `LB_E2E_FEATURES=isolate` forces the switch on for every spec that uses `boot()`.

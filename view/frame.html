@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title></title>
+<!--
+  View shell (features.isolate): the only file the view origin serves. Proxied pages run on that origin, so they cannot reach the app.
+  No sign-in, no data, keeps nothing. It accepts messages only from its parent, and only when the parent is the app origin.
+
+  Response headers the view host must send:
+    Content-Security-Policy: frame-ancestors https://limitless.taps-holdings.org
+      (frame-ancestors ONLY: blob: documents inherit this policy, so any other directive would apply to every proxied page)
+    X-Content-Type-Options: nosniff
+    Content-Type: text/html; charset=utf-8
+    Cache-Control: public, max-age=3600
+    Referrer-Policy: no-referrer
+    no Set-Cookie, no Permissions-Policy (the app's iframe allow= list decides), no Cross-Origin-Embedder/Opener-Policy
+  Every other path on the view host is 404.
+-->
+<script>
+(function () {
+  var APP = 'https://limitless.taps-holdings.org'; // @LB_APP_ORIGIN@
+  if (window.parent === window) return;
+  var nonce = location.hash.slice(1);
+  addEventListener('message', function (e) {
+    if (e.source !== parent || e.origin !== APP) return;
+    var d = e.data;
+    if (!d) return;
+    if (d.lbview === 'doc' && typeof d.html === 'string') location.replace(URL.createObjectURL(new Blob([d.html], { type: 'text/html;charset=utf-8' })));
+    else if (d.lbview === 'blob') parent.postMessage({ lbview: 'blob', id: d.id, url: URL.createObjectURL(d.blob) }, APP);   // the app's hidden mint frame: script and font blobs a page loads
+    else if (d.lbview === 'revoke') URL.revokeObjectURL(d.url);
+  });
+  // after this frame's own load event, so the app can tell it from the document's
+  addEventListener('load', function () { setTimeout(function () { parent.postMessage({ lbview: 'ready', n: nonce }, APP); }); });
+})();
+</script>

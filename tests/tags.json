@@ -226,6 +226,9 @@
   "ld9-discard.spec.js": [
    "ui"
   ],
+  "isolate.spec.js": [
+   "core"
+  ],
   "leakzoo.spec.js": [
    "rewrite"
   ],

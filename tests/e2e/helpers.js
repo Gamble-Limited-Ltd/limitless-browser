@@ -7,10 +7,31 @@ const { expect } = require('@playwright/test');
 const LEGACY_FEATURES = { ownRelay: true, ownSockets: 4, pageCache: true, warm: true };
 const legacyVersion = (f) => (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 'dev', sha: 'dev', features: process.env.LB_TEST_TOKREWRITE === '1' ? { tokRewrite: true, ...f } : f }) });
 
+// features.isolate with a second local origin: the app is 127.0.0.1, the view shell is served (pinned to it) from localhost.
+// boot() turns it on for every spec that uses it when LB_E2E_FEATURES=isolate.
+const PORT = process.env.LB_E2E_PORT || '8599';
+const shellHtml = () => require('fs').readFileSync(require('path').join(__dirname, '../../view/frame.html'), 'utf8')
+  .replace(/var APP = '[^']*';/, `var APP = 'http://127.0.0.1:${PORT}';`);
+async function isolate(page) {
+  await page.context().route('**/view/frame.html*', (route) => route.fulfill({ contentType: 'text/html', body: shellHtml() }));
+  // whatever answers version.json (this file, a spec's own route), add the switch on the way in
+  await page.context().addInitScript(() => {
+    if (window !== window.top) return;
+    const real = window.fetch;
+    window.fetch = async function (u, o) {
+      const r = await real.call(this, u, o);
+      if (!/\/version\.json(\?|$)/.test(String((u && u.url) || u)) || !r.ok) return r;
+      const j = await r.json();
+      return new Response(JSON.stringify({ ...j, features: { ...j.features, isolate: true }, viewOrigin: location.origin.replace('127.0.0.1', 'localhost') }), { headers: { 'content-type': 'application/json' } });
+    };
+  });
+}
+
 /** Load the app shell from the static server and dismiss the first-run overlays. Returns the page error list. */
 async function boot(page, { init, arg, tourTimeout = 12000, features = LEGACY_FEATURES } = {}) {
   const errors = [];
   if (features) await page.context().route('**/version.json*', legacyVersion(features));
+  if (/\bisolate\b/.test(process.env.LB_E2E_FEATURES || '')) await isolate(page);
   page.on('pageerror', (e) => errors.push(String(e)));
   if (init) await page.addInitScript(init, arg);
   await page.goto('/index.html');
@@ -30,4 +51,4 @@ async function menuItem(page, id) {
   await page.locator(`#lbMenu .lb-mi[data-id="${id}"]`).click();
 }
 
-module.exports = { boot, menuItem, LEGACY_FEATURES };
+module.exports = { boot, menuItem, isolate, LEGACY_FEATURES };

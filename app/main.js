@@ -837,7 +837,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
+            window.LB_features = { isolate: false, privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -846,6 +846,69 @@ function lbPrivGuard(g, top) {
             async function LB_offlineHomeForget() {
                 try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
                 try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
+            }
+            // features.isolate: page documents run on the view origin (view/frame.html), not on ours. Callers keep using app-origin blob: URLs:
+            // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
+            function lbIsoInstall(origin) {
+                if (window.LB_iso || (location.protocol !== 'http:' && location.protocol !== 'https:') || origin === location.origin) return;
+                const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src'), revoke = URL.revokeObjectURL.bind(URL);
+                const shell = origin + '/view/frame.html', st = new WeakMap(), minted = new Map(), waits = new Map();
+                const blobRe = new RegExp('blob:' + location.origin.replace(/[.\[\]]/g, '\\$&') + '/[0-9a-f-]{36}', 'g');
+                const send = (w, m) => { if (w) window.postMessage.call(w, m, origin); };
+                let seq = 0, mintOk;
+                const mint = document.createElement('iframe'), mintReady = new Promise(ok => { mintOk = ok; });
+                mint.id = 'lbIsoMint'; mint.setAttribute('sandbox', 'allow-same-origin allow-scripts'); mint.style.display = 'none'; mint.setAttribute('aria-hidden', 'true');
+                src.set.call(mint, shell + '#mint'); document.body.appendChild(mint);
+                // an app-origin blob: URL a page refers to (scripts, fonts, images) gets a twin made on the view origin
+                function twin(u) {
+                    let p = minted.get(u);
+                    if (!p) minted.set(u, p = (async () => {
+                        let blob = await (await fetch(u)).blob();
+                        if (/javascript|css/.test(blob.type)) blob = new Blob([await rewrite(await blob.text())], { type: blob.type });
+                        await mintReady;
+                        const id = ++seq;
+                        return new Promise(ok => { waits.set(id, ok); send(mint.contentWindow, { lbview: 'blob', id, blob }); });
+                    })().catch(() => u));
+                    return p;
+                }
+                async function rewrite(text) {
+                    const found = [...new Set(text.match(blobRe) || [])];
+                    if (!found.length) return text;
+                    const map = new Map(await Promise.all(found.map(async u => [u, await twin(u)])));
+                    return text.replace(blobRe, u => map.get(u));
+                }
+                URL.revokeObjectURL = (u) => { const p = minted.get(u); if (p) { minted.delete(u); p.then(v => send(mint.contentWindow, { lbview: 'revoke', url: v })); } revoke(u); };
+                Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+                    configurable: true, enumerable: true,
+                    get() { const s = st.get(this); return s ? s.url : src.get.call(this); },
+                    set(v) {
+                        v = String(v);
+                        if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
+                        const n = Math.random().toString(36).slice(2), side = this.__lbSide = this.__lbSide ? 0 : 1;
+                        st.set(this, { url: v, n, wait: true, html: fetch(v).then(r => r.text()).then(rewrite) });
+                        this.__lbY = 0; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
+                        src.set.call(this, shell + '?' + side + '#' + n);
+                    },
+                });
+                const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
+                window.addEventListener('message', (e) => {
+                    const d = e.data;
+                    if (e.origin !== origin || !d || !d.lbview) return;
+                    if (d.lbview === 'blob') { if (e.source === mint.contentWindow) { const ok = waits.get(d.id); waits.delete(d.id); if (ok) ok(d.url); } return; }
+                    if (d.lbview !== 'ready') return;
+                    if (e.source === mint.contentWindow) { mintOk(); return; }
+                    const f = frameOf(e.source), s = f && st.get(f);
+                    if (!s || !s.wait || s.n !== d.n) return;
+                    s.html.then(html => { if (st.get(f) !== s) return; s.wait = false; s.first = true; send(f.contentWindow, { lbview: 'doc', html }); }, () => {});
+                });
+                // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
+                document.addEventListener('load', (e) => {
+                    const s = st.get(e.target);
+                    if (!s) return;
+                    if (s.wait && !e.target.hasAttribute('srcdoc')) { e.stopImmediatePropagation(); return; }
+                    e.target.__lbOurs = !!s.first; s.first = false;
+                }, true);
+                window.LB_iso = { origin };
             }
             const lbFeaturesLoad = (async function () {
                 if (location.protocol !== 'http:' && location.protocol !== 'https:') { window.LB_access = 'ok'; return window.LB_features; }
@@ -893,11 +956,16 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'isolate']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
+                        if (window.LB_features.isolate === true) {
+                            // these need the app and the page on one origin (document.write from the app, our service worker, lane URLs, kept live frames)
+                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, streamDoc: false, liveBack: false, imgLane: false });
+                            lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\//.test(j.viewOrigin) ? new URL(j.viewOrigin).origin : 'https://limitless-view.taps-holdings.org');
+                        }
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
                 return window.LB_features;
@@ -1442,6 +1510,7 @@ function lbPrivGuard(g, top) {
             const lbFrameGuard = () => {
                 const _wasBlobLoad = _blobLoadPending;
                 _blobLoadPending = false;
+                if (window.LB_iso && frame.__lbOurs) return;
                 try {
                     const landed = frame.contentWindow?.location?.href;
                     if (!landed || landed === 'about:blank' || landed === 'about:srcdoc' || landed.startsWith('blob:') || (window.LB_features.streamDoc === true && landed === location.href) || (window.LB_swDoc && window.LB_swDoc.isDoc(landed))) return;   // a swDoc lane document is ours too
@@ -2268,7 +2337,7 @@ ${rpBtn}
                 },
                 leave(tabId, url) {   // remember where the member was on the page being left
                     const e = this.find(tabId, url);
-                    if (e && frame.src === e.blob) { try { e.scrollY = frame.contentWindow.scrollY || 0; } catch (_) {} }
+                    if (e && frame.src === e.blob) { try { e.scrollY = lbScrollY(frame); } catch (_) {} }
                 },
             };
             window.LB_bf = lbBF;
@@ -2398,7 +2467,7 @@ ${rpBtn}
                 },
                 state() { return tabs.map(t => ({ id: t.id, sleeping: !!t.sleeping, blob: !!t.blobSrc, dirty: !!t._dirty, media: !!t._media })); },
                 wake(t) { if (t.sleeping) { t.sleeping = false; t._wake = t.scrollY || 0; } },
-                scroll(t) { if (t && t._wake) { try { frame.contentWindow.scrollTo(0, t._wake); } catch (_) {} t._wake = 0; } },
+                scroll(t) { if (t && t._wake) { try { lbScrollTo(frame, t._wake); } catch (_) {} t._wake = 0; } },
             };
             window.LB_sleep = lbSleep;
             // ===== SP-6 game mode + SP-5 game files (features.gameMode, features.gameCache; build LB_FEATURE_GAMEMODE / LB_FEATURE_GAMECACHE, off by default) =====
@@ -2416,6 +2485,7 @@ ${rpBtn}
                 const tabHost = () => { const t = getActiveTab(); return t ? hostOf(t.url) : ''; };
                 const gameHost = (h) => !!hosts && !!match(h, hosts);
                 function bigCanvas() {
+                    if (window.LB_iso) return !!frame.__lbBig;
                     try {
                         const d = frame.contentDocument;
                         if (!d || !(document.fullscreenElement || d.fullscreenElement)) return false;
@@ -2519,6 +2589,12 @@ ${rpBtn}
             // window.postMessage (own property), so frame.postMessage(...) would run that wrapper and arrive with the frame
             // itself as event.source, which the runtime's `e.source !== parent` check drops (every reply lost).
             function lbPostTo(w, m, o, t) { if (w) window.postMessage.call(w, m, o, t); }
+            // The page frame's scroll position, read and set; with features.isolate the runtime pushes and applies it.
+            function lbScrollY(f) { return window.LB_iso ? f.__lbY || 0 : f.contentWindow.scrollY || 0; }
+            function lbScrollTo(f, y) { if (window.LB_iso) lbPostTo(f.contentWindow, { type: 'limitless:scrollY', y }, '*'); else f.contentWindow.scrollTo(0, y); }
+            function lbPrintFrame() { if (window.LB_iso) lbPostTo(frame.contentWindow, { type: 'limitless:print' }, '*'); else (frame.contentWindow || window).print(); }
+            let lbHtmlWait = null, lbPcCur = null;
+            function lbPcTouch(f) { if (f === frame && f.__lbTouched && lbPcCur) lbPcCur.touched = true; }
             // L6: script blob: URLs of a page blob, revoked with it. A stored page (page cache) must not hold blob: URLs,
             // so lbBlobsToData swaps them for data: URLs first (same bytes the pre-blob path made).
             const lbScriptBlobs = new Map();
@@ -2853,7 +2929,8 @@ ${rpBtn}
                             }
                         } catch (e) {}
                         // Save scroll position and blob URL
-                        try { currentTab.scrollY = frame.contentWindow?.scrollY || 0; } catch(e) {}
+                        try { currentTab.scrollY = lbScrollY(frame); } catch(e) {}
+                        if (window.LB_iso && frame.__lbAudio) currentTab.hasAudio = true;
                         const src = frame.src;
                         if (src && src.startsWith('blob:')) currentTab.blobSrc = src;
                     }
@@ -2911,7 +2988,7 @@ ${rpBtn}
                         frame.onload = () => {
                             applyMuteToFrame(!!restoreTab.muted);
                             if (restoreTab.scrollY) {
-                                try { frame.contentWindow?.scrollTo(0, restoreTab.scrollY); } catch(e) {}
+                                try { lbScrollTo(frame, restoreTab.scrollY); } catch(e) {}
                             }
                             frame.onload = null;
                         };
@@ -3387,14 +3464,22 @@ ${rpBtn}
                     } catch (e) { _plsStale = true; }
                 }, 400);
             }
-            function getPageLS(origin) { return pageLS[origin] || {}; }
+            function getPageLS(origin) {
+                // isolate: first visit copies what the site kept in our origin's localStorage (the pre-isolation store) into the app's per-site store
+                if (window.LB_iso && !pageLS[origin]) {
+                    const pfx = '_s_' + origin + '_', old = {};
+                    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(pfx)) old[k.slice(pfx.length)] = localStorage.getItem(k); }
+                    if (Object.keys(old).length) { pageLS[origin] = old; savePageLS(); }
+                }
+                return pageLS[origin] || {};
+            }
             function setPageLSItem(origin, k, v) {   // games re-save the same value often; each save serialises every site's data
                 const o = pageLS[origin] = pageLS[origin] || {}, key = String(k), val = String(v);
                 if (o[key] === val && !_plsStale) return;
                 o[key] = val; savePageLS();
             }
             function removePageLSItem(origin, k) { if (pageLS[origin] && (Object.hasOwn(pageLS[origin], String(k)) || _plsStale)) { delete pageLS[origin][String(k)]; savePageLS(); } }
-            function clearPageLS(origin) { if (pageLS[origin]) { delete pageLS[origin]; savePageLS(); } }
+            function clearPageLS(origin) { if (pageLS[origin]) { if (window.LB_iso) pageLS[origin] = {}; else delete pageLS[origin]; savePageLS(); } }
 
             function splitSetCookie(header) {
                 if (!header) return [];
@@ -8647,6 +8732,24 @@ const LB_POPUP = ${JSON.stringify(lbPopupConfig())};
 ${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: css + reviewed scriptlets for this host (empty unless features.fixPacks)
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
 const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
+const LB_ISO = ${JSON.stringify(!!window.LB_iso)};   // features.isolate: this document is on the view origin and cannot touch the app
+const LB_CHALLENGE = ${JSON.stringify(LB_CHALLENGE_HOSTS)};
+const LB_VISFIRST = ${JSON.stringify(window.LB_features.visibleFirst === true)};
+if (LB_ISO) {   // what the app used to read from this document, pushed instead; and what it used to call on it
+  const st = { y: 0, audio: false, touched: false, big: false };
+  const push = () => { st.y = window.scrollY || 0; window.top.postMessage({ t: 'lbst', ...st }, '*'); };
+  addEventListener('scroll', push, { passive: true });
+  for (const ev of ['play', 'pause', 'volumechange']) addEventListener(ev, () => { st.audio = [...document.querySelectorAll('video, audio')].some(m => !m.paused && !m.muted); push(); }, true);
+  document.addEventListener('fullscreenchange', () => { st.big = !!document.fullscreenElement && [...document.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight / 2; }); push(); });
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) addEventListener(ev, () => { st.touched = true; push(); }, { capture: true, once: true, passive: true });
+  addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window.top || !d) return;
+    if (d.type === 'limitless:scrollY') window.scrollTo(0, Number(d.y) || 0);
+    else if (d.type === 'limitless:print') window.print();
+    else if (d.type === 'limitless:getHtml') window.top.postMessage({ t: 'lbhtml', html: '<!doctype html>\\n' + document.documentElement.outerHTML }, '*');
+  });
+}
 const LB_MEDIASTREAM = ${JSON.stringify(LBF.mediaStream === true)};   // VD-1: media and Range fetches stream to the page (off by default)
 ${window.LB_features.lockdown === true ? "addEventListener('securitypolicyviolation', e => { try { window.top.postMessage({ t: 'cspblock', u: e.blockedURI }, '*'); } catch (_) {} }, true);" : ''}
 const LB_MEMTRIM = ${JSON.stringify(window.LB_features.memTrim === true)};   // EN-9: a runtime stylesheet blob is revoked once its link loaded
@@ -8684,10 +8787,10 @@ function shouldSkip(url) {
   if (!BLOCK_ENABLED) return false;
   try {
     const uo = new URL(url), h = uo.hostname.toLowerCase();
-    try { if (window.top.LB_isChallengeHost(h, uo.pathname)) return false; } catch {}
-    let bl = null; try { bl = window.top.LB_blocklist; } catch {}
+    if (LB_CHALLENGE.some(d => h === d || h.endsWith('.' + d)) || ((h === 'google.com' || h === 'www.google.com') && /^\\/recaptcha\\//.test(uo.pathname))) return false;
+    let bl = null; try { bl = window.top.LB_blocklist; } catch {}   // isolate: throws, the app blocks by its full list when the request arrives
     const hit = SKIP.some(d => h.includes(d)) || (bl && bl.loaded() ? bl.hostBlocked(h) : SKIP_LEGACY.some(d => h.includes(d)));
-    if (hit) { try { window.top.LB_adstats.hit(url); } catch {} }
+    if (hit) { if (LB_ISO) parent.postMessage({ t: 'adhit', u: String(url) }, '*'); else try { window.top.LB_adstats.hit(url); } catch {} }
     return hit;
   } catch { return false; }
 }
@@ -8803,7 +8906,7 @@ const pfx = '_s_' + ORIGIN + '_';
 // (sessionStorage): stays in-memory/ephemeral, matching real session semantics.
 const mkStore = (getNative, persist) => {
   let nat = null;
-  try { nat = LB_PRIVATE ? null : getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
+  try { nat = LB_PRIVATE || (LB_ISO && persist) ? null : getNative(); nat.getItem('__lb_probe__'); } catch (e) { nat = null; }
   const mem = new Map();
   if (persist && !nat) { try { for (const k in INIT_LS) mem.set(k, String(INIT_LS[k])); } catch (e) {} }
   const post = m => { if (persist) { try { parent.postMessage(m, '*'); } catch (e) {} } };
@@ -9269,7 +9372,7 @@ async function lbPostForm(action, fd, enctype, extra) {
 // the images the frame promoted from the lazy margin. Off: false, the request is byte for byte what it was.
 function _lbInView(el) {
   try {
-    if (el.tagName !== 'IMG' || window.top.LB_features.visibleFirst !== true) return false;
+    if (el.tagName !== 'IMG' || !LB_VISFIRST) return false;
     const r = el.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && (r.width > 0 || r.height > 0);
   } catch (e) { return false; }
@@ -11507,6 +11610,9 @@ parent.postMessage({ t: 'ready' }, '*');
                 // frame receives only its own responses.
                 const _replyTo = ev.source;
 
+                if (d.t === 'adhit') { LB_adstats.hit(String(d.u)); return; }
+                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
+                if (d.t === 'lbhtml') { if (ev.source === frame.contentWindow && lbHtmlWait) lbHtmlWait(String(d.html)); return; }
                 if (d.t === 'cspblock') { if (window.LB_features.lockdown === true) lbLockdownNote(d.u); return; }
                 if (d.t === 'popen') { lbPopupOpen(_replyTo, d.pid, d.u); return; }
                 if (d.t === 'popnav' || d.t === 'pmo' || d.t === 'pclose') { lbPopupMsg(_replyTo, d); return; }
@@ -12625,6 +12731,7 @@ _VIEWER_DL_JS +
                 } catch (_) { return 'x'; }
             }
             function lbPcWatch(pc) {   // note the first touch of the page by the member
+                lbPcCur = pc;
                 try {
                     const d = frame.contentDocument; if (!d) return;
                     const t = () => { pc.touched = true; };
@@ -13479,7 +13586,7 @@ _VIEWER_DL_JS +
                         _blobLoadPending = true;
                         frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
                         frame.onload = () => {
-                            try { if (hit.scrollY) frame.contentWindow.scrollTo(0, hit.scrollY); } catch (_) {}
+                            try { if (hit.scrollY) lbScrollTo(frame, hit.scrollY); } catch (_) {}
                             lbSleep.scroll(bt);
                             if (bt) applyMuteToFrame(!!bt.muted);
                             frame.onload = null;
@@ -18558,15 +18665,22 @@ _VIEWER_DL_JS +
 
                 function savePageAs() {
                     try {
+                        const save = (html, title) => {
+                            const a = document.createElement('a');
+                            a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+                            a.download = ((title || 'page').replace(/[\\/:*?"<>|]/g, '_')) + '.html';
+                            a.click();
+                            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                        };
+                        if (window.LB_iso) {   // the page hands over its own markup; the name comes from the tab
+                            const title = (getActiveTab() || {}).title;
+                            lbHtmlWait = (html) => { lbHtmlWait = null; save(html, title); };
+                            lbPostTo(frame.contentWindow, { type: 'limitless:getHtml' }, '*');
+                            return;
+                        }
                         const d = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
                         if (!d) return;
-                        const html = '<!doctype html>\n' + d.documentElement.outerHTML;
-                        const b = new Blob([html], { type: 'text/html' });
-                        const a = document.createElement('a');
-                        a.href = URL.createObjectURL(b);
-                        a.download = ((d.title || 'page').replace(/[\\/:*?"<>|]/g, '_')) + '.html';
-                        a.click();
-                        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                        save('<!doctype html>\n' + d.documentElement.outerHTML, d.title);
                     } catch (_) {}
                 }
                 function copyPageUrl() {
@@ -18638,7 +18752,7 @@ _VIEWER_DL_JS +
                     SEP,
                     { zoom: true },
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) { try { window.print(); } catch (__) {} } }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) { try { window.print(); } catch (__) {} } }, { accel: 'Ctrl+P' }),
                     mi('mi:photo-camera', 'Search this tab with Google Lens', () => createTab('https://www.google.com/imghp')),
                     mi('mi:find-in-page', 'Find and edit', null, { sub: [
                         mi('mi:find-in-page', 'Find...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
@@ -19820,7 +19934,7 @@ _VIEWER_DL_JS +
                     mi('mi:key', 'Passwords', () => go('limitless://settings/privacy')),
                     mi('mi:extension', 'Extensions and Themes', () => go('limitless://settings/skins'), { accel: 'Ctrl+Shift+A' }),
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('mi:download', 'Save Page As...', savePageAs, { accel: 'Ctrl+Shift+Alt+S' }),
                     mi('mi:find-in-page', 'Find in Page...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                     { zoom: true },
@@ -20865,7 +20979,7 @@ _VIEWER_DL_JS +
                     SEP,
                     { zoom: true },
                     SEP,
-                    mi('mi:print', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('mi:print', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('mi:find-in-page', 'Find and edit', null, { sub: [
                         mi('mi:find-in-page', 'Find...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                         mi('mi:content-copy', 'Copy URL', copyPageUrl)
@@ -20899,7 +21013,7 @@ _VIEWER_DL_JS +
                     mi('', 'Passwords', () => go('limitless://settings/privacy')),
                     mi('', 'Add-ons and themes', () => openPuzzlePanel($('skinPuzzleBtn')), { accel: 'Ctrl+Shift+A' }),
                     SEP,
-                    mi('', 'Print...', () => { try { (frame.contentWindow || window).print(); } catch (_) {} }, { accel: 'Ctrl+P' }),
+                    mi('', 'Print...', () => { try { lbPrintFrame(); } catch (_) {} }, { accel: 'Ctrl+P' }),
                     mi('', 'Save page as...', savePageAs, { accel: 'Ctrl+S' }),
                     mi('', 'Find in page...', () => { try { toggleFindBar(); } catch (_) {} }, { accel: 'Ctrl+F' }),
                     { zoom: true },
