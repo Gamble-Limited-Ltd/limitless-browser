@@ -2,6 +2,12 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.14.1 (Patch)
+- **Live:** 2026-12-23 7:39 AM Central home, 7:41 AM VPS, `4adbc01`, gate `2258fb7`
+- **Changed:** page and game fixes, human checks (one relay per checked site, the browser's real identity on all sites, honest card), start files checked against the build, two windows and two devices keep each other's changes, plan speeds and plan rules N96 to N99 (plans closed), VPS `WISP_LEAN "1"`. Off: `plans_open`, `codes`, `devices`, `site_requests`, `visibleFirst`, `chromeMatch`, `secureChecks`. Record `docs/releases/1.14.1.md`.
+- **Gate:** item gate vs `3950ed3` said FAIL on one e2e case, speed 0 fail, sites equal; the case was the test setup (container networks cut a page load), full e2e rerun on the same commit 1143 of 1143.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 3950ed3` with the gate at `248c36f`, VPS `deploy-vps.sh 3950ed3`
+
 ## 1.14.0 (Minor)
 - **Live:** 2026-12-22 9:14 PM Central home, 9:16 PM VPS (`d659a74`, gate `71d6872`, sync off), then 9:22 PM home and 9:23 PM VPS with sync on: `3950ed3`, gate `248c36f`
 - **Changed:** `sync` on (bookmarks, favourites, settings; Cardinal and up, opt-in per device), picture markup parsed once instead of thousands of times (Steam freeze, live since 1.12.0), `URL.canParse` and `URL.parse` (GitHub), one download for pages that cannot stream, rewrite cache opened after a start, speed test marks check pages, money rules from the opening-day rehearsal (gate). Includes 1.13.1. Off: `plans_open`, `codes`, `devices`, `site_requests`, `visibleFirst`, `chromeMatch`, `WISP_LEAN`. Record `docs/releases/1.14.0.md`.

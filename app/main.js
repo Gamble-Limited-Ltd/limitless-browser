@@ -6823,7 +6823,7 @@ ${rpBtn}
                 loadSavedWallpaper();
                 renderFavorites();
                 playLbAnimation();
-                try { if (!document.querySelector('.overlay-err-btn:focus')) setTimeout(() => { const q = $("ntSearch"); if (q && newtab.classList.contains("active") && !document.querySelector('.bookmark-modal[style*="flex"]')) q.focus({ preventScroll: true }); }, 60); } catch (_) { }
+                try { if (!document.querySelector('.overlay-err-btn:focus')) setTimeout(() => { const q = $("ntSearch"); if (q && newtab.classList.contains("active") && !document.activeElement?.closest('[aria-modal="true"]') && !document.querySelector('.bookmark-modal[style*="flex"]')) q.focus({ preventScroll: true }); }, 60); } catch (_) { }
                 if (push) {
                     hist = hist.slice(0, histIdx + 1);
                     hist.push(HOME_INTERNAL);
@@ -9167,6 +9167,48 @@ if (LB_CSSLATE) addEventListener('DOMContentLoaded', () => {
 });
 const LB_FONTSWAP = ${JSON.stringify(window.LB_features.fontSwap === true)};   // LD-13: script-made FontFace objects get display swap
 if (LB_FONTSWAP && window.FontFace) { const _FF = window.FontFace; window.FontFace = class FontFace extends _FF { constructor(f, s, d) { super(f, s, d && d.display ? d : Object.assign({}, d, { display: 'swap' })); } }; }
+// new FontFace(name, 'url(...)') loaded straight from the site, past the relay, and a relative URL failed. The bytes are fetched here, and a
+// second face made from them takes the first one's place in document.fonts once page code has added or loaded it.
+if (window.FontFace && window.FontFaceSet) {
+  const _FF = window.FontFace, S = FontFaceSet.prototype, add = S.add, del = S.delete, has = S.has, load = S.load, ready = Object.getOwnPropertyDescriptor(S, 'ready');
+  const P = new WeakMap(), busy = new Set();   // P: the page's face -> where its bytes are
+  const start = (face, s) => {
+    if (s.st !== 'unloaded') return s.loaded;
+    s.st = 'loading'; busy.add(s.loaded); s.loaded.finally(() => busy.delete(s.loaded)).catch(() => {});
+    (async () => {
+      for (const u of s.urls) try {
+        const r = await req(resolve(u), { headers: { 'Accept': '*/*' } }); if ((r.s || 200) >= 400) continue;
+        const d = {}; for (const k of ['style', 'weight', 'stretch', 'unicodeRange', 'variant', 'featureSettings', 'display']) if (face[k]) d[k] = face[k];
+        const real = new _FF(face.family, Base64.decode(r.d || ''), d); await real.load();
+        s.real = real; s.sets.forEach(set => add.call(set, real)); s.st = 'loaded'; s.ok(face); return;
+      } catch (e) {}
+      s.st = 'error'; s.no(new DOMException('A network error occurred.', 'NetworkError'));
+    })();
+    return s.loaded;
+  };
+  window.FontFace = class FontFace extends _FF {
+    constructor(family, source, desc) {
+      const urls = typeof source === 'string' ? Array.from(source.matchAll(/url\\(\\s*(?:"([^"]*)"|'([^']*)'|([^"')\\s]*))\\s*\\)/g), m => m[1] || m[2] || m[3] || '').filter(u => u && !/^(data|blob):/i.test(u)) : [];
+      super(family, urls.length ? 'local("lb-pending")' : source, desc);
+      if (!urls.length) return;
+      const s = { urls, sets: new Set(), real: null, st: 'unloaded' }; s.loaded = new Promise((ok, no) => { s.ok = ok; s.no = no; }); s.loaded.catch(() => {}); P.set(this, s);
+    }
+    get status() { const s = P.get(this); return s ? s.st : super.status; }
+    get loaded() { const s = P.get(this); return s ? s.loaded : super.loaded; }
+    load() { const s = P.get(this); return s ? start(this, s) : super.load(); }
+  };
+  S.add = function(f) { const s = P.get(f); if (!s) return add.call(this, f); s.sets.add(this); if (s.real) add.call(this, s.real); else start(f, s); return this; };
+  S.delete = function(f) { const s = P.get(f); if (!s) return del.call(this, f); if (s.real) del.call(this, s.real); return s.sets.delete(this); };
+  S.has = function(f) { const s = P.get(f); return s ? s.sets.has(this) : has.call(this, f); };
+  S.load = function(...a) { return busy.size ? Promise.allSettled([...busy]).then(() => load.apply(this, a)) : load.apply(this, a); };
+  if (ready) Object.defineProperty(S, 'ready', { configurable: true, get() { return busy.size ? Promise.allSettled([...busy]).then(() => ready.get.call(this)) : ready.get.call(this); } });
+}
+// A Response made here has no url, redirected false and type "default"; a fetched one in Chrome has all three, and clone() keeps them.
+function lbResp(r, asked, final) {
+  const u = String(final || asked).split('#')[0], v = { url: { value: u }, redirected: { value: u !== String(asked).split('#')[0] }, type: { value: u.startsWith(ORIGIN + '/') ? 'basic' : 'cors' } };
+  const copy = (x) => Object.defineProperties(x, Object.assign({ clone: { value() { return copy(Response.prototype.clone.call(this)); } } }, v));
+  return copy(r);
+}
 const LB_NODIRECT = ${JSON.stringify(window.LB_features.noDirect !== false)};   // L1: a script the proxy cannot fetch is never loaded directly
 const INIT_COOKIES = ${JSON.stringify((() => { try { return getCookieHeader(baseUrl, { forDocument: true }); } catch (e) { return ''; } })())};
 const INIT_LS = ${JSON.stringify((() => { try { return getPageLS(new URL(baseUrl).origin); } catch (e) { return {}; } })())};
@@ -9819,7 +9861,7 @@ window.fetch = async function(input, init = {}) {
       const fail = (e) => { end(); if (settled) { try { controller.error(e); } catch (_) {} } else { settled = true; reject(e); } };
       const stream = new ReadableStream({ start(c) { controller = c; }, cancel });
       streamHandlers.set(i, {
-        onstart: (s, h) => { settled = true; resolve(new Response([204, 205, 304].includes(s) ? null : stream, { status: s, headers: new Headers(h || {}) })); },
+        onstart: (s, h) => { settled = true; resolve(lbResp(new Response([204, 205, 304].includes(s) ? null : stream, { status: s, headers: new Headers(h || {}) }), url)); },
         ondata: (a) => { try { controller.enqueue(a); } catch (_) {} },
         onend: () => { try { controller.close(); } catch (_) {} },
         onerror: fail
@@ -9835,7 +9877,7 @@ window.fetch = async function(input, init = {}) {
       const stream = new ReadableStream({ start(c) { controller = c; }, cancel() { streamHandlers.delete(i); } });
       streamHandlers.set(i, { onstart: (s, h) => { status = s; responseHeaders = h; }, ondata: (arr) => { controller?.enqueue(arr); }, onend: () => { controller?.close(); }, onerror: (e) => { controller?.error(e); reject(e); } });
       parent.postMessage({ t: 'stream', i, url, opts: { method, headers, body } }, '*');
-      setTimeout(() => { resolve(new Response(stream, { status, headers: new Headers(responseHeaders) })); }, 50);
+      setTimeout(() => { resolve(lbResp(new Response(stream, { status, headers: new Headers(responseHeaders) }), url)); }, 50);
     });
   }
   // Honour AbortSignal (from init or the Request) so SPAs that cancel stale
@@ -9848,7 +9890,7 @@ window.fetch = async function(input, init = {}) {
     : reqPromise);
   const arr = Base64.decode(r.d || '');
   const st = r.s || 200;
-  return new Response([204, 205, 304].includes(st) ? null : arr, { status: st, headers: new Headers(r.h || {}) });   // a null-body status with a body throws
+  return lbResp(new Response([204, 205, 304].includes(st) ? null : arr, { status: st, headers: new Headers(r.h || {}) }), url, r.u);   // a null-body status with a body throws
 };
 
 const OrigEventSource = window.EventSource;
@@ -9895,6 +9937,7 @@ window.WebSocket = class extends EventTarget {
     parent.postMessage({ t: 'ws', a: 'open', i: this._id, url: this.url, protocols }, '*');
   }
   send(data) {
+    if (this.readyState === 0) throw new DOMException("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.", 'InvalidStateError');
     if (this.readyState !== 1) return;
     if (data instanceof ArrayBuffer) {
       parent.postMessage({ t: 'ws', a: 'send', i: this._id, b64: 1, d: b64FromArray(new Uint8Array(data)) }, '*');
@@ -9921,19 +9964,27 @@ const _XHR = window.XMLHttpRequest;
 window.XMLHttpRequest = function() {
   let method = 'GET', url = '', async = true, reqH = {}, respType = '';
   let state = 0, status = 0, statusText = '', response = null, responseText = '', respH = {};
+  let respUrl = '', mimeOver = '', xml;
   const listeners = {}; const xhr = this; let uploadListeners = {};
   const fire = (t, e) => { e = e || { type: t }; e.target = e.currentTarget = xhr; if (xhr['on' + t]) try { xhr['on' + t](e); } catch {} (listeners[t] || []).forEach(fn => { try { fn.call(xhr, e); } catch {} }); };
   const setReady = s => { state = s; fire('readystatechange'); };
   xhr.upload = { addEventListener: (t, fn) => { if (!uploadListeners[t]) uploadListeners[t] = []; uploadListeners[t].push(fn); }, removeEventListener: (t, fn) => { if (uploadListeners[t]) uploadListeners[t] = uploadListeners[t].filter(f => f !== fn); } };
-  xhr.open = function(m, u, a) { method = m; url = resolve(u); async = a !== false; reqH = {}; setReady(1); };
+  xhr.open = function(m, u, a) { method = m; url = resolve(u); async = a !== false; reqH = {}; respUrl = ''; xml = undefined; setReady(1); };
   xhr.setRequestHeader = (k, v) => { reqH[k] = v; };
   xhr.getResponseHeader = k => respH[k.toLowerCase()] || null;
   xhr.getAllResponseHeaders = () => Object.entries(respH).map(([k,v]) => k + ': ' + v).join('\\r\\n');
   let abortUpload = null;
   const up = (t, total, loaded) => { const e = { type: t, lengthComputable: true, loaded, total, target: xhr.upload, currentTarget: xhr.upload }; if (xhr.upload['on' + t]) try { xhr.upload['on' + t](e); } catch {} (uploadListeners[t] || []).forEach(fn => { try { fn.call(xhr.upload, e); } catch {} }); };
-  xhr.overrideMimeType = () => {}; xhr.abort = () => { if (abortUpload) abortUpload(); else fire('abort'); };
+  xhr.overrideMimeType = (m) => { mimeOver = String(m); };
+  const toDoc = () => {   // responseXML: XML by the answer's type; HTML only when the page asked for a document
+    const mime = (mimeOver || respH['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const as = !mime || /[\/+]xml$/.test(mime) ? 'application/xml' : mime === 'text/html' && respType === 'document' ? 'text/html' : '';
+    if (!as) return null;
+    try { const d = new DOMParser().parseFromString(responseText, as); return d.getElementsByTagName('parsererror').length ? null : d; } catch { return null; }
+  };
+  xhr.abort = () => { if (abortUpload) abortUpload(); else fire('abort'); };
   xhr.send = async function(body) {
-    if (/^blob:/i.test(url)) { const native = new _XHR(); native.open(method, url, async); const syncRt = LB_SOLV && !async && respType; if (syncRt) native.overrideMimeType('text/plain; charset=x-user-defined'); else if (!(LB_SOLV && !async)) native.responseType = respType; /* BX-1: a window cannot set responseType on a sync XHR (hCaptcha does): read bytes as text and convert */ Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = syncRt ? null : native.response; try { responseText = native.responseText; } catch {} if (syncRt && state === 4) { const by = Uint8Array.from(native.responseText, c => c.charCodeAt(0) & 255); response = respType === 'arraybuffer' ? by.buffer : respType === 'blob' ? new Blob([by]) : respType === 'json' ? (() => { try { return JSON.parse(new TextDecoder().decode(by)); } catch { return null; } })() : responseText; } fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
+    if (/^blob:/i.test(url) || (!async && /^data:/i.test(url))) { const native = new _XHR();   /* a sync request can only be answered from what the browser holds */  native.open(method, url, async); const syncRt = !async && respType; if (syncRt) native.overrideMimeType('text/plain; charset=x-user-defined'); else if (async) native.responseType = respType; /* a window cannot set responseType on a sync XHR, even to '' (hCaptcha does): read bytes as text and convert */ Object.entries(reqH).forEach(([k,v]) => native.setRequestHeader(k, v)); native.onreadystatechange = () => { state = native.readyState; status = native.status; response = syncRt ? null : native.response; try { responseText = native.responseText; } catch {} if (syncRt && state === 4) { const by = Uint8Array.from(native.responseText, c => c.charCodeAt(0) & 255); response = respType === 'arraybuffer' ? by.buffer : respType === 'blob' ? new Blob([by]) : respType === 'json' ? (() => { try { return JSON.parse(new TextDecoder().decode(by)); } catch { return null; } })() : responseText; } fire('readystatechange'); }; native.onload = () => fire('load'); native.onerror = () => fire('error'); native.send(body); return; }
     if (shouldSkip(url)) { status = 200; response = responseText = ''; setReady(4); fire('load'); fire('loadend'); return; }
     const ac = body != null ? new AbortController() : null;
     if (ac) abortUpload = () => { abortUpload = null; ac.abort(); status = 0; setReady(4); up('abort', 0, 0); up('loadend', 0, 0); fire('abort'); fire('loadend'); state = 0; };
@@ -9942,21 +9993,21 @@ window.XMLHttpRequest = function() {
     if (body) { const total = body.size || body.byteLength || body.length || 1000; up('loadstart', total, 0); up('progress', total, total); up('load', total, total); up('loadend', total, total); }
     setReady(1);
     try {
-      const r = await req(url, { method, headers: reqH, body }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {};
+      const r = await req(url, { method, headers: reqH, body }, ac && ac.signal); abortUpload = null; status = r.s || 200; respH = r.h || {}; respUrl = String(r.u || url).split('#')[0];
       setReady(2); setReady(3);
       const arr = Base64.decode(r.d || '');
       fire('progress', { lengthComputable: true, loaded: arr.length, total: arr.length });
       if (respType === 'arraybuffer') response = arr.buffer;
       else if (respType === 'blob') response = new Blob([arr]);
       else if (respType === 'json') { responseText = new TextDecoder().decode(arr); try { response = JSON.parse(responseText); } catch { response = null; } }
-      else if (respType === 'document') { responseText = new TextDecoder().decode(arr); try { response = new DOMParser().parseFromString(responseText, 'text/html'); } catch { response = null; } }
+      else if (respType === 'document') { responseText = new TextDecoder().decode(arr); response = toDoc(); }
       else { responseText = new TextDecoder().decode(arr); response = responseText; }
       setReady(4); fire('load'); fire('loadend');
     } catch (e) { if (ac && ac.signal.aborted) return; abortUpload = null; status = 0; setReady(4); fire('error'); fire('loadend'); }
   };
   xhr.addEventListener = (t, fn) => { if (!listeners[t]) listeners[t] = []; listeners[t].push(fn); };
   xhr.removeEventListener = (t, fn) => { if (listeners[t]) listeners[t] = listeners[t].filter(f => f !== fn); };
-  Object.defineProperties(xhr, { readyState: { get: () => state }, status: { get: () => status }, statusText: { get: () => statusText }, response: { get: () => response }, responseText: { get: () => responseText }, responseType: { get: () => respType, set: v => respType = v }, responseURL: { get: () => url }, timeout: { get: () => 0, set: () => {} }, withCredentials: { get: () => false, set: () => {} } });
+  Object.defineProperties(xhr, { readyState: { get: () => state }, status: { get: () => status }, statusText: { get: () => statusText }, response: { get: () => response }, responseText: { get: () => responseText }, responseType: { get: () => respType, set: v => respType = v }, responseURL: { get: () => state > 1 ? respUrl || url : '' }, responseXML: { get: () => respType === 'document' ? response : respType === '' && state === 4 ? (xml !== undefined ? xml : (xml = /xml/i.test(mimeOver || respH['content-type'] || '') ? toDoc() : null)) : null }, timeout: { get: () => 0, set: () => {} }, withCredentials: { get: () => false, set: () => {} } });
   xhr.UNSENT = 0; xhr.OPENED = 1; xhr.HEADERS_RECEIVED = 2; xhr.LOADING = 3; xhr.DONE = 4;
 };
 Object.assign(XMLHttpRequest, { UNSENT: 0, OPENED: 1, HEADERS_RECEIVED: 2, LOADING: 3, DONE: 4 });
@@ -10059,7 +10110,7 @@ async function loadMedia() {
 // L3 (features.rwGaps): new Audio(url) sets the src attribute natively and starts a direct load; build it empty and go through the src setter above
 if (LB_RWGAPS && window.Audio) { const _Aud = window.Audio; const LbAudio = function Audio(src) { const a = document.createElement('audio'); a.preload = 'auto'; if (src !== undefined) a.src = String(src); return a; }; LbAudio.prototype = _Aud.prototype; window.Audio = LbAudio; }
 // srcset candidates as the HTML parser reads them: a URL ends at white space, so commas inside it (w_100,c_fill) are part of it
-[HTMLImageElement.prototype, HTMLSourceElement.prototype].forEach(p => { const desc = Object.getOwnPropertyDescriptor(p, 'srcset'); if (!desc) return; Object.defineProperty(p, 'srcset', { get() { return this.getAttribute('srcset') || ''; }, async set(val) { if (!val) { this.removeAttribute('data-srcset-loading'); this.setAttribute('srcset', ''); return; } val = String(val); if (this.getAttribute('data-srcset-loading') === val) return; this.setAttribute('data-srcset-loading', val);
+[HTMLImageElement.prototype, HTMLSourceElement.prototype].forEach(p => { const desc = Object.getOwnPropertyDescriptor(p, 'srcset'); if (!desc) return; Object.defineProperty(p, 'srcset', { get() { const w = this.getAttribute('data-srcset-loading'), a = this.getAttribute('srcset') || ''; if (w !== null) return w; return /(^|,\\s*)blob:/.test(a) ? this.getAttribute('data-real-srcset') || a : a; },   /* the page reads what it wrote, not our blob: URLs */ async set(val) { if (!val) { this.removeAttribute('data-srcset-loading'); this.setAttribute('srcset', ''); return; } val = String(val); if (this.getAttribute('data-srcset-loading') === val) return; this.setAttribute('data-srcset-loading', val);
 const rewritten = await Promise.all(Array.from(val.matchAll(/[\\s,]*(\\S*[^\\s,])([^,]*)/g), async ([, url, d]) => {
   const rest = d.trim() ? ' ' + d.trim() : '';
   if (/^(data:|blob:)/i.test(url)) return url + rest;
@@ -10069,6 +10120,7 @@ const rewritten = await Promise.all(Array.from(val.matchAll(/[\\s,]*(\\S*[^\\s,]
   } catch { return ''; }
 }));
 if (this.getAttribute('data-srcset-loading') !== val) return;   // a newer srcset was set while this one loaded
+this.setAttribute('data-real-srcset', val);
 this.setAttribute('srcset', rewritten.filter(Boolean).join(', '));
 this.removeAttribute('data-srcset-loading'); }, configurable: true }); });
 
@@ -10133,15 +10185,17 @@ DOMParser.prototype.parseFromString = function(str, type, ...rest) {
 // (loaded through the proxy once parsing is done, like a parsed script that missed the deadline), media goes the innerHTML way.
 // shortcut: a written script runs after the parser instead of in place; a write that splits a tag over two calls is not touched.
 if (LB_RWGAPS) {
-  const _wrFix = (a) => {
-    const h = a.join('');
-    if (!/<(script|img|video|audio|source|iframe|link)[\\s>\\/]/i.test(h)) return a;
-    const t = document.createElement('template'); t.innerHTML = h;
-    t.content.querySelectorAll('script').forEach(s => { const v = s.getAttribute('src');   // not script[src]: the L6 selector rewrite above turns that into script[data-original-src]
-      if (!v || /^(data:|blob:)/i.test(v) || (s.getAttribute('type') || '').toLowerCase() === 'module') return;
-      s.setAttribute('data-original-src', resolve(v)); s.setAttribute('data-lb-late', ''); s.removeAttribute('src'); });
-    return [_sanitizeMediaHTML(t.innerHTML)];
+  // Only the start tags are rewritten, each by itself: parsing the whole string and writing it back closed every tag a later write was to fill.
+  const attrs = "(?=[\\\\s\\\\/>])(?:[^>\\\\x22']|\\\\x22[^\\\\x22]*\\\\x22|'[^']*')*>";
+  const tags = new RegExp('<!--[\\\\s\\\\S]*?-->|(<script' + attrs + ')([\\\\s\\\\S]*?<\\\\/script\\\\s*>)?|<(style|textarea|title)' + attrs + '[\\\\s\\\\S]*?<\\\\/\\\\3\\\\s*>|<(img|video|audio|source|iframe|link)' + attrs, 'gi');
+  const late = (tag) => {
+    const t = document.createElement('template'); t.innerHTML = tag + '</scr' + 'ipt>';
+    const s = t.content.querySelector('script'), v = s && s.getAttribute('src');   // not script[src]: the L6 selector rewrite above turns that into script[data-original-src]
+    if (!v || /^(data:|blob:)/i.test(v) || (s.getAttribute('type') || '').toLowerCase() === 'module') return tag;
+    s.setAttribute('data-original-src', resolve(v)); s.setAttribute('data-lb-late', ''); s.removeAttribute('src');
+    return s.outerHTML.slice(0, -9);
   };
+  const _wrFix = (a) => [a.join('').replace(tags, (all, script, body, raw, media) => script ? late(script) + (body || '') : media ? _sanitizeMediaHTML(all).replace(new RegExp('</' + media + '>$', 'i'), '') : all)];
   ['write', 'writeln'].forEach(m => { const o = Document.prototype[m]; Document.prototype[m] = function(...a) { return o.apply(this, _wrFix(a)); }; });
 }
 const _origInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;
@@ -11428,15 +11482,36 @@ function lbWkPort(port) {   // the page's side: everything goes through the hook
     const s = ws.get(i); if (!s) return; if (d.k === 'ws') s.send(d.d); else if (d.k === 'wc') s.close(d.c, d.r); };
   return () => { ws.forEach(s => { try { s.close(); } catch (e) {} }); port.close(); };
 }
-async function lbWkStart(arr, opts, base) {   // answers a Worker look-alike that survives the restarts described above
+// A module worker is a blob:, where a relative import cannot load and an absolute one goes straight to the site. Its modules are fetched here and
+// each gets a blob: URL; a module that cannot be had throws instead of loading direct. shortcut: one fetch after another (a cycle is then easy
+// to see); a computed import(x) and a cycle do not load.
+async function lbWkModule(text, from, made) {
+  const done = new Map(), dec = new TextDecoder(), bad = 'data:text/javascript,throw new Error("module not loaded")';
+  const pats = [/((?:^|[^.\\w$])(?:import|export)\\b[^'"()]*?\\bfrom\\s*)(['"])([^'"\\n]+)\\2/g, /((?:^|[^.\\w$])import\\s*)(['"])([^'"\\n]+)\\2/g, /((?:^|[^.\\w$])import\\s*\\(\\s*)(['"])([^'"\\n]+)\\2/g];
+  const build = async (src, at) => {
+    const to = new Map();
+    for (const re of pats) for (const m of src.matchAll(re)) if (/^(https?:\\/\\/|\\/|\\.)/i.test(m[3]) && !to.has(m[3])) {
+      let u; try { u = new OrigURL(m[3], at).href; } catch (e) { continue; }
+      if (!done.has(u)) { done.set(u, bad); try { const r = await req(u); if (r.d && (r.s || 200) < 400) done.set(u, await build(dec.decode(Base64.decode(r.d)), u)); } catch (e) {} }
+      to.set(m[3], done.get(u));
+    }
+    for (const re of pats) src = src.replace(re, (all, pre, q, s) => to.has(s) ? pre + "'" + to.get(s).replace(/'/g, '%27') + "'" : all);
+    if (/^https?:/i.test(at)) src = src.replace(/\\bimport\\.meta\\.url\\b/g, () => JSON.stringify(at));
+    const b = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); made.push(b); return b;
+  };
+  return build(text, from);
+}
+async function lbWkStart(arr, opts, base, from) {   // answers a Worker look-alike that survives the restarts described above
   const map = {}, urls = [], dec = new TextDecoder(), text = dec.decode(arr), mod = opts && opts.type === 'module'; let n = 0;
   const need = async (raw, from) => { let u; try { u = new OrigURL(raw).href; } catch (e) { try { u = new OrigURL(raw, from).href; } catch (e2) { return; } }
     if (!/^https?:/i.test(u) || map[u] !== undefined || ++n > 40) return; map[u] = null;
     try { const r = await req(u); if (!r.d || (r.s || 200) >= 400) return; const a = Base64.decode(r.d); await scan(dec.decode(a), base); map[u] = URL.createObjectURL(new Blob([a], { type: 'application/javascript' })); urls.push(map[u]); } catch (e) {} };
   const scan = (t, from) => { const ps = []; for (const m of t.matchAll(/importScripts\\s*\\(([^)]{1,4000})\\)/g)) for (const q of m[1].matchAll(/(["'\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1/g)) if (!q[2].includes('$' + '{')) ps.push(need(q[2].replace(/\\\\(.)/g, '$1'), from)); return Promise.all(ps); };
-  if (!mod) await scan(text, base);
+  let entry = ''; if (mod) entry = await lbWkModule(text, from || base, urls); else await scan(text, base);
   const fc = { onmessage: null, onerror: null, onmessageerror: null }, evs = [], log = []; let real, stop, talked = false, dead = false, starts = 0;
-  const spawn = () => { const my = ++starts, src = URL.createObjectURL(new Blob([LB_WPRE + '(' + lbWkIn + ')(' + JSON.stringify(map) + ',' + JSON.stringify(base) + ');', arr], { type: 'application/javascript' })); let miss = false;
+  const js = (parts) => URL.createObjectURL(new Blob(parts, { type: 'application/javascript' }));
+  const spawn = () => { const my = ++starts, pre = LB_WPRE + '(' + lbWkIn + ')(' + JSON.stringify(map) + ',' + JSON.stringify(base) + ');';
+    const src = js(mod ? ['import ' + JSON.stringify(js([pre])) + ';import ' + JSON.stringify(entry) + ';'] : [pre, arr]); let miss = false;   // imports run in order: ours first
     const w = real = new OrigWorker(src, opts), ch = new MessageChannel(); stop = lbWkPort(ch.port1); w.postMessage(0, [ch.port2]);
     w.onmessage = e => { if (my !== starts || dead) return; const x = e.data;
       if (x && typeof x === 'object' && typeof x.__lbMiss === 'string') { if (talked || starts > 8 || map[x.__lbMiss] !== undefined) return; miss = true; w.terminate(); stop(); need(x.__lbMiss, base).then(() => { if (!dead) { spawn(); log.forEach(a => real.postMessage(a[0])); } }); return; }
@@ -11449,8 +11524,8 @@ async function lbWkStart(arr, opts, base) {   // answers a Worker look-alike tha
   fc.removeEventListener = (t, fn) => { const k = evs.findIndex(a => a[0] === t && a[4] === fn); if (k > -1) { real.removeEventListener(t, evs[k][3], evs[k][2]); evs.splice(k, 1); } };
   spawn(); return fc;
 }
-if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url); const pq = LB_SOLV || LB_FRAMENET ? [] : null, pl = [];   /* BX-1: reCAPTCHA listens to its worker and posts to it before it exists: keep both until it does */
-  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { if (pq) pq.push([m, t]); }, terminate: () => {}, addEventListener: (t, fn, o) => { if (pq) pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC ? await lbLaneWorker(arr) : null; const real = LB_FRAMENET && !lu ? await lbWkStart(arr, opts, /^https?:/i.test(absUrl) ? absUrl : BASE) : new OrigWorker(lu || URL.createObjectURL(new Blob([LB_WPRE, arr], { type: 'application/javascript' })), opts); w.postMessage = LB_SOLV || LB_FRAMENET ? (m, t) => real.postMessage(m, t) : m => real.postMessage(m); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); if (pq) { pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); } }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
+if (OrigWorker) { window.Worker = function(url, opts) { const absUrl = resolve(url), mod = !!(opts && opts.type === 'module'); const pq = [], pl = []; let dead = false;   /* pages post to and listen on a worker right after making it: keep all of it until it exists */
+  const w = { onmessage: null, onerror: null, postMessage: (m, t) => { pq.push([m, t]); }, terminate: () => { dead = true; }, addEventListener: (t, fn, o) => { pl.push([t, fn, o]); }, removeEventListener: () => {} }; const p = /^(data:|blob:)/i.test(absUrl) ? _fetch.call(window, absUrl).then(r => r.arrayBuffer()).then(buf => { const arr = new Uint8Array(buf); return { d: Base64.encode(arr) }; }) : req(absUrl); p.then(async r => { const arr = Base64.decode(r.d || ''); const lu = LB_SWDOC && !mod ? await lbLaneWorker(arr) : null; const real = (LB_FRAMENET || mod) && !lu ? await lbWkStart(arr, opts, /^https?:/i.test(absUrl) ? absUrl : BASE, absUrl) : new OrigWorker(lu || URL.createObjectURL(new Blob([LB_WPRE, arr], { type: 'application/javascript' })), opts); w.postMessage = (m, t) => real.postMessage(m, t); w.terminate = () => real.terminate(); w.addEventListener = (t, fn, o) => real.addEventListener(t, fn, o); w.removeEventListener = (t, fn) => real.removeEventListener(t, fn); real.onmessage = e => w.onmessage?.(e); real.onerror = e => w.onerror?.(e); pl.forEach((a) => real.addEventListener(a[0], a[1], a[2])); pq.forEach((a) => real.postMessage(a[0], a[1])); if (dead) real.terminate(); }).catch(e => w.onerror?.(new ErrorEvent('error', { message: e.message }))); return w; }; }
 
 // SharedWorker shim — proxy the script through Limitless then run as a plain Worker
 // (SharedWorkers can't share state across tabs in a single-iframe proxy, but at least
@@ -12145,7 +12220,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         else log(`<i class="fas fa-check" style="color:var(--ok)"></i>${url.slice(0, 45)} (${(r.buf.byteLength / 1024).toFixed(0)}K)`, "ok");
                         if (_xfer) {
                             const transferBuf = r.buf.slice(0);
-                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, d: transferBuf }, '*', [transferBuf]);
+                            lbPostTo(_replyTo, { t: 'r', i, s: r.status, h: r.headers, m: r.mime, u: r.finalUrl, d: transferBuf }, '*', [transferBuf]);
                         } else lbPostTo(_replyTo, {
                             t: 'r',
                             i,

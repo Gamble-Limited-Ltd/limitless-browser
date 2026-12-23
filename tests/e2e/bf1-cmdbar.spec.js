@@ -137,3 +137,11 @@ for (const [theme, mode] of [['vault', 'dark'], ['ledger', 'light']]) {
     await page.screenshot({ path: `test-results/cmdbar-${theme}-${mode}.png` });
   });
 }
+
+// 1.14.2: the new tab's start page took the focus 60 ms later, so fast typing into the bar went into the search box behind it.
+test('the start page does not take the focus from an open command bar', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(() => { document.getElementById('newTab').click(); window.LBUI.openCmd(); });
+  await page.waitForTimeout(250);
+  await expect(input(page)).toBeFocused();
+});
