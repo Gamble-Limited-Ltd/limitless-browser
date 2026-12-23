@@ -12,6 +12,10 @@ Times are Claude's working time and are estimates. Everything marked "built" is 
 | 4 | Profiles | Two accounts on one site; separate sign-ins, history, favourites on one device. Free 1, more by plan | Boss's picks below | Yes, 1.15.0 |
 | 5 | Chrome match | Some "checking your browser" walls stop appearing: fortnite.com went from 0 of 5 loads to 5 of 5 | Chromebook capture (in the 15 minute test); recapture with each new Chrome version | Yes, after the capture |
 
+**#1 has a speed cost (found 2026-12-23, 1 PM).** With the fix on, two things that are live today go off: page streaming (text appears while the
+page is still downloading) and the direct image lane for paid plans. How much slower that feels is not measured. Before Boss is asked to turn it on:
+measure it, and see whether streaming can work on the page's own address. Workspaces and profiles do not need #1; cloud saves and split view do.
+
 ## Not built, biggest first
 
 | # | What | What members get | Work | Risk | Recommendation |
