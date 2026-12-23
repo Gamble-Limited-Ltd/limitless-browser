@@ -2,6 +2,11 @@
 
 What changed, in plain language. Newest first.
 
+## 1.14.4
+
+- The address bar now follows you around inside a site. Before, sites that change pages without a full load could keep showing the first address, so reload, bookmarks and Copy link could take you to the wrong page.
+- An ad or other box inside a page can no longer change the address shown.
+
 ## 1.14.2
 
 - If the network changes while Limitless is opening (switching Wi-Fi, for example), it loads again by itself once instead of opening without its menu.
