@@ -48,7 +48,7 @@ async function signIn(browser, who) {
   // The one-time public relay notice (Ordinal members) covers the page at any moment.
   await page.addLocatorHandler(page.locator('#lbRelayNotice'), (n) => n.locator('button').first().click());
   // So does the "your new plan" card after a grant or a code.
-  await page.addLocatorHandler(page.locator('#lbGranted'), () => page.keyboard.press('Escape'));
+  await page.addLocatorHandler(page.locator('#lbGranted'), (d) => d.getByRole('button', { name: 'Later' }).click());
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in with GLL ID' }).click();
   await page.waitForURL(`${MOCK}/oidc/authorize**`);
@@ -301,11 +301,12 @@ test('sync (1.14.0) against the real gate: two devices, another member sees noth
   expect((await (await post(owner, `${API}/membership/settings`, { sync: true })).json()).sync).toBe(true);
   expect((await me(alice)).sync).toEqual({ allowed: true });
   const laptop = await signIn(browser, 'alice');
-  const turnOn = async (s) => {
+  const turnOn = async (s, hasData) => {
     await openPage(s, 'limitless://settings', '.settings-nav-item[data-section="sync"]');
     await s.page.locator('.settings-nav-item[data-section="sync"]').click();
     await s.page.locator('#lbSyncOn').click();
-    await expect(s.page.locator('#lbSyncState')).not.toHaveText('Sync is off on this device.');
+    if (hasData) await s.page.locator('#lbSyncServer').click();   // this device has settings of its own: the app asks which to keep
+    await expect(s.page.locator('#lbSyncState')).toContainText('Sync is on');
   };
   const items = async (s) => (await (await s.req.get('/_lb/sync')).json()).items;
   await turnOn(alice);
@@ -315,10 +316,10 @@ test('sync (1.14.0) against the real gate: two devices, another member sees noth
   await alice.page.locator('#favoriteNameInput').fill('synced');
   await alice.page.locator('#addFavoriteSave').click();
   await expect.poll(async () => (await items(alice)).some((i) => i.key === 'favourites'), { timeout: 20000 }).toBe(true);
-  await turnOn(laptop);
+  await turnOn(laptop, true);
   await laptop.page.evaluate(() => window.LB_go('limitless://newtab'));
   await expect(laptop.page.locator('.nt-fav-title', { hasText: 'synced' })).toBeVisible({ timeout: 15000 });
-  expect(await items(dave).catch(() => [])).toEqual([]);
+  expect(await items(dave)).toEqual([]);
   await openPage(laptop, 'limitless://settings', '.settings-nav-item[data-section="sync"]');
   await laptop.page.locator('.settings-nav-item[data-section="sync"]').click();
   await laptop.page.locator('#lbSyncDelete').click();
