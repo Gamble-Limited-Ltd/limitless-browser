@@ -139,10 +139,10 @@ test('the Plans page shows launch prices and never Executive; a request is sent,
   expect(lighthouse('POST', 'sales/grant', { sub: await subOf(carol), tier: 'cardinal', months: 12, amountUsd: 20 }).status).toBe(200);
   await openPlans(alice);
   const p = alice.page;
-  await expect(p.locator('.lb-pl-card[data-tier="cardinal"] s')).toHaveText('$20');
-  await expect(p.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$15');
-  await expect(p.locator('.lb-pl-card[data-tier="prime"]')).toContainText('$30');
-  await expect(p.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Launch price, first year. Ends');
+  await expect(p.locator('.lb-pl-card s')).toHaveCount(0); // N96: no crossed-out price
+  await expect(p.locator('.lb-pl-card[data-tier="cardinal"]')).toContainText('$15 the first year, then $20');
+  await expect(p.locator('.lb-pl-card[data-tier="prime"]')).toContainText('$30 the first year, then $40');
+  await expect(p.locator('.lb-pl-card[data-tier="prime"]')).toContainText('Launch price. Ends');
   await expect(p.locator('#lbPlans')).not.toContainText('Executive');
   expect((await ask(alice, { tier: 'executive' })).status()).toBe(400);
 
