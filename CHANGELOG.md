@@ -8,6 +8,7 @@ What changed, in plain language. Newest first.
 - Pages whose own scripts contain picture or video code now run correctly.
 - Backgrounds and styles a page changes quickly no longer jump back to an older one a moment later.
 - Live features such as chat and live scores work on more sites.
+- Fewer short freezes on heavy sites and games, mostly on slower devices.
 
 ## 1.14.0
 
