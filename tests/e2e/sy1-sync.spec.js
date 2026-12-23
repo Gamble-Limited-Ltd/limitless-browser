@@ -18,8 +18,14 @@ function gate() {
       if (method === 'DELETE') { g.items.clear(); return send(200, { ok: true }); }
       if (method === 'PUT') {
         const b = req.postDataJSON(); g.puts.push(b);
-        for (const it of b.items) g.items.set(it.key, { key: it.key, value: it.value, updatedAt: ++g.seq, deviceId: b.deviceId });
-        return send(200, { ok: true, since: g.seq });
+        if (g.beforePut) g.beforePut(b);   // another device writing between this device's pull and push
+        const conflicts = [];
+        for (const it of b.items) {
+          const row = g.items.get(it.key);
+          if (b.since != null && row && row.updatedAt > b.since && row.deviceId !== b.deviceId) conflicts.push(it.key);
+          else g.items.set(it.key, { key: it.key, value: it.value, updatedAt: ++g.seq, deviceId: b.deviceId });
+        }
+        return send(200, { ok: true, since: g.seq, ...(conflicts.length ? { conflicts } : {}) });
       }
       const since = Number(url.searchParams.get('since') || 0);
       return send(200, { items: [...g.items.values()].filter((x) => x.updatedAt > since), since: g.seq });
@@ -419,4 +425,30 @@ test('workspaces changed on two devices keep both sets of tabs', async ({ browse
     expect(list.map((w) => w.id)).toEqual(expect.arrayContaining(['w1', 'wg', 'wa', 'wb']));
   }
   await a.context.close(); await b.context.close();
+});
+
+test('another device writes between pull and push: pull, merge and push again, at most 3 rounds', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  await turnOn(a.page); await isOn(a.page);
+  g.beforePut = () => { g.beforePut = null; g.seed('favourites', [fav('theirs')], 'other'); };
+  await addFavourite(a.page, 'mine');
+  await expect.poll(() => (g.items.has('favourites') ? g.value('favourites').map((f) => f.name).sort() : []), { timeout: 15000 }).toEqual(['mine', 'theirs']);
+  expect(g.puts.filter((p) => p.items.some((i) => i.key === 'favourites')).length).toBe(2);   // the refused one and the merged one
+  expect(g.puts.every((p) => typeof p.since === 'number')).toBe(true);
+  await a.page.evaluate(() => window.LB_go('limitless://newtab'));
+  await expect(favNames(a.page)).toHaveText(['mine', 'theirs'], { ignoreCase: true });
+  // A device that keeps writing: three tries, then the change waits for the next cycle.
+  let n = 0;
+  g.beforePut = () => g.seed('favourites', [fav('busy' + ++n)], 'other');
+  g.puts.length = 0;
+  await addFavourite(a.page, 'third');
+  await expect.poll(() => g.puts.length, { timeout: 15000 }).toBe(3);
+  await a.page.waitForTimeout(3000);
+  expect(g.puts.length).toBe(3);
+  expect(await get(a.page, FAV)).toContain('third');
+  g.beforePut = null;
+  await pull(a.page);
+  expect(g.value('favourites').map((f) => f.name)).toContain('third');
+  expect(a.errors).toEqual([]);
+  await a.context.close();
 });

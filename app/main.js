@@ -6330,7 +6330,7 @@ ${rpBtn}
                     return v;
                 };
                 const known = (it) => obj(it) && Object.prototype.hasOwnProperty.call(KEYS, it.key);
-                const exchange = async (pull) => {
+                const exchange = async (pull, round = 1) => {
                     const g = gen;
                     let s = state();
                     if (!s.on || gone) return;
@@ -6368,10 +6368,13 @@ ${rpBtn}
                     const sent = {}, values = {}, items = [];
                     for (const k of Object.keys(KEYS)) if (!held.has(k) && dirty(k, base)) { const v = values[k] = KEYS[k].read(); sent[k] = hash(v); items.push({ key: k, value: v === null ? null : JSON.stringify(v) }); }
                     if (items.length) {
-                        await api('PUT', '', { deviceId: s.dev, items });   // 409 = over the limit, already pulled
+                        const r = await api('PUT', '', { deviceId: s.dev, since: j.since, items });   // 409 = over the limit, already pulled
                         if (g !== gen) return;
+                        const lost = Array.isArray(r.conflicts) ? r.conflicts : [];   // another device wrote these after our pull: not stored
+                        for (const k of lost) delete sent[k];
                         s = state(); s.base = { ...s.base, ...sent }; s.at = Date.now(); save(s);
                         for (const k of Object.keys(sent)) if (LISTS[k]) setCopy(k, values[k] === null ? KEYS[k].empty : values[k]);
+                        if (lost.length && round < 3) return exchange(true, round + 1);   // still refused after 3: the next cycle tries again
                     }
                     if (held.size) throw Object.assign(new Error('sync over limit'), { status: 409 });
                 };
