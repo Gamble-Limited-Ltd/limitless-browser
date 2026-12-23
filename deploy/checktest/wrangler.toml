@@ -1,0 +1,6 @@
+name = "check-test"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+# Secrets, set in the dashboard: SITEKEY, SECRET. More specific than the outage page's route, so this one wins.
+routes = [{ pattern = "checktest.taps-holdings.org/*", zone_name = "taps-holdings.org" }]
