@@ -2,6 +2,12 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.14.4 (Patch)
+- **Live:** 2026-12-23 12:28 PM Central home, 12:29 PM VPS, `6394ea2`, gate `2258fb7` (unchanged). 1.14.3 (the server half alone) was not released.
+- **Changed:** pages that change their own address (`pushState`): `location`, `document.URL`, short links, the address bar, reload, bookmarks and Back follow (broken since 1.0); forms without a target ("Cannot open"); a frame inside a page can no longer change the address shown. Server: view hosts `v-<12 characters>.taps-holdings.org` answer one public file (for `isolate`, still off), through one rule in Wayfinder's edge (`1d6ab4b`, live 10:11 AM). `deploy.sh` now checks the public addresses.
+- **Gate:** item gate `d2a20ac` vs `1e64fc9` said FAIL on 2 timing cases under load, both pass alone; speed 0 fail, 14 of 32 inconclusive, sites 34 loaded vs 33. Full e2e pass, server suite pass. `6394ea2` = `d2a20ac` plus docs and one test file.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 1e64fc9` with the gate at `2258fb7`, VPS `deploy-vps.sh 1e64fc9`. Wayfinder's rule can stay.
+
 ## 1.14.2 (Patch)
 - **Live:** 2026-12-23 about 9:26 AM Central home, 9:27 AM VPS, `1e64fc9`, gate `2258fb7` (unchanged)
 - **Changed:** script-loaded fonts (`FontFace`) go through the relay (they went straight to the site before, showing it the member's address), module workers, `fetch` url and `responseXML`, `document.write` in parts, `WebSocket.send` before open, command bar focus, one reload when a start file is lost to a network change, a menu opened again while closing stays open. Record `docs/releases/1.14.2.md`.

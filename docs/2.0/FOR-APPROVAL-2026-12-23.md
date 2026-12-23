@@ -6,7 +6,7 @@ Times are Claude's working time and are estimates. Everything marked "built" is 
 
 | # | What | What members get | Left before it can be on | Recommendation |
 |---|---|---|---|---|
-| 1 | Pages on their own addresses | Nothing to see. Today a hostile page opened in Limitless can read what the member has open and act as them; this puts a wall there | Boss picks the address type (below), then address setup, real sites, Chromebook memory check. Members may have to sign in again on some sites, and offline game saves some sites keep will start empty | **Yes, before paid plans open, with one address per site** (`v-<random>.taps-holdings.org`, free). With a single shared address two sites open at once can still reach each other. Sheet: `ISOLATION-TURN-ON.md` on `item/116-isolation` |
+| 1 | Pages on their own addresses | Nothing to see. Today a hostile page opened in Limitless can read what the member has open and act as them; this puts a wall there | Address setup is live (1.14.4). Then real sites and a Chromebook memory check. Members may have to sign in again on some sites. Old offline game data moves over by itself (up to 50 MB a site); a framed game that is not on our list starts empty once | **Yes, before paid plans open**, one address per site (Boss agreed 2026-12-23). Sheet: `ISOLATION-TURN-ON.md` on `batch/116` |
 | 2 | Workspaces | Named sets of tabs (School, Games), on other devices if they tick it | Privacy line on HALL, Chromebook feel | Yes, 1.15.0 |
 | 3 | Cloud game saves (paid) | Carry game progress to another device; asked once per game | Privacy lines on HALL, 2 or 3 real games on a real device | Yes, but after the real-game check |
 | 4 | Profiles | Two accounts on one site; separate sign-ins, history, favourites on one device. Free 1, more by plan | Boss's picks below | Yes, 1.15.0 |
@@ -16,7 +16,7 @@ Times are Claude's working time and are estimates. Everything marked "built" is 
 
 | # | What | What members get | Work | Risk | Recommendation |
 |---|---|---|---|---|---|
-| 6 | Split view for everyone (today only inside the Zen look) | Two pages side by side | 4 to 8 h | Needs per-site addresses first, or the two pages can reach each other | After #1 |
+| 6 | Split view | Two live pages side by side, Cardinal and up | **Built**, off | Only after #1 is on, or the two pages can reach each other | Yes, right after #1 |
 | 7 | New page engine on real addresses | More complicated sites and games work; repeat visits may get slower | the largest job on this list, several blocks like this one | Very high: replaces the core | Not now. Decide after #1 is live and the game sites list is shorter |
 | 8 | Faster code scanner (built and parked) | 1.4 to 2.9 times faster at one step, no page felt faster in tests | done | Two scanners to keep equal | Leave parked |
 | 9 | Second relay server | No single point of failure, room for more than 25 Cardinal | 3 to 5 h plus a monthly bill | Costs money | Only when seats fill up |
@@ -48,7 +48,7 @@ Do not say: fast or faster, unlimited, private or anonymous, unblocks, passes hu
 Must say: YouTube and Google sign-in do not work.
 
 ## Boss's picks
-1. Page addresses: one per site (stronger, needs a catch-all `*.taps-holdings.org` address) or a single shared one?
+1. Page addresses: answered 2026-12-23, one per site. Next question, after the Chromebook check: turn it on?
 2. Profiles: theme, tab position and the daily download count are shared by all profiles, and only the first one syncs. OK?
 3. "Best for most" on a plan is not proven. Use "Most data" instead?
 4. Upgrading credits the list price, so someone who paid the launch price gets about $10 too much. Credit what was really paid instead?
