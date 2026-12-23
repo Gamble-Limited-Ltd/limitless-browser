@@ -24,9 +24,9 @@ Both ship switched off. Nothing below is approved yet.
   can continue on another device. We leave out cookies and anything that looks like a sign-in. The save itself is stored
   encrypted with a key our server holds. The site's name, the time, the size and the type of device are stored unencrypted.
   We keep up to 3 saves per site. Delete them any time from your account page; they are deleted 30 days after a paid plan
-  ends. Copies in our daily backups last until those backups are replaced."
+  ends. Copies in our backups last until those backups expire, as our Privacy Policy states."
 
-Check before publishing: how long the daily gate backups are kept (`~/homelab-ops`), and put the number in the last sentence.
+Backups checked 2026-12-23: home keeps the newest 14 copies of the gate database; offsite copies follow the general policy (up to about seven months, `privacy.md`). No number in the line, so it stays true.
 The sign-in filter goes by names and value shapes, so it is not a guarantee: do not promise more than "looks like".
 
 ## Settings and order
