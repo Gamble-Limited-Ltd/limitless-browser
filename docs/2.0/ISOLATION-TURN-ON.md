@@ -35,8 +35,8 @@ Both choices keep the view hosts under `taps-holdings.org`, so a browser treats 
 A hostile page can therefore:
 
 - set cookies for `.taps-holdings.org`, which every company app then receives (enough of them can break those apps);
-- read any company cookie that is set for the whole domain and is not HttpOnly (none seen in the Limitless gate; other
-  apps were not checked);
+- read any company cookie that is set for the whole domain and is not HttpOnly (searched our apps' code on 2026-12-23: none
+  sets one);
 - send requests to company apps that carry their `SameSite=Lax` cookies. The Limitless session cookie is `__Host-`
   (it cannot be overwritten) and its sign-in routes check `Origin`. **Check every other app on the domain checks
   `Origin` on anything that changes data.**
@@ -47,14 +47,13 @@ new domain: not part of this).
 Separate hosts are walls made by the browser, not separate processes: Chrome is expected to run `taps-holdings.org`
 names in one process, so this does not defend against processor-level (Spectre) attacks.
 
-## Host setup
+## Host setup (Boss said yes to the setup on 2026-12-23; the switch itself still waits for Boss)
 
-1. **DNS (Cloudflare):** single host: `limitless-view` pointing at the Limitless tunnel. Per site: a `*` record
-   pointing at it. The free certificate covers first-level names only, which is why the label is `v-...` directly under
-   the domain. A `*` record catches every unused name on the domain.
-2. **Tunnel:** a public hostname (`limitless-view...` or `*.taps-holdings.org`) to the web container. A wildcard rule
-   goes after all the specific ones. Then open a made-up name and see what answers: nginx's default server is the app.
-3. **nginx** (`deploy/web/nginx.conf`), a second server block. Not tried on a real nginx yet:
+1. **DNS and tunnel: nothing to do.** `*.taps-holdings.org` already exists and leads to Wayfinder's edge (kept last by
+   `gll-wayfinder-wildcard.timer`). Never add a second wildcard: it would take over personal and game links.
+2. **Wayfinder edge** (`~/wayfinder/src/routes/edge.mjs`, `viewHost`): names of exactly `v-` plus 12 characters `[a-z2-7]`
+   go to the Limitless web container, one path only, without cookies or sign-in headers. Live since 2026-12-23 10:11 AM.
+3. **nginx** (`deploy/web/nginx.conf`), a second server block (release 1.14.3; `deploy.sh` checks it inside and from the public address):
 
 ```nginx
 server {
@@ -86,7 +85,7 @@ No `Permissions-Policy`, no `Cross-Origin-Embedder-Policy` or `-Opener-Policy`.
 
 ## Order
 
-1. Boss picks the choice above.
+1. Choice made: a host per site (Boss approved the catch-all setup on 2026-12-23).
 2. Host setup 1 to 3, switch still off. Check `https://<a view name>/view/frame.html` answers with those headers and any
    other path is 404.
 3. Build with the switch on, on a test address first if there is one; try the Chromebook list below.
