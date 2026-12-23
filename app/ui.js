@@ -245,6 +245,11 @@
         if (host) add(c.adPaused() ? 'Turn ad block on for this site' : 'Turn ad block off for this site', c.toggleAd);
         if (host && f.gameMode === true) add(c.gameOn() ? 'Turn game mode off' : 'Turn game mode on', proxy('gameModeBtn'));
         var lite = $('lbLiteBtn'); if (f.liteView === true && lite && !lite.classList.contains('hidden')) add('Lite view', proxy('lbLiteBtn'));
+        if (wsOn()) {
+            window.LB_ws.list().forEach(function (w) { if (!w.current) add('Switch to ' + w.name + ' (workspace)', function () { openWs(); wsSwitch(w.id); }); });
+            add('New workspace', function () { openWs(); wsNew(); });
+            add('Manage workspaces', openWs);
+        }
         add('Open Downloads', openDownloads);
         add('Open Plans', function () { if (window.LB_go) window.LB_go('limitless://plans'); });
         if (host) add('Report this site', function () { window.LBReport.open('broken', host); });
@@ -536,6 +541,104 @@
         window.addEventListener('resize', paint);
         new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
         paint();
+    }
+
+    /* ---------- Workspaces (BF-4, features.workspaces, off): a button by the tabs opens the list. Data and switching live in LB_ws (app/main.js). ---------- */
+    var wsDlg = null;
+    function wsOn() { return !!(window.LB_ws && window.LB_ws.on()) && !document.documentElement.hasAttribute('data-skin'); }
+    function paintWsBtn() {
+        var b = $('lbWsBtn'); if (!b) return;
+        b.hidden = !wsOn(); if (b.hidden) return;
+        var cur = window.LB_ws.list().filter(function (w) { return w.current; })[0];
+        b.lastChild.textContent = cur.name; b.title = 'Workspace: ' + cur.name; b.setAttribute('aria-label', 'Workspaces. Current: ' + cur.name);
+    }
+    function buildWs() {
+        var tb = document.querySelector('.titlebar'); if (!tb || $('lbWsBtn')) return;
+        var b = el('button', 'tool-btn'); b.id = 'lbWsBtn'; b.type = 'button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog');
+        var i = el('i', 'fas fa-layer-group'); i.setAttribute('aria-hidden', 'true'); b.append(i, el('span', 'lb-ws-cur'));
+        b.addEventListener('click', openWs);
+        tb.insertBefore(b, tb.querySelector('.tab-strip-wrapper'));
+        window.LB_featuresReady.then(paintWsBtn);
+        document.addEventListener('lb-member', paintWsBtn);
+        document.addEventListener('lb-ws', paintWsBtn);
+        new MutationObserver(paintWsBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
+    }
+    function closeWs() {
+        if (!wsDlg) return;
+        var back = wsDlg.back; wsDlg.root.remove(); wsDlg = null;
+        if (back && back.isConnected) back.focus();
+    }
+    function openWs() {
+        if (!wsOn() || wsDlg) return;
+        var back = document.activeElement; if (!back || back === document.body) back = $('lbWsBtn');
+        var root = el('div', 'lb-dlg'); root.id = 'lbWs'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'lbWsT');
+        var card = el('div', 'lb-dlg-card lb-ws-card'); root.appendChild(card);
+        wsDlg = { root: root, card: card, back: back };
+        root.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWs(); return; }
+            if (e.key !== 'Tab') return;
+            var f = [].filter.call(card.querySelectorAll('button, input'), function (x) { return !x.disabled; });
+            var first = f[0], last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
+        root.addEventListener('mousedown', function (e) { if (e.target === root) closeWs(); });
+        document.body.appendChild(root);
+        paintWs();
+    }
+    function wsButton(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+    function wsTitle(text) { var h = el('h2', 'lb-dlg-t', text); h.id = 'lbWsT'; wsDlg.card.textContent = ''; wsDlg.card.appendChild(h); }
+    function paintWs(note) {
+        wsTitle('Workspaces');
+        var list = window.LB_ws.list(), box = el('div', 'lb-ws-list'), focus = null;
+        list.forEach(function (w) {
+            var row = el('div', 'lb-ws-row'), go = wsButton('lb-ws-go', null, function () { if (w.current) closeWs(); else wsSwitch(w.id); });
+            var count = w.count + (w.count === 1 ? ' tab' : ' tabs');
+            go.append(el('span', 'lb-ws-n', w.name), el('span', 'lb-ws-s', (w.current ? 'Open now, ' : '') + count + (w.readOnly ? '. Read only' : '')));
+            if (w.current) { go.setAttribute('aria-current', 'true'); focus = go; }
+            var ren = wsButton('lb-btn lb-ws-ren', 'Rename', function () { wsName('Rename workspace', w.name, function (n) { window.LB_ws.rename(w.id, n); wsChanged(); }); });
+            ren.disabled = w.readOnly; ren.setAttribute('aria-label', 'Rename ' + w.name);
+            var del = wsButton('lb-btn lb-ws-del', 'Delete', function () {
+                wsAsk('Delete ' + w.name + '?', 'Its ' + count + ' will be closed and forgotten.', 'Delete', function () { wsDone(window.LB_ws.remove(w.id), true); });
+            });
+            del.disabled = list.length < 2; del.setAttribute('aria-label', 'Delete ' + w.name);
+            row.append(go, ren, del); box.appendChild(row);
+        });
+        var msg = el('p', 'lb-note', note || ''); msg.setAttribute('role', 'status');
+        var foot = el('div', 'lb-dlg-row'), add = wsButton('lb-btn lb-btn-p', 'New workspace', wsNew); add.id = 'lbWsNew';
+        foot.append(wsButton('lb-btn', 'Close', closeWs), add);
+        wsDlg.card.append(box, msg, foot);
+        (focus || add).focus();
+    }
+    function wsChanged() { paintWsBtn(); paintWs(); }
+    function wsDone(r, stay) {
+        if (r === 'full') { paintWs('Could not save: this device\'s storage is full. Nothing was changed.'); return; }
+        paintWsBtn(); if (stay) paintWs(); else closeWs();
+    }
+    function wsSwitch(id, force) {
+        var r = window.LB_ws.switchTo(id, { force: force });
+        if (r === 'typed') wsAsk('Switch anyway?', 'You have typed something in a tab. It will be lost when the tab is put to sleep.', 'Switch', function () { wsSwitch(id, true); });
+        else if (r === 'readonly') wsAsk('Switch anyway?', 'This workspace is read-only on your plan, so the changes to its tabs will not be kept.', 'Switch', function () { wsSwitch(id, true); });
+        else wsDone(r);
+    }
+    function wsNew() {
+        if (!window.LB_ws.canCreate()) { closeWs(); if (window.LB_go) window.LB_go('limitless://plans'); return; }
+        wsName('New workspace', '', function (n) {
+            var made = window.LB_ws.create(n);
+            if (made.r === 'ok') wsSwitch(made.id); else wsDone(made.r);
+        });
+    }
+    function wsName(title, value, done) {
+        wsTitle(title);
+        var input = el('input', 'lb-dlg-in'); input.id = 'lbWsName'; input.type = 'text'; input.maxLength = 40; input.value = value; input.autocomplete = 'off';
+        input.setAttribute('aria-label', 'Workspace name'); input.placeholder = 'For example: School';
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(input.value); } });
+        var foot = el('div', 'lb-dlg-row'); foot.append(wsButton('lb-btn', 'Cancel', function () { paintWs(); }), wsButton('lb-btn lb-btn-p', 'Save', function () { done(input.value); }));
+        wsDlg.card.append(input, foot); input.focus(); input.select();
+    }
+    function wsAsk(title, text, yes, done) {
+        wsTitle(title);
+        var foot = el('div', 'lb-dlg-row'), no = wsButton('lb-btn', 'Cancel', function () { paintWs(); }), ok = wsButton('lb-btn lb-btn-p', yes, done); no.id = 'lbWsNo'; ok.id = 'lbWsYes';
+        foot.append(no, ok); wsDlg.card.append(el('p', 'lb-note', text), foot); no.focus();
     }
 
     /* ---------- Tab layout: top (classic, default) or side rail (UI.md 3.1), limitless:tablayout:v1 ---------- */
@@ -1365,7 +1468,7 @@
 
     function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
     ready(function () {
-        buildMenu(); placeShield(); applyDev(); buildUrlView(); buildTabs(); buildSettings(); splashFromCache(); paintStart();
+        buildMenu(); placeShield(); applyDev(); buildUrlView(); buildTabs(); buildWs(); buildSettings(); splashFromCache(); paintStart();
         new MutationObserver(placeShield).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
     });
 })();

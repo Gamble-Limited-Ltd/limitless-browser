@@ -837,7 +837,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false, workspaces: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -893,7 +893,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'workspaces']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -2161,6 +2161,7 @@ ${rpBtn}
             const TAB_CACHE_KEY = "limitless:tabs:v1";
 
             function saveTabs() {
+                if (lbWs.on()) lbWs.mirror();
                 try {
                     const tabsToSave = tabs.map(t => ({
                         id: t.id,
@@ -2172,7 +2173,8 @@ ${rpBtn}
                     ls.setItem(TAB_CACHE_KEY, JSON.stringify({
                         tabs: tabsToSave,
                         activeTabId: activeTabId,
-                        nextTabId: nextTabId
+                        nextTabId: nextTabId,
+                        ws: lbWsId   // BF-4: written with the tabs, so the two can never disagree; absent until workspaces are used
                     }));
                 } catch (e) {
                     console.error("Failed to save tabs:", e);
@@ -2188,6 +2190,7 @@ ${rpBtn}
                             tabs = data.tabs;
                             activeTabId = data.activeTabId || tabs[0].id;
                             nextTabId = data.nextTabId || (Math.max(...tabs.map(t => t.id)) + 1);
+                            if (typeof data.ws === 'string') { lbWsId = data.ws; lbWsBase = new Set(tabs.map(t => t.url)); }
                             return true;
                         }
                     }
@@ -2196,6 +2199,146 @@ ${rpBtn}
                 }
                 return false;
             }
+
+            // ===== BF-4 workspaces (features.workspaces, off; docs/2.0/specs/12-browser-features.md): named sets of tabs. The UI is in app/ui.js.
+            // Each window mirrors its own tabs into its workspace on every save. lbWsBase is what this window last read or wrote there:
+            // a stored tab that is not in it came from another window or another device, and is kept.
+            const WS_KEY = 'limitless:workspaces:v1';
+            let lbWsId, lbWsBase = new Set();
+            const lbWsUrl = (u) => typeof u === 'string' && u.length <= 8192 && /^(https?:\/\/|limitless:|gust:|about:blank$)/i.test(u);
+            // The stored value is untrusted (it can be pulled by sync): bad tabs are dropped, a bad shape is rejected whole.
+            function lbWsClean(v) {
+                if (!v || !Array.isArray(v.list) || v.list.length > 200) return undefined;
+                const list = [], seen = new Set();
+                for (const w of v.list) {
+                    if (!w || typeof w.id !== 'string' || !/^w[a-z0-9]{1,24}$/.test(w.id) || seen.has(w.id) || typeof w.name !== 'string' || !w.name.trim() || !Array.isArray(w.tabs)) return undefined;
+                    seen.add(w.id);
+                    const good = w.tabs.filter(t => t && lbWsUrl(t.url)).slice(0, 500).map(t => {
+                        const h = Array.isArray(t.history) ? t.history.filter(lbWsUrl) : [];
+                        const i = Number.isInteger(t.historyIndex) && t.historyIndex >= 0 && t.historyIndex < h.length ? t.historyIndex : h.length - 1;
+                        return { title: String(t.title || '').slice(0, 500), url: t.url, history: h, historyIndex: i, scrollY: Number(t.scrollY) || 0 };
+                    });
+                    list.push({ id: w.id, name: w.name.trim().slice(0, 40), tabs: good, active: Number.isInteger(w.active) && w.active >= 0 && w.active < good.length ? w.active : 0 });
+                }
+                return { list };
+            }
+            const lbWs = {
+                on: () => !!(window.LB_features && window.LB_features.workspaces === true) && !window.LB_PRIVATE,
+                read() {
+                    const raw = ls.getItem(WS_KEY);
+                    if (raw === null) return { list: [] };
+                    let v; try { v = lbWsClean(JSON.parse(raw)); } catch (_) {}
+                    if (v) return v;
+                    ls.setItem(WS_KEY + ':bad', raw);   // kept aside before the next write replaces it
+                    return { list: [] };
+                },
+                // ls.setItem swallows a full storage, so a write is only done when it reads back.
+                put(k, s) { if (ls.getItem(k) !== s) ls.setItem(k, s); return ls.getItem(k) === s; },
+                write: (v) => lbWs.put(WS_KEY, JSON.stringify(v)),
+                // Plan numbers come from the gate (-1 = unlimited). null = the plan is not known yet.
+                limit() {
+                    const m = window.LB_member;
+                    if (!m || m.membership !== 'on') return null;
+                    const n = m.plan && m.plan.limits && m.plan.limits.workspaces;
+                    return Number.isFinite(n) ? n : 1;
+                },
+                readOnly(index) { const n = lbWs.limit(); return n !== null && n >= 0 && index >= Math.max(1, n); },
+                // The list as stored; before anything is stored there is one workspace holding the open tabs.
+                state() {
+                    const v = lbWs.read();
+                    if (!v.list.length) v.list.push({ id: lbWsId || 'w1', name: 'Main', tabs: lbWs.snapshot(), active: 0 });
+                    if (!v.list.some(w => w.id === lbWsId)) {
+                        if (lbWsId === undefined) lbWsId = v.list[0].id;
+                        else v.list.push({ id: lbWsId, name: 'Workspace', tabs: [], active: 0 });   // deleted elsewhere while open here
+                    }
+                    return v;
+                },
+                live: () => tabs.filter(t => !t.popupPid && lbWsUrl(t.url)),
+                snapshot() {
+                    return lbWs.live().map(t => {
+                        // shortcut: the last 50 history entries per tab; raise if members ask for longer back lists across a switch
+                        const all = t.history || [], from = Math.max(0, Math.min(t.historyIndex - 25, all.length - 50)), h = all.slice(from, from + 50);
+                        return { title: t.title, url: t.url, history: h, historyIndex: h.length ? t.historyIndex - from : -1, scrollY: t.scrollY || 0 };
+                    });
+                },
+                // returns false only when the write itself failed
+                mirror() {
+                    if (ls.getItem(WS_KEY) === null) return true;
+                    const v = lbWs.state(), i = v.list.findIndex(w => w.id === lbWsId), w = v.list[i];
+                    if (lbWs.readOnly(i)) return true;
+                    const mine = lbWs.snapshot(), urls = new Set(mine.map(t => t.url));
+                    w.tabs = mine.concat(w.tabs.filter(t => !lbWsBase.has(t.url) && !urls.has(t.url)));
+                    w.active = Math.max(0, lbWs.live().findIndex(t => t.id === activeTabId));
+                    if (!lbWs.write(v)) return false;
+                    lbWsBase = urls;
+                    return true;
+                },
+                list() {
+                    const v = lbWs.state();
+                    return v.list.map((w, i) => ({ id: w.id, name: w.name, current: w.id === lbWsId, readOnly: lbWs.readOnly(i), count: w.id === lbWsId ? lbWs.live().length : w.tabs.length }));
+                },
+                canCreate() { const n = lbWs.limit() ?? 1; return n < 0 || lbWs.state().list.length < n; },
+                // 'ok' (with the new id) | 'plans' | 'full'
+                create(name) {
+                    if (!lbWs.canCreate()) return { r: 'plans' };
+                    const v = lbWs.state(), id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                    v.list.push({ id, name: String(name || '').trim().slice(0, 40) || 'Workspace ' + (v.list.length + 1), tabs: [], active: 0 });
+                    return lbWs.write(v) && lbWs.mirror() ? { r: 'ok', id } : { r: 'full' };
+                },
+                rename(id, name) {
+                    const v = lbWs.state(), i = v.list.findIndex(w => w.id === id), n = String(name || '').trim().slice(0, 40);
+                    if (i < 0 || !n || lbWs.readOnly(i)) return false;
+                    v.list[i].name = n;
+                    return lbWs.write(v);
+                },
+                remove(id) {
+                    const v = lbWs.state();
+                    if (v.list.length < 2 || !v.list.some(w => w.id === id)) return 'no';
+                    if (id === lbWsId) return lbWs.switchTo(v.list.find(w => w.id !== id).id, { drop: true });
+                    v.list = v.list.filter(w => w.id !== id);
+                    return lbWs.write(v) ? 'ok' : 'full';
+                },
+                // 'ok' | 'typed' or 'readonly' (ask, then call again with force) | 'full' (nothing changed)
+                switchTo(id, { force, drop } = {}) {
+                    if (!lbWs.on()) return 'no';
+                    const v = lbWs.state(), from = lbWsId, fi = v.list.findIndex(w => w.id === from), target = v.list.find(w => w.id === id);
+                    if (!target) return 'no';
+                    if (id === from) return 'ok';
+                    const cur = getActiveTab();
+                    if (cur) {
+                        try { const d = frame.contentDocument; if (d && cur.blobSrc) lbSleep.leaving(cur, d); cur.scrollY = frame.contentWindow.scrollY || 0; } catch (_) {}
+                    }
+                    if (!drop && !force) {
+                        if (lbWs.readOnly(fi) && v.list[fi].tabs.map(t => t.url).join('\n') !== lbWs.live().map(t => t.url).join('\n')) return 'readonly';
+                        if (tabs.some(t => t._dirty && !t.sleeping)) return 'typed';
+                    }
+                    if (lbPopups.size) lbPopupEndAll(false);
+                    // 1. the set being left is saved, 2. one write swaps the open tabs and the current id. A failure or a closed app between them loses nothing.
+                    if (!drop && !(lbWs.write(v) && lbWs.mirror())) return 'full';
+                    let n = nextTabId;
+                    const next = (target.tabs.length ? target.tabs : [{ title: 'New Tab', url: HOME_INTERNAL, history: [], historyIndex: -1 }])
+                        .map(t => ({ id: n++, title: t.title, url: t.url, history: t.history.slice(), historyIndex: t.historyIndex, scrollY: t.scrollY, sleeping: !!t.scrollY, cachedContent: null, cachedUrl: null, cachedDoc: null, blobSrc: null, hasError: false }));
+                    const act = next[target.active] || next[0];
+                    if (!lbWs.put(TAB_CACHE_KEY, JSON.stringify({ tabs: next.map(t => ({ id: t.id, title: t.title, url: t.url, history: t.history, historyIndex: t.historyIndex })), activeTabId: act.id, nextTabId: n, ws: id }))) return 'full';
+                    for (const t of tabs) {
+                        const c = tabAbortControllers.get(t.id); if (c) { c.abort(); tabAbortControllers.delete(t.id); }
+                        closedTabIds.add(t.id); setTimeout(() => closedTabIds.delete(t.id), 5000);
+                        for (let i = fetchQueue.length - 1; i >= 0; i--) if (fetchQueue[i].tabId === t.id) { fetchQueue[i].rej(new DOMException('Aborted', 'AbortError')); fetchQueue.splice(i, 1); pendingRequests = Math.max(0, pendingRequests - 1); }
+                        try { if (typeof LimitlessExt !== 'undefined') LimitlessExt.tabEvent('removed', t.id); } catch (_) {}
+                    }
+                    updateStats();
+                    // the old page stops here (media included); downloads run outside the tabs and go on
+                    try { frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; } catch (_) {}
+                    for (const t of tabs) { lbBF.drop(t.id); freeTabBlob(t); }
+                    tabs = next; nextTabId = n; activeTabId = null;
+                    lbWsId = id; lbWsBase = new Set(next.map(t => t.url));
+                    if (drop) { v.list = v.list.filter(w => w.id !== from); lbWs.write(v); }
+                    renderTabs();
+                    switchToTab(act.id);
+                    return 'ok';
+                },
+            };
+            window.LB_ws = lbWs;
 
             let tabs = [{
                 id: 1,
@@ -5861,6 +6004,8 @@ ${rpBtn}
                     return out;
                 };
                 const stored = (k, check) => { const s = get(k); return s === null ? null : check(json(s)); };
+                // BF-4: names and tab addresses travel, never tab history.
+                const wsSlim = (v) => { const c = lbWsClean(v); return c && { list: c.list.map((w) => ({ id: w.id, name: w.name, active: w.active, tabs: w.tabs.map((t) => ({ title: t.title, url: t.url })) })) }; };
                 // read(): the device's value, null = never set, undefined = not something we can send. clean(): validate a pulled value.
                 const KEYS = {
                     favourites: {
@@ -5890,6 +6035,17 @@ ${rpBtn}
                         read: () => { const s = raw(TH_KEY); return s === null ? null : KEYS.theme.clean(json(s)); },
                         clean: (v) => window.LBTheme && obj(v) && LBTheme.THEMES.includes(v.theme) && LBTheme.MODES.includes(v.mode) && LBTheme.MARKS.includes(v.mark) ? { theme: v.theme, mode: v.mode, mark: v.mark } : undefined,
                         apply: (v) => LBTheme.set(v),   // a theme this plan does not cover is ignored there
+                    },
+                    workspaces: {
+                        read: () => { if (!lbWs.on()) return undefined; const s = get(WS_KEY); return s === null ? null : wsSlim(json(s)); },
+                        clean: (v) => (lbWs.on() ? wsSlim(v) : undefined),
+                        // Only the stored sets change, never the tabs that are open here. A deleted key never wipes them.
+                        apply: (v) => {
+                            if (!v) return;
+                            const mine = new Map(lbWs.read().list.flatMap((w) => w.tabs).map((t) => [t.url, t]));
+                            lbWs.write(lbWsClean({ list: v.list.map((w) => ({ ...w, tabs: w.tabs.map((t) => mine.get(t.url) || { ...t, history: [t.url] }) })) }));
+                            document.dispatchEvent(new CustomEvent('lb-ws'));
+                        },
                     },
                     tabLayout: {
                         read: () => { const s = raw(TL_KEY); return s === null ? null : KEYS.tabLayout.clean(s); },
@@ -5936,7 +6092,7 @@ ${rpBtn}
                         },
                     },
                 };
-                const WATCH = new Set([FAV_KEY, BM_KEY, EN_KEY, CUSTOM_SEARCH_NAME_KEY, CUSTOM_SEARCH_URL_KEY, AL_KEY, FILTER_KEY, LANG_KEY, ...SWITCHES.map((s) => s[1])]);
+                const WATCH = new Set([FAV_KEY, BM_KEY, EN_KEY, CUSTOM_SEARCH_NAME_KEY, CUSTOM_SEARCH_URL_KEY, AL_KEY, FILTER_KEY, LANG_KEY, WS_KEY, ...SWITCHES.map((s) => s[1])]);
                 const hash = (v) => { const s = JSON.stringify(v); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return s.length + ':' + (h >>> 0).toString(36); };
                 const state = () => { const v = json(get(SKEY) || 'null'); return obj(v) ? v : {}; };
                 const save = (s) => ls.setItem(SKEY, JSON.stringify(s));
@@ -6134,7 +6290,7 @@ ${rpBtn}
                         body.appendChild(el('p', 'lb-ac-note', 'Sync starts at Cardinal.'));
                         if (s.who != null && s.who === me.number) { addDelete(); body.appendChild(row); }   // a lapsed member can still remove it
                     } else {
-                        body.appendChild(el('p', 'lb-ac-note', 'Keeps favourites, bookmarks, search engine, theme, tab layout, ad block rules and settings the same on your devices. History, open tabs and cookies never leave this device.'));
+                        body.appendChild(el('p', 'lb-ac-note', 'Keeps favourites, bookmarks, search engine, theme, tab layout, ad block rules and settings the same on your devices. ' + (window.LB_features.workspaces === true ? 'Workspaces sync too: their names and the addresses of their tabs. History and cookies never leave this device.' : 'History, open tabs and cookies never leave this device.')));
                         if (ask) {
                             body.appendChild(el('p', '', "Use this device's settings or your synced ones?"));
                             const pick = (m) => () => queue(() => finish(m));
