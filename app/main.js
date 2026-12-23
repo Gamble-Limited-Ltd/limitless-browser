@@ -15700,7 +15700,7 @@ _VIEWER_DL_JS +
                 adblockModal.style.top = (btnRect.bottom + 13) + "px";
                 adblockModal.style.right = "auto";
                 adblockModal.style.left = (btnRect.right - 275) + "px";
-                adblockModal.classList.add("open");
+                adblockModal.classList.remove("closing"); adblockModal.classList.add("open");
                 requestAnimationFrame(() => {
                     const r = adblockModal.getBoundingClientRect();
                     if (r.right > window.innerWidth - 8) {
@@ -16041,7 +16041,7 @@ _VIEWER_DL_JS +
                 siteInfoPopup.style.left = chipRect.left + "px";
                 siteInfoPopup.style.top = (chipRect.bottom + 20) + "px";
 
-                siteInfoPopup.classList.add("open");
+                siteInfoPopup.classList.remove("closing"); siteInfoPopup.classList.add("open");
                 requestAnimationFrame(() => {
                     const popRect = siteInfoPopup.getBoundingClientRect();
                     if (popRect.right > window.innerWidth - 8) {
@@ -16300,7 +16300,7 @@ _VIEWER_DL_JS +
                 // Align popup right-edge with button right-edge, then clamp to viewport
                 historyPopup.style.left = '0px';
                 historyPopup.style.right = 'auto';
-                historyPopup.classList.add('open');
+                historyPopup.classList.remove('closing'); historyPopup.classList.add('open');
                 requestAnimationFrame(() => {
                     const r = historyPopup.getBoundingClientRect();
                     let left = btnRect.right - r.width;
@@ -16598,7 +16598,7 @@ _VIEWER_DL_JS +
                 ntEngine.onclick = (e) => {
                     e.stopPropagation();
                     ntEngine.classList.toggle('open');
-                    ntEngineDropdown.classList.toggle('open');
+                    ntEngineDropdown.classList.remove('closing'); ntEngineDropdown.classList.toggle('open');
                 };
                 ntEngine.addEventListener('keydown', (e) => {
                     if (e.target === ntEngine && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ntEngine.click(); }
@@ -17781,6 +17781,7 @@ _VIEWER_DL_JS +
                 if (!el) return;
                 el.classList.add('closing');
                 setTimeout(() => {
+                    if (!el.classList.contains('closing')) return;   // opened again meanwhile (the opener takes 'closing' off)
                     el.classList.remove('closing');
                     if (onDone) onDone();
                 }, duration);
@@ -18066,7 +18067,7 @@ _VIEWER_DL_JS +
                 updateContextMenuStates();
                 contextMenu.style.left = x + "px";
                 contextMenu.style.top = y + "px";
-                contextMenu.classList.add("active");
+                contextMenu.classList.remove("closing"); contextMenu.classList.add("active");
 
                 setTimeout(() => {
                     const rect = contextMenu.getBoundingClientRect();
@@ -18182,7 +18183,7 @@ _VIEWER_DL_JS +
 
                 tabContextMenu.style.left = x + 'px';
                 tabContextMenu.style.top = y + 'px';
-                tabContextMenu.classList.add('active');
+                tabContextMenu.classList.remove('closing'); tabContextMenu.classList.add('active');
 
                 // Clamp to viewport
                 setTimeout(() => {
