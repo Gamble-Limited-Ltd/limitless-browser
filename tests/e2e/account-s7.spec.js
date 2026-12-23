@@ -193,9 +193,16 @@ test.describe('labs: the shipped list', () => {
     await go(page, { frameNet: true }, 'executive'); await open(page, 'limitless://labs');
     await expect(page.locator('#lbLabsList li b')).toHaveText(['Command bar', 'Private tabs', 'Strict protection']);
     await expect(page.locator('#lbLabsList')).toContainText('Later: everyone');
-    await expect(page.locator('#lbLabsNext b')).toHaveText(['Split view', 'Chrome-matched connections', 'Sync']);
+    await expect(page.locator('#lbLabsNext b')).toHaveText(['Split view', 'Chrome-matched connections']);
     await expect(page.locator('#lbLabsNext input')).toHaveCount(0);
     await expect(page.locator('#lbLabs')).toContainText('Something off?');
+  });
+
+  test('phone width: the description gets the width, the note and switch do not squeeze it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go(page, { frameNet: true }, 'executive'); await open(page, 'limitless://labs');
+    const w = (await page.locator('#lbLabsList .lb-labs-what').first().boundingBox()).width;
+    expect(w).toBeGreaterThan(200);
   });
 
   test('below Prime: only the message', async ({ page }) => {

@@ -569,6 +569,23 @@
 
     /* ---------- The card turns over (1.1 WP2, DESIGN-GAPS 12): the first open after a plan is granted ---------- */
     var LT = 'limitless:lasttier:v1', LG = 'limitless:lastgrant:v1';
+    // Escape closes the newest card wherever focus is (it can move off the card), Tab stays in it, and focus goes back after.
+    function modal(d, onClose) {
+        var back = document.activeElement;
+        function close() { document.removeEventListener('keydown', key, true); if (onClose) onClose(); d.remove(); if (back && back.isConnected) back.focus(); }
+        function key(e) {
+            if (!d.isConnected) return document.removeEventListener('keydown', key, true);
+            var all = document.querySelectorAll('.lb-dlg'); if (all[all.length - 1] !== d) return;
+            if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+            else if (e.key === 'Tab') {
+                var f = d.querySelectorAll('button, a[href], input, select, textarea'); if (!f.length) return;
+                var i = Array.prototype.indexOf.call(f, document.activeElement);
+                e.preventDefault(); f[(i < 0 ? 0 : i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+            }
+        }
+        document.addEventListener('keydown', key, true);
+        return close;
+    }
     function closeGranted() { var d = $('lbGranted'); if (d) d.remove(); }
     function showGranted(m, oldTier) {
         closeGranted();
@@ -582,10 +599,9 @@
         var p = m.plan || {};
         msg.appendChild(el('p', 'lb-note', (p.paidUntil ? 'From today until ' + fmtDate(p.paidUntil) + '. ' : 'From today. ') + 'Your new theme and certificate are ready in Membership.'));
         card.appendChild(msg);
-        var row = el('div', 'lb-dlg-row'), go = el('button', 'lb-btn lb-btn-p', 'See what is new'), later = el('button', 'lb-btn', 'Later'); go.type = later.type = 'button';
-        go.addEventListener('click', function () { closeGranted(); openSettings('membership'); }); later.addEventListener('click', closeGranted);
+        var close = modal(d), row = el('div', 'lb-dlg-row'), go = el('button', 'lb-btn lb-btn-p', 'See what is new'), later = el('button', 'lb-btn', 'Later'); go.type = later.type = 'button';
+        go.addEventListener('click', function () { close(); openSettings('membership'); }); later.addEventListener('click', close);
         row.append(go, later); card.appendChild(row); d.appendChild(card); document.body.appendChild(d); go.focus();
-        d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeGranted(); });
     }
     // Shown when the tier rises (limitless:lasttier:v1) or the gate's plan.grantedAt moves (limitless:lastgrant:v1, also a renewal). First load ever, a drop and the same state stay silent.
     function grantCheck(m) {
@@ -851,8 +867,8 @@
         var d = el('div', 'lb-dlg'); d.id = 'lbPlanEnded'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'lbPlanEndedT'); dn.title.id = 'lbPlanEndedT';
         var card = el('div', 'lb-dlg-card'); card.appendChild(dn.card);
         var row = el('div', 'lb-dlg-row'), ok = el('button', 'lb-btn lb-btn-p', 'OK'); ok.type = 'button';
-        function close() { store(ENDED_KEY, String(e.endedAt)); d.remove(); } ok.addEventListener('click', close); row.appendChild(ok); card.appendChild(row); d.appendChild(card);
-        d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); }); document.body.appendChild(d); ok.focus();
+        var close = modal(d, function () { store(ENDED_KEY, String(e.endedAt)); }); ok.addEventListener('click', close); row.appendChild(ok); card.appendChild(row); d.appendChild(card);
+        document.body.appendChild(d); ok.focus();
     }
     /* Membership panel (1.1 WP2, DESIGN-GAPS 4): the card first, a summary row (only cells that have data), plain rows, the limits folded. */
     function sumCell(label, value, frac) {
@@ -1045,10 +1061,9 @@
             next.forEach(function (t) { var c = el('div', 'lb-step lb-tier-' + t); c.appendChild(el('div', 'lb-step-l', TIER_NAME[t])); c.appendChild(el('div', 'lb-step-v', stepText(cat[t]))); row.appendChild(c); });
             card.appendChild(row);
         }
-        var btns = el('div', 'lb-dlg-row'), back = el('button', 'lb-btn' + (next.length ? '' : ' lb-btn-p'), 'Back to my tabs'); back.type = 'button'; back.addEventListener('click', function () { d.remove(); });
-        if (!prime && !exec && open) { var see = el('button', 'lb-btn lb-btn-p', 'See the plans'); see.type = 'button'; see.addEventListener('click', function () { d.remove(); if (window.LB_go) window.LB_go('limitless://plans'); }); btns.appendChild(back); btns.appendChild(see); } else btns.appendChild(back);
+        var btns = el('div', 'lb-dlg-row'), back = el('button', 'lb-btn' + (next.length ? '' : ' lb-btn-p'), 'Back to my tabs'); back.type = 'button'; var close = modal(d); back.addEventListener('click', close);
+        if (!prime && !exec && open) { var see = el('button', 'lb-btn lb-btn-p', 'See the plans'); see.type = 'button'; see.addEventListener('click', function () { close(); if (window.LB_go) window.LB_go('limitless://plans'); }); btns.appendChild(back); btns.appendChild(see); } else btns.appendChild(back);
         card.appendChild(btns); d.appendChild(card); document.body.appendChild(d); back.focus();
-        d.addEventListener('keydown', function (e) { if (e.key === 'Escape') d.remove(); });
         var add = $('newTab'); if (add) { add.classList.remove('lb-bounce'); void add.offsetWidth; add.classList.add('lb-bounce'); setTimeout(function () { add.classList.remove('lb-bounce'); }, 300); }
     }
     window.LBUI.capDialog = capDialog;

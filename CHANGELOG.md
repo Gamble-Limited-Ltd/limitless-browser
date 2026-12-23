@@ -16,6 +16,11 @@ What changed, in plain language. Newest first.
 - Plans page: if the friend you name is not a Limitless member, you are told and can change the name. The friend month rule is spelled out.
 - Plans page: the headline and "How it works" wording are more exact.
 - Fewer short freezes on heavy sites and games, mostly on slower devices.
+- Escape now closes every card and dialog, wherever the cursor is, and the Tab key stays inside the plan cards.
+- Turning Sync on while offline now says it could not be turned on, instead of promising to try again.
+- Labs no longer lists Sync as coming soon, and reads properly on a narrow screen.
+- How asking for a plan works now says everything a request carries.
+- Settings > Connection no longer shows a wrong default number of connections.
 
 ## 1.14.0
 

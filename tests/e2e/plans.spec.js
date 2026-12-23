@@ -559,3 +559,11 @@ test('headline and terms make no unproven or wrong claim', async ({ page }) => {
   await expect(page.locator('#lbPlansTerms')).toContainText('for the length you picked');
   await expect(page.locator('#lbPlans')).not.toContainText(/faster|estimated speeds/i);
 });
+
+test('how asking works: says everything a request carries', async ({ page }) => {
+  await mock(page, () => open1());
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansSteps')).toContainText('where to meet, and any email or friend\'s username you add');
+  await expect(page.locator('#lbPlansSteps')).not.toContainText('nothing else');
+});
