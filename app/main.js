@@ -901,6 +901,27 @@ function lbPrivGuard(g, top) {
                 try { if (localStorage.getItem(LB_OFFHOME_KEY) === null) return; localStorage.removeItem(LB_OFFHOME_KEY); } catch (_) {}
                 try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('lb-shell-')) await caches.delete(k); } catch (_) {}
             }
+            // One of this origin's databases, raw: the shape view/frame.html reads and writes (app/saves.js encodes it for a cloud save).
+            window.LB_idbRead = async function (name) {
+                const wait = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = (e) => { e.preventDefault(); rej(r.error); }; });
+                const open = indexedDB.open(name);
+                open.onupgradeneeded = () => open.transaction.abort();   // it did not exist
+                const db = await Promise.race([wait(open), new Promise((_, rej) => setTimeout(() => rej(new Error('blocked')), 5000))]);
+                db.onversionchange = () => db.close();
+                try {
+                    const names = Array.from(db.objectStoreNames).sort();
+                    if (!names.length) return { ver: db.version, s: [] };
+                    const tx = db.transaction(names, 'readonly'), ended = new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onabort = () => rej(tx.error || new Error('aborted')); });
+                    const got = names.map((n) => {
+                        const st = tx.objectStore(n);
+                        return { n, kp: st.keyPath, ai: st.autoIncrement, ix: Array.from(st.indexNames).sort().map((i) => { const x = st.index(i); return { n: i, kp: x.keyPath, u: x.unique, m: x.multiEntry }; }), k: wait(st.getAllKeys()), v: wait(st.getAll()) };
+                    });
+                    await ended;
+                    const s = [];
+                    for (const g of got) { const keys = await g.k, values = await g.v; s.push({ n: g.n, kp: g.kp, ai: g.ai, ix: g.ix, r: keys.map((k, i) => [k, values[i]]) }); }
+                    return { ver: db.version, s };
+                } finally { db.close(); }
+            };
             // features.isolate: page documents run on the view origin (view/frame.html), not on ours. Callers keep using app-origin blob: URLs:
             // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
             function lbIsoInstall(view) {
@@ -955,13 +976,18 @@ function lbPrivGuard(g, top) {
                         const rec = { url: v, n, wait: true, origin: per ? null : view };
                         rec.doc = fetch(v).then(r => r.text()).then(async html => {
                             const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
-                            if (per) rec.origin = originFor(k && lbKeys.get(k[1]));
+                            rec.id = k && lbKeys.get(k[1]);
+                            if (per) rec.origin = originFor(rec.id);
                             return { lbview: 'doc', html, blobs: await pack(html) };
                         });
                         st.set(this, rec);
                         this.__lbY = 0; this.__lbMedia = false; this.__lbTyped = false; this.__lbBlank = false; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
                         const load = () => src.set.call(this, rec.origin + '/view/frame.html?' + side + '#' + n);
-                        if (!per) load(); else rec.doc.then(() => { if (st.get(this) === rec) load(); }, () => {});   // the host depends on whose document it is
+                        // the host depends on whose document it is; the site's old databases go there before its document does
+                        const show = () => { if (st.get(this) === rec) load(); };
+                        const moved = () => rec.doc.then(() => move(rec.origin, rec.id)).then(show, () => {});
+                        // one shared host: nothing to wait for unless this device has old databases at all
+                        if (per) moved(); else oldNames().then((l) => (l.length ? moved() : show()));
                     },
                 });
                 const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
@@ -987,6 +1013,86 @@ function lbPrivGuard(g, top) {
                     addEventListener('message', on);
                     f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
                 });
+                // A hidden shell of its own on one view origin, for the app's work on that origin's IndexedDB.
+                const shell = (o, job) => new Promise((res, rej) => {
+                    const f = document.createElement('iframe'), n = Math.random().toString(36).slice(2), calls = new Map();
+                    const end = () => { removeEventListener('message', on); clearTimeout(t); f.remove(); calls.forEach((c) => c.rej(new Error('closed'))); };
+                    const call = (m) => new Promise((ok, no) => { const i = calls.size + 1 + Math.random(); calls.set(i, { res: ok, rej: no }); send(f.contentWindow, Object.assign({ lbview: 'idb', i }, m), o); });
+                    const on = (e) => {
+                        if (e.source !== f.contentWindow || e.origin !== o || !e.data) return;
+                        const d = e.data;
+                        if (d.lbview === 'ready') {
+                            clearTimeout(t); t = setTimeout(() => { end(); rej(new Error('slow')); }, 30000);
+                            job(call).then(res, rej).finally(end); return;
+                        }
+                        const c = d.lbview === 'idb' && calls.get(d.i);
+                        if (c) { calls.delete(d.i); if (d.ok) c.res(d.v); else c.rej(new Error(d.v)); }
+                    };
+                    let t = setTimeout(() => { end(); rej(new Error('no_shell')); }, 5000);
+                    addEventListener('message', on);
+                    f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
+                });
+                // Databases a site kept on our origin before the switch are copied to its view host once, all or nothing. The old ones stay.
+                // A mark per host and site: true (moved), 'big' (over the caps, left), or the number of failed tries.
+                // shortcut: only databases under the page prefix; one a page's worker opened without it cannot be told apart and stays.
+                const MOVED = window.LB_pk('limitless:idbmoved:v1'), MOVE_BYTES = 50 * 1024 * 1024, MOVE_MS = 5000;
+                const marks = () => { try { return JSON.parse(localStorage.getItem(MOVED)) || {}; } catch (_) { return {}; } };
+                let olds = null;
+                const oldNames = () => olds || (olds = Promise.resolve(indexedDB.databases ? indexedDB.databases() : []).then((l) => l.map((x) => String(x.name)).filter((n) => n.startsWith(LB_PAGE_PFX)), () => []));
+                const siteOfDb = (name) => { const m = /^(https?:\/\/[^/]+?)_/.exec(name.slice(LB_PAGE_PFX.length)); return m ? lbSiteOf(m[1]) : ''; };
+                const weigh = (v, seen = new Set()) => {
+                    if (typeof v === 'string') return v.length;
+                    if (v instanceof Blob) return v.size;
+                    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) return v.byteLength;
+                    if (!v || typeof v !== 'object') return 8;
+                    if (seen.has(v)) return 0;
+                    seen.add(v);
+                    let n = 0;
+                    for (const x of v instanceof Map ? [...v.keys(), ...v.values()] : v instanceof Set ? v : Object.values(v)) n += weigh(x, seen);
+                    return n;
+                };
+                async function move(origin, id) {
+                    if (!id || id.viewer || id.nocred || window.LB_PRIVATE) return;   // a private window keeps nothing
+                    try {
+                        const site = lbSiteOf(id.url), names = (await oldNames()).filter((n) => siteOfDb(n) === site);
+                        if (!names.length) return;
+                        const key = origin + ' ' + site, note = (v) => localStorage.setItem(MOVED, JSON.stringify(Object.assign(marks(), { [key]: v })));
+                        const run = async () => {
+                            const was = marks()[key] || 0;
+                            if (was === true || was === 'big' || was >= 3) return;
+                            const made = [];
+                            let over = false, timer = 0, doing = '';
+                            try {
+                                await shell(origin, (call) => Promise.race([
+                                    new Promise((_, rej) => { timer = setTimeout(() => { over = true; rej(new Error('slow')); }, MOVE_MS); }),
+                                    (async () => {
+                                        const have = new Set(await call({ op: 'list' }));
+                                        let bytes = 0;
+                                        for (const name of names) {
+                                            if (have.has(name)) continue;   // never over one that is there
+                                            const db = await window.LB_idbRead(name);
+                                            for (const s of db.s) for (const r of s.r) bytes += weigh(r);
+                                            if (bytes > MOVE_BYTES) { over = true; throw new Error('big'); }
+                                            if (over) return;
+                                            doing = name;
+                                            await call({ op: 'write', mode: 'new', name, db });   // fails whole: nothing to remove
+                                            made.push(name); doing = '';
+                                        }
+                                    })(),
+                                ]).finally(() => clearTimeout(timer)));
+                                note(true);
+                            } catch (e) {
+                                if (over && doing) made.push(doing);   // cut off mid-write: it may still have landed
+                                if (made.length) await shell(origin, async (call) => { for (const name of made) await call({ op: 'drop', name }); }).catch(() => {});
+                                note(over ? 'big' : was + 1);
+                            }
+                        };
+                        await (navigator.locks ? navigator.locks.request('lb-idbmove:' + key, run) : run());
+                    } catch (_) {}   // the site opens either way
+                }
+                // For app/saves.js: the sites that may hold data on a view host, and the work on one of them (old data moved first).
+                const sites = async () => [...new Set([...Object.keys(labels()), ...(await oldNames()).map(siteOfDb)])].filter((s) => /^https?:/.test(s)).map((s) => s.replace(':', '://'));
+                const data = async (url, job) => { const o = originFor({ url }); await move(o, { url }); return shell(o, job); };
                 // profile n only (BF-6, being deleted), or everything
                 async function wipe(n) {
                     if (n && !per) return;   // one shared host: not one profile's to empty
@@ -996,7 +1102,7 @@ function lbPrivGuard(g, top) {
                     for (const k of keys) localStorage.removeItem(k);
                     if (!n) for (const k in mine) delete mine[k];
                 }
-                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, blobRe: blobRe.source };
+                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, sites, data, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -1161,6 +1267,7 @@ function lbPrivGuard(g, top) {
             // BF-5: in the private window everything that writes to the device, reports to the server or loads around the proxy is off.
             window.LB_featuresReady = lbFeaturesLoad.then((f) => {
                 if (LB_PROFILE > 1) f.cloudSaves = false;   // BF-6: cloud saves are the first profile's (app/saves.js reads its '_s_' stores)
+                if (window.LB_iso && !window.LB_iso.per) f.cloudSaves = false;   // one shared view host: every site's data is in one place
                 if (window.LB_PRIVATE) Object.assign(f, { cloudSaves: false, sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
                 return f;
             });
@@ -6927,6 +7034,7 @@ ${rpBtn}
                         window.LB_saves = window.LBSaves({
                             ls, frame, url: () => pageUrl, go: (u) => go(u, true),
                             pageLS: () => { loadPageLS(); return pageLS; },
+                            iso: () => window.LB_iso, siteLS: (o) => getPageLS(o),   // getPageLS copies in what our origin still holds
                             // Written at once and allowed to throw: a restore must not report success for what was never stored.
                             writePageLS: (changes) => {
                                 loadPageLS();

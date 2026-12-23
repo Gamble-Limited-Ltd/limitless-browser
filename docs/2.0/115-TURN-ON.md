@@ -39,12 +39,8 @@ The sign-in filter goes by names and value shapes, so it is not a guarantee: do 
    The site menu entry also needs `screens2` (on since 1.13.0).
 - Off again: gate setting `cloudSaves` off (data kept), or rebuild with the switch false.
 
-## For page isolation (branch item/116-isolation), not built
-When site storage moves to another origin, these read or write it directly in `app/saves.js` and must go through the page
-runtime instead:
-- `capture()`: `Object.keys(localStorage)` / `getItem` for `_s_<origin>_` keys; `indexedDB.databases()` and `readDb()`.
-- `write()` / `writeDb()`: `localStorage.setItem/removeItem`, `indexedDB.open/deleteDatabase` for `_s_<origin>_<name>`.
-- `clash()`: `indexedDB.databases()` and `openDb()`.
-- The framed-page mirror (`env.pageLS` / `env.writePageLS`, key `limitless:pagels:v1`) is the app's own storage; check where
-  isolation leaves it.
-The `_s_` key format is in the capture filter, `write()` and `clash()`. The app's own state (`limitless:cloudsaves:v1`) stays.
+## For page isolation (done, branch item/116-savesiso)
+With `features.isolate` and a host per site, `app/saves.js` reads and writes IndexedDB on the site's view host through the
+view shell's `idb` messages (`LB_iso.data`), and localStorage through the app's `limitless:pagels:v1` store. The view host
+must serve the new `view/frame.html` before the switch is turned on. With one shared view host, cloud saves stay off.
+With isolation off nothing changes.

@@ -1,4 +1,5 @@
 // SY-3 cloud game saves (docs/2.0/specs/14-sync-and-saves.md; features.cloudSaves). Loaded by app/main.js only for a member
+// With features.isolate the site's IndexedDB is on its view host (env.iso().data) and its localStorage is all in pageLS.
 // while the gate's switch is on. A proxied site's data is in this origin under `_s_<site origin>_` (localStorage and IndexedDB),
 // and in the app's frame mirror (pageLS) for framed sites. A save from the server is untrusted: it is validated whole and can
 // only ever be written back under those same prefixes. Cloud data never replaces device data without a question, unless the
@@ -53,6 +54,9 @@ window.LBSaves = function (env) {
         return eligible().filter((d) => (listed ? hosts.includes(d) && site(d) === site(listed) : under(host, d)));
     };
     const domainFor = (host) => eligible().find((d) => under(host, d)) || host.replace(/^www\./, '');
+    // features.isolate with a host per site (saves are off with one shared host)
+    const iso = () => (env.iso && env.iso()) || null;
+    const near = (url, d) => { const h = new URL(url).hostname; return under(h, d) || under(d, h); };
     const originIn = (origin, d) => { try { const u = new URL(origin); return u.origin === origin && under(u.hostname, d); } catch (_) { return false; } };
 
     // ----- structured values to and from JSON -----
@@ -128,28 +132,18 @@ window.LBSaves = function (env) {
         req.onerror = (e) => { e.preventDefault(); clearTimeout(t); rej(req.error); };
     });
     const dbNames = async () => (indexedDB.databases ? (await indexedDB.databases()).map((x) => x.name).filter(Boolean) : []);
-    async function readDb(name, n, enc) {
-        const db = await openDb(name);
-        try {
-            const names = Array.from(db.objectStoreNames).sort();
-            if (!names.length) return null;
-            const tx = db.transaction(names, 'readonly'), ended = done(tx);
-            const got = names.map((sn) => {
-                const st = tx.objectStore(sn);
-                return { n: sn, kp: st.keyPath, ai: st.autoIncrement, ix: Array.from(st.indexNames).sort().map((i) => { const x = st.index(i); return { n: i, kp: x.keyPath, u: x.unique, m: x.multiEntry }; }), keys: wait(st.getAllKeys()), values: wait(st.getAll()) };
-            });
-            await ended;
-            const s = [];
-            let records = 0;
-            for (const g of got) {
-                const keys = await g.keys, values = await g.values, r = [];
-                if (keys.length > 100000) throw tooLarge();
-                if (!skipKey(g.n)) for (let i = 0; i < keys.length; i++) if (!skipRecord(keys[i], values[i])) r.push([await enc(keys[i]), await enc(values[i])]);
-                records += r.length;
-                s.push({ n: g.n, kp: g.kp, ai: g.ai, ix: g.ix, r });
-            }
-            return records ? { n, ver: db.version, s } : null;
-        } finally { db.close(); }
+    // A raw database (window.LB_idbRead, or the view shell's) as it goes into a save.
+    async function encodeDb(db, n, enc) {
+        const s = [];
+        let records = 0;
+        for (const g of db.s) {   // stores and indexes arrive in name order, as IndexedDB lists them
+            const r = [];
+            if (g.r.length > 100000) throw tooLarge();
+            if (!skipKey(g.n)) for (const [k, v] of g.r) if (!skipRecord(k, v)) r.push([await enc(k), await enc(v)]);
+            records += r.length;
+            s.push({ n: g.n, kp: g.kp, ai: g.ai, ix: g.ix, r });
+        }
+        return records ? { n, ver: db.ver, s } : null;
     }
 
     // ----- snapshot of one game: null when the device has nothing for it -----
@@ -160,14 +154,20 @@ window.LBSaves = function (env) {
         const at = (o) => origins[o] || (origins[o] = { ls: {}, fr: {}, db: [] });
         let chars = 0;
         const put = (o, where, k, v) => { if (skipKey(k) || secret(v)) return; if ((chars += k.length + v.length) > MAX_RAW) throw tooLarge(); at(o)[where][k] = v; };
-        for (const key of Object.keys(localStorage).sort()) { const m = prefixed(key, d); if (m) put(m[1], 'ls', m[2], localStorage.getItem(key)); }
-        for (const [o, kv] of Object.entries(env.pageLS())) if (originIn(o, d)) for (const k of Object.keys(kv).sort()) put(o, 'fr', k, String(kv[k]));
-        for (const name of (await dbNames()).sort()) {
-            const m = prefixed(name, d);
-            if (!m || SKIP_DB.test(m[2])) continue;
-            const got = await readDb(name, m[2], enc);
-            if (got) at(m[1]).db.push(got);
-        }
+        const view = iso();
+        for (const key of Object.keys(localStorage).sort()) { const m = prefixed(key, d); if (m) { if (view) env.siteLS(m[1]); else put(m[1], 'ls', m[2], localStorage.getItem(key)); } }
+        // isolated, pageLS is the site's localStorage itself: saved as 'ls', so that a device without isolation restores it as that
+        for (const [o, kv] of Object.entries(env.pageLS())) if (originIn(o, d)) for (const k of Object.keys(kv).sort()) put(o, view ? 'ls' : 'fr', k, String(kv[k]));
+        const read = async (names, raw) => {
+            for (const name of names.sort()) {
+                const m = prefixed(name, d);
+                if (!m || SKIP_DB.test(m[2])) continue;
+                const got = await encodeDb(await raw(name), m[2], enc);
+                if (got) at(m[1]).db.push(got);
+            }
+        };
+        if (!view) await read(await dbNames(), window.LB_idbRead);
+        else for (const url of await view.sites()) if (near(url, d)) await view.data(url, async (call) => read(await call({ op: 'list' }), (name) => call({ op: 'read', name })));
         const o = Object.keys(origins).sort().map((k) => [k, origins[k]]);
         if (!o.length) return null;
         const text = JSON.stringify({ v: 1, o });
@@ -216,8 +216,18 @@ window.LBSaves = function (env) {
         const st = db.transaction(s.n).objectStore(s.n);
         return JSON.stringify(st.keyPath) === JSON.stringify(s.kp) && st.autoIncrement === s.ai;
     })());
+    const sameRaw = (db, want) => db.ver === want.ver && want.s.every((s) => db.s.some((x) => x.n === s.n && x.ai === s.ai && JSON.stringify(x.kp) === JSON.stringify(s.kp)));
     // Spec: restore without asking only when the database versions on the device match.
     async function clash(snap) {
+        const view = iso();
+        if (view) {
+            for (const x of snap) if (x.db.length && await view.data(x.origin, async (call) => {
+                const have = new Set(await call({ op: 'list' }));
+                for (const b of x.db) { const name = '_s_' + x.origin + '_' + b.n; if (have.has(name) && !sameRaw(await call({ op: 'read', name }), b)) return true; }
+                return false;
+            })) return true;
+            return false;
+        }
         const have = new Set(await dbNames());
         for (const x of snap) for (const b of x.db) {
             const name = '_s_' + x.origin + '_' + b.n;
@@ -257,7 +267,30 @@ window.LBSaves = function (env) {
             await ended;
         } finally { db.close(); }
     }
+    // writeDb() on a view host: the shell replaces stores whole, so what must stay on this device is read first and goes back in.
+    async function writeViewDb(call, have, name, want) {
+        const cur = have.has(name) ? await call({ op: 'read', name }) : null, same = !!cur && sameRaw(cur, want);
+        const s = !same ? want.s : want.s.map((w) => {
+            const kept = cur.s.find((x) => x.n === w.n).r.filter(([k, v]) => skipKey(w.n) || skipRecord(k, v));
+            return { ...w, r: skipKey(w.n) ? kept : [...kept, ...w.r] };
+        });
+        await call({ op: 'write', mode: same ? 'into' : cur ? 'drop' : 'new', name, db: { ver: want.ver, s } });
+    }
+    async function writeView(view, snap) {
+        for (const x of snap) if (x.db.length) await view.data(x.origin, async (call) => {
+            const have = new Set(await call({ op: 'list' }));
+            for (const b of x.db) await writeViewDb(call, have, '_s_' + x.origin + '_' + b.n, b);
+        });
+        const next = {};
+        for (const x of snap) {
+            const kept = Object.entries(env.siteLS(x.origin)).filter(([k, v]) => skipKey(k) || secret(v));
+            next[x.origin] = Object.fromEntries([...kept, ...x.fr, ...x.ls]);   // {} stays: an absent entry would bring the old copy back
+        }
+        env.writePageLS(next);
+    }
     async function write(d, snap) {
+        const view = iso();
+        if (view) return writeView(view, snap);
         for (const x of snap) for (const b of x.db) await writeDb('_s_' + x.origin + '_' + b.n, b);
         const undo = [], put = (k, v) => { undo.push([k, localStorage.getItem(k)]); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); };
         try {

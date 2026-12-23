@@ -3,7 +3,7 @@
 // at /_lb/*: one store shared by two browser contexts, standing in for two devices of one member. The game is a fixture page
 // loaded through the app (stubbed libcurl), with a framed part and an IndexedDB of 3 stores.
 const { test, expect } = require('@playwright/test');
-const { boot, menuItem, LEGACY_FEATURES } = require('./helpers');
+const { boot, menuItem, isolate, LEGACY_FEATURES } = require('./helpers');
 const { SETUP } = require('./s3-helpers');
 
 const GAME = 'https://game.example/', FRAME = 'https://cdn.game.example/f.html';
@@ -64,11 +64,12 @@ function gate() {
 }
 const member = () => ({ number: '0102', saves: { allowed: true } });
 
-async function device(browser, g, { who = member(), on = true, hosts = ['game.example'] } = {}) {
+async function device(browser, g, { who = member(), on = true, hosts = ['game.example'], isolated = false } = {}) {
   const context = await browser.newContext();
   await g.attach(context, who);
   await context.route('**/game-hosts.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ hosts }) }));
   const page = await context.newPage();
+  if (isolated) await isolate(page, { sites: true });
   const errors = await boot(page, {
     features: { ...LEGACY_FEATURES, cloudSaves: on, accountPage: true, screens2: true },
     init: () => { if (window === window.top) localStorage.setItem('limitless:tour:v1', 'done'); },
@@ -78,11 +79,13 @@ async function device(browser, g, { who = member(), on = true, hosts = ['game.ex
   await page.evaluate(([a, h]) => __respond(a, { headers: { 'content-type': 'text/html' }, body: h }), [GAME, GAME_HTML]);
   await page.waitForFunction(() => !!window.LB_member);
   if (on && who.saves && who.saves.allowed) await page.waitForFunction(() => !!window.LB_saves);
-  return { page, context, errors, who };
+  return { page, context, errors, who, isolated };
 }
 async function open(dev, url = GAME) {
+  const old = dev.isolated && await dev.page.$('#frame');
+  if (old) await (await old.contentFrame())?.evaluate(() => { window.api = undefined; }).catch(() => {});   // wait for the new load
   await dev.page.evaluate((u) => window.LB_go(u), url);
-  await expect.poll(() => dev.page.frames().some((f) => f.url().startsWith('blob:')), { timeout: 15000 }).toBe(true);
+  if (!dev.isolated) await expect.poll(() => dev.page.frames().some((f) => f.url().startsWith('blob:')), { timeout: 15000 }).toBe(true);
   let fr;
   await expect.poll(async () => { fr = await (await dev.page.locator('#frame').elementHandle()).contentFrame(); return fr.evaluate(() => !!window.api).catch(() => false); }, { timeout: 15000 }).toBe(true);
   return fr;
@@ -338,4 +341,47 @@ test('account page: the switch turns a site off and on again', async ({ browser 
   await sw.click();
   await expect(sw).toHaveAttribute('aria-pressed', 'true');
   await a.context.close();
+});
+
+// features.isolate with a host per site: the game's localStorage is the app's per-site store, its IndexedDB is on the view host.
+const siteLevel = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('limitless:pagels:v1') || '{}')['https://game.example'] || {}).level);
+
+test('isolated: progress travels, to an isolated device and to one that is not', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g, { isolated: true });
+  await play(a, 7);
+  await backUp(a.page);
+  await expect(a.page.locator('#lbSaveBar')).toContainText('backed up');
+  const sent = g.text(g.newest());
+  expect(sent).toContain('"level":"7"');
+  expect(sent).not.toContain('SECRET');
+  const b = await device(browser, g, { isolated: true });
+  await expect.poll(() => siteLevel(b.page)).toBe('7');
+  expect(await read(b)).toEqual({ level: '7', token: null, when: 5000, bytes: [7, 2, 255], hero: [7, [7]], log: 'entry 7' });
+  await expect(b.page.locator('#lbSaveBar')).toHaveCount(0);
+  const c = await device(browser, g);
+  await expect.poll(() => c.page.evaluate(() => localStorage.getItem('_s_https://game.example_level'))).toBe('7');
+  expect((await read(c)).hero).toEqual([7, [7]]);
+  expect(a.errors.concat(b.errors, c.errors)).toEqual([]);
+  await a.context.close(); await b.context.close(); await c.context.close();
+});
+
+test('isolated: a device with progress is asked first; restoring keeps its sign-in and backs its own up', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g, { isolated: true }), b = await device(browser, g, { isolated: true });
+  await play(b, 3);
+  await play(a, 9);
+  await backUp(a.page);
+  await expect.poll(() => g.saves.length).toBe(1);
+  await open(b);
+  await expect(b.page.locator('#lbSaveBar')).toContainText('use the progress from Chromebook');
+  await b.page.evaluate(() => window.LB_saves.tick());
+  expect(g.saves.length).toBe(1);
+  expect((await read(b)).level).toBe('3');
+  await b.page.locator('#lbSaveCloud').click();
+  await expect.poll(() => siteLevel(b.page)).toBe('9');
+  await expect.poll(() => g.saves.length).toBe(3);
+  const got = await read(b);
+  expect([got.level, got.hero[0], got.bytes[0], got.token]).toEqual(['9', 9, 9, 'SECRET-TOKEN-3']);
+  expect(g.saves.map((x) => g.text(x)).some((t) => t.includes('"level":"3"'))).toBe(true);
+  expect(a.errors.concat(b.errors)).toEqual([]);
+  await a.context.close(); await b.context.close();
 });
