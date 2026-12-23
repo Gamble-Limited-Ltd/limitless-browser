@@ -837,7 +837,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { isolate: false, privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
+            window.LB_features = { isolate: false, splitView: false, privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -1086,7 +1086,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'isolate']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'splitView', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'isolate']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -1637,7 +1637,8 @@ function lbPrivGuard(g, top) {
             // (e.g. Brave search redirect links that bypass the postMessage
             // click intercept), catch the load event, read the landed URL,
             // and re-route it through the proxy immediately.
-            const lbFrameGuard = () => {
+            const lbFrameGuard = (e) => {
+                if (e && e.target !== frame) return;   // the split view's other side, or a popup's parked opener
                 const _wasBlobLoad = _blobLoadPending;
                 _blobLoadPending = false;
                 if (window.LB_iso && frame.__lbOurs) return;
@@ -2533,6 +2534,154 @@ ${rpBtn}
             };
             window.LB_live = lbLive;
             setInterval(() => lbLive.sweep(), 60000);
+            // ── BF-3 Split view (features.splitView, off; Cardinal and up) ────────────────────────────────────────
+            // Two tabs side by side. `frame` is always the focused side's (and the active tab's); lbSplit.el holds the other tab's
+            // live page. Focusing that side swaps the two elements' roles, so neither page reloads. Not kept over a reload.
+            // shortcut: find, mute, audio icon and pushState titles act on the focused side only; navigating one side also stops the
+            // other side's requests still in flight (live sockets stay). Per-side request owners when members ask for more.
+            var lbSplit = {
+                pair: null, el: null, bar: null, pct: 50, wide: window.matchMedia('(min-width: 700px)'),
+                on() { return window.LB_features.splitView === true; },
+                allowed() { const m = window.LB_member, t = m && m.membership === 'on' && m.plan && m.plan.tier; return t === 'cardinal' || t === 'prime' || t === 'executive'; },
+                web(t) { return !!t && /^https?:\/\//i.test(t.url) && !t.popupPid; },
+                both() { const p = this.pair; if (!p) return null; const l = tabs.find(t => t.id === p[0]), r = tabs.find(t => t.id === p[1]); return l && r ? [l, r] : null; },
+                showing() { return !!(this.pair && this.pair.includes(activeTabId) && this.wide.matches && !lbPopups.size && this.both()?.every(t => this.web(t))); },
+                other() { return this.pair && this.pair.find(id => id !== activeTabId); },
+                partner() { return this.showing() ? this.other() : null; },   // the side tab: never slept, one off the awake budget
+                isSide(win) { return !!(this.el && this.el.contentWindow && lbInside(win, this.el.contentWindow)); },
+                // live data for a page goes back to the frame that asked, wherever focus has moved to since
+                elOf(win) { return this.isSide(win) ? this.el : frame; },
+                dest(win) { if (!this.on()) return () => frame.contentWindow; const el = this.elOf(win); return () => el.contentWindow; },
+                open(id) {
+                    if (!this.allowed()) { go(LB_PLANS_URL); return; }
+                    const a = tabs.find(t => t.id === activeTabId), b = tabs.find(t => t.id === id);
+                    if (a === b || !this.web(a) || !this.web(b)) return;
+                    this.end();
+                    this.pair = [a.id, b.id];
+                    switchToTab(b.id);
+                },
+                // switchToTab, moving between the two sides: true = their frames change places
+                between(from, to) { const p = this.pair; return !!(p && from !== to && p.includes(from) && p.includes(to) && this.wide.matches && !lbPopups.size && this.both()?.every(t => this.web(t))); },
+                swap(left) {   // `left` is the tab being left; its live page stays where it is and becomes the side
+                    const next = this.el || this.make(), old = frame;
+                    old.onload = null; old.__lbTab = left.id; old.__lbBlob = left.blobSrc || null;
+                    old.id = 'lbSplitFrame'; next.id = 'frame'; next.style.display = 'block';
+                    frame = next; this.el = old;
+                    if (document.activeElement === old) old.blur();
+                },
+                make() {
+                    const el = frame.cloneNode(false);
+                    el.removeAttribute('src'); el.removeAttribute('srcdoc');
+                    el.id = 'lbSplitFrame'; el.title = 'Other side of the split view';
+                    frame.after(el); el.addEventListener('load', lbFrameGuard, true);
+                    return (this.el = el);
+                },
+                load(t) {
+                    const el = this.el || this.make();
+                    el.__lbTab = t.id; el.__lbBlob = t.blobSrc || null;
+                    el.onload = t.blobSrc ? () => {
+                        el.onload = null;
+                        if (t.scrollY) try { lbScrollTo(el, t.scrollY); } catch (_) {}
+                        if (t.muted) lbPostTo(el.contentWindow, { type: 'limitless:setMuted', muted: true }, '*');
+                    } : null;
+                    el.removeAttribute('srcdoc');
+                    el.src = t.blobSrc || 'about:blank';
+                },
+                drop() {   // the side's live page goes; its tab keeps the built page like any background tab
+                    const el = this.el;
+                    if (!el) return;
+                    this.el = null;
+                    const t = tabs.find(x => x.id === el.__lbTab);
+                    if (t && el.__lbBlob) {
+                        try { t.scrollY = lbScrollY(el); } catch (_) {}
+                        lbSleep.leaving(t, el.contentDocument, el);
+                    }
+                    for (const ws of wsMap) if (ws.lbEl === el) { try { ws.close(1000, 'Navigation'); } catch (_) {} wsMap.delete(ws); }
+                    el.remove();
+                },
+                end() { this.pair = null; this.sync(); },
+                swapSides() { if (this.pair) { this.pair.reverse(); this.sync(); } },
+                closeSide(i) {   // 0 left, 1 right: back to one normal tab, the other side's
+                    if (!this.pair) return;
+                    const keep = this.pair[1 - i];
+                    if (keep !== activeTabId) switchToTab(keep);
+                    this.end();
+                },
+                closing(id) {   // closeTab: the focused side's tab goes, so the other side takes over first (its page stays live)
+                    if (!this.pair || !this.pair.includes(id)) return;
+                    if (id === activeTabId && this.showing()) switchToTab(this.other());
+                    this.end();
+                },
+                focus() { if (this.showing() && this.el) switchToTab(this.other()); },
+                checkFocus() { if (this.el && document.activeElement === this.el) this.focus(); },
+                // the one place that brings the page in line with the pair; safe to call at any time
+                sync() {
+                    if (!this.on()) return;
+                    if (this.pair && (!this.both() || !this.allowed())) this.pair = null;
+                    const show = this.showing(), root = document.documentElement;
+                    document.querySelectorAll('iframe.lb-sl, iframe.lb-sr').forEach(f => f.classList.remove('lb-sl', 'lb-sr'));
+                    root.classList.toggle('lb-split', show);
+                    if (!show) { this.drop(); if (this.bar) this.bar.hidden = true; clearInterval(this.timer); this.timer = 0; return; }
+                    const t = tabs.find(x => x.id === this.other());
+                    if (!this.el || this.el.__lbTab !== t.id || this.el.__lbBlob !== (t.blobSrc || null)) this.load(t);
+                    const left = this.pair[0] === activeTabId;
+                    frame.classList.add(left ? 'lb-sl' : 'lb-sr'); this.el.classList.add(left ? 'lb-sr' : 'lb-sl');
+                    this.paintBar(t);
+                    if (!this.timer) this.timer = setInterval(() => this.checkFocus(), 200);   // focus moving from one frame to another tells the app nothing
+                },
+                ratio(n) {
+                    this.pct = Math.round(Math.min(70, Math.max(30, n)));
+                    document.querySelector('.view').style.setProperty('--lb-split', this.pct + '%');
+                    this.sep.setAttribute('aria-valuenow', this.pct);
+                },
+                paintBar(t) {
+                    const view = document.querySelector('.view');
+                    if (!this.bar) {
+                        const mk = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
+                        const bar = mk('div', ''), sep = mk('div', 'lb-split-sep'), tools = mk('div', 'lb-split-tools'), wait = mk('button', 'lb-btn lb-split-load');
+                        bar.id = 'lbSplitBar';
+                        for (const [k, v] of Object.entries({ role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Split view divider', 'aria-valuemin': '30', 'aria-valuemax': '70' })) sep.setAttribute(k, v);
+                        tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Split view');
+                        for (const [label, icon, run] of [['Close left side', 'fa-angles-left', () => this.closeSide(0)], ['Swap sides', 'fa-right-left', () => this.swapSides()], ['Close right side', 'fa-angles-right', () => this.closeSide(1)]]) {
+                            const b = mk('button', 'lb-btn'); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+                            b.appendChild(mk('i', 'fas ' + icon)).setAttribute('aria-hidden', 'true');
+                            b.addEventListener('click', run); tools.appendChild(b);
+                        }
+                        wait.type = 'button'; wait.textContent = 'Load this side';
+                        wait.addEventListener('click', () => this.focus());
+                        sep.addEventListener('keydown', (e) => {
+                            const to = { ArrowLeft: this.pct - 2, ArrowRight: this.pct + 2, Home: 30, End: 70 }[e.key];
+                            if (to === undefined) return;
+                            e.preventDefault(); this.ratio(to);
+                        });
+                        sep.addEventListener('pointerdown', (e) => { e.preventDefault(); sep.setPointerCapture(e.pointerId); view.classList.add('lb-split-drag'); });
+                        sep.addEventListener('pointermove', (e) => { if (!sep.hasPointerCapture(e.pointerId)) return; const r = view.getBoundingClientRect(); this.ratio((e.clientX - r.left) / r.width * 100); });
+                        sep.addEventListener('lostpointercapture', () => view.classList.remove('lb-split-drag'));
+                        bar.append(sep, tools, wait); view.appendChild(bar);
+                        this.bar = bar; this.sep = sep; this.wait = wait;
+                        this.ratio(this.pct);
+                    }
+                    this.bar.hidden = false;
+                    this.wait.hidden = !!t.blobSrc;
+                    this.wait.dataset.side = this.pair[0] === t.id ? 'l' : 'r';
+                },
+                // what the tab menu and the command bar offer for a tab
+                items(id) {
+                    const t = tabs.find(x => x.id === id);
+                    if (!this.on() || !t) return [];
+                    if (!this.allowed()) return [{ label: 'Split view (Cardinal)', run: () => go(LB_PLANS_URL) }];
+                    if (this.showing() && this.pair.includes(id)) return [{ label: 'Swap split sides', run: () => this.swapSides() }, { label: 'Close split view', run: () => this.end() }];
+                    const cur = tabs.find(x => x.id === activeTabId);
+                    if (!this.web(cur) || !this.web(t) || !this.wide.matches) return [];
+                    if (t !== cur) return [{ label: 'Split with current tab', run: () => this.open(t.id) }];
+                    return tabs.filter(o => o !== cur && this.web(o)).slice(0, 6).map(o => ({ label: 'Split with: ' + (o.title || o.url), run: () => this.open(o.id) }));
+                },
+            };
+            const LB_PLANS_URL = 'limitless://plans';
+            window.addEventListener('blur', () => setTimeout(() => lbSplit.checkFocus()));
+            lbSplit.wide.addEventListener('change', () => lbSplit.sync());
+            window.LB_split = lbSplit;
+
             // ── Tab sleeping (1.0 S3, features.tabSleep) ───────────────────────────
             // Only the active tab has a live document; a background tab keeps its rendered blob (and lbBF entries) in memory.
             // After `limitless:tabsleep:v1` minutes (0 off, 10 default, 30, 60) out of view, the blob and the stored entries are
@@ -2554,8 +2703,9 @@ ${rpBtn}
                 // beyond the plan's awake count the least recently left background tab sleeps now (same exclusions as run)
                 trim(max = lbAwakeTabs()) {
                     if (!max) return 0;
-                    const awake = tabs.filter(t => t.id !== activeTabId && !t.sleeping && (t.blobSrc || lbBF.map.has(t.id))).sort((x, y) => (x._leftAt || 0) - (y._leftAt || 0));
-                    let n = 0, over = awake.length - max;
+                    const side = lbSplit.partner();
+                    const awake = tabs.filter(t => t.id !== activeTabId && t.id !== side && !t.sleeping && (t.blobSrc || lbBF.map.has(t.id))).sort((x, y) => (x._leftAt || 0) - (y._leftAt || 0));
+                    let n = 0, over = awake.length - max + (side ? 1 : 0);
                     for (const t of awake) {
                         if (over <= 0) break;
                         if (t._media || t._dirty || t.hasAudio) continue;
@@ -2568,7 +2718,7 @@ ${rpBtn}
                     let n = lbSleep.trim();
                     if (!minutes || (window.LB_features && window.LB_features.tabSleep === false)) return n;
                     for (const t of tabs) {
-                        if (t.id === activeTabId || t.sleeping || !t._leftAt || t._dirty || t._media || t.hasAudio) continue;
+                        if (t.id === activeTabId || t.id === lbSplit.partner() || t.sleeping || !t._leftAt || t._dirty || t._media || t.hasAudio) continue;
                         if (!t.blobSrc && !lbBF.map.has(t.id)) continue;
                         if (now - t._leftAt < minutes * 60000) continue;
                         freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++;
@@ -2580,17 +2730,17 @@ ${rpBtn}
                 now() {
                     let n = 0;
                     for (const t of tabs) {
-                        if (t.id === activeTabId || t.sleeping || t._dirty || t._media || t.hasAudio || (!t.blobSrc && !lbBF.map.has(t.id))) continue;
+                        if (t.id === activeTabId || t.id === lbSplit.partner() || t.sleeping || t._dirty || t._media || t.hasAudio || (!t.blobSrc && !lbBF.map.has(t.id))) continue;
                         freeTabBlob(t); lbBF.drop(t.id); t.sleeping = true; n++;
                     }
                     if (n) renderTabs();
                     return n;
                 },
                 // called as the member leaves a tab, before the media is paused
-                leaving(t, d) {
+                leaving(t, d, el = frame) {
                     t._leftAt = Date.now(); t._media = false; t._dirty = false;
                     setTimeout(() => lbSleep.trim(), 50);
-                    if (window.LB_iso) { t._media = !!frame.__lbMedia; t._dirty = !!frame.__lbTyped; return; }   // the page's runtime says
+                    if (window.LB_iso) { t._media = !!el.__lbMedia; t._dirty = !!el.__lbTyped; return; }   // the page's runtime says
                     try {
                         t._media = [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended);
                         t._dirty = [...d.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) ||
@@ -2790,7 +2940,7 @@ ${rpBtn}
                 tab.memBytes = 0;
             }
             function enforceBlobCap() {
-                const warm = tabs.filter(t => t.id !== activeTabId && t.blobSrc);
+                const warm = tabs.filter(t => t.id !== activeTabId && t.id !== lbSplit.partner() && t.blobSrc);
                 if (warm.length <= MAX_WARM_TABS) return;
                 warm.sort((a, b) => (a._lastActive || 0) - (b._lastActive || 0));
                 warm.slice(0, warm.length - MAX_WARM_TABS).forEach(freeTabBlob);
@@ -2885,6 +3035,7 @@ ${rpBtn}
                 const index = tabs.findIndex(t => t.id === tabId);
                 if (index !== -1 && tabs.length === 1 && window.LB_PRIVATE) { window.close(); return; }   // last private tab: the window and all it held go
                 if (index === -1 || tabs.length === 1) return;
+                lbSplit.closing(tabId);
                 if (lbPopups.size) {
                     if (tabs[index].popupPid && lbPopups.has(tabs[index].popupPid)) { lbPopupEnd(tabs[index].popupPid, true); return; }
                     for (const pe of [...lbPopups.values()]) if (pe.openerTabId === tabId) lbPopupEnd(pe.pid, false);
@@ -3045,6 +3196,13 @@ ${rpBtn}
                     }
                 }
 
+                // BF-3: moving to the other side of a split, both pages stay on screen and playing
+                if (lbSplit.between(activeTabId, tabId)) {
+                    const left = tabs.find(t => t.id === activeTabId);
+                    try { left.scrollY = lbScrollY(frame); } catch (e) {}
+                    if (frame.src.startsWith('blob:')) left.blobSrc = frame.src;
+                    lbSplit.swap(left);
+                } else
                 // Silence the current tab's media before switching away
                 if (activeTabId !== null && activeTabId !== tabId) {
                     const currentTab = tabs.find(t => t.id === activeTabId);
@@ -3089,6 +3247,7 @@ ${rpBtn}
                 updateTabScrollBtns();
                 saveTabs();
                 if (typeof updatePauseSiteBtn === 'function') updatePauseSiteBtn();
+                lbSplit.sync();
 
                 applyMuteToFrame(!!tab.muted);
 
@@ -3156,6 +3315,7 @@ ${rpBtn}
             }
 
             function renderTabs() {
+                if (lbSplit) lbSplit.sync();
                 const tabStrip = document.querySelector('.tab-strip');
                 const addBtn = document.getElementById('newTab');
 
@@ -3796,7 +3956,7 @@ ${rpBtn}
             }
 
             let wsSeq = 0;
-            const wsMap = new Map();
+            const wsMap = new Set();
 
             // F1 (0.2.0): 24 parallel requests by default, 6 per host. Saved values from earlier versions are kept.
             const LB_CONN_DEFAULT = 24, LB_CONN_MAX = 32, LB_HOST_CONN = 6;
@@ -8718,51 +8878,56 @@ ${rpBtn}
             }
 
             function closeAllSockets() {
-                for (const ws of wsMap.values()) {
+                for (const ws of wsMap) {
+                    if (lbSplit.el && ws.lbEl === lbSplit.el) continue;   // the split view's other side stays connected
                     try {
                         ws.close(1000, "Navigation");
                     } catch { }
+                    wsMap.delete(ws);
                 }
-                wsMap.clear();
             }
+            // ids are each page's own counter, so with two live pages a socket is found by its frame too
+            function lbSocket(id, el) { for (const ws of wsMap) if (ws.lbId === id && (!lbSplit.on() || ws.lbEl === el)) return ws; return null; }
 
-            function handleWsOpen(id, url, protocols) {
+            function handleWsOpen(id, url, protocols, el) {
+                const to = () => (lbSplit.on() ? el : frame).contentWindow;
                 try {
                     const ws = new libcurl.WebSocket(url, protocols || undefined);
                     ws.binaryType = "arraybuffer";
-                    wsMap.set(id, ws);
+                    ws.lbId = id; ws.lbEl = el;
+                    wsMap.add(ws);
                     const wsShort = url.replace(/^wss?:\/\//, '').slice(0, 50);
                     log(`<i class="fas fa-plug" style="color:#c084fc"></i><span style="color:#c084fc">WS</span> ${wsShort}`, "stream");
                     ws.onopen = () => {
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "open", protocol: ws.protocol }, "*");
+                        lbPostTo(to(), { t: "ws", i: id, a: "open", protocol: ws.protocol }, "*");
                     };
                     ws.onmessage = async e => {
-                        if (!frame.contentWindow) return;
+                        if (!to()) return;
                         if (typeof e.data === "string") {
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", d: e.data }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", d: e.data }, "*");
                         } else if (e.data instanceof ArrayBuffer) {
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", b64: 1, d: toB64(e.data) }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", b64: 1, d: toB64(e.data) }, "*");
                         } else if (e.data instanceof Blob) {
                             const buf = await e.data.arrayBuffer();
-                            lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "message", b64: 1, d: toB64(buf) }, "*");
+                            lbPostTo(to(), { t: "ws", i: id, a: "message", b64: 1, d: toB64(buf) }, "*");
                         }
                     };
                     ws.onerror = () => {
                         log(`<i class="fas fa-plug-circle-xmark" style="color:var(--err)"></i><span style="color:var(--err)">WS error:</span> ${wsShort}`, "err");
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "error" }, "*");
+                        lbPostTo(to(), { t: "ws", i: id, a: "error" }, "*");
                     };
                     ws.onclose = e => {
-                        lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "close", code: e.code, reason: e.reason, wasClean: e.wasClean }, "*");
-                        wsMap.delete(id);
+                        lbPostTo(to(), { t: "ws", i: id, a: "close", code: e.code, reason: e.reason, wasClean: e.wasClean }, "*");
+                        wsMap.delete(ws);
                     };
                 } catch (e) {
                     log(`<i class="fas fa-plug-circle-xmark" style="color:var(--err)"></i><span style="color:var(--err)">WS failed:</span> ${e.message}`, "err");
-                    lbPostTo(frame.contentWindow, { t: "ws", i: id, a: "error", message: e.message }, "*");
+                    lbPostTo(to(), { t: "ws", i: id, a: "error", message: e.message }, "*");
                 }
             }
 
-            function handleWsSend(id, data, isB64) {
-                const ws = wsMap.get(id);
+            function handleWsSend(id, data, isB64, el) {
+                const ws = lbSocket(id, el);
                 if (!ws) return;
                 if (isB64) {
                     const arr = fromB64(data);
@@ -8772,15 +8937,15 @@ ${rpBtn}
                 }
             }
 
-            function handleWsClose(id, code, reason) {
-                const ws = wsMap.get(id);
+            function handleWsClose(id, code, reason, el) {
+                const ws = lbSocket(id, el);
                 if (!ws) return;
                 try {
                     ws.close(code || 1000, reason || "");
                 } catch { }
             }
 
-            async function handleSSE(id, url, headers, tabSignal, by) {
+            async function handleSSE(id, url, headers, tabSignal, by, to) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> SSE: ${url.slice(0, 50)}`, "stream");
@@ -8801,7 +8966,7 @@ ${rpBtn}
                     const reader = resp.body?.getReader?.();
                     if (!reader) {
                         const buf = await resp.arrayBuffer();
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'sse',
                             i: id,
                             d: toB64(buf),
@@ -8823,25 +8988,25 @@ ${rpBtn}
                         const lines = buffer.split("\n\n");
                         buffer = lines.pop() || "";
                         for (const chunk of lines) {
-                            if (chunk.trim()) lbPostTo(frame.contentWindow, {
+                            if (chunk.trim()) lbPostTo(to(), {
                                 t: 'sse',
                                 i: id,
                                 chunk: chunk + "\n\n"
                             }, '*');
                         }
                     }
-                    if (buffer.trim()) lbPostTo(frame.contentWindow, {
+                    if (buffer.trim()) lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         chunk: buffer
                     }, '*');
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         done: true
                     }, '*');
                 } catch (e) {
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'sse',
                         i: id,
                         error: e.message
@@ -8857,10 +9022,10 @@ ${rpBtn}
             // request is aborted and the slot is freed.
             const lbMediaAborts = new Map();
             const lbQAborts = new Map();   // BF-8: uploads the page may still abort, by request id
-            async function lbMediaStream(id, url, opts, tabSignal, by) {
+            async function lbMediaStream(id, url, opts, tabSignal, by, to) {
                 const ac = new AbortController(); lbMediaAborts.set(id, ac);
                 if (tabSignal) { if (tabSignal.aborted) ac.abort(); else tabSignal.addEventListener('abort', () => ac.abort(), { once: true }); }
-                const post = (m, x) => lbPostTo(frame.contentWindow, { i: id, ...m }, '*', x);
+                const post = (m, x) => lbPostTo(to(), { i: id, ...m }, '*', x);
                 let started = false;
                 try {
                     const h = { ...(opts.headers || {}) };
@@ -8877,7 +9042,7 @@ ${rpBtn}
                 } finally { lbMediaAborts.delete(id); }
             }
 
-            async function handleStreamFetch(id, url, opts, tabSignal, by) {
+            async function handleStreamFetch(id, url, opts, tabSignal, by, to) {
                 streamCount++;
                 updateStats();
                 log(`<i class="fas fa-bolt" style="color: #c084fc;"></i> Stream: ${url.slice(0, 50)}`, "stream");
@@ -8898,7 +9063,7 @@ ${rpBtn}
                     resp.headers?.forEach?.((v, k) => hdrs[k.toLowerCase()] = v);
                     try { if ((!gate || lbJar(gate, url) || lbOriginOf(url) === lbOriginOf(gate.__by)) && captureSetCookies(new URL(url).origin, resp)) syncCookiesToFrame(new URL(url).origin); } catch (e) {}
                     if (gate) lbCorsIn(url, gate, { headers: hdrs, finalUrl: resp.url });
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'streamStart',
                         i: id,
                         status: resp.status,
@@ -8907,12 +9072,12 @@ ${rpBtn}
                     const reader = resp.body?.getReader?.();
                     if (!reader) {
                         const buf = await resp.arrayBuffer();
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamData',
                             i: id,
                             d: toB64(buf)
                         }, '*');
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamEnd',
                             i: id
                         }, '*');
@@ -8924,18 +9089,18 @@ ${rpBtn}
                             value
                         } = await reader.read();
                         if (done) break;
-                        lbPostTo(frame.contentWindow, {
+                        lbPostTo(to(), {
                             t: 'streamData',
                             i: id,
                             d: toB64(value)
                         }, '*');
                     }
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'streamEnd',
                         i: id
                     }, '*');
                 } catch (e) {
-                    lbPostTo(frame.contentWindow, {
+                    lbPostTo(to(), {
                         t: 'streamError',
                         i: id,
                         error: e.message
@@ -12001,6 +12166,11 @@ parent.postMessage({ t: 'ready' }, '*');
                 if (d.t === 'popnav' || d.t === 'pmo' || d.t === 'pclose') { lbPopupMsg(_replyTo, d); return; }
                 // A parked opener keeps its page alive but must not steer the active (popup) tab: only fetch and storage traffic passes.
                 if ((lbPopups.size && lbIsParked(_replyTo) || lbLive.isKept(_replyTo)) && !LB_PARK_OK.has(d.t)) return;
+                // BF-3: a click or key in the other side makes it the active one first; otherwise it may only fetch and store
+                if (lbSplit.isSide(_replyTo)) {
+                    if (document.activeElement === lbSplit.el) lbSplit.focus();
+                    else if (!LB_PARK_OK.has(d.t) || d.t === 'uc' || d.t === 'rl') return;
+                }
 
                 if (d.t === 'vpimg' || d.t === 'cls') { if (ev.source === frame.contentWindow) lbPerfVp(d); return; }
                 if (d.t === 'hp') { if (ev.source === frame.contentWindow && typeof d.u === 'string') lbPf.hover(d.u); return; }
@@ -12220,19 +12390,19 @@ parent.postMessage({ t: 'ready' }, '*');
                     return;
                 }
                 if (d.t === "sse") {
-                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'cors', __cred: d.cred ? 'include' : 'same-origin', __nocred: who.nocred });
+                    handleSSE(d.i, d.url, d.headers, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'cors', __cred: d.cred ? 'include' : 'same-origin', __nocred: who.nocred }, lbSplit.dest(_replyTo));
                     return;
                 }
                 if (d.t === "streamCancel") { lbMediaAborts.get(d.i)?.abort(); return; }
                 if (d.t === "stream") {
-                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'no-cors', __nocred: who.nocred }); return; }
-                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: d.opts?.mode || 'cors', __cred: d.opts?.credentials, __nocred: who.nocred });
+                    if (d.media && window.LB_features.mediaStream === true) { lbMediaStream(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: 'no-cors', __nocred: who.nocred }, lbSplit.dest(_replyTo)); return; }
+                    handleStreamFetch(d.i, d.url, d.opts, tabAbortControllers.get(activeTabId)?.signal || abortCtrl?.signal, who && { __by: who.url, __mode: d.opts?.mode || 'cors', __cred: d.opts?.credentials, __nocred: who.nocred }, lbSplit.dest(_replyTo));
                     return;
                 }
                 if (d.t === "ws") {
-                    if (d.a === "open") handleWsOpen(d.i, d.url, d.protocols);
-                    else if (d.a === "send") handleWsSend(d.i, d.d, d.b64);
-                    else if (d.a === "close") handleWsClose(d.i, d.code, d.reason);
+                    if (d.a === "open") handleWsOpen(d.i, d.url, d.protocols, lbSplit.elOf(_replyTo));
+                    else if (d.a === "send") handleWsSend(d.i, d.d, d.b64, lbSplit.elOf(_replyTo));
+                    else if (d.a === "close") handleWsClose(d.i, d.code, d.reason, lbSplit.elOf(_replyTo));
                     return;
                 }
                 if (d.t === "cookieSet") {
@@ -16581,6 +16751,7 @@ _VIEWER_DL_JS +
                 adPaused: () => isSitePaused(),
                 toggleAd: () => { updatePauseSiteBtn(); $('adblockPauseSiteBtn').click(); },
                 gameOn: () => LB_game.on(),
+                split: () => lbSplit.items(activeTabId),
             };
             try { recentSites = JSON.parse(ls.getItem('limitless:recent') || '[]'); } catch { }
             recentSites = recentSites.map(e => typeof e === 'string' ? { url: e, time: Date.now() } : e);
@@ -18518,6 +18689,18 @@ _VIEWER_DL_JS +
                 closeBtn.disabled = !canClose;
                 closeBtn.classList.toggle('disabled', !canClose);
 
+                const splitBox = $('tabCtxSplit');
+                splitBox.textContent = '';
+                const splitItems = lbSplit.items(tabId);
+                if (splitItems.length) splitBox.appendChild(Object.assign(document.createElement('div'), { className: 'tab-ctx-separator' }));
+                for (const it of splitItems) {
+                    const b = Object.assign(document.createElement('button'), { className: 'tab-ctx-item' });
+                    b.appendChild(Object.assign(document.createElement('i'), { className: 'fas fa-table-columns' }));
+                    b.appendChild(Object.assign(document.createElement('span'), { textContent: it.label }));
+                    b.onclick = () => { closeTabContextMenu(); it.run(); };
+                    splitBox.appendChild(b);
+                }
+
                 tabContextMenu.style.left = x + 'px';
                 tabContextMenu.style.top = y + 'px';
                 tabContextMenu.classList.remove('closing'); tabContextMenu.classList.add('active');
@@ -20297,7 +20480,7 @@ _VIEWER_DL_JS +
                     const others = tabs.filter(o => o.id !== t.id && zenTabWsId(o) === zws.active);
                     zenMenuAt(x, y, [
                         mi('', 'New Tab Below', () => createTab()),
-                        mi('', 'Add split view...', () => zenSplit(t.id === activeTabId ? (others[0] && others[0].id) : t.id), { disabled: tabs.length < 2 }),
+                        mi('', 'Add split view...', () => (lbSplit.on() && lbSplit.allowed() ? lbSplit.open : zenSplit).call(lbSplit, t.id === activeTabId ? (others[0] && others[0].id) : t.id), { disabled: tabs.length < 2 }),
                         SEP,
                         mi('', 'Reload Tab', () => { if (t.id === activeTabId) { const r = $('reload') || $('refresh'); if (r) r.click(); else go(t.url, false); } else switchToTab(t.id); }),
                         mi('', t.muted ? 'Unmute Tab' : 'Mute Tab', () => {

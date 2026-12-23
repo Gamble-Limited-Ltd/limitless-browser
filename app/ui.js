@@ -245,6 +245,7 @@
         if (host) add(c.adPaused() ? 'Turn ad block on for this site' : 'Turn ad block off for this site', c.toggleAd);
         if (host && f.gameMode === true) add(c.gameOn() ? 'Turn game mode off' : 'Turn game mode on', proxy('gameModeBtn'));
         var lite = $('lbLiteBtn'); if (f.liteView === true && lite && !lite.classList.contains('hidden')) add('Lite view', proxy('lbLiteBtn'));
+        if (c.split) c.split().forEach(function (i) { add(i.label, i.run); });
         add('Open Downloads', openDownloads);
         add('Open Plans', function () { if (window.LB_go) window.LB_go('limitless://plans'); });
         if (host) add('Report this site', function () { window.LBReport.open('broken', host); });

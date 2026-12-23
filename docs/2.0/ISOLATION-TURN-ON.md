@@ -103,7 +103,7 @@ site data is cleared.
 | Pages, scripts, sign-in popups, downloads, save page | works (tested) |
 | PDF and file viewers | works (tested: PDF draws, icons load) |
 | Find in page, tab mute, audio icon | works (find and mute tested; icon not) |
-| Split view | works (two isolated frames tested; the Zen menu itself not clicked) |
+| Split view | works (Zen preview and BF-3 `splitView`, tested; the Zen menu itself not clicked). Do not turn `splitView` on before a host per site |
 | Reset everything | also empties what sites stored on the view hosts (tested). "Clear this site's cookies" clears cookies, as before |
 | Lite view, tab sleeping, discard and restore, instant Back | works (their tests; typed text keeps a tab awake) |
 | Live Back and Forward | works (its tests, bar one that fakes a playing video) |

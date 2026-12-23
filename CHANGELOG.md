@@ -4,6 +4,7 @@ What changed, in plain language. Newest first.
 
 ## 1.15.0
 
+- Built but not on yet: split view, two tabs side by side (Cardinal plan and up). Open it from a tab's right-click menu or the command bar.
 - Fixed a way a page could slip its own content into the page inspector's box view.
 
 ## 1.14.2

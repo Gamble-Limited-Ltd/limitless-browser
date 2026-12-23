@@ -465,6 +465,20 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Labs choices apply at boot from `limitless:labs:v1` until `/_lb/me` answers, then the plan check corrects them. `lockdown` is forced off without `frameNet`.
 - When plans open: give Executive its first week with `execOnlyUntil` in `labs.json`, the Plans page Labs row then appears by itself (HALL hides its own while Labs is empty).
 
+## Split view (BF-3, `features.splitView`, build `LB_FEATURE_SPLITVIEW`, default FALSE; branch `item/116-split`)
+- **Do not turn on before per-site isolation** (`isolate` with a host per site, `docs/2.0/ISOLATION-TURN-ON.md`). With isolation off,
+  or on with one shared view host, the two pages are **not walled off from each other**: a hostile page on one side can read the
+  other and act as it. Per site, they cannot (tested).
+- Two tabs side by side. Tab right-click menu ("Split with current tab", or "Split with: ..." on the current tab) and command bar;
+  the Zen menu's "Add split view..." opens this one for paid members (others keep Zen's old still preview). Cardinal and up; others
+  see "Split view (Cardinal)", which opens Plans. Divider 30 to 70 percent (drag, arrows, Home, End), swap, close either side.
+- The focused side is `#frame` and the active tab; the other is `#lbSplitFrame`. Focusing it swaps the two elements' roles, so no
+  reload. A third tab drops the side's live page (rebuilt from the tab's blob on return); a side whose tab was slept offers
+  "Load this side". Under 700 px only the active tab shows. The side tab is never slept and takes one off the awake budget.
+- Not kept over a reload. Known limits: find, mute, audio icon and address changes without a load follow the focused side only;
+  navigating one side stops the other side's requests still in flight (live sockets stay); a sign-in popup hides the split until it closes.
+- Test: `tests/e2e/bf3-split.spec.js`.
+
 ## Isolation (`features.isolate`, build `LB_FEATURE_ISOLATE`, default FALSE; branch `item/116-isolation`, stages 1 and 2)
 - Proxied page documents run on the view origin: build `LB_VIEW_ORIGIN` (default `https://limitless-view.taps-holdings.org`,
   in `version.json` as `viewOrigin`). The app origin is pinned into `view/frame.html` at build (`LB_APP_ORIGIN`).
@@ -483,7 +497,7 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
 - **One host per site:** `viewOrigin` may hold `{site}` (`https://v-{site}.taps-holdings.org`): a random label per registrable
   site, kept on the device in `limitless:isolabels:v1`. A host speaks only for its own site. Without `{site}`, one host for all.
-- With **one** view host, a page can reach another site's open page (split view or popup), read it and act as it. With a host
+- With **one** view host, a page can reach another site's open page (split view, BF-3 or Zen's, or popup), read it and act as it. With a host
   per site it cannot. Either way the app is not reachable. Frames from another site are never built on their page's origin.
 - Stricter than today: cross-site requests a site only got away with because we were lax now fail; cross-site frames start
   signed out; service-worker lane workers and prewarmed answers for CORS requests are not used.
