@@ -145,7 +145,8 @@ FEAT_PRIVATETABS="${LB_FEATURE_PRIVATETABS:-false}"   # BF-5: private tabs; off
 FEAT_SCREENS2="${LB_FEATURE_SCREENS2:-true}"   # Boss's screen picks 2026-12-22: Settings A, Main menu A, Site menu B
 FEAT_ISOLATE="${LB_FEATURE_ISOLATE:-false}"   # proxied pages run on the view origin (view/frame.html); off until that host exists
 VIEWORIGIN="${LB_VIEW_ORIGIN:-https://limitless-view.taps-holdings.org}"
-[[ "$VIEWORIGIN" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ && "${LB_APP_ORIGIN:-https://limitless.taps-holdings.org}" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "build-static: LB_VIEW_ORIGIN and LB_APP_ORIGIN must be plain origins" >&2; exit 1; }
+ORIGIN_RE='^https?://[A-Za-z0-9.-]+(:[0-9]+)?$'; VIEW_HOST="${VIEWORIGIN/'{site}'/x}"   # one {site} in the view host = a host per site
+[[ "$VIEW_HOST" =~ $ORIGIN_RE && "${LB_APP_ORIGIN:-https://limitless.taps-holdings.org}" =~ $ORIGIN_RE ]] || { echo "build-static: LB_VIEW_ORIGIN and LB_APP_ORIGIN must be plain origins" >&2; exit 1; }
 FEAT_LABS="${LB_FEATURE_LABS:-true}"   # MB-8 (S7): limitless://labs, features a member may try; on since 1.13.0
 FEAT_CMDBAR="${LB_FEATURE_CMDBAR:-false}"   # BF-1: command bar (Ctrl+K); off
 FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-true}"   # BC-9: quiet site status line under the address bar and on the cards; on since 1.5.0

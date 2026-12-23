@@ -849,12 +849,28 @@ function lbPrivGuard(g, top) {
             }
             // features.isolate: page documents run on the view origin (view/frame.html), not on ours. Callers keep using app-origin blob: URLs:
             // assigning one to an iframe's src loads the view shell there and sends it the HTML; reading src gives the blob: URL back.
-            function lbIsoInstall(origin) {
-                if (window.LB_iso || (location.protocol !== 'http:' && location.protocol !== 'https:') || origin === location.origin) return;
+            function lbIsoInstall(view) {
+                if (window.LB_iso || (location.protocol !== 'http:' && location.protocol !== 'https:') || view === location.origin) return;
+                // `{site}` in viewOrigin: one host per site. The label is random and only kept on this device, so a server log never says
+                // which site it was. Losing the list loses nothing of the app's, only what sites kept in the view hosts' own storage.
+                const per = view.includes('{site}'), KEY = 'limitless:isolabels:v1';
+                const viewRe = new RegExp('^' + view.replace(/[.\[\]$*+?()|^]/g, '\\$&').replace('{site}', '[a-z2-7]{12}') + '$');
+                const labels = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
+                const mine = {};
+                function originFor(id) {   // id: what the app wrote down for a document ({url, viewer}), or nothing
+                    if (!per) return view;
+                    const site = !id ? '' : id.viewer ? 'viewer' : lbSiteOf(id.url);
+                    if (!mine[site]) {
+                        const all = labels();   // another tab of the app may have named this site already
+                        if (!all[site]) { all[site] = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join(''); try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (_) {} }
+                        mine[site] = all[site];
+                    }
+                    return view.replace('{site}', mine[site]);
+                }
                 const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
-                const shell = origin + '/view/frame.html', st = new WeakMap();
+                const st = new WeakMap();
                 const blobRe = new RegExp('blob:' + location.origin.replace(/[.\[\]]/g, '\\$&') + '/[0-9a-f-]{36}', 'g');
-                const send = (w, m) => { if (w) window.postMessage.call(w, m, origin); };
+                const send = (w, m, o) => { if (w) window.postMessage.call(w, m, o); };
                 // A view-origin page cannot load our blob: URLs, so the Blobs a text refers to (scripts, styles, fonts, images) travel with it and
                 // the receiving frame makes its own URLs. Dependencies come first: [url, blob, refersToEarlierOnes].
                 async function pack(text) {
@@ -882,19 +898,25 @@ function lbPrivGuard(g, top) {
                         v = String(v);
                         if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
                         const n = Math.random().toString(36).slice(2), side = this.__lbSide = this.__lbSide ? 0 : 1;
-                        st.set(this, { url: v, n, wait: true, doc: fetch(v).then(r => r.text()).then(async html => ({ lbview: 'doc', html, blobs: await pack(html) })) });
-                        this.__lbY = 0; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
-                        src.set.call(this, shell + '?' + side + '#' + n);
+                        const rec = { url: v, n, wait: true, origin: per ? null : view };
+                        rec.doc = fetch(v).then(r => r.text()).then(async html => {
+                            const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
+                            if (per) rec.origin = originFor(k && lbKeys.get(k[1]));
+                            return { lbview: 'doc', html, blobs: await pack(html) };
+                        });
+                        st.set(this, rec);
+                        this.__lbY = 0; this.__lbMedia = false; this.__lbTyped = false; this.__lbBlank = false; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
+                        const load = () => src.set.call(this, rec.origin + '/view/frame.html?' + side + '#' + n);
+                        if (!per) load(); else rec.doc.then(() => { if (st.get(this) === rec) load(); }, () => {});   // the host depends on whose document it is
                     },
                 });
                 const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
                 window.addEventListener('message', (e) => {
                     const d = e.data;
-                    if (e.origin !== origin || !d || !d.lbview) return;
-                    if (d.lbview !== 'ready') return;
+                    if (!d || d.lbview !== 'ready') return;
                     const f = frameOf(e.source), s = f && st.get(f);
-                    if (!s || !s.wait || s.n !== d.n) return;
-                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; lbWho.delete(f.contentWindow); send(f.contentWindow, m); }, () => {});
+                    if (!s || !s.wait || s.n !== d.n || e.origin !== s.origin) return;
+                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin); }, () => {});
                 });
                 // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
                 document.addEventListener('load', (e) => {
@@ -903,7 +925,20 @@ function lbPrivGuard(g, top) {
                     if (s.wait && !e.target.hasAttribute('srcdoc')) { e.stopImmediatePropagation(); return; }
                     e.target.__lbOurs = !!s.first; s.first = false;
                 }, true);
-                window.LB_iso = { origin, pack, blobRe: blobRe.source };
+                // What sites kept in the view origins' own storage can only be removed from there: each shell is asked to empty itself.
+                const wipeOne = (o) => new Promise((done) => {
+                    const f = document.createElement('iframe'), n = Math.random().toString(36).slice(2), end = () => { removeEventListener('message', on); clearTimeout(t); f.remove(); done(); };
+                    const on = (e) => { if (e.source !== f.contentWindow || e.origin !== o || !e.data) return; if (e.data.lbview === 'ready') send(f.contentWindow, { lbview: 'wipe' }, o); else if (e.data.lbview === 'wiped') end(); };
+                    const t = setTimeout(end, 5000);
+                    addEventListener('message', on);
+                    f.style.display = 'none'; src.set.call(f, o + '/view/frame.html#' + n); document.body.appendChild(f);
+                });
+                async function wipe() {
+                    await Promise.all((per ? Object.values(labels()).map((l) => view.replace('{site}', l)) : [view]).map(wipeOne));
+                    try { localStorage.removeItem(KEY); } catch (_) {}
+                    for (const k in mine) delete mine[k];
+                }
+                window.LB_iso = { per, isView: (o) => viewRe.test(o), originFor, pack, wipe, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -916,12 +951,12 @@ function lbPrivGuard(g, top) {
                 return k;
             }
             function lbWhoIs(ev) {
-                const view = !window.LB_iso || ev.origin === window.LB_iso.origin || ev.origin === 'null';   // a frame that left for a real page is nobody
-                if (!view) return undefined;
+                const iso = window.LB_iso, view = !!iso && iso.isView(ev.origin);
+                if (iso && !view && ev.origin !== 'null') return undefined;   // a frame that left for a real page is nobody
                 let w = ev.source, who = lbWho.get(w);
                 // about:blank and srcdoc children are their parent's origin; a null-origin (data:) frame must have said hello itself
-                if (window.LB_iso && ev.origin === window.LB_iso.origin) for (let i = 0; !who && i < 5 && w && w.parent && w.parent !== w; i++) { w = w.parent; who = lbWho.get(w); }
-                return who;
+                if (view) for (let i = 0; !who && i < 5 && w && w.parent && w.parent !== w; i++) { w = w.parent; who = lbWho.get(w); }
+                return who && (!view || iso.originFor(who) === ev.origin) ? who : undefined;   // one site's host never speaks for another's
             }
             // Refused under the new rules: counted and noted, so the sites suite can show which real sites relied on the old behaviour.
             function lbRefused(kind, detail) {
@@ -1058,8 +1093,8 @@ function lbPrivGuard(g, top) {
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                         if (window.LB_features.isolate === true) {
                             // these need the app and the page on one origin (document.write from the app, our service worker, lane URLs, kept live frames)
-                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, streamDoc: false, liveBack: false, imgLane: false });
-                            lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\//.test(j.viewOrigin) ? new URL(j.viewOrigin).origin : 'https://limitless-view.taps-holdings.org');
+                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, streamDoc: false, imgLane: false });
+                            lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\/[^\/]+\/?$/.test(j.viewOrigin) ? j.viewOrigin.replace(/\/$/, '').toLowerCase() : 'https://limitless-view.taps-holdings.org');
                         }
                     }
                 } catch (_) { if (window.LB_access === 'pending') window.LB_access = 'offline'; }
@@ -2469,8 +2504,8 @@ ${rpBtn}
                     const e = lbBF.find(a.tabId, a.url), t = tabs.find(x => x.id === a.tabId);
                     if (!e || !t || e.blob !== frame.src || t.hasAudio) return null;
                     try {
-                        const d = frame.contentDocument; if (!d) return null;
-                        if ([...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended)) return null;
+                        const d = window.LB_iso ? null : frame.contentDocument; if (!window.LB_iso && !d) return null;
+                        if (window.LB_iso ? frame.__lbMedia : [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended)) return null;
                         if (wsMap.size) return null; // go() closes every socket on navigation, so a kept page would come back with dead sockets
                     } catch (_) { return null; }
                     return e;
@@ -2480,7 +2515,8 @@ ${rpBtn}
                     const e = this.canKeep(); this.armed = null;
                     if (!e) return;
                     const old = frame, nf = old.cloneNode(false);
-                    try { const d = old.contentDocument; if (window.LB_pauseMedia) window.LB_pauseMedia(d); else d.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (_) {} }); } catch (_) {}
+                    if (window.LB_iso) lbPostTo(old.contentWindow, { type: 'limitless:pause' }, '*');
+                    else try { const d = old.contentDocument; if (window.LB_pauseMedia) window.LB_pauseMedia(d); else d.querySelectorAll('video, audio').forEach(m => { try { m.pause(); } catch (_) {} }); } catch (_) {}
                     nf.removeAttribute('src'); nf.removeAttribute('srcdoc');
                     old.removeAttribute('id'); old.setAttribute('inert', ''); old.setAttribute('aria-hidden', 'true'); old.tabIndex = -1; old.style.display = 'none';
                     nf.id = 'frame'; old.after(nf); frame = nf; nf.addEventListener('load', lbFrameGuard, true);
@@ -2554,6 +2590,7 @@ ${rpBtn}
                 leaving(t, d) {
                     t._leftAt = Date.now(); t._media = false; t._dirty = false;
                     setTimeout(() => lbSleep.trim(), 50);
+                    if (window.LB_iso) { t._media = !!frame.__lbMedia; t._dirty = !!frame.__lbTyped; return; }   // the page's runtime says
                     try {
                         t._media = [...d.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended);
                         t._dirty = [...d.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) ||
@@ -2947,9 +2984,9 @@ ${rpBtn}
             if (ls.getItem('limitless:tabMute:v1') !== 'false') setInterval(() => {
                 const tab = getActiveTab();
                 if (!tab || tab.url === HOME_INTERNAL || isSettingsPage(tab.url)) return;
-                let playing = false;
+                let playing = !!(window.LB_iso && frame.__lbAudio);
                 try {
-                    const doc = frame.contentDocument || frame.contentWindow?.document;
+                    const doc = window.LB_iso ? null : frame.contentDocument || frame.contentWindow?.document;
                     if (doc) {
                         const els = doc.querySelectorAll('video, audio');
                         // Check for any non-muted playing media (even if we've muted via tab.muted,
@@ -3016,6 +3053,7 @@ ${rpBtn}
                         // tab, so without this the icon stays lit on the tab we're leaving.
                         currentTab.hasAudio = false;
                         // Pause all media so audio doesn't bleed into the next tab
+                        if (window.LB_iso) lbSleep.leaving(currentTab, null);
                         try {
                             const doc = frame.contentDocument || frame.contentWindow?.document;
                             if (doc) lbSleep.leaving(currentTab, doc);
@@ -4954,6 +4992,7 @@ ${rpBtn}
                 setTimeout(() => {
                     try {
                         if (window.__lbPerf.cur !== c || !/^https?:/.test(c.url || '')) return;
+                        if (window.LB_iso) { if (frame.__lbBlank) window.LB_autoReport('page_crash', new URL(c.url).host); return; }
                         const w = frame.contentWindow, b = w.document.body;
                         if (w.__perr && w.__perr.length && b && !b.innerText.trim() && !b.querySelector(':not(script,style,noscript,link,meta)')) window.LB_autoReport('page_crash', new URL(c.url).hostname);
                     } catch (_) {}
@@ -6690,7 +6729,7 @@ ${rpBtn}
                 try { liveDoc = frame.contentDocument || frame.contentWindow?.document; } catch(e) {}
 
                 if (!liveDoc) {
-                    elementsTree.innerHTML = '<li style="color: var(--tx3); padding: 8px;">No page loaded</li>';
+                    elementsTree.innerHTML = '<li style="color: var(--tx3); padding: 8px;">' + (window.LB_iso ? 'The inspector cannot read pages while they run isolated.' : 'No page loaded') + '</li>';
                     return;
                 }
 
@@ -8859,7 +8898,10 @@ if (LB_ISO) {   // what the app used to read from this document, pushed instead;
   const st = { y: 0, audio: false, touched: false, big: false };
   const push = () => { st.y = window.scrollY || 0; window.top.postMessage({ t: 'lbst', ...st }, '*'); };
   addEventListener('scroll', push, { passive: true });
-  for (const ev of ['play', 'pause', 'volumechange']) addEventListener(ev, () => { st.audio = [...document.querySelectorAll('video, audio')].some(m => !m.paused && !m.muted); push(); }, true);
+  addEventListener('input', () => { st.typed = [...document.querySelectorAll('input, textarea')].some(e => !/^(hidden|submit|button|checkbox|radio|reset|image|file)$/i.test(e.type || '') && e.value !== e.defaultValue) || [...document.querySelectorAll('[contenteditable=""], [contenteditable="true"]')].some(e => (e.textContent || '').trim() !== ''); push(); }, true);
+  let muted = false; addEventListener('play', e => { if (muted && e.target) e.target.muted = true; }, true);
+  addEventListener('load', () => setTimeout(() => { const b = document.body; if (window.__perr && window.__perr.length && b && !b.innerText.trim() && !b.querySelector(':not(script,style,noscript,link,meta)')) { st.blank = true; push(); } }, 1500));
+  for (const ev of ['play', 'pause', 'volumechange']) addEventListener(ev, () => { const on = [...document.querySelectorAll('video, audio')].filter(m => !m.paused && !m.ended); st.media = on.length > 0; st.audio = on.some(m => !m.muted); push(); }, true);
   document.addEventListener('fullscreenchange', () => { st.big = !!document.fullscreenElement && [...document.querySelectorAll('canvas')].some(c => { const r = c.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight / 2; }); push(); });
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input']) addEventListener(ev, () => { st.touched = true; push(); }, { capture: true, once: true, passive: true });
   addEventListener('message', e => {
@@ -8867,6 +8909,8 @@ if (LB_ISO) {   // what the app used to read from this document, pushed instead;
     if (e.source !== window.top || !d) return;
     if (d.type === 'limitless:scrollY') window.scrollTo(0, Number(d.y) || 0);
     else if (d.type === 'limitless:print') window.print();
+    else if (d.type === 'limitless:setMuted') { muted = !!d.muted; document.querySelectorAll('video, audio').forEach(m => { m.muted = muted; }); }
+    else if (d.type === 'limitless:pause') document.querySelectorAll('video, audio').forEach(m => m.pause());
     else if (d.type === 'limitless:getHtml') window.top.postMessage({ t: 'lbhtml', html: '<!doctype html>\\n' + document.documentElement.outerHTML }, '*');
   });
 }
@@ -10312,7 +10356,7 @@ if (window.parent !== window) {
 }
 
 // LD-14: embeds the app held back (data-lb-lazyframe) start near the viewport (LB_LAZY.margin percent) or 8 s after load.
-const LB_LAZYFRAMES = ${JSON.stringify(window.LB_features.lazyFrames === true)};
+const LB_LAZYFRAMES = ${JSON.stringify(window.LB_features.lazyFrames === true || !!window.LB_iso)};
 if (LB_LAZYFRAMES) {
   const pend = new Set(); let raf = 0;
   const start = el => { pend.delete(el); const u = el.getAttribute('data-lb-lazyframe'); el.removeAttribute('data-lb-lazyframe'); if (u) el.src = u; };
@@ -10326,7 +10370,8 @@ if (LB_LAZYFRAMES) {
     }
   };
   const sched = () => { if (!raf) raf = requestAnimationFrame(check); };
-  const scan = () => { document.querySelectorAll('iframe[data-lb-lazyframe]').forEach(el => pend.add(el)); sched(); };
+  // isolate holds cross-site frames back too, only so they are built as separate origins: eager ones, and all with lazyFrames off, start at once
+  const scan = () => { document.querySelectorAll('iframe[data-lb-lazyframe]').forEach(el => (${window.LB_features.lazyFrames !== true} || el.getAttribute('loading') === 'eager') ? start(el) : pend.add(el)); sched(); };
   addEventListener('scroll', sched, true); addEventListener('resize', sched);
   addEventListener('load', () => { scan(); setTimeout(() => [...pend].forEach(start), 8000); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
@@ -11737,7 +11782,7 @@ parent.postMessage({ t: 'ready' }, '*');
                 // isolate: who is asking comes from the app's own notes about the window, never from the message
                 let who = null;
                 if (window.LB_iso && ev.origin !== location.origin) {
-                    if (d.t === 'lbhello') { const id = lbKeys.get(d.k); if (id) lbWho.set(ev.source, id); return; }
+                    if (d.t === 'lbhello') { const id = lbKeys.get(d.k); if (id && (ev.origin === 'null' || window.LB_iso.originFor(id) === ev.origin)) lbWho.set(ev.source, id); return; }
                     who = lbWhoIs(ev);
                     if (!who) { lbRefused('unknown window', d.t); return; }
                     if (d.t === 'n' && !who.viewer && !/^https?:\/\//i.test(String(d.u))) return lbRefused('navigation to a non-web address', d.t);
@@ -11757,7 +11802,8 @@ parent.postMessage({ t: 'ready' }, '*');
                 const stillThere = () => !who || lbWhoIs(ev) === who;   // a late answer never reaches the next page in the same frame
 
                 if (d.t === 'adhit') { LB_adstats.hit(String(d.u)); return; }
-                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
+                if (d.t === 'lbvnote') { window.LB_videoNote?.(window.LB_videoConfig?.(pageUrl).cap); return; }
+                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBlank = d.blank === true; f.__lbTyped = d.typed === true; f.__lbMedia = d.media === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
                 if (d.t === 'lbhtml') { if (ev.source === frame.contentWindow && lbHtmlWait) lbHtmlWait(String(d.html)); return; }
                 if (d.t === 'cspblock') { if (window.LB_features.lockdown === true) lbLockdownNote(d.u); return; }
                 if (d.t === 'popen') { lbPopupOpen(_replyTo, d.pid, d.u); return; }
@@ -12702,7 +12748,24 @@ _VIEWER_DL_JS +
 
 
             // ── Load a viewer page into the iframe ────────────────────────
+            const lbAssetBlobs = new Map();
+            async function lbAssetBlob(u) {
+                if (!lbAssetBlobs.has(u)) lbAssetBlobs.set(u, (async () => {
+                    let r = await fetch(u); if (!r.ok) throw new Error('asset ' + r.status);
+                    let b = await r.blob();
+                    if (/css/.test(b.type)) {   // its fonts first: they are refused to another origin
+                        let css = await b.text();
+                        for (const m of new Set(Array.from(css.matchAll(/url\((['"]?)((?!data:)[^'")]+\.woff2)\1\)/g), (x) => x[2]))) css = css.split(m).join(await lbAssetBlob(new URL(m, u).href));
+                        b = new Blob([css], { type: 'text/css' });
+                    }
+                    return URL.createObjectURL(b);
+                })());
+                return lbAssetBlobs.get(u);
+            }
             async function loadViewerPage(html, title, url, initiatorTabId) {
+                if (window.LB_iso) for (const u of [LB_FA, LB_PDFJS + 'pdf.min.mjs', LB_PDFJS + 'pdf.worker.min.mjs']) {
+                    if (html.includes(u)) { try { html = html.split(u).join(await lbAssetBlob(u)); } catch (_) {} }
+                }
                 if (window.LB_iso) {   // our viewer page: no network of its own, but it may download and open File Settings
                     const hi = '<script>window.top.postMessage({t:"lbhello",k:"' + lbKey(url, { viewer: true, nocred: true }) + '"},"*")</scr' + 'ipt>';
                     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + hi) : hi + html;
@@ -14646,7 +14709,7 @@ _VIEWER_DL_JS +
                                 if (!raw || /^(data:|blob:|javascript:|about:|#)/i.test(raw) || shouldSkip(raw)) return;
                                 const u = new URL(raw, url).href;
                                 if (_pf.has(u) || shouldSkip(u)) return;
-                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __by: url, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal, __by: url }, prio), _progTok);
+                                const pr = lbProg.track(queueFetch(u, prewarm ? { signal: tabCtrl.signal, __by: url, __prewarm: true, __vp: vp } : { signal: tabCtrl.signal, __by: url, ...(prio === PRIORITY.html ? { __mode: 'frame' } : {}) }, prio), _progTok);   // only frames are fetched as html
                                 pr.catch(() => {});
                                 _pf.set(u, pr);
                                 if (prio === PRIORITY.image) {
@@ -14659,7 +14722,7 @@ _VIEWER_DL_JS +
                         cssLinks.slice(0, 60).forEach(l => kick(l.getAttribute('href'), PRIORITY.css));
                         const _sl = Math.max(1, parseInt((() => { try { return ls.getItem('limitless:render:scriptlimit'); } catch (e) { return null; } })() || '250', 10));
                         [...doc.querySelectorAll('script[src]')].slice(0, _sl).forEach(sc => kick(sc.getAttribute('src'), PRIORITY.js));
-                        doc.querySelectorAll('iframe[src]').forEach(f => { if (!lbLazyFrame(f, url)) kick(f.getAttribute('src'), PRIORITY.html); });
+                        doc.querySelectorAll('iframe[src]').forEach(f => { if (!lbLazyFrame(f, url) && !(window.LB_iso && lbSiteOf(new URL(f.getAttribute('src'), url).href) !== lbSiteOf(url))) kick(f.getAttribute('src'), PRIORITY.html); });
                         const _il = Math.max(0, parseInt((() => { try { return ls.getItem('limitless:render:imglimit'); } catch (e) { return null; } })() || (_saver ? '100' : '300'), 10));
                         const _pre = (_saver || LB_imgLane.on()) ? 0 : (window.LB_features.lazyImg === false ? _il : Math.min(_il, 24));
                         // features.lazyPrefetch (with lazyImg): only the first LB_PREWARM_TOP images in document order (likely above the fold),
@@ -15081,7 +15144,7 @@ _VIEWER_DL_JS +
                             try {
                                 const iu = new URL(s, url).href;
                                 if (shouldSkip(iu)) ifr.removeAttribute('src');
-                                else if (lbLazyFrame(ifr, url)) { ifr.setAttribute('data-lb-lazyframe', iu); ifr.removeAttribute('src'); }   // the runtime sets .src later, through proxyIframe
+                                else if ((window.LB_iso && lbSiteOf(iu) !== lbSiteOf(url)) || lbLazyFrame(ifr, url)) { ifr.setAttribute('data-lb-lazyframe', iu); ifr.removeAttribute('src'); }   // the runtime sets .src later, through proxyIframe
                                 else _iframesToProxy.push({ ifr, iu });
                             } catch { ifr.removeAttribute('src'); }
                         }
@@ -17496,6 +17559,7 @@ _VIEWER_DL_JS +
                             await clearCache();
                             clearTabCache();
                             updateStats();
+                            if (window.LB_iso) await window.LB_iso.wipe();
                             ls.clear();
                             log("Browser reset initiated...", "warn");
                             setTimeout(() => window.location.reload(), 500);

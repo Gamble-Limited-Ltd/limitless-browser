@@ -12,26 +12,28 @@ const legacyVersion = (f) => (route) => route.fulfill({ contentType: 'applicatio
 const PORT = process.env.LB_E2E_PORT || '8599';
 const shellHtml = () => require('fs').readFileSync(require('path').join(__dirname, '../../view/frame.html'), 'utf8')
   .replace(/var APP = '[^']*';/, `var APP = 'http://127.0.0.1:${PORT}';`);
-async function isolate(page) {
+// { sites: true } or LB_E2E_FEATURES=isolate-sites: a view host per site, on <label>.localhost.
+async function isolate(page, { sites = /isolate-sites/.test(process.env.LB_E2E_FEATURES || '') } = {}) {
+  page.lbIsolated = true;   // the first caller's choice of host wins over the run's
   await page.context().route('**/view/frame.html*', (route) => route.fulfill({ contentType: 'text/html', body: shellHtml() }));
   // whatever answers version.json (this file, a spec's own route), add the switch on the way in
-  await page.context().addInitScript(() => {
+  await page.context().addInitScript((sites) => {
     if (window !== window.top) return;
     const real = window.fetch;
     window.fetch = async function (u, o) {
       const r = await real.call(this, u, o);
       if (!/\/version\.json(\?|$)/.test(String((u && u.url) || u)) || !r.ok) return r;
       const j = await r.json();
-      return new Response(JSON.stringify({ ...j, features: { ...j.features, isolate: true }, viewOrigin: location.origin.replace('127.0.0.1', 'localhost') }), { headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify({ ...j, features: { ...j.features, isolate: true }, viewOrigin: location.origin.replace('127.0.0.1', sites ? '{site}.localhost' : 'localhost') }), { headers: { 'content-type': 'application/json' } });
     };
-  });
+  }, sites);
 }
 
 /** Load the app shell from the static server and dismiss the first-run overlays. Returns the page error list. */
 async function boot(page, { init, arg, tourTimeout = 12000, features = LEGACY_FEATURES } = {}) {
   const errors = [];
   if (features) await page.context().route('**/version.json*', legacyVersion(features));
-  if (/\bisolate\b/.test(process.env.LB_E2E_FEATURES || '')) await isolate(page);
+  if (!page.lbIsolated && /\bisolate\b/.test(process.env.LB_E2E_FEATURES || '')) await isolate(page);
   page.on('pageerror', (e) => errors.push(String(e)));
   if (init) await page.addInitScript(init, arg);
   await page.goto('/index.html');

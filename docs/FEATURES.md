@@ -473,11 +473,11 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
   Cache and service worker emulation run on the view origin with the per-site prefixes. **IndexedDB data a site saved before the
   switch stays on the app origin and is not copied** (game saves, some logins).
 - Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
-- **Accepted for now, needs per-site view hosts to close:** all sites share the view origin. A page can reach another site's
-  open page through `parent.frames[i]` (split view) or a popup, read it, and act with its identity; BroadcastChannel and view
-  storage are shared too. `window.open('', name)` did not reach it in our test. The app is not reachable.
+- **One host per site:** `viewOrigin` may hold `{site}` (`https://v-{site}.taps-holdings.org`): a random label per registrable
+  site, kept on the device in `limitless:isolabels:v1`. A host speaks only for its own site. Without `{site}`, one host for all.
+- With **one** view host, a page can reach another site's open page (split view or popup), read it and act as it. With a host
+  per site it cannot. Either way the app is not reachable. Frames from another site are never built on their page's origin.
 - Stricter than today: cross-site requests a site only got away with because we were lax now fail; cross-site frames start
   signed out; service-worker lane workers and prewarmed answers for CORS requests are not used.
-- Gaps still open: PDF and file viewer assets, clear-data does not reach view-origin storage, image lane, stream display, live
-  Back, inspector, Lite view, print and save.
-- Tests: `tests/e2e/isolate.spec.js`; `LB_E2E_FEATURES=isolate` forces the switch on for every spec that uses `boot()`.
+- What works, what stays off, what the hosts still share, setup and rollback: `docs/2.0/ISOLATION-TURN-ON.md`.
+- Tests: `tests/e2e/isolate.spec.js`; `LB_E2E_FEATURES=isolate` forces the switch on for every spec that uses `boot()` (`isolate-sites`: a host per site).

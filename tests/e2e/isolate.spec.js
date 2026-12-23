@@ -33,7 +33,7 @@ const JAR = [
 const APP = `http://127.0.0.1:${process.env.LB_E2E_PORT || '8599'}`;
 
 async function open(page, on) {
-  if (on) await isolate(page);
+  if (on) await isolate(page, { sites: on === 'sites' });
   const errors = await boot(page, { features: LEGACY_FEATURES, arg: JAR, init: (jar) => { if (window !== window.top) return; try { localStorage.setItem('limitless:cookies:v1', JSON.stringify(jar)); localStorage.setItem('limitless:secret', 'app-data'); localStorage.setItem('_s_https://evil.test_old', 'kept'); } catch (_) {} } });
   await page.evaluate(NET);
   await page.evaluate((u) => LB_go(u), SITE + '/');
@@ -151,35 +151,103 @@ test('switch on: a page cannot speak for another site, and CORS works as in Chro
   expect(bank.some((x) => x.method === 'PUT' || x.method === 'DELETE')).toBe(false);
 });
 
-// What two proxied sites on the one view origin can still do to each other. The app is out of reach (asserted above); sites are not walled
-// from each other without a host per site. This test records today's truth so a change is noticed.
-test('switch on: two live sites share the view origin', async ({ page }) => {
-  await open(page, true);
-  await page.evaluate(() => {
-    const site = (name) => `<html><head><title>${name}</title></head><body><button id="b" onclick="window.open('https://other.test/', 'w')">o</button><script>window.name = '${name}'; window.secret = '${name}-secret';
-      new BroadcastChannel('c').onmessage = (e) => { window.heard = e.data; };</script></body></html>`;
-    window.LB_net.curl.fetch = async (url) => { const bytes = new TextEncoder().encode(site(url.includes('other.test') ? 'b' : 'a')); return { status: 200, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => bytes.buffer.slice(0) }; };
-    window.LB_go('https://a.test/');
+// Two sites at once: a.test (with a frame from other.test) opens b.test in a popup, its own www.a.test, and a sign-in popup.
+// With one view host, sites reach each other (a record of today's truth); with a host per site they cannot.
+const TWO = `
+  window.__sites = (url) => {
+    const host = new URL(url).hostname, name = url.endsWith('/inner') ? 'inner' : { 'a.test': 'a', 'www.a.test': 'www', 'b.test': 'b', 'other.test': 'ads', 'idp.test': 'idp' }[host];
+    const open = (id, to) => '<button id="' + id + '" onclick="window.open(\\'https://' + to + '/\\', \\'' + id + '\\')">' + id + '</button>';
+    return '<html><head><title>' + name + '</title></head><body>' + (name === 'a' ? open('b', 'b.test') + open('www', 'www.a.test') + open('idp', 'idp.test') + '<iframe src="https://other.test/"></iframe><iframe src="https://www.a.test/inner"></iframe>' : '') +
+      '<script>window.name = "' + name + '"; window.secret = "' + name + '-secret"; new BroadcastChannel("c").onmessage = (e) => { window.heard = e.data; };' +
+      ' addEventListener("message", (e) => { if (e.data && e.data.token) window.token = e.data.token; });' +
+      (name === 'idp' ? ' window.opener.postMessage({ token: "signed-in" }, "*");' : '') + '</scr' + 'ipt></body></html>';
+  };
+  window.LB_net.curl.fetch = async (url) => { const bytes = new TextEncoder().encode(window.__sites(url)); return { status: 200, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => bytes.buffer.slice(0) }; };
+`;
+const titled = async (page, t) => {
+  let hit;
+  await expect.poll(async () => { for (const f of page.frames()) if (f !== page.mainFrame() && await f.evaluate(() => window.secret && document.title).catch(() => '') === t) { hit = f; return true; } return false; }, { timeout: 15000 }).toBe(true);
+  return hit;
+};
+const probe = async () => {   // run in another site's page: what of a.test can it reach?
+  const t = (fn) => { try { return fn(); } catch (e) { return 'blocked'; } };
+  const other = () => { for (let i = 0; i < window.top.frames.length; i++) { try { const s = window.top.frames[i].secret; if (s && s !== window.secret) return s; } catch (_) {} } return 'none'; };
+  new BroadcastChannel('c').postMessage('from-' + window.name);
+  const raw = document.body.appendChild(document.createElement('iframe')).contentWindow;   // the browser's own storage, past the runtime's wrappers
+  return {
+    siblings: t(other), named: t(() => { const w = window.open('', 'a'); return w && w.secret ? w.secret : 'none'; }), parent: t(() => window.parent.document.title), app: t(() => window.top.document.title),
+    storage: t(() => raw.localStorage.getItem('mine') || 'none'), idb: (await raw.indexedDB.databases()).some((d) => d.name === 'mine') ? 'seen' : 'none',
+  };
+};
+const plant = () => new Promise((done) => { const raw = document.body.appendChild(document.createElement('iframe')).contentWindow; raw.localStorage.setItem('mine', 'a-data'); const q = raw.indexedDB.open('mine'); q.onsuccess = done; q.onerror = done; });
+async function twoSites(page, on) {
+  await open(page, on);
+  await page.evaluate(TWO);
+  await page.evaluate(() => window.LB_go('https://a.test/'));
+  const a = await titled(page, 'a');
+  await a.evaluate(plant);
+  return a;
+}
+
+for (const on of [true, 'sites']) {
+  test(`switch on (${on === true ? 'one view host' : 'a host per site'}): a frame from another site cannot reach its page`, async ({ page }) => {
+    await twoSites(page, on);
+    const ads = await titled(page, 'ads');
+    const r = await ads.evaluate(() => { const t = (fn) => { try { return fn(); } catch (e) { return 'blocked'; } }; return { parent: t(() => window.parent.document.title), app: t(() => window.top.document.title), secret: t(() => window.parent.secret) }; });
+    expect(r).toEqual({ parent: 'blocked', app: 'blocked', secret: 'blocked' });
   });
-  const frameTitled = async (t) => { let hit; await expect.poll(async () => { for (const f of page.frames()) if (await f.title().catch(() => '') === t && f !== page.mainFrame()) { hit = f; return true; } return false; }).toBe(true); return hit; };
-  const a = await frameTitled('a');
+}
+
+test('switch on, a host per site: two sites cannot reach each other', async ({ page }) => {
+  const a = await twoSites(page, 'sites');
   await a.locator('#b').click();
-  const b = await frameTitled('b');
-  const r = await b.evaluate(() => {
-    const t = (fn) => { try { return fn(); } catch (e) { return 'blocked'; } };
-    const other = () => { for (let i = 0; i < window.parent.frames.length; i++) { try { const s = window.parent.frames[i].secret; if (s && s !== window.secret) return s; } catch (_) {} } return 'none'; };
-    new BroadcastChannel('c').postMessage('from-b');
-    return { siblings: t(other), named: t(() => { const w = window.open('', 'a'); return w && w.secret ? w.secret : 'none'; }), app: t(() => window.parent.document.title) };
-  });
+  const b = await titled(page, 'b');
+  const r = await b.evaluate(probe);
+  await page.waitForTimeout(300);
+  r.broadcast = await a.evaluate(() => window.heard || 'none');
+  expect(r).toEqual({ siblings: 'none', named: 'none', parent: 'blocked', app: 'blocked', storage: 'none', idb: 'none', broadcast: 'none' });
+  const host = (f) => new URL(f.url()).host, hostA = host(a);
+  expect(hostA).toMatch(/^[a-z2-7]{12}\.localhost:/);
+  expect(host(b)).not.toBe(hostA);
+  // the labels are stable and name nothing
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('limitless:isolabels:v1'))))).toEqual(expect.arrayContaining(['https:a.test', 'https:b.test']));
+});
+
+test('switch on, a host per site: a site keeps one host with its subdomains, and across visits', async ({ page }) => {
+  const a = await twoSites(page, 'sites');
+  const host = (f) => new URL(f.url()).host, hostA = host(a);
+  await expect.poll(async () => (await Promise.all(page.frames().map((f) => f.evaluate(() => window.secret).catch(() => '')))).includes('inner-secret'), { message: 'the same-site frame loads' }).toBe(true);
+  await a.locator('#www').click();
+  const www = await titled(page, 'www');
+  expect(host(www)).toBe(hostA);
+  expect(await www.evaluate(() => document.body.appendChild(document.createElement('iframe')).contentWindow.localStorage.getItem('mine'))).toBe('a-data');
+  await page.reload();
+  await expect(page.locator('#url')).toBeVisible();
+  await page.evaluate(TWO);
+  await page.evaluate(() => window.LB_go('https://a.test/'));
+  expect(host(await titled(page, 'a'))).toBe(hostA);
+});
+
+test('switch on, a host per site: a sign-in popup still answers its opener', async ({ page }) => {
+  const a = await twoSites(page, 'sites');
+  await a.locator('#idp').click();
+  await expect.poll(() => a.evaluate(() => window.token || '')).toBe('signed-in');
+});
+
+test('switch on, one view host: two sites still reach each other (needs a host per site)', async ({ page }) => {
+  const a = await twoSites(page, true);
+  await a.locator('#b').click();
+  const b = await titled(page, 'b');
+  const r = await b.evaluate(probe);
   await page.waitForTimeout(300);
   r.broadcast = await a.evaluate(() => window.heard || 'none');
   console.log(JSON.stringify(r));
-  expect(r.app).toBe('blocked');
-  expect(r).toMatchObject({ siblings: 'a-secret', broadcast: 'from-b' });
+  expect(r).toMatchObject({ siblings: 'a-secret', app: 'blocked', storage: 'a-data', broadcast: 'from-b' });
 });
 
 // Fails without the number check in the box model view, with the switch off as well: a page's message went into the app's markup.
 test('the inspector box view takes numbers only from a page', async ({ page }) => {
+  test.skip(!!process.env.LB_E2E_FEATURES, 'with the switch on the inspector reads no page');
   await open(page, false);
   const html = await page.evaluate(async () => {
     const tab = document.querySelector('.elem-tab[data-tab="box"]');
@@ -193,4 +261,76 @@ test('the inspector box view takes numbers only from a page', async ({ page }) =
   });
   expect(html).toContain('margin');
   expect(html).not.toContain('<img');
+});
+
+// ── What the app used to do by reading the page's document ──────────────────────────────────────────
+const serve = (body, type = 'text/html') => `window.LB_net.curl.fetch = async () => { const bytes = ${typeof body === 'string' && type === 'text/html' ? 'new TextEncoder().encode(' + JSON.stringify(body) + ')' : 'Uint8Array.from(atob(' + JSON.stringify(body) + '), (c) => c.charCodeAt(0))'}; return { status: 200, headers: new Headers({ 'content-type': '${type}' }), arrayBuffer: async () => bytes.buffer.slice(0) }; };`;
+const frameWith = async (page, fn, arg) => {
+  let hit;
+  await expect.poll(async () => { for (const f of page.frames()) if (f !== page.mainFrame() && await f.evaluate(fn, arg).catch(() => false)) { hit = f; return true; } return false; }, { timeout: 20000 }).toBe(true);
+  return hit;
+};
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF').toString('base64');
+
+test('switch on: the PDF viewer draws, with its own files and icons', async ({ page }) => {
+  const errors = [];
+  await open(page, true);
+  page.on('console', (m) => { if (/CORS|blocked by|Failed to load/.test(m.text())) errors.push(m.text()); });
+  await page.evaluate(serve(PDF, 'application/pdf'));
+  await page.evaluate(() => window.LB_go('https://a.test/x.pdf'));
+  const f = await frameWith(page, () => !!document.querySelector('canvas') && document.querySelector('canvas').width > 0);
+  await expect.poll(() => f.evaluate(async () => (await document.fonts.load('900 16px "Font Awesome 6 Free"')).length)).toBeGreaterThan(0);
+  expect(errors.filter((e) => /pdf|font|webfont/i.test(e))).toEqual([]);
+});
+
+test('switch on: find in page and tab mute work', async ({ page }) => {
+  await open(page, true);
+  await page.evaluate(serve('<html><head><title>w</title></head><body>needle hay needle<audio id="a"></audio></body></html>'));
+  await page.evaluate(() => window.LB_go('https://a.test/'));
+  const f = await frameWith(page, () => document.title === 'w');
+  await page.keyboard.press('Control+f');
+  await page.locator('#findInput').fill('needle');
+  await expect.poll(() => f.evaluate(() => document.querySelectorAll('mark.lb-find-hl').length)).toBe(2);
+  const tab = page.locator('.tab[data-tab-id]').first();
+  await tab.click({ button: 'right' });
+  await page.getByText('Mute Tab', { exact: true }).click();
+  await expect.poll(() => f.evaluate(async () => { const v = document.body.appendChild(document.createElement('video')); v.dispatchEvent(new Event('play')); return v.muted; })).toBe(true);
+});
+
+// Split view (the Zen look's tab menu) puts another tab's built page into a second frame, which is all this does.
+test('switch on: split view shows two isolated pages', async ({ page }) => {
+  await open(page, 'sites');
+  const first = await page.evaluate(() => document.getElementById('frame').src);
+  await page.evaluate(serve('<html><head><title>w2</title></head><body>two</body></html>'));
+  await page.evaluate(() => window.LB_go('https://c.test/'));
+  await frameWith(page, () => document.title === 'w2');
+  await page.evaluate((u) => { document.getElementById('zenSplitFrame').src = u; document.documentElement.classList.add('zen-split-on'); }, first);
+  await expect.poll(async () => (await Promise.all(page.frames().map((x) => x.evaluate(() => document.title).catch(() => '')))).filter((t) => t === 'evil' || t === 'w2').sort()).toEqual(['evil', 'w2']);
+});
+
+for (const on of [true, 'sites']) {
+  test(`switch on (${on === true ? 'one view host' : 'a host per site'}): Reset everything empties what sites stored on the view host`, async ({ page }) => {
+    await open(page, on);
+    await expect(async () => {   // the frame can still be mounting its document
+      const f = await pageFrame(page);
+      await f.evaluate(() => new Promise((done) => { const raw = document.body.appendChild(document.createElement('iframe')).contentWindow; raw.localStorage.setItem('mine', 'x'); raw.indexedDB.open('mine').onsuccess = (e) => { e.target.result.close(); done(); }; }));
+    }).toPass();
+    await page.evaluate(() => window.LB_iso.wipe());
+    await (await pageFrame(page)).evaluate(() => { window.__old = 1; });
+    await page.evaluate((u) => window.LB_go(u), SITE + '/');
+    const again = await frameWith(page, () => document.title === 'evil' && window.__ran === 1 && !window.__old);
+    expect(await again.evaluate(async () => { const raw = document.body.appendChild(document.createElement('iframe')).contentWindow; return [raw.localStorage.getItem('mine'), (await raw.indexedDB.databases()).some((d) => d.name === 'mine')]; })).toEqual([null, false]);
+  });
+}
+
+test('switch on: a tab with typed text is not put to sleep', async ({ page }) => {
+  await open(page, true);
+  await page.evaluate(serve('<html><head><title>w</title></head><body><input id="i"></body></html>'));
+  await page.evaluate(() => window.LB_go('https://a.test/'));
+  const f = await frameWith(page, () => document.title === 'w');
+  await f.locator('#i').fill('typed');
+  await page.waitForTimeout(200);
+  await page.locator('#newTab').click();
+  await expect.poll(() => page.evaluate(() => window.LB_sleep.state()[0].dirty)).toBe(true);
+  expect(await page.evaluate(() => window.LB_sleep.run(Date.now() + 3600000, 10))).toBe(0);
 });
