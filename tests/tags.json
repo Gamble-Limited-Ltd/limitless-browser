@@ -123,6 +123,7 @@
   "ui-cards-keys.spec.js": ["ui"],
   "sites114.spec.js": ["rewrite"],
   "two-windows.spec.js": ["core"],
+  "games115.spec.js": ["core", "rewrite", "images"],
   "checks-115.spec.js": [
    "botcheck"
   ],
