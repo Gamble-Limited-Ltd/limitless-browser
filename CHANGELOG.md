@@ -20,6 +20,7 @@ All of these are built but not switched on yet, except the Sync fix.
 - Sites that read XML answers now get them.
 - Sites now see their own picture addresses instead of Limitless's internal ones.
 - Sending on a live connection before it is open now fails the way it does in Chrome, instead of silently losing the message.
+- A menu opened again right after it closed, such as two quick right-clicks, no longer closes itself.
 - Typing quickly in the command bar right after opening a new tab no longer sends the letters to the search box behind it.
 
 ## 1.14.1
