@@ -2478,7 +2478,7 @@ ${rpBtn}
             };
             window.LB_warm = lbWarm;
             // open the small stores once the app is idle, so the first navigation does not pay for creating them
-            setTimeout(() => { try { if (lbPcOn()) { lbPageKV.count(); lbRwKV.count(); } } catch (_) {} }, 2500);
+            setTimeout(() => { try { if (lbPcOn()) lbPageKV.count(); if (lbRwPersistOn()) lbRwKV.count(); } catch (_) {} }, 2500);   // the rewrite store is on without the page cache: unopened, the first scripts after every start were rewritten again
             window.addEventListener('online', () => lbWarm.run());
             lbWarm.start();
             (function wireSleepSetting() {
@@ -5060,6 +5060,7 @@ ${rpBtn}
                         const grid = el('div', 'lb-pl-grid');
                         for (const t of LB_TIERS) {
                             const c = cat[t]; if (!c) continue;
+                            const held = p.paidTier || p.tier; // a trial raises p.tier but is not a plan
                             const card = el('div', 'lb-pl-card' + (p.tier === t ? ' now' : '') + (t === 'prime' ? ' feat' : '')); card.dataset.tier = t;
                             if (t === 'prime') card.appendChild(el('span', 'lb-pl-flag', 'Best for most'));
                             const hd = el('div', 'lb-pl-hd'); hd.append(plMark(t), el('h3', '', TIER_NAME[t]));
@@ -5074,8 +5075,8 @@ ${rpBtn}
                             if (c.videoMaxP > 0) add('Video up to ' + c.videoMaxP + 'p');
                             if (c.devices > 0) add(c.devices + (c.devices === 1 ? ' device' : ' devices'));
                             const go = el('button', 'lb-pl-btn lb-pl-go', ''); go.type = 'button';
-                            if (p.tier === t) { go.textContent = 'Your plan'; go.disabled = true; }
-                            else if (rank[t] < rank[p.tier || 'ordinal']) { go.textContent = 'Included'; go.disabled = true; }
+                            if (held === t) { go.textContent = 'Your plan'; go.disabled = true; }
+                            else if (rank[t] < rank[held || 'ordinal']) { go.textContent = 'Included'; go.disabled = true; }
                             else if (!p.plansOpen) { go.textContent = 'Not open yet'; go.disabled = true; }
                             else { const on = S.tier === t; go.textContent = on ? 'Picked' : 'Pick ' + TIER_NAME[t]; go.setAttribute('aria-pressed', String(on)); go.onclick = () => { set({ tier: t }); const f = document.getElementById('lbPlansRequest'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
                             const pr = el('div', 'lb-pl-pr'), ln = plLaunch(me, t, S.months);
@@ -5092,6 +5093,14 @@ ${rpBtn}
                     return wrap;
                 }
                 // Values the catalog lacks are shown as "Varies, not promised" (neutral), never invented.
+                // Opening day: a Labs row only once plans are open and labs.json holds something a listed plan may try today.
+                function labsRow(me) {
+                    const f = window.LB_features, list = window.LB_labsList || {}, fixed = window.LB_labsFixed || [], rank = { ordinal: 0, cardinal: 1, prime: 2, executive: 3 };
+                    if (!(me.plan || {}).plansOpen || f.labs !== true) return [];
+                    const open = Object.keys(list).filter((k) => { const l = list[k]; return l && l.soon !== true && fixed.indexOf(k) < 0 && (k !== 'lockdown' || f.frameNet === true) && !(Date.parse(l.execOnlyUntil) > Date.now()); });
+                    const has = (t) => open.some((k) => rank[t] >= (rank[list[k].minTier] ?? 3));
+                    return has('prime') ? [['Labs', (t) => (has(t) ? 'New features, early' : 'Not included')]] : [];
+                }
                 function lbPlansTable(me) {
                     const cat = (me.plan || {}).catalog || {}, V = 'Varies, not promised';
                     const T = LB_TIERS.filter((t) => cat[t]);
@@ -5111,6 +5120,7 @@ ${rpBtn}
                         ['Membership'],
                         ['Certificate', (t) => (t === 'ordinal' ? 'Member card only' : 'Certificate of membership')],
                         ['Themes', (t) => (t === 'ordinal' ? 'Free themes' : t === 'cardinal' ? 'Plus Ink blue and Silver' : 'Plus Garnet and Crimson and platinum')],
+                        ...labsRow(me),
                         ['Trial', (t) => (t === 'ordinal' ? 'Try Cardinal for 24 hours' : t === 'cardinal' ? 'Try Prime for 24 hours' : 'Not needed')]
                     ];
                     const wrap = el('div', 'lb-pl-tw'); wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', 'Plan comparison');
@@ -5242,7 +5252,7 @@ ${rpBtn}
                     const form = el('form', 'lb-pl-form'); form.id = 'lbPlansRequest';
                     form.appendChild(el('h2', '', 'Ask for a plan'));
                     const order = ['ordinal', 'cardinal', 'prime', 'executive'];
-                    const higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.tier));
+                    const higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.paidTier || p.tier)); // a trial is not a plan
                     if (!p.plansOpen) { form.appendChild(el('p', 'lb-wn-state', 'Plans are not open for requests yet.')); return form; }
                     if (!higher.length) { form.appendChild(el('p', 'lb-wn-state', 'You already have the highest plan you can ask for.')); return form; }
                     if (open && !plEditing) { form.appendChild(el('p', 'lb-wn-state', 'You have a request open. Change or cancel it in the card above to send a new one.')); return form; }
@@ -5311,7 +5321,7 @@ ${rpBtn}
                 }
                 function lbPlansRender(root, me, rerender) {
                     const inner = el('div', 'lb-wn-in lb-pl-wide'), open = me.plan && me.plan.plansOpen, p = me.plan || {}, r = p.request;
-                    const order = ['ordinal', 'cardinal', 'prime', 'executive'], higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.tier));
+                    const order = ['ordinal', 'cardinal', 'prime', 'executive'], higher = ['cardinal', 'prime'].filter((t) => order.indexOf(t) > order.indexOf(p.paidTier || p.tier)); // a trial is not a plan
                     const S = { tier: plEditing && r && higher.includes(r.tier) ? r.tier : higher.includes('prime') ? 'prime' : higher[0], months: plEditing && r && r.months ? r.months : 12 }, subs = [];
                     const set = (patch) => { Object.assign(S, patch); subs.forEach((f) => f()); };
                     const hero = el('div', 'lb-pl-hero');
@@ -6237,6 +6247,16 @@ ${rpBtn}
                 // the error card the shown page is, if it is one (read from the card itself, so a retry that replaces it clears this)
                 card() {
                     try { const c = frame.contentDocument.querySelector('[data-lb-card]'); return c ? { title: String(c.querySelector('h1').textContent).slice(0, 120), code: String(c.dataset.lbCard).slice(0, 80), at: Number(c.dataset.lbAt) } : null; } catch (_) { return null; }
+                },
+                // bench only: what tab `id` shows, to tell a check page from the site. null when it is not the shown tab or cannot be read
+                page(id) {
+                    try {
+                        const d = frame.contentDocument; if (activeTabId !== id || !d || !d.body) return null;
+                        const text = String(d.body.innerText).replace(/\s+/g, ' ').trim(), root = d.documentElement.cloneNode(true);
+                        root.querySelectorAll('script[data-lb-injected], style').forEach((e) => e.remove());
+                        // the app's own check detector on the built page (status and server header are not kept, so it is asked about its markers)
+                        return { title: String(d.title || '').slice(0, 120), text: text.slice(0, 1500), len: text.length, bot: !!(window.LB_botCheck && window.LB_botCheck(403, root.outerHTML, { server: 'cloudflare' })) };
+                    } catch (_) { return null; }
                 },
                 info() {
                     let title = '', text = '';
@@ -8675,6 +8695,7 @@ try {
   _LbURL.revokeObjectURL = _OrigURL.revokeObjectURL.bind(_OrigURL);
   _LbURL.canParse       = _OrigURL.canParse ? _OrigURL.canParse.bind(_OrigURL) : undefined;
   Object.setPrototypeOf(_LbURL, _OrigURL);
+  _LbURL.prototype = _OrigURL.prototype;   // else new URL(x) instanceof URL is false and polyfills replace URL
   try { window.URL = _LbURL; } catch {}
 } catch {}
 // ───────────────────────────────────────────────────────────────────────────
@@ -9315,6 +9336,7 @@ SafeURL.createObjectURL = OrigURL.createObjectURL.bind(OrigURL);
 SafeURL.revokeObjectURL = OrigURL.revokeObjectURL.bind(OrigURL);
 SafeURL.prototype = OrigURL.prototype;
 SafeURL.toString = OrigURL.toString.bind(OrigURL);
+Object.setPrototypeOf(SafeURL, OrigURL);   // URL.canParse, URL.parse (GitHub, Spotify)
 window.URL = SafeURL;
 window.webkitURL = SafeURL;
 
@@ -9503,11 +9525,12 @@ this.removeAttribute('data-srcset-loading'); }, configurable: true }); });
 // clobbering it would overwrite their real lazy URL), then let the
 // MutationObserver + processEl() route them through the proxy once they land
 // in the real document, exactly like any other lazy image.
+const _ihSetNative = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML').set;   // the setter below calls this function: writing the template through it would recurse until the stack is full
 function _sanitizeMediaHTML(html) {
   if (!html || !(LB_RWGAPS ? /<(img|video|audio|source|iframe|link)[\\s>\\/]/i : /<(img|video|audio|source|iframe)\b/i).test(html)) return html;
   try {
     const tpl = document.createElement('template');
-    tpl.innerHTML = html;
+    _ihSetNative.call(tpl, html);
     tpl.content.querySelectorAll('img,video,audio,source').forEach(el => {
       ['src', 'poster'].forEach(attr => {
         const v = el.getAttribute(attr);
@@ -13012,6 +13035,7 @@ _VIEWER_DL_JS +
             // body of script/style/textarea/title. What is not complete yet is left in the rest (index returned), so a tag split across
             // chunks is never rewritten or written half done. At the end of the stream (last) the rest goes out as it is.
             const LB_TNAME = /<(\/?)([a-zA-Z][^\s/>]*)/y, LB_TEND = /(?:"[^"]*"|'[^']*'|[^'">])*>/y;
+            let lbStreamKept = null;   // { url, r }: the whole answer a fallen-back stream already downloaded, for that one next navigation
             let lbStreamOff = '';   // the url whose next navigation must not stream (set by a fallback, once)
             const lbStreamSeen = new Set();   // urls already loaded this session: their files are local, so the complete-document path is faster than streaming
             function lbStreamTok(s, last) {
@@ -13595,7 +13619,9 @@ _VIEWER_DL_JS +
                     const _cmH = (() => { try { return new URL(url).hostname.toLowerCase(); } catch (_) { return ''; } })(), _cm = window.LB_chromeMatch, _cmUse = _cm.useFor(_cmH);
                     if (_cm.on()) _cm.note(_cmH);
                     let r;
-                    try { r = (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
+                    const _kept = method === "GET" && lbStreamKept && lbStreamKept.url === url ? lbStreamKept.r : null;
+                    lbStreamKept = null;
+                    try { r = _kept || (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
                     catch (e) { if (!_cmUse || !_cm.failed(_cmH, e)) throw e; r = await queueFetch(url, opts, PRIORITY.html); _cm.retried(_cmH); }   // BX-4: one automatic retry on the old path
                     _docIn = true;
                     window.__lbPerf.mark('firstBytes');
@@ -13900,7 +13926,6 @@ _VIEWER_DL_JS +
                             kick();
                         };
                         const feed = async (bytes, last) => {
-                            if (bytes) st.bytes.push(bytes);
                             text += bytes ? dec.decode(bytes, { stream: !last }) : (last ? dec.decode() : '');
                             const [toks, at] = lbStreamTok(text, last);
                             st.raw.push(text.slice(0, at)); text = text.slice(at);
@@ -13911,7 +13936,7 @@ _VIEWER_DL_JS +
                             const mk = (l) => { try { return new TextDecoder(l || 'utf-8'); } catch { return new TextDecoder(); } }, lat = new TextDecoder('latin1');
                             while (!dec) {
                                 const { done: dn, value } = await rd.read();
-                                if (value) { held.push(value); heldLen += value.length; total += value.length; sn += lat.decode(value, { stream: true }); }
+                                if (value) { held.push(value); st.bytes.push(value); heldLen += value.length; total += value.length; sn += lat.decode(value, { stream: true }); }
                                 done = dn;
                                 gone();
                                 if (label || done || heldLen >= 1024 || /<\/head\s*>|<body/i.test(sn)) {
@@ -13923,7 +13948,7 @@ _VIEWER_DL_JS +
                             while (!done && !fail) {
                                 const { done: dn, value } = await rd.read();
                                 gone();
-                                if (value) { total += value.length; await feed(value, false); }
+                                if (value) { total += value.length; st.bytes.push(value); await feed(value, false); }
                                 done = dn;
                             }
                             const cl = parseInt(r.headers['content-length'] || '', 10);
@@ -13933,13 +13958,22 @@ _VIEWER_DL_JS +
                             if (fail) throw fail;
                             gone();
                         } catch (e) {
-                            try { rd.cancel().catch(() => { }); } catch { }
                             dropped = true;
                             if (d) { try { d.close(); } catch { } }
+                            // the page only cannot be written as it arrives: finish this download instead of asking the site a second time.
+                            // Not for a check page or a body that broke off: those need a fresh answer.
+                            if (/^streamDoc: (?!check page|short body|tab moved)/.test((e && e.message) || '')) {
+                                try {
+                                    for (;;) { const { done: dn, value } = await rd.read(); gone(); if (value) { total += value.length; st.bytes.push(value); } if (dn) break; }
+                                    const cl = parseInt(r.headers['content-length'] || '', 10);
+                                    if (!(cl > 0 && !r.headers['content-encoding'] && total < cl)) lbStreamKept = { url, r: { status: 200, mime: r.mime, buf: await new Blob(st.bytes).arrayBuffer(), headers: r.headers, finalUrl: url } };
+                                } catch (e2) { if (e2 && e2.name === 'AbortError') e = e2; }
+                            }
+                            try { rd.cancel().catch(() => { }); } catch { }
                             if (e && e.name === 'AbortError') return;
                             log('Stream fallback: ' + ((e && e.message) || e), 'warn');
                             lbStreamOff = url;
-                            try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; }
+                            try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; lbStreamKept = null; }
                             return;
                         }
                         d.close();
@@ -14047,8 +14081,8 @@ _VIEWER_DL_JS +
                     if (window.LB_features.rwGaps === true) doc.querySelectorAll('link[rel~="icon" i], link[rel~="apple-touch-icon" i], link[rel~="apple-touch-icon-precomposed" i], link[rel~="apple-touch-startup-image" i], link[rel~="mask-icon" i], link[rel~="manifest" i], link[rel~="fluid-icon" i], link[rel~="image_src" i]').forEach(l => l.remove());
                     doc.querySelectorAll('link[rel="preconnect"], link[rel="dns-prefetch"], link[rel="prerender"], link[rel="prefetch"], link[rel="modulepreload"]').forEach(l => l.remove());
                     // Any other preload is fetched by the browser from the real URL, outside the relay (Coolmath: 23 images, 4 fonts;
-                    // measured with the profile spec's direct-load counter). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
-                    if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="preload"]').forEach(l => { if ((l.getAttribute('as') || '').toLowerCase() === 'style' && /stylesheet/.test(l.getAttribute('onload') || '')) { l.setAttribute('rel', 'stylesheet'); l.removeAttribute('onload'); } else l.remove(); });
+                    // measured with the profile spec's direct-load counter). Without rel nothing is fetched; the element stays because page code reads it (Spotify: the translations URL). The loadCSS pattern (preload as=style + onload rel swap) becomes the stylesheet it would be.
+                    if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="preload"]').forEach(l => { if ((l.getAttribute('as') || '').toLowerCase() === 'style' && /stylesheet/.test(l.getAttribute('onload') || '')) { l.setAttribute('rel', 'stylesheet'); l.removeAttribute('onload'); } else l.removeAttribute('rel'); });
                     // features.noPrefetch: also drop a preload of another page (as=document) and Speculation Rules (the browser would
                     // prefetch or prerender pages the member never opens). Preloads of css, font, script and image stay.
                     if (window.LB_features.noPrefetch !== false) doc.querySelectorAll('link[rel~="prefetch"], link[rel~="prerender"], link[rel~="preload"][as="document"], script[type="speculationrules"]').forEach(l => l.remove());

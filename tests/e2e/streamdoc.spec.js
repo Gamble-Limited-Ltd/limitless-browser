@@ -140,7 +140,8 @@ test('an iframe makes the stream hand over to the complete-document path', async
   await go(page);
   await waitText(page, '#p');
   await page.waitForTimeout(800);
-  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(2);
+  expect(await page.evaluate(() => document.getElementById('frame').src)).toMatch(/^blob:/);
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);   // handed over with the bytes already here
 });
 
 test('with the switch off the old path runs: one request, a blob document', async ({ page, context }) => {
@@ -300,4 +301,21 @@ test('a page that cannot stream: one clock for both tries, and loaded never come
   expect(runs).toHaveLength(1);
   expect(runs[0].load).toBeGreaterThanOrEqual(runs[0].shown);
   expect(runs[0].shown).toBeGreaterThan(400);   // the first try counts: the member waited for it
+});
+
+test('a page that cannot stream is downloaded once: the normal load uses the bytes already here', async ({ page, context }) => {
+  const { errors } = await setup(page, context);
+  const body = ['<!doctype html><html><head><title>once é</title><!--' + 'x'.repeat(20000) + '-->', '<noscript>n</noscript></head><body><h1 id="a">é</h1>', '<p id="p">end</p></body></html>'];
+  await page.evaluate(([o, chunks]) => {
+    __respond(o + '/', { headers: { 'content-type': 'text/html; charset=utf-8' }, gap: 200, chunks });
+    __respond(o + '/cut', { headers: { 'content-type': 'text/html', 'content-length': '99999' }, gap: 50, chunks });
+  }, [O, body]);
+  await go(page);
+  await waitText(page, '#p');
+  expect(await page.evaluate(() => window.__fdoc().querySelector('#a').textContent)).toBe('é');
+  expect(await page.evaluate((o) => window.__net.calls[o + '/'], O)).toBe(1);
+  // a body that ended early is not trusted: ask again, as before
+  await page.evaluate((o) => { window.LB_go(o + '/cut'); }, O);
+  await page.waitForFunction((o) => window.__net.calls[o + '/cut'] >= 2, O, { timeout: 15000 });
+  expect(errors).toEqual([]);
 });

@@ -47,6 +47,7 @@ services:
       PORT: "8080"
       HOST: 0.0.0.0
       RELAY_URL: ws://relay:4000/
+      WISP_LEAN: "0"   # EN-8 A: whole DATA frames skip the WebSocket parse; "1" only after a load test on the VPS
       BUILD_SHA: ${GATE_SHA:-dev}
     networks: [box_front, box_relay, box_cert]
     read_only: true

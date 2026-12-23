@@ -62,3 +62,81 @@ test('the bench tab starts one navigation per load', async ({ page }) => {
   expect(await page.evaluate(() => window.__lbPerf.runs.slice(window.__n0).filter((r) => r.url === 'https://one.fx.test/').length)).toBe(1);
   expect(await page.evaluate(() => window.__count(/one\.fx\.test\/$/))).toBe(1);
 });
+
+// 2026-12-22 on the Chromebook: reddit.com and khanacademy.org "loaded" in 0.3 s with a handful of requests. Those were check pages.
+test('a check page is labelled and carries no time; a real page and a tiny unlisted page are timed', async ({ page }) => {
+  await page.route('**/_lb/admin/api/whoami', (r) => r.fulfill(json({ owner: true, version: 'abc1234', stepup: false })));
+  const posts = [];
+  await page.route('**/_lb/bench', (r) => { posts.push(JSON.parse(r.request().postData())); return r.fulfill(json({ ok: true })); });
+  await setup(page);
+  await page.evaluate((lim) => {
+    const doc = (title, body) => ({ headers: { 'content-type': 'text/html' }, body: '<html><head><title>' + title + '</title></head><body>' + body + '</body></html>' });
+    const scripts = Array.from({ length: 8 }, (_, i) => '<script src="https://www.desmos.com/s' + i + '.js"></script>').join('');
+    for (let i = 0; i < 8; i++) window.__respond('https://www.desmos.com/s' + i + '.js', { headers: { 'content-type': 'text/javascript' }, body: 'void 0;' });
+    window.__respond('https://www.khanacademy.org/', doc('Client Challenge', '<p>Please wait.</p>'));
+    window.__respond('https://www.reddit.com/', doc('', '<p>loading</p>'));
+    window.__respond('https://www.desmos.com/calculator', doc('Desmos', '<p>calc</p>' + scripts));   // little text, many requests
+    window.__respond('https://kahoot.com/', doc('Kahoot', '<p>' + 'Make learning awesome. '.repeat(60) + '</p>'));   // few requests, much text
+    window.__respond('https://example.com/', doc('Example Domain', '<h1>Example Domain</h1>'));
+    window.LB_benchSites = ['https://www.khanacademy.org/', 'https://www.reddit.com/', 'https://www.desmos.com/calculator', 'https://kahoot.com/', 'https://example.com/'];
+    window.LB_benchLimits = lim;
+    window.LB_benchNative = async () => ({ firstBytes: 55 });
+  }, FAST);
+  await page.evaluate(() => window.LB_go('limitless://bench'));
+  await page.locator('#lbBenchQuick').click();
+  await expect(page.locator('#lbBench')).toContainText('Results sent', { timeout: 60000 });
+  const rows = posts[posts.length - 1].rows;
+  for (const k of ['cold', 'warm']) {
+    expect(rows[0][k].shown).toBe('check page');
+    expect(rows[0][k].load).toBe('check page');
+    expect(rows[1][k].shown).toBe('check page?');
+    expect(rows[1][k].load).toBe('check page?');
+    for (const i of [2, 3, 4]) expect(typeof rows[i][k].shown, rows[i].site + ' ' + JSON.stringify(rows[i][k].diag.check)).toBe('number');
+  }
+  expect(typeof rows[0].cold.diag.check.shown).toBe('number');   // the raw time is kept for reading, outside the numbers
+  await expect(page.locator('#lbBench .lb-bench-row').nth(1)).toContainText('check page?');
+  const code = (await page.locator('#lbBenchCodeText').textContent()).trim();
+  const { decode, rows: lines } = await import('../../scripts/kit-decode.mjs');
+  const text = lines(decode(code));
+  expect(text.find((l) => l.startsWith('khanacademy.org'))).toContain('cold check page, not timed | warm check page, not timed');
+  expect(text.find((l) => l.startsWith('reddit.com'))).toContain('cold check page?, not timed');
+});
+
+test('Games only and Check only run just that part of the Full test, and the code carries it', async ({ page }) => {
+  await page.route('**/_lb/admin/api/whoami', (r) => r.fulfill(json({ owner: true, version: 'abc1234', stepup: false })));
+  const posts = [];
+  await page.route('**/_lb/bench', (r) => { posts.push(JSON.parse(r.request().postData())); return r.fulfill(json({ ok: true })); });
+  await setup(page);
+  await page.evaluate((lim) => {
+    const doc = { headers: { 'content-type': 'text/html' }, body: '<html><head><title>game</title></head><body><h1>game</h1></body></html>' };
+    window.__respond('https://www.coolmathgames.com/0-2048', doc);
+    window.__respond('https://check.fx.test/', doc);
+    window.LB_benchChecks = ['https://check.fx.test/'];
+    window.LB_benchLimits = lim;
+    window.LB_game_was = window.LB_features.gameMode;
+  }, FAST);
+  await page.evaluate(() => window.LB_go('limitless://bench'));
+  const { decode, rows: lines } = await import('../../scripts/kit-decode.mjs');
+  const code = async () => lines(decode((await page.locator('#lbBenchCodeText').textContent()).trim()));
+
+  await page.getByRole('button', { name: 'Games only' }).click();
+  await expect(page.locator('#lbBenchBar')).toContainText('Results sent', { timeout: 30000 });
+  let fin = posts[posts.length - 1];
+  expect([fin.kind, fin.mode, fin.switchTested, fin.rows.length, fin.memory, fin.humanCheck]).toEqual(['final', 'games', 'none', 0, null, null]);
+  expect(fin.game.on).toHaveProperty('medianFps');
+  expect(posts.map((p) => p.kind)).toEqual(['partial', 'final']);
+  expect((await code()).join('\n')).toMatch(/games only[\s\S]*Game mode on: fps/);
+  expect(await page.evaluate(() => window.LB_features.gameMode === window.LB_game_was)).toBe(true);
+
+  await page.locator('#lbBenchDone').click();
+  await page.evaluate(() => { window.LB_benchLimits = { ...window.LB_benchLimits, checkSeen: 3000, checkMs: 3000 }; });
+  await page.getByRole('button', { name: 'Check only' }).click();
+  await expect(page.locator('#lbBenchSkip')).toBeVisible();
+  await expect(page.locator('#lbBenchBar')).toContainText('click it once');
+  await page.locator('#lbBenchSkip').click();
+  await expect(page.locator('#lbBenchBar')).toContainText('Results sent', { timeout: 30000 });
+  fin = posts[posts.length - 1];
+  expect([fin.mode, fin.rows.length, fin.game]).toEqual(['human', 0, null]);
+  expect(fin.humanCheck.tried).toHaveLength(1);
+  expect((await code()).join('\n')).toMatch(/check only[\s\S]*Human check: none shown on 1 site\(s\) \(skipped\)/);
+});

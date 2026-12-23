@@ -496,3 +496,32 @@ test('request card without discount or friend shows neither line', async ({ page
   await expect(page.locator('#lbPlansReqCard')).not.toContainText('Bring a friend');
   await expect(page.locator('#lbPlansReqCard')).not.toContainText('Launch price');
 });
+
+test('a running trial does not hide the plan being tried: it can still be asked for', async ({ page }) => {
+  await mock(page, () => baseMe({ tier: 'cardinal', paidTier: 'ordinal', trial: { tier: 'cardinal', endsAt: Date.now() + DAY } }));
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go')).toHaveText('Pick Cardinal');
+  await page.locator('.lb-pl-card[data-tier="cardinal"] .lb-pl-go').click();
+  await expect(page.locator('#lbPlansSummary')).toContainText('Cardinal, 1 year');
+});
+
+// Opening day: the Labs row appears by itself once labs.json has something that plan may try today and plans are open.
+const labsList = (execOnlyUntil) => ({ zzDemo: { name: 'Demo', text: 'A demo', minTier: 'prime', ...(execOnlyUntil ? { execOnlyUntil } : {}) } });
+for (const [name, list, open, rows] of [
+  ['open to Prime', labsList(), true, 1],
+  ['still in the Executive week', labsList(new Date(Date.now() + DAY).toISOString()), true, 0],
+  ['only "next in line" entries', { zzSoon: { name: 'Soon', text: 'x', soon: true } }, true, 0],
+  ['plans closed', labsList(), false, 0],
+]) {
+  test(`Labs row on the Plans table: ${name}`, async ({ page }) => {
+    await page.route('**/version.json*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 'dev', sha: 'dev', features: { labs: true }, labs: list }) }));
+    await mock(page, () => baseMe({ plansOpen: open }));
+    await boot(page);
+    await openPlans(page);
+    await expect(page.locator('#lbPlansTable')).toBeAttached();
+    const row = page.locator('#lbPlansTable tr', { hasText: 'Labs' });
+    await expect(row).toHaveCount(rows);
+    if (rows) await expect(row.locator('td')).toHaveText(['Not included', 'Not included', 'New features, early']);
+  });
+}
