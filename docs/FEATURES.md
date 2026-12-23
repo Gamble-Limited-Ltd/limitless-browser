@@ -465,6 +465,32 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
 - Limit: `plan.limits.workspaces` from `/_lb/me` (-1 unlimited, fallback 1); over it "New workspace" opens Plans. After a lapse, workspaces past the limit (list order) open but are not renamed or written; leaving one with changed tabs asks first.
 - Sync (SY-1 key `workspaces`): names, tab titles and addresses, never history. A pull changes stored sets only, never open tabs; a deleted key wipes nothing. Test `tests/e2e/bf4-workspaces.spec.js`, `sy1-sync.spec.js`.
 
+## Profiles (BF-6, `features.profiles`, build `LB_FEATURE_PROFILES`, default FALSE; 1.15.0)
+- Separate sets of data on one device. Switcher: menu row under the header and one dialog (`app/ui.js`); data, limits and deleting: `LB_profiles` (`app/main.js`). Switching reloads the app. A window keeps its profile (`sessionStorage limitless:profile:v1`), a new window takes the last used one, a private tab takes the one it was opened from (window name `lb-private-p<n>-`).
+- Profile 1 keeps today's keys exactly (no migration). Profile n: instance prefix `gi_<id>.p<n>:` / `_`, shared raw keys get `:p<n>` (`LB_pk`), page storage `_p<n>_s_<origin>_`. Ids are never reused. Registry `limitless:profiles:v1` `{on,next,last,list:[{id,name,color}]}`; `on` is the last answer of the switch, so switching it off reloads extra-profile windows into profile 1 and keeps their data stored.
+- Limit: `plan.limits.profiles` from `/_lb/me` (-1 unlimited, fallback 1); over it "New profile" opens Plans. After a lapse, profiles past the limit (list order) are locked: Export (favourites and bookmarks) or Delete.
+- Delete asks twice, never the first or the open one, and refuses while another window holds it (Web Lock `lb-profile-<n>`).
+- Sync (SY-1) and cloud game saves (SY-3) are the first profile's only. The gate already stores a `profile` field and counts its caps across profiles; the app sends none yet.
+- With two or more profiles the page runtime (frames, workers, about:blank children) hears and lists only its own profile's storage (`lbPfGuard`). Pages still share the app origin until the isolation work: this is not a wall against a hostile page.
+- Test `tests/e2e/bf6-profiles.spec.js`.
+
+| Store | Per profile or shared | Why |
+|---|---|---|
+| App `localStorage` `gi_<id>:` (favourites, bookmarks, tabs and history, workspaces, settings, search engine, ad block lists and counts, relay choice, sync state and copies, cloud saves state, extension and skin settings, recent sites, autoreport queue) | per profile | what a person did and chose |
+| `limitless:cookies:v1`, `limitless:pagels:v1` (two-window ops) | per profile | sign-ins and site data |
+| Page `localStorage`, `sessionStorage`, IndexedDB (`_s_<origin>_`), worker Cache Storage | per profile | site data |
+| IndexedDB `ProxyCache` (page HTTP cache), `LimitlessPages` (page and instant copies), `LimitlessRewrite` | per profile (`gi_<id>.p<n>_`) | shows sites visited |
+| IndexedDB `gust_extensions` (extensions and their storage) | per profile (`gust_extensions-p<n>`) | extensions read pages |
+| `limitless:sitereport:v1`, `limitless:siteusage:v1` | per profile | lists of sites |
+| Cache `lb-docs` (frame documents, swDoc) | marked per profile, deleted with it | page contents; swept daily |
+| Cache `lb-shell-*`, `lb-js` (rewritten scripts by content hash), blocklists, `vendor/` | shared | public files |
+| Service worker | shared | one per origin, holds no data of its own |
+| Theme, tab position and rail, `limitless:inst:v1`, tour, developer mode, install and notice flags | shared | device preferences; auth pages read the theme |
+| Account cache (`limitless:me:v1`, plan notices, day timer, auto Data saver, warm sites switch), admin tab, bench result, download count of the day (`gi_<id>:limitless:dlcount:v1`) | shared | the member's account and plan limits, not the profile's |
+| Downloaded files | shared | they are in the device's Downloads folder; the download list is in memory only |
+| GLL ID session cookie, relay token | shared | one member per browser |
+| Chrome's own HTTP cache (image lane pictures, anything not fetched by the app) | shared | the real browser's; the app cannot list it or clear one profile's part, and deleting a profile leaves it |
+
 ## SY-3 cloud game saves (`features.cloudSaves`, build `LB_FEATURE_CLOUDSAVES`, default false, 1.15.0)
 
 - Code `app/saves.js`, loaded only when the switch is on and `/_lb/me` says the member's plan has `cloudSaves` (gate setting

@@ -453,3 +453,19 @@ html[data-lb-tabs="side"][data-lb-rail-min][data-lb-theme]:not([data-skin]) #lbW
 .lb-ws-go[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--ac); }
 .lb-ws-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-ws-s { font-size: 11.5px; color: var(--tx2); }
+
+/* BF-6 profiles: a colour dot; the dialog reuses the workspaces rows. */
+.lb-pf-dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 50%; margin-right: 7px; background: var(--ac); }
+.lb-mi .lb-pf-dot { margin: 0 3px; }
+.lb-pf-dot[data-c="1"], #lbMenuBtn[data-pf="1"]::after { background: var(--lb-blue); }
+.lb-pf-dot[data-c="2"], #lbMenuBtn[data-pf="2"]::after { background: var(--lb-crim); }
+.lb-pf-dot[data-c="3"], #lbMenuBtn[data-pf="3"]::after { background: var(--lb-gold); }
+.lb-pf-dot[data-c="4"], #lbMenuBtn[data-pf="4"]::after { background: var(--lb-silver2); }
+#lbMenuBtn[data-pf] { position: relative; }
+#lbMenuBtn[data-pf]::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 7px; height: 7px; border-radius: 50%; }
+#lbMenuBtn[data-pf="0"]::after { background: var(--ac); }
+.lb-pf-form { display: grid; gap: 12px; }
+.lb-pf-colours { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; border: 0; }
+.lb-pf-colours label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+#lbPf .lb-ws-go[aria-disabled="true"] { cursor: default; color: var(--tx2); }
+@media (max-width: 480px) { #lbPf .lb-ws-row { flex-wrap: wrap; } #lbPf .lb-ws-go { flex-basis: 100%; } }

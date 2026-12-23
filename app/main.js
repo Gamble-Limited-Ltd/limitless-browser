@@ -173,7 +173,29 @@
                 _INST_ID = 'gi_fallback';
             }
 
-            const _LS_PFX = _INST_ID + ':';
+            // ── BF-6 Profiles (features.profiles, off) ─────────────────────────
+            // Profile 1 keeps today's keys exactly. Profile n adds '.pn' to the instance prefix, ':pn' to the shared un-prefixed
+            // stores (LB_pk) and uses '_pn_s_' for page storage. Chosen before anything is read: per window (sessionStorage),
+            // a new window takes the last used one, the private window takes the one it was opened from (its name). The switch
+            // arrives later with version.json; registry.on remembers its last answer (LB_profiles.boot).
+            const LB_PF_KEY = 'limitless:profiles:v1', LB_PF_WIN = 'limitless:profile:v1';
+            const lbPfRead = () => { try { const r = JSON.parse(localStorage.getItem(LB_PF_KEY)); return r && Array.isArray(r.list) && r.list.every((p) => p && Number.isInteger(p.id)) ? r : null; } catch (_) { return null; } };
+            const LB_PROFILE = (() => {
+                const r = /^https?:$/.test(location.protocol) ? lbPfRead() : null;
+                if (!r || r.on !== true) return 1;
+                let n = 1;
+                try { n = Number(window.LB_PRIVATE ? (/^lb-private-p(\d+)-/.exec(window.name) || [])[1] || 1 : sessionStorage.getItem(LB_PF_WIN) || r.last) || 1; } catch (_) {}
+                if (!r.list.some((p) => p.id === n)) n = 1;
+                try { sessionStorage.setItem(LB_PF_WIN, String(n)); } catch (_) {}
+                return n;
+            })();
+            window.LB_profile = LB_PROFILE;
+            window.LB_pk = (k) => (LB_PROFILE > 1 ? k + ':p' + LB_PROFILE : k);
+            const LB_PAGE_PFX = LB_PROFILE > 1 ? '_p' + LB_PROFILE + '_s_' : '_s_';
+            // Page storage needs the extra guard only when there is another profile's data to keep apart.
+            const lbPfMany = () => { const r = lbPfRead(); return !!(r && r.on === true && r.list.length > 1); };
+
+            const _LS_PFX = _INST_ID + (LB_PROFILE > 1 ? '.p' + LB_PROFILE : '') + ':';
 
             // Namespaced wrapper – all outer-shell code uses `ls` instead of `localStorage`
             const ls = {
@@ -204,7 +226,7 @@
             };
 
             // Per-instance IndexedDB name prefix (used for ProxyCache)
-            const _IDB_PFX = _INST_ID + '_';
+            const _IDB_PFX = _LS_PFX.slice(0, -1) + '_';
             // ─────────────────────────────────────────────────────────────────
             // Element viewer highlight fix
             function highlightElementInPage(selector) {
@@ -824,6 +846,38 @@
             // feature can be turned off on the server without shipping code. Missing file (file://, dev, offline) or
             // missing keys keep the defaults, which are all on. Read once at boot; consulted at use time.
 
+// BF-6: stringified into page frames and their workers once there is more than one profile. pfx: this profile's prefix for this
+// site; n: the profile; top: the frame whose stores a child frame shares. A page hears and lists only this profile's storage.
+// shortcut: pages still share the app origin, so this covers the page runtime's APIs only; real walls come with origin isolation.
+function lbPfGuard(g, pfx, n, top) {
+  if (g.__lbPf) return;
+  const def = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: true }); } catch (e) {} };
+  def(g, '__lbPf', true);
+  const OTHER = /^(_p\d+_|gi_[^._]+\.p\d+_|gust_extensions-p)/;
+  const mine = (name) => (n > 1 ? String(name).startsWith(pfx) : !OTHER.test(String(name)));
+  const bare = (name) => (String(name).startsWith(pfx) ? String(name).slice(pfx.length) : String(name));
+  if (g.document) g.addEventListener('storage', (e) => { if (e.key !== null && !String(e.key).startsWith(pfx)) e.stopImmediatePropagation(); }, true);
+  const idb = g.indexedDB, list = idb && idb.databases && idb.databases.bind(idb);
+  if (list) def(idb, 'databases', () => list().then((l) => l.filter((d) => mine(d.name)).map((d) => ({ name: bare(d.name), version: d.version }))));
+  if (top) { def(g, 'localStorage', top.localStorage); def(g, 'sessionStorage', top.sessionStorage); }   // about:blank children have native stores
+  if (n < 2) return;
+  try { const B = g.BroadcastChannel; if (B) g.BroadcastChannel = class extends B { constructor(c) { super('lbp' + n + ':' + c); } }; } catch (e) {}
+  try { g.navigator.storage.getDirectory = () => Promise.reject(new g.DOMException('Not available in this profile', 'SecurityError')); } catch (e) {}
+  if (g.document) return;   // frames: the page runtime already prefixes IndexedDB and keeps Cache Storage in memory
+  if (idb) {
+    const open = idb.open.bind(idb), del = idb.deleteDatabase.bind(idb);
+    def(idb, 'open', (name, v) => (v === undefined ? open(pfx + name) : open(pfx + name, v)));
+    def(idb, 'deleteDatabase', (name) => del(pfx + name));
+  }
+  const c = g.caches;
+  if (c) {
+    const keys = () => c.keys().then((l) => l.filter(mine).map(bare));
+    const open = (k) => c.open(pfx + k);
+    def(g, 'caches', { open, keys, has: (k) => c.has(pfx + k), delete: (k) => c.delete(pfx + k),
+      match: async (req, o) => { for (const k of await keys()) { const hit = await (await open(k)).match(req, o); if (hit) return hit; } } });
+  }
+}
+
 // BF-5: stringified into private-window page frames and their workers. g: the realm to close. top: the frame whose memory stores a child frame shares.
 function lbPrivGuard(g, top) {
   const no = () => { const r = { onerror: null, onsuccess: null, addEventListener: (t, f) => { if (t === 'error') r.onerror = f; } }; setTimeout(() => { if (r.onerror) r.onerror({ target: r, type: 'error' }); }, 0); return r; };
@@ -837,7 +891,7 @@ function lbPrivGuard(g, top) {
     try { Object.defineProperty(g.document, 'cookie', { get: () => top.document.cookie, set: (v) => { top.document.cookie = v; } }); } catch (e) {}
   } else if (!g.document) def(g, 'caches', undefined);
 }
-            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false, cloudSaves: false, workspaces: false };
+            window.LB_features = { privateTabs: false, uploadFix: false, slowReport: true, h3Relay: false, imgResize: false, ownRelay: false, ownSockets: 6, worker: true, respCache: true, sw: true, pipeline: true, lazyImg: true, tabSleep: true, rewriteCache: true, pageCache: false, warm: false, instantBack: true, noDirect: true, blobScripts: true, errClass: true, deadlines: true, transfer: true, downloads: true, perf: true, compress: true, imgAccept: true, lazyPrefetch: true, noPrefetch: true, dlSplit: true, dlClass: true, pagesFirst: true, videoCap: true, videoFit: false, oneVideo: true, autoSaver: true, dataMeter: true, siteReport: true, videoSock: true, botCard: true, reqHygiene: true, speedCap: true, cssBlobs: true, blocklistYield: true, compactBlocklist: true, memBudget: true, importHelper: true, qPrio: true, errCard: true, ytBlock: true, scriptDedup: true, curlWorker: false, swDoc: false, codeCache: false, imgLane: false, srvRewrite: false, laneCookie: false, pubLane: false, challengeCards: false, popupBridge: true, visibleFirst: false, googleSignin: false, lockdown: false, rwGaps: false, meriyah: true, tokRewrite: false, blobReuse: false, rwPool: false, fontSwap: false, lazyFrames: false, hoverPrefetch: true, liteView: false, checkRetry: false, autoReports: false, healthReports: false, awakeTabs: false, searchPage: false, siteHints: false, cookieHide: false, mediaStream: false, streamDoc: false, instantStart: false, liveBack: false, gameCache: false, gameMode: false, warmSites: false, dailyLists: false, solvableChecks: false, accountPage: false, labs: false, cmdBar: false, fixPacks: false, chromeMatch: false, upFixes: false, upFixes2: false, memTrim: false, offlineHome: false, httpCache2: false, stallRescue: false, adHide: false, frameNet: false, screens2: false, secureChecks: false, cloudSaves: false, workspaces: false, profiles: false };
             window.LB_access = 'pending';   // 'ok' | 'signin' | 'invite' | 'offline'
             // EN-11: the offline home may show only on a device that had a good signed-in boot. limitless:offhome:v1 = {on} is written on
             // each ok boot (on = the switch value then, because version.json is gated and unreachable offline) and removed, together with the
@@ -893,7 +947,7 @@ function lbPrivGuard(g, top) {
                         for (const k of ['tabSleep', 'rewriteCache', 'pageCache', 'warm', 'instantBack', 'noDirect', 'blobScripts', 'errClass', 'deadlines', 'transfer', 'downloads', 'perf', 'compress', 'imgAccept', 'lazyPrefetch', 'noPrefetch', 'dlSplit', 'dlClass', 'pagesFirst', 'videoCap', 'oneVideo', 'autoSaver', 'dataMeter', 'siteReport', 'videoSock', 'botCard', 'reqHygiene', 'speedCap', 'cssBlobs', 'blocklistYield', 'compactBlocklist', 'memBudget', 'importHelper', 'qPrio', 'errCard', 'ytBlock', 'scriptDedup', 'curlWorker', 'swDoc', 'popupBridge', 'lockdown', 'rwGaps', 'meriyah', 'fontSwap', 'lazyFrames', 'hoverPrefetch', 'liteView', 'slowReport']) if (k in f) window.LB_features[k] = f[k] !== false && f[k] !== 0;
                         if ('laneCookie' in f) window.LB_features.laneCookie = f.laneCookie === true;
                         if ('imgLane' in f) window.LB_features.imgLane = f.imgLane === true;   // opt-in: only an explicit true turns the image lane on
-                        for (const k of ['cloudSaves', 'adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'workspaces']) if (k in f) window.LB_features[k] = f[k] === true;
+                        for (const k of ['cloudSaves', 'adHide', 'frameNet', 'h3Relay', 'visibleFirst', 'googleSignin', 'challengeCards', 'tokRewrite', 'blobReuse', 'codeCache', 'pubLane', 'cssImgLate', 'rwPool', 'chunkTasks', 'videoFit', 'srvRewrite', 'imgResize', 'discardRestore', 'cacheKeep', 'checkRetry', 'autoReports', 'awakeTabs', 'searchPage', 'cookieHide', 'siteHints', 'healthReports', 'mediaStream', 'streamDoc', 'instantStart', 'liveBack', 'gameCache', 'gameMode', 'warmSites', 'dailyLists', 'solvableChecks', 'accountPage', 'sync', 'labs', 'cmdBar', 'fixPacks', 'chromeMatch', 'upFixes', 'upFixes2', 'uploadFix', 'memTrim', 'offlineHome', 'httpCache2', 'stallRescue', 'privateTabs', 'screens2', 'secureChecks', 'workspaces', 'profiles']) if (k in f) window.LB_features[k] = f[k] === true;
                         // MB-8 Labs: the list stays inert unless the labs switch is on; the build writes every switch (mostly false), so only a switch on for everyone wins over Labs
                         if (f.labs === true && j.labs && typeof j.labs === 'object') { window.LB_labsList = j.labs; window.LB_labsFixed = Object.keys(f).filter((k) => f[k] === true); }
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
@@ -904,9 +958,110 @@ function lbPrivGuard(g, top) {
             })();
             // BF-5: in the private window everything that writes to the device, reports to the server or loads around the proxy is off.
             window.LB_featuresReady = lbFeaturesLoad.then((f) => {
+                if (LB_PROFILE > 1) f.cloudSaves = false;   // BF-6: cloud saves are the first profile's (app/saves.js reads its '_s_' stores)
                 if (window.LB_PRIVATE) Object.assign(f, { cloudSaves: false, sync: false, healthReports: false, perf: false, noDirect: true, sw: false, swDoc: false, offlineHome: false, instantStart: false, warmSites: false, codeCache: false, pubLane: false, imgLane: false, laneCookie: false, imgResize: false, autoReports: false, siteReport: false, slowReport: false, googleSignin: false, challengeCards: false });
                 return f;
             });
+
+            // ── BF-6 Profiles: names, switching, limits, deleting. The screens are in app/ui.js. ──
+            window.LB_profiles = (function () {
+                const BASE = _INST_ID, NOTE = 'limitless:profile-locked:v1';
+                const read = () => lbPfRead() || { on: true, next: 2, last: 1, list: [{ id: 1, name: 'Main', color: 0 }] };
+                const write = (r) => localStorage.setItem(LB_PF_KEY, JSON.stringify(r));
+                const clean = (name, fallback) => String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 30) || fallback;
+                const on = () => !!(window.LB_features && window.LB_features.profiles === true) && !window.LB_PRIVATE;
+                // Plan numbers come from the gate (-1 = unlimited). null = the plan is not known yet.
+                const limit = () => {
+                    const m = window.LB_member;
+                    if (!m || m.membership !== 'on') return null;
+                    const n = m.plan && m.plan.limits && m.plan.limits.profiles;
+                    return Number.isFinite(n) ? n : 1;
+                };
+                const list = () => {
+                    const max = limit();
+                    return read().list.map((p, i) => ({ id: p.id, name: clean(p.name, 'Profile'), color: p.color | 0, current: p.id === LB_PROFILE, locked: max !== null && max >= 0 && i >= Math.max(1, max) }));
+                };
+                const edit = (id, fn) => { const r = read(), p = r.list.find((x) => x.id === id); if (p) { fn(p); write(r); } };
+                function go(id) {
+                    if (id === LB_PROFILE) return;
+                    const p = list().find((x) => x.id === id);
+                    if (!p || p.locked) return;
+                    const r = read(); r.last = id; write(r);
+                    try { sessionStorage.setItem(LB_PF_WIN, String(id)); } catch (_) {}
+                    window.LB_flushStores();
+                    location.reload();
+                }
+                // Every store of profile n (docs/FEATURES.md "Profiles" lists them). n is never 1.
+                async function wipe(n) {
+                    const own = (k) => k.startsWith(BASE + '.p' + n + ':') || k.startsWith('_p' + n + '_s_') || (k.startsWith('limitless:') && k.endsWith(':p' + n));
+                    for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (own(k)) s.removeItem(k);
+                    if (indexedDB.databases) for (const d of await indexedDB.databases()) {
+                        const name = d.name || '';
+                        if (name.startsWith(BASE + '.p' + n + '_') || name.startsWith('_p' + n + '_s_') || name === 'gust_extensions-p' + n) await new Promise((res) => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => res(); });
+                    }
+                    if (window.caches) for (const name of await caches.keys()) {
+                        if (name.startsWith('_p' + n + '_s_')) await caches.delete(name);
+                        else if (name === 'lb-docs') { const c = await caches.open(name); for (const q of await c.keys()) if (new URL(q.url).pathname.split('.')[0].endsWith('pf' + n)) await c.delete(q); }
+                    }
+                }
+                // Each window holds its profile's lock, so a profile that is open anywhere cannot be deleted.
+                const lock = (id) => 'lb-profile-' + id;
+                if (navigator.locks && lbPfRead()) navigator.locks.request(lock(LB_PROFILE), { mode: 'shared' }, () => new Promise(() => {})).catch(() => {});
+                const api = {
+                    on, list, limit, go,
+                    full() { const max = limit() === null ? 1 : limit(); return max >= 0 && read().list.length >= Math.max(1, max); },
+                    current: () => list().find((p) => p.current),
+                    // 'plans': over the plan's number. Returns the new profile's id otherwise.
+                    create(name, color) {
+                        if (api.full()) return 'plans';
+                        const r = read();
+                        const id = r.next || 2;   // never reused, so nothing left over can come back under a new profile
+                        r.next = id + 1; r.on = true;
+                        r.list.push({ id, name: clean(name, 'Profile ' + id), color: color | 0 });
+                        write(r);
+                        if (navigator.locks && r.list.length === 2) navigator.locks.request(lock(LB_PROFILE), { mode: 'shared' }, () => new Promise(() => {})).catch(() => {});
+                        return id;
+                    },
+                    rename: (id, name, color) => edit(id, (p) => { p.name = clean(name, p.name); if (color !== undefined) p.color = color | 0; }),
+                    async remove(id) {
+                        if (id === 1 || id === LB_PROFILE) return 'no';
+                        const run = async () => {
+                            await wipe(id);
+                            const r = read(); r.list = r.list.filter((p) => p.id !== id); if (r.last === id) r.last = 1; write(r);
+                            return 'ok';
+                        };
+                        if (!navigator.locks) return run();
+                        return navigator.locks.request(lock(id), { ifAvailable: true }, (l) => (l ? run() : 'open'));
+                    },
+                    // What a locked profile can still hand back: its favourites and bookmarks.
+                    exported(id) {
+                        const get = (k) => { try { return JSON.parse(localStorage.getItem(BASE + (id > 1 ? '.p' + id : '') + ':' + k)) || []; } catch (_) { return []; } };
+                        return { favourites: get('limitless:favorites:v1'), bookmarks: get('limitless:bookmarks:v1') };
+                    },
+                    // The line to show after a lapse moved this window back to the first profile.
+                    takeNote() { try { const v = sessionStorage.getItem(NOTE); sessionStorage.removeItem(NOTE); return v; } catch (_) { return null; } },
+                };
+                window.LB_featuresReady.then((f) => {
+                    if (window.LB_PRIVATE || window.LB_access !== 'ok') return;   // offline: the switch is not known, stay as stored
+                    const r = lbPfRead();
+                    if (!r) return;
+                    if (r.on !== (f.profiles === true)) { r.on = f.profiles === true; write(r); }
+                    // Switched off with another profile open: back to the first. The others stay stored.
+                    if (f.profiles !== true && LB_PROFILE > 1) { window.LB_flushStores(); location.reload(); }
+                });
+                document.addEventListener('lb-member', () => {
+                    if (!on()) return;
+                    const cur = api.current();
+                    if (!cur || !cur.locked) return;
+                    const max = Math.max(1, limit());
+                    try { sessionStorage.setItem(NOTE, cur.name + ' is locked: your plan covers ' + max + (max === 1 ? ' profile' : ' profiles') + '. It is kept on this device. You are in ' + list()[0].name + ' now.'); } catch (_) {}
+                    const r = read(); r.last = 1; write(r);
+                    try { sessionStorage.setItem(LB_PF_WIN, '1'); } catch (_) {}
+                    window.LB_flushStores();
+                    location.reload();
+                });
+                return api;
+            })();
 
             // ── Install as an app (BF-7) ─────────────────────────────────────────────
             // `beforeinstallprompt` is kept; the menu item "Install Limitless" (app/ui.js) and a one-time line above the page call
@@ -2760,7 +2915,7 @@ ${rpBtn}
                 if (window.LB_features.privateTabs !== true) return false;
                 if (window.LB_PRIVATE) { createTab(); return true; }
                 try { if (lbPrivWin && !lbPrivWin.closed && lbPrivWin.LB_newPrivateTab()) { lbPrivWin.focus(); return true; } } catch (_) {}
-                lbPrivWin = window.open(location.href.split('#')[0], 'lb-private-' + Date.now().toString(36));
+                lbPrivWin = window.open(location.href.split('#')[0], 'lb-private-' + (LB_PROFILE > 1 ? 'p' + LB_PROFILE + '-' : '') + Date.now().toString(36));
                 return !!lbPrivWin;
             };
             window.addEventListener('pagehide', () => { try { if (lbPrivWin) lbPrivWin.close(); } catch (_) {} });   // a reload of Limitless ends the private tabs
@@ -3477,7 +3632,7 @@ ${rpBtn}
             // instance prefix would orphan the jar on every fresh launch.
             // Two windows share both stores, so a window never writes back its whole copy: it keeps its own changes since its last
             // good write (ops) and replays them on what is stored now. A save that would store what is already stored is skipped.
-            const CJ_KEY = 'limitless:cookies:v1', PLS_KEY = 'limitless:pagels:v1';
+            const CJ_KEY = LB_pk('limitless:cookies:v1'), PLS_KEY = LB_pk('limitless:pagels:v1');
             const lbStored = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
             const lbParse = (s, empty) => { try { return JSON.parse(s) || empty; } catch (e) { return empty; } };
             const cjId = (c) => c.n + '\0' + c.d + '\0' + c.p;
@@ -3566,6 +3721,12 @@ ${rpBtn}
                     } catch (e) { }
                 }, 400);
             }
+            window.LB_flushStores = () => {   // BF-6: before a reload into another profile
+                writeCookieJar();
+                if (!plsOps.size) return;
+                clearTimeout(_plsSaveT); _plsSaveT = null;
+                try { loadPageLS(); const s = JSON.stringify(pageLS); localStorage.setItem(PLS_KEY, s); _plsRaw = s; plsOps.clear(); } catch (_) {}
+            };
             function getPageLS(origin) { if (_plsStale) loadPageLS(); return pageLS[origin] || {}; }
             // Pending ops after the timer fired mean the write failed: any later call retries it.
             function setPageLSItem(origin, k, v) {   // games re-save the same value often; each save serialises every site's data
@@ -6286,6 +6447,11 @@ ${rpBtn}
                     const card = el('div', 'settings-card'), body = el('div', 'settings-card-body');
                     card.append(el('div', 'settings-card-head', 'Sync'), body);
                     const btn = (label, id, fn) => { const b = el('button', 'lb-ac-btn', label); b.type = 'button'; b.id = id; b.onclick = () => { b.disabled = true; fn(); }; return b; };
+                    if (window.LB_profiles.on() && window.LB_profiles.list().length > 1) {   // BF-6
+                        const pf = el('p', 'lb-note', LB_PROFILE > 1 ? 'Only your first profile syncs for now. Nothing in this profile is sent. Switch to your first profile to change Sync.' : 'Only this profile, your first, syncs for now. Your other profiles stay on this device.');
+                        pf.id = 'lbSyncProfile'; body.appendChild(pf);
+                        if (LB_PROFILE > 1) { root.replaceChildren(card); return; }
+                    }
                     const s = state(), row = el('div', 'lb-ac-row');
                     const addDelete = () => {
                         const del = btn('Delete my synced data', 'lbSyncDelete', () => {});
@@ -9074,9 +9240,13 @@ Object.defineProperty(document, 'cookie', {
 // BF-5: a page in the private window keeps everything in memory. The guard covers this frame; workers and child frames get it too.
 const LB_PRIVATE = ${!!window.LB_PRIVATE};
 const lbPrivGuard = ${lbPrivGuard};
-const LB_WPRE = LB_PRIVATE ? '(' + lbPrivGuard + ')(self);self.Worker=self.SharedWorker=undefined;\\n' : '';
+const LB_PF = ${LB_PROFILE}, LB_PF_MANY = ${lbPfMany()};
+const lbPfGuard = ${lbPfGuard};
+const LB_WPRE = LB_PRIVATE ? '(' + lbPrivGuard + ')(self);self.Worker=self.SharedWorker=undefined;\\n'
+  : LB_PF_MANY ? '(' + lbPfGuard + ')(self,' + JSON.stringify(${JSON.stringify(LB_PAGE_PFX)} + ORIGIN + '_') + ',' + LB_PF + ');\\n' : '';
 if (LB_PRIVATE) lbPrivGuard(window);
-const pfx = '_s_' + ORIGIN + '_';
+const pfx = ${JSON.stringify(LB_PAGE_PFX)} + ORIGIN + '_';
+if (LB_PF_MANY) lbPfGuard(window, pfx, LB_PF);
 // Back the storage shim with native storage when it works, but on a file://
 // host the blob iframe has an opaque origin where localStorage/sessionStorage
 // THROW SecurityError on ANY access — even evaluating the global. Probe safely
@@ -11689,6 +11859,7 @@ try { document.querySelectorAll('input, textarea').forEach(el => el.spellcheck =
     try {
       if (!w || w === window) return w;
       if (LB_PRIVATE) lbPrivGuard(w, window);
+      else if (LB_PF_MANY) lbPfGuard(w, pfx, LB_PF, window);
       const nav = w.navigator;
       if (nav.serviceWorker !== swContainer) {
         Object.defineProperty(nav, 'serviceWorker', { get: function(){ return swContainer; }, configurable: true });
@@ -21823,7 +21994,7 @@ _VIEWER_DL_JS +
                 // fresh launch, which orphaned the whole DB — installed extensions
                 // "disappeared" after any new window/relaunch. Extensions are profile
                 // data (like the cookie jar), shared by every Limitless instance.
-                const DB_NAME = 'gust_extensions', DB_VERSION = 1;
+                const DB_NAME = 'gust_extensions' + (LB_PROFILE > 1 ? '-p' + LB_PROFILE : ''), DB_VERSION = 1;
                 const S_EXT = 'extensions', S_FILES = 'files', S_STORAGE = 'storage';
                 function _rawOpen(name) {
                     return new Promise((res, rej) => {
@@ -21842,7 +22013,7 @@ _VIEWER_DL_JS +
                 // ('gi_*_gust_extensions'), stranding installs. Copy the newest
                 // orphan's records into the fixed DB, then drop all orphans.
                 async function _migrateOrphans(db) {
-                    if (!indexedDB.databases) return;
+                    if (!indexedDB.databases || LB_PROFILE > 1) return;   // orphans belong to the first profile
                     let names;
                     try { names = (await indexedDB.databases()).map(d => d.name).filter(n => n && n !== DB_NAME && n.endsWith('_gust_extensions')); } catch (e) { return; }
                     if (!names.length) return;
@@ -22814,8 +22985,8 @@ _VIEWER_DL_JS +
                 const enabled = () => !(window.LB_features && window.LB_features.downloads === false);
                 const lim = () => { const p = window.LB_member && window.LB_member.plan; return (p && p.limits) || {}; };
                 const day = () => new Date().toLocaleDateString('en-CA');
-                const used = () => { try { const j = JSON.parse(ls.getItem(KEY)); return j && j.d === day() ? j.n : 0; } catch (_) { return 0; } };
-                const bump = () => ls.setItem(KEY, JSON.stringify({ d: day(), n: used() + 1 }));
+                const used = () => { try { const j = JSON.parse(localStorage.getItem(_INST_ID + ':' + KEY)); return j && j.d === day() ? j.n : 0; } catch (_) { return 0; } };
+                const bump = () => { try { localStorage.setItem(_INST_ID + ':' + KEY, JSON.stringify({ d: day(), n: used() + 1 })); } catch (_) {} };
                 const fmt = (n) => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : n >= MB ? (n / MB).toFixed(n >= 10 * MB ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
                 const nameOf = (url) => { try { return decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() || '') || new URL(url).hostname; } catch (_) { return 'download'; } };
                 const pub = (it) => ({ id: it.id, url: it.url, name: it.name, status: it.status, got: it.got, total: it.total, rate: it.rate, note: it.note });

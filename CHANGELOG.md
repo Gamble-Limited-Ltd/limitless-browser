@@ -2,6 +2,10 @@
 
 What changed, in plain language. Newest first.
 
+## 1.15.0
+
+- Not on yet: profiles. Separate sets of cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. The number of profiles depends on the plan.
+
 ## 1.14.1
 
 - Sync no longer loses entries when two devices change favourites, bookmarks or ad block rules before syncing: both sets of changes are kept.

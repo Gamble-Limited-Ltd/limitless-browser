@@ -8,7 +8,7 @@
        (never cookies, history, page data or favourites) are copied in once, read only. Must run before every other script. */
     (function () {
         if (window !== window.top || String(window.name).indexOf('lb-private') !== 0) return;
-        var PREF = /^limitless:(theme|lastfree|inst|engine|custom-search|block|adblock:(allowlist|cookies)|wisp:(v1|poolmode|fastest|last-working)|fallback:|datasaver|language|fontsize|skin|plus|spellcheck|shortcutsEnabled|sc:|ua:|initialized|tour|24hrclock|showclock|bookmarksbar|relay-fallback|multirelay|ownsockets|notice-publicrelays|busynote|install-note|panelsleft|tabMute|dlcount|labs)/;
+        var PREF = /^limitless:(theme|lastfree|inst|engine|custom-search|block|adblock:(allowlist|cookies)|wisp:(v1|poolmode|fastest|last-working)|fallback:|datasaver|language|fontsize|skin|plus|spellcheck|shortcutsEnabled|sc:|ua:|initialized|tour|24hrclock|showclock|bookmarksbar|relay-fallback|multirelay|ownsockets|notice-publicrelays|busynote|install-note|panelsleft|tabMute|dlcount|labs|profiles)/;
         function mem() {
             var m = new Map();
             return { getItem: function (k) { return m.has(String(k)) ? m.get(String(k)) : null; }, setItem: function (k, v) { m.set(String(k), String(v)); },
@@ -10202,7 +10202,7 @@ window._libcurlReady = true;
         }
 
         function jarHas(host) {
-            try { return JSON.parse(localStorage.getItem('limitless:cookies:v1') || '[]').some(function (c) { var d = String(c.d || '').replace(/^\./, ''); return c.n === 'cf_clearance' && (host === d || host.endsWith('.' + d)); }); } catch (_) { return null; }
+            try { return JSON.parse(localStorage.getItem(window.LB_pk ? window.LB_pk('limitless:cookies:v1') : 'limitless:cookies:v1') || '[]').some(function (c) { var d = String(c.d || '').replace(/^\./, ''); return c.n === 'cf_clearance' && (host === d || host.endsWith('.' + d)); }); } catch (_) { return null; }
         }
         function checkNow() {
             var ti = tabInfo() || {}, text = (ti.title || '') + ' ' + (ti.text || '');

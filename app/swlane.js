@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const rnd = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, (b) => (b % 36).toString(36)).join(''); };
-  const KEY = rnd();
+  const KEY = rnd() + (window.LB_profile > 1 ? 'pf' + window.LB_profile : '');   // BF-6: deleting a profile finds its documents
   const api = { key: KEY, state: 'idle', stats: { docs: 0, bounced: 0, errors: 0, blobFallback: 0, codePuts: 0 } };
   let starting = null;
   const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
