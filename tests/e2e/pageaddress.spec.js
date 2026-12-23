@@ -65,6 +65,18 @@ test('reload and Back open the address the page moved to; a tidied address keeps
   expect(await loads(page, O + '/clean')).toBe(0);   // from memory
 });
 
+test('a form without a target of its own is sent to the address the page is at', async ({ page }) => {
+  await open(page);
+  await page.evaluate((o) => __respond(o + '/find?q=x', { headers: { 'content-type': 'text/html' }, body: '<html><head><title>found</title></head><body></body></html>' }), O);
+  await (await frame(page)).evaluate(() => { go('/find'); document.body.insertAdjacentHTML('beforeend', '<form><input name="q" value="x"><button id="s">Go</button></form>'); });
+  await (await frame(page)).locator('#s').click();
+  await shows(page, 'found');
+  expect(await bar(page)).toBe(O + '/find?q=x');
+  await nav(page, O + '/', 'home');   // the same from a script, and with "#"
+  await (await frame(page)).evaluate(() => { go('/find'); document.body.insertAdjacentHTML('beforeend', '<form action="#"><input name="q" value="x"></form>'); document.forms[0].submit(); });
+  await shows(page, 'found');
+});
+
 test('nobody else changes the address shown: not another site, not a frame inside the page', async ({ page }) => {
   await open(page); let fr = await frame(page);
   await fr.evaluate(() => { go('https://bank.test/login'); parent.postMessage({ t: 'uc', u: 'https://bank.test/login' }, '*'); });

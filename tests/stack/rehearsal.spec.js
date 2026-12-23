@@ -179,6 +179,8 @@ test.describe('relay', () => {
 
   test('connections to our relay are spread over /wisp/N/ shards and version.json carries the feature switches', async ({ page }) => {
     test.skip(!internet, 'VM has no outbound internet (https://example.com unreachable)');
+    const keys = [];
+    page.on('websocket', (w) => { if (w.url().includes('/wisp/')) keys.push(w.url()); });   // also those of the network worker
     await signInAlice(page);
     const v = await (await page.request.get('/version.json')).json();
     // The rehearsal build (deploy/rehearsal/run.sh) turns on what 0.3.0 ships off: ownRelay, ownSockets 4, pageCache, warm.
@@ -187,7 +189,6 @@ test.describe('relay', () => {
     await page.locator('#url').fill('https://example.com');
     await page.keyboard.press('Enter');
     await expect(page.frameLocator('#frame').locator('body')).toContainText('documentation examples', { timeout: 45000 });
-    const keys = await page.evaluate(() => Object.keys(libcurl.wisp.wisp_connections));
     expect(keys.length).toBeGreaterThan(0);
     for (const k of keys) expect(k).toMatch(/\/wisp\/[1-4]\/$/);
   });

@@ -18,6 +18,8 @@ All of these are built but not switched on yet, except the Sync fix.
 
 - The address bar now follows you around inside a site. Before, sites that change pages without a full load could keep showing the first address, so reload, bookmarks and Copy link could take you to the wrong page.
 - An ad or other box inside a page can no longer change the address shown.
+- Search boxes and other forms that send to the page they are on work now instead of showing "Cannot open".
+- Groundwork on the server for keeping sites apart from Limitless and from each other. Nothing changes for you yet.
 
 ## 1.14.2
 

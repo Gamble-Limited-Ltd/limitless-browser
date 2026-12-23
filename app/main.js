@@ -11684,7 +11684,9 @@ if (fakeLoc.hostname === 'chromewebstore.google.com') {
 // Bubble phase + defaultPrevented check: a SPA's own submit handler (search
 // boxes, JS-validated logins) runs first and its preventDefault wins — we only
 // proxy-navigate forms the page left to native submission.
-document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = resolve(form.action || BASE); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { lbPostForm(action, fd, e.submitter?.getAttribute('formenctype') || form.getAttribute('enctype'), { form: 1 }); } }, false);
+// A form without a target (or with "#") goes to the page's own address; form.action would be our blob: address there.
+const lbFormUrl = (form) => { const a = form.getAttribute('action'); return !a || a[0] === '#' ? fakeLoc.href.split('#')[0] : resolve(a); };
+document.addEventListener('submit', e => { const form = e.target; if (!form || form.tagName !== 'FORM') return; if (e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const action = lbFormUrl(form); const method = (form.method || 'GET').toUpperCase(); const fd = new FormData(form); if (method === 'GET') { parent.postMessage({ t: 'n', u: action.split('?')[0] + '?' + new URLSearchParams(fd).toString(), form: 1 }, '*'); } else { lbPostForm(action, fd, e.submitter?.getAttribute('formenctype') || form.getAttribute('enctype'), { form: 1 }); } }, false);
 
 // 1.2 Trusted Types: the app never applies the site's CSP (headers do not reach this document, parse-time meta CSPs are stripped), so a CSP
 // meta that the page's own script adds stays inert here; with require-trusted-types-for it made the next innerHTML or script write throw.
@@ -11796,7 +11798,7 @@ const _nativeFormSubmit = HTMLFormElement.prototype.submit;
 HTMLFormElement.prototype.submit = function() {
   try {
     const form = this;
-    const action = resolve(form.getAttribute('action') || BASE);
+    const action = lbFormUrl(form);
     const method = (form.getAttribute('method') || 'GET').toUpperCase();
     const fd = new FormData(form);
     if (method === 'POST') {
