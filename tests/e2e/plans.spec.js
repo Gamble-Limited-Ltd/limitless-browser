@@ -525,3 +525,11 @@ for (const [name, list, open, rows] of [
     if (rows) await expect(row.locator('td')).toHaveText(['Not included', 'Not included', 'New features, early']);
   });
 }
+
+test('how asking works: says everything a request carries', async ({ page }) => {
+  await mock(page, () => open1());
+  await boot(page);
+  await openPlans(page);
+  await expect(page.locator('#lbPlansSteps')).toContainText('where to meet, and any email or friend\'s username you add');
+  await expect(page.locator('#lbPlansSteps')).not.toContainText('nothing else');
+});

@@ -3,6 +3,5 @@
   "privateTabs": {"name": "Private tabs", "text": "No history, and cookies are wiped when the last one closes", "minTier": "prime", "later": "everyone"},
   "lockdown": {"name": "Strict protection", "text": "Pages cannot load anything outside Limitless", "minTier": "prime", "later": "everyone"},
   "nextSplit": {"name": "Split view", "text": "Two pages side by side.", "note": "Later: Cardinal and up", "soon": true},
-  "nextChrome": {"name": "Chrome-matched connections", "text": "Fewer bot checks.", "note": "Waits on Chromebook numbers", "soon": true},
-  "nextSync": {"name": "Sync", "text": "Bookmarks and settings on every device.", "note": "Later: Cardinal and up", "soon": true}
+  "nextChrome": {"name": "Chrome-matched connections", "text": "Fewer bot checks.", "note": "Waits on Chromebook numbers", "soon": true}
 }

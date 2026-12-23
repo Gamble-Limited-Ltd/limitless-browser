@@ -5165,7 +5165,7 @@ ${rpBtn}
                 }
                 function lbPlansSteps() {
                     const w = el('div', 'lb-pl-steps'); w.id = 'lbPlansSteps';
-                    [['Choose', 'Read the plans and pick the one you want.'], ['Ask', 'Send a request. It carries your name and plan, nothing else.'], ['Meet', 'You get a reply and arrange payment in person. No card details, ever.'], ['Start', 'Your plan is switched on. Your year and your 3-day refund window start that day.']].forEach((s, i) => {
+                    [['Choose', 'Read the plans and pick the one you want.'], ['Ask', 'Send a request. It carries your name, the plan and length, where to meet, and any email or friend\'s username you add.'], ['Meet', 'You get a reply and arrange payment in person. No card details, ever.'], ['Start', 'Your plan is switched on. Your year and your 3-day refund window start that day.']].forEach((s, i) => {
                         const d = el('div'); d.append(el('b', '', String(i + 1)), el('h4', '', s[0]), el('p', '', s[1])); w.appendChild(d);
                     });
                     return w;
@@ -5906,6 +5906,7 @@ ${rpBtn}
                     if (e.status === 404) { gone = true; gen++; ask = null; }
                     else if (e.status === 409) note = 'Too much to sync. Remove some bookmarks or filter rules.';
                     else if (e.status === 403) note = 'Sync is not part of your plan right now.';
+                    else if (!state().on) note = 'Could not turn Sync on. Check your connection and try again.';   // nothing retries while off
                     else {
                         note = 'Could not sync. It will try again.';
                         clearTimeout(retry); retry = setTimeout(() => run(true), delay); delay = Math.min(delay * 2, EVERY);
@@ -16389,8 +16390,14 @@ _VIEWER_DL_JS +
             };
             $("wallpaperUrlInput").onkeydown = (e) => {
                 if (e.key === "Enter") $("wallpaperApply").click();
-                if (e.key === "Escape") hideModal($("wallpaperModal"));
             };
+            // Escape works from anywhere in these three dialogs, not only from their text boxes.
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                if ($("wallpaperModal").style.display === "flex") hideModal($("wallpaperModal"));
+                if ($("addFavoriteModal").style.display === "flex") hideAddFavoriteModal();
+                if ($("bookmarkModal").style.display === "flex") hideBookmarkModal();
+            });
             $("wallpaperModal").onclick = (e) => {
                 if (e.target === $("wallpaperModal")) hideModal($("wallpaperModal"));
             };
@@ -16445,7 +16452,6 @@ _VIEWER_DL_JS +
             $("addFavoriteSave").onclick = () => saveFavoriteFromModal();
             $("favoriteUrlInput").onkeydown = (e) => {
                 if (e.key === "Enter") saveFavoriteFromModal();
-                if (e.key === "Escape") hideAddFavoriteModal();
             };
             $("addFavoriteModal").onclick = (e) => {
                 if (e.target === $("addFavoriteModal")) hideAddFavoriteModal();
@@ -16454,7 +16460,6 @@ _VIEWER_DL_JS +
             $("bookmarkSave").onclick = () => saveBookmarkFromModal();
             $("bookmarkNameInput").onkeydown = (e) => {
                 if (e.key === "Enter") saveBookmarkFromModal();
-                if (e.key === "Escape") hideBookmarkModal();
             };
             $("bookmarkModal").onclick = (e) => {
                 if (e.target === $("bookmarkModal")) hideBookmarkModal();
@@ -22639,7 +22644,7 @@ _VIEWER_DL_JS +
                         f.append(i, go2); f.onsubmit = (e) => { e.preventDefault(); if (add(i.value.trim())) i.value = ''; else i.setCustomValidity('Enter an http or https address'), i.reportValidity(), i.setCustomValidity(''); };
                         list = el('ul', 'lb-dl-list'); const em = el('p', 'lb-dl-empty', 'No downloads yet.');
                         panel.append(hd, f, list, em, el('p', 'lb-dl-fine', 'Files over 2 GB are refused. Downloads count against your data cap.'));
-                        panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+                        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
                         document.body.appendChild(panel);
                         for (const it of items.slice().reverse()) paint(it); paint();
                     }

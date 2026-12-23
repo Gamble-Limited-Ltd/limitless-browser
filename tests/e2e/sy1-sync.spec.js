@@ -266,3 +266,12 @@ test('404 hides the section; 409 gets a plain line', async ({ browser }) => {
   await expect(a.page.locator('.settings-nav-item[data-section="sync"]')).toBeHidden();
   await a.context.close();
 });
+
+test('turning sync on while it fails says so, and does not promise a retry that never comes', async ({ browser }) => {
+  const g = gate(), a = await device(browser, g);
+  g.status = 500;
+  await turnOn(a.page);
+  await expect(a.page.locator('#lbSyncMsg')).toHaveText('Could not turn Sync on. Check your connection and try again.');
+  await expect(a.page.locator('#lbSyncState')).toContainText('Sync is off');
+  await a.context.close();
+});
