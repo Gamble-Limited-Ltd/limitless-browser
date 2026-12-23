@@ -56,7 +56,7 @@ SQLite `DATA_DIR/gate.sqlite`, written fresh there); the VPS is not involved. Al
 - **Rollback:** admin setting `login_sync_on` off; table can be wiped by the lapse job logic on demand.
 
 ## SY-3 Cloud game saves
-- **Status:** planned. **Likely time:** 14 to 18 h. **Tiers:** Cardinal+; `cloudSaveMb` per member (50 / 100 / 250, lead numbers, Q5).
+- **Status:** built for 1.15.0, switches off. **Likely time:** 14 to 18 h. **Tiers:** Cardinal+; `cloudSaveMb` per member (50 / 100 / 250, lead numbers, Q5).
 - **Rules:**
   1. Step 1 (map, no product change): document where a proxied site's `localStorage` and IndexedDB data actually live today (the
      runtime's storage shims, key prefixes, database names) for three fixture games and Coolmath Games; write it in this spec.
@@ -69,6 +69,28 @@ SQLite `DATA_DIR/gate.sqlite`, written fresh there); the VPS is not involved. Al
   5. Restore: opening the game on a device where its local data is empty restores the newest cloud snapshot silently; if both exist and
      differ, ask once: "Use the progress from <device>, <time>, or keep this device's?".
   6. Up to 3 snapshots per game are kept (newest first) so a bad save can be rolled back from the account page.
+### Step 1 result: where a proxied site's data lives (mapped 2026-12-22, fixture page in the app, Chromium)
+
+| Where the page runs | localStorage | IndexedDB |
+|---|---|---|
+| Top page (blob: frame, or `/~lb/doc/` with swDoc): the app's own origin | App origin, key `_s_<site origin>_<key>` | App origin, database `_s_<site origin>_<name>` |
+| Framed part of a page (data: frame, opaque origin; how many game hosts embed the game) | App memory `pageLS`, saved as `limitless:pagels:v1` = `{site origin: {key: value}}` (200 origins) | Not available at all (`open` fails), so nothing to back up |
+| Private window | Memory only | Memory only |
+
+`limitless:pagels:v1` holds nothing for top pages on https. IndexedDB opened inside a site's Worker is not prefixed and is not backed up.
+
+Listed hosts checked directly as an anonymous visitor (names only): Coolmath `userprofile`, `cmg_lpg*`, `searchClicked`, `_gcl_ls`;
+CrazyGames `_czyId`, `web2app_*`, database `firebase-heartbeat-database`; Poki `_gcl_ls`; Kahoot `app_banner`,
+`__recurly__.deviceId`, `splitTool`; Gimkit nothing. No game save data appeared without playing, so **the save format of real
+games is not yet checked**.
+
+**What is never backed up or overwritten** (`app/saves.js`): localStorage keys, database stores and record keys whose name looks
+like sign-in, session, account, cookie, device id or bot-check data (token, auth, session, sid, password, secret, jwt, csrf,
+login, signin, userprofile, account, firebase and similar); values holding a JSON web token or a `*_token`, `password` or `jwt`
+field; databases named like cache, firebase, workbox, auth, token or session (includes Unity's asset cache); analytics keys
+(`_ga`, `_gcl`, `amplitude` and similar), which change on every visit. Cookies are never read. A game that keeps progress under
+such a name is not backed up.
+
 - **State:** gate table `cloud_saves (sub, profile, domain, slot, data_enc, size, hash, device_id, created_at)`; device key
   `limitless:cloudsaves:v1` (opted-in games, last hash).
 - **Edge cases:** games that save to their own server (nothing to do); saves larger than 5 MB (skip with a notice); IndexedDB versions
@@ -82,7 +104,8 @@ SQLite `DATA_DIR/gate.sqlite`, written fresh there); the VPS is not involved. Al
   devices. They are stored encrypted. Delete them any time from your account page; they are deleted 30 days after a paid plan ends."
 - Login sync: "If you turn on 'Keep me signed in' for a site, we store that site's login cookies on our server so you stay signed in on
   your other devices. Our server can read these to deliver them to you; we never use or share them. Remove a site any time."
-- Cloud saves: "If you back up a game's progress, we store that game's saved data on our server. Delete it any time; it is deleted 30
-  days after a paid plan ends."
+- Cloud saves: "On a paid plan, we store the saved progress of games on our listed game sites, and of any other site where you choose
+  'Back up this game's progress', on our server so it appears on your other devices. It is stored encrypted. Delete it any time from your
+  account page; it is deleted 30 days after a paid plan ends."
 
 Last verified: 2026-12-07
