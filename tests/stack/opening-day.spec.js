@@ -1,5 +1,5 @@
 // @ts-check
-// Opening day, in order (docs/2.0/PLANS-READINESS.md), then a whole purchase: real app build + real gate + mock GATE. The owner grants
+// Opening day, in order (docs/2.0/PLANS-READINESS.md), a whole purchase, then sync: real app build + real gate + mock GATE. The owner grants
 // through the Lighthouse plug routes (a throwaway key pair; the JWKS server runs inside the gate container). Local rehearsal only.
 //   LB_REHEARSAL_MEMBERSHIP=1 flock -w 3600 /tmp/limitless-rehearsal.lock deploy/rehearsal/run.sh tests/stack/opening-day.spec.js
 const { test, expect } = require('@playwright/test');
@@ -289,4 +289,34 @@ test('after the launch window a first plan is full price; closing plans leaves m
     expect([now.tier, now.paidUntil, now.queued]).toEqual([before[i].tier, before[i].paidUntil, before[i].queued]);
   }
   expect((await ask(erin)).status()).toBe(403);
+});
+
+test('sync (1.14.0) against the real gate: two devices, another member sees nothing, delete empties it', async ({ browser }) => {
+  expect((await me(alice)).sync).toBeUndefined();   // setting off
+  expect((await (await post(owner, `${API}/membership/settings`, { sync: true })).json()).sync).toBe(true);
+  expect((await me(alice)).sync).toEqual({ allowed: true });
+  const laptop = await signIn(browser, 'alice');
+  const turnOn = async (s) => {
+    await openPage(s, 'limitless://settings', '.settings-nav-item[data-section="sync"]');
+    await s.page.locator('.settings-nav-item[data-section="sync"]').click();
+    await s.page.locator('#lbSyncOn').click();
+    await expect(s.page.locator('#lbSyncState')).not.toHaveText('Sync is off on this device.');
+  };
+  const items = async (s) => (await (await s.req.get('/_lb/sync')).json()).items;
+  await turnOn(alice);
+  await alice.page.evaluate(() => window.LB_go('limitless://newtab'));
+  await alice.page.locator('#ntFavAddBtn').click();
+  await alice.page.locator('#favoriteUrlInput').fill('https://synced.example/');
+  await alice.page.locator('#favoriteNameInput').fill('synced');
+  await alice.page.locator('#addFavoriteSave').click();
+  await expect.poll(async () => (await items(alice)).some((i) => i.key === 'favourites'), { timeout: 20000 }).toBe(true);
+  await turnOn(laptop);
+  await laptop.page.evaluate(() => window.LB_go('limitless://newtab'));
+  await expect(laptop.page.locator('.nt-fav-title', { hasText: 'synced' })).toBeVisible({ timeout: 15000 });
+  expect(await items(dave).catch(() => [])).toEqual([]);
+  await openPage(laptop, 'limitless://settings', '.settings-nav-item[data-section="sync"]');
+  await laptop.page.locator('.settings-nav-item[data-section="sync"]').click();
+  await laptop.page.locator('#lbSyncDelete').click();
+  await laptop.page.locator('#lbSyncDeleteGo').click();
+  await expect.poll(async () => (await items(alice)).filter((i) => i.value !== null).length).toBe(0);
 });
