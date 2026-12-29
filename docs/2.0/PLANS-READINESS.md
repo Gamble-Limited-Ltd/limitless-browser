@@ -1,4 +1,4 @@
-# Limitless paid plans: what is left before a member can buy one (checked 2026-12-22, 1.12.1 live)
+# Limitless paid plans: what is left before a member can buy one (checked 2026-12-29, 1.14.4 live)
 
 Plans are closed (`plans_open` off, HALL `PLANS_OPEN` false). CLAUDE = Claude can do it. BOSS = needs Boss.
 
@@ -7,13 +7,14 @@ Prices and terms, requests, codes, gifts, device limit, site requests, launch pr
 every switch, Sales page, alert when a request arrives (Lighthouse 1.2.1), daily backup with a nightly restore check, HALL page and terms (hidden).
 
 ## Before opening
-- BOSS: Chromebook run: 1-minute check and Quick test done 2026-12-22 on 1.12.1 (`CHROMEBOOK-KIT.md`, Results). Left: Quick test again on 1.13.0 for first visits, then the comparisons.
+- BOSS: Chromebook: Quick and Full test done (2026-12-22 and 23). Left: Check only, and one game that saves.
+- CLAUDE then BOSS: page isolation (the safety wall) on before plans open. Streaming and faster images work with it since 2026-12-29; its speed cost is still to be measured. Turning it on needs Boss.
+- CLAUDE: the gate on `main` carries the upgrade credit fix (N105), not live yet: ship it to home and the VPS before opening.
 - BOSS: read Addendum section 13, and pick the legal effective date (a new `LEGAL_VERSION` means everyone accepts again).
 - DONE (1.13.0): Labs holds the command bar, private tabs and strict protection. At opening: set `execOnlyUntil` in `labs.json` and add the Labs row to the Plans page.
-- BOSS: EN-8 lighter VPS path, build before opening or not (Claude: yes; check service CPU per MB down about 60%).
+- DONE (1.14.1): the lighter VPS path.
 - BOSS: keep a copy of the member data key off the server.
-- CLAUDE: rc gate 2026-12-23 1:00 AM (`~/gll-planning/reports/limitless-speed/rc-1.12.0.log`), fix what it finds.
-- CLAUDE: account page (`LB_FEATURE_ACCOUNTPAGE`) on after its own item gate: codes, gifts, devices and site requests show there.
+- DONE: full release test of 2026-12-23 (its fixes went into 1.14.1); account page on since 1.13.0.
 - CLAUDE: strict protection (`lockdown`): route workers and nested reCAPTCHA frames first (FEATURES.md). Not a blocker unless we promise that nothing loads directly.
 - Then the Opus review of everything (Boss's rule), last before the switches.
 
