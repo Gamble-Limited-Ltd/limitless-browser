@@ -9875,8 +9875,9 @@ window._libcurlReady = true;
     <script>
     // MS-2 bench (limitless://bench). Owner and Executive members only. Full test runs everything (about 30 minutes); Quick test (about 5 minutes)
     // is 10 sites once, curlWorker on/off pairs only when the member picks it as the switch under test (docs/1.3/BENCH-V2.md):
-    //   1. speed rows: the sites, cold then warm, with features.curlWorker ON for the whole first pass and OFF for the second (two passes, so the
-    //      libcurl session is swapped twice, not per site); every load row carries its diagnostics (stage, marks, active tab, relay, curl stats)
+    //   1. speed rows: the sites, cold then warm, with features.curlWorker on and off back to back per site, the order turned round on every
+    //      other site and on the next run (row.turn: 1 went first). A new libcurl session between the two sides of a site, the device cache of
+    //      that site cleared before each. Quick A/B runs one whole pass per side. Every load row carries its diagnostics
     //   2. memory row: 10 tabs open for about 30 s
     //   3. game row: frame timing in the top window with game mode off, then on
     //   4. human check (optional): one click by the member on a real check, never by us
@@ -9884,7 +9885,7 @@ window._libcurlReady = true;
     // The result is POSTed to /_lb/bench (a partial after the speed rows, the whole at the end); Copy is the fallback. Last run kept in localStorage.
     (function () {
         'use strict';
-        var PAGE = 'limitless://bench', KEY = 'limitless:bench-last:v1', TIMEOUT = 60000, GRACE = 20000;
+        var PAGE = 'limitless://bench', KEY = 'limitless:bench-last:v1', ORDER_KEY = 'limitless:bench-order:v1', TIMEOUT = 60000, GRACE = 20000;
         var CHECK_SITES = ['https://example.com/', 'https://www.desmos.com/calculator'];   // the 1 minute check
         var SHORT = { quick: 30000, check: 25000 };   // per load: the app gives up on first bytes at 10 s, so longer only waits
         var SITES = ['https://store.steampowered.com/', 'https://www.reddit.com/', 'https://classroom.google.com/', 'https://quizlet.com/',
@@ -9953,12 +9954,19 @@ window._libcurlReady = true;
 
         function sites() { return (window.LB_benchSites && window.LB_benchSites.length ? window.LB_benchSites : SITES).slice(); }
         function sec(v) { return v == null ? '-' : typeof v === 'string' ? v : (v / 1000).toFixed(1) + ' s'; }
+        function turnWord(r) { return r.turn ? r.turn === 1 ? ' 1st' : ' 2nd' : ''; }
+        // which curlWorker side a Full test starts with: the other one than last time on this device
+        function nextFirstSide() {
+            var side = 'on';
+            try { if (localStorage.getItem(ORDER_KEY) === 'on') side = 'off'; localStorage.setItem(ORDER_KEY, side); } catch (_) {}
+            return side;
+        }
         function render() {
             tbody.replaceChildren();
             ((result && result.rows) || []).forEach(function (r) {
                 var t = el('tr'); t.className = 'lb-bench-row';
                 t.appendChild(el('td', 'lb-adm-name', r.site.replace(/^https?:\/\//, '').replace(/\/$/, '')));
-                t.appendChild(el('td', '', r.sw ? result.switchTested + ' ' + r.sw : r.curlWorker));
+                t.appendChild(el('td', '', (r.sw ? result.switchTested + ' ' + r.sw : r.curlWorker) + turnWord(r)));
                 [r.cold && r.cold.shown, r.cold && r.cold.load, r.warm && r.warm.shown, r.warm && r.warm.load, r.native && r.native.firstBytes].forEach(function (v) { t.appendChild(el('td', '', sec(v))); });
                 t.appendChild(el('td', '', r.long == null ? '-' : String(r.long)));
                 tbody.appendChild(t);
@@ -10116,30 +10124,35 @@ window._libcurlReady = true;
             undo.push(function () { window.LB_features.curlWorker = was; });
             var passes = window.LB_benchPasses || (mode === 'check' || (mode === 'quick' && swSel.value === 'none') ? ['keep'] : ['on', 'off']);   // test hook: 'keep' leaves curlWorker and the session alone
             var dead = 0;   // Quick: sites in a row where no load got a first byte
-            for (var pass = 0; pass < passes.length && !stopFlag && !result.earlyStop; pass++) {
-                var on = passes[pass] === 'keep' || arm ? was : passes[pass] === 'on', armOn = passes[pass] === 'on';
+            var plan = [];   // one entry per site row, in the order they run
+            if (mode === 'full' && !window.LB_benchPasses) {
+                var first = nextFirstSide(), other = first === 'on' ? 'off' : 'on';
+                list.forEach(function (site, i) { plan.push({ site: site, side: i % 2 ? other : first, turn: 1 }, { site: site, side: i % 2 ? first : other, turn: 2 }); });
+            } else passes.forEach(function (side) { list.forEach(function (site) { plan.push({ site: site, side: side }); }); });
+            for (var k = 0; k < plan.length && !stopFlag && !result.earlyStop; k++) {
+                var site = plan[k].site, side = plan[k].side;
+                var on = side === 'keep' || arm ? was : side === 'on', armOn = side === 'on';
                 // a new session only when the flag really changes: a swap the run does not need is one more thing that can stall a device run
                 if (arm) await setArm(armOn);
-                else if (passes[pass] !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
-                for (var i = 0; i < list.length && !stopFlag && !result.earlyStop; i++) {
-                    var row = { site: list[i], curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null, native: null }; result.rows.push(row);
-                    if (arm) row.sw = armOn ? 'on' : 'off';
-                    var n = pass * list.length + i + 1, ctx = 'Site ' + n + ' of ' + list.length * passes.length + ': ' + hostOf(list[i]) + (passes[pass] === 'keep' ? '' : ' (' + (arm ? swSel.value + ' ' + row.sw : 'curlWorker ' + row.curlWorker) + ')');
-                    try {
-                        lineCtx = ctx + ' first visit'; say(lineCtx + ', starting');
-                        // a stuck cache clear must not hold the whole run
-                        await Promise.race([window.LB_cache.forgetHost(new URL(list[i]).hostname), sleep(10000)]);
-                        row.cold = await loadOnce(list[i]); render();
-                        if (!stopFlag && mode !== 'check') { lineCtx = ctx + ' second visit'; row.warm = await loadOnce(list[i]); }
-                        if (!stopFlag) { lineCtx = ctx + ' native'; say(lineCtx + ', measuring'); row.native = await nativeFirstBytes(list[i]); }
-                    } catch (e) { row.cold = row.cold || { shown: 'error', load: 'error', diag: { error: String(e && e.message || e) } }; }
-                    row.long = Math.max((row.cold && row.cold.long) || 0, (row.warm && row.warm.long) || 0) || null;
-                    var no = function (x) { return !x || (x.diag && x.diag.noBytes); };
-                    dead = row.cold && row.cold.diag && row.cold.diag.noBytes && no(row.warm) ? dead + 1 : 0;
-                    if (mode === 'quick' && dead >= 3) result.earlyStop = '3 sites in a row with no first bytes';
-                    render(); save();
-                    if (result.rows.length % 2 === 0) uploadLater('partial');   // a stalled run still leaves its rows; every second site keeps under the server's upload limit
-                }
+                else if (side !== 'keep') { window.LB_features.curlWorker = on; if (on !== sessFlag) await newSession(); }
+                var row = { site: site, curlWorker: on ? 'on' : 'off', cold: null, warm: null, long: null, native: null }; result.rows.push(row);
+                if (plan[k].turn) row.turn = plan[k].turn;
+                if (arm) row.sw = armOn ? 'on' : 'off';
+                var ctx = 'Site ' + (k + 1) + ' of ' + plan.length + ': ' + hostOf(site) + (side === 'keep' ? '' : ' (' + (arm ? swSel.value + ' ' + row.sw : 'curlWorker ' + row.curlWorker) + ')');
+                try {
+                    lineCtx = ctx + ' first visit'; say(lineCtx + ', starting');
+                    // a stuck cache clear must not hold the whole run
+                    await Promise.race([window.LB_cache.forgetHost(new URL(site).hostname), sleep(10000)]);
+                    row.cold = await loadOnce(site); render();
+                    if (!stopFlag && mode !== 'check') { lineCtx = ctx + ' second visit'; row.warm = await loadOnce(site); }
+                    if (!stopFlag) { lineCtx = ctx + ' native'; say(lineCtx + ', measuring'); row.native = await nativeFirstBytes(site); }
+                } catch (e) { row.cold = row.cold || { shown: 'error', load: 'error', diag: { error: String(e && e.message || e) } }; }
+                row.long = Math.max((row.cold && row.cold.long) || 0, (row.warm && row.warm.long) || 0) || null;
+                var no = function (x) { return !x || (x.diag && x.diag.noBytes); };
+                dead = row.cold && row.cold.diag && row.cold.diag.noBytes && no(row.warm) ? dead + 1 : 0;
+                if (mode === 'quick' && dead >= 3) result.earlyStop = '3 sites in a row with no first bytes';
+                render(); save();
+                if (result.rows.length % 2 === 0) uploadLater('partial');   // a stalled run still leaves its rows; every second site keeps under the server's upload limit
             }
             window.LB_features.curlWorker = was; if (sessFlag !== was) await newSession();   // back before the partial upload and the later steps
         }
@@ -10334,6 +10347,7 @@ window._libcurlReady = true;
                     if (level < 2) row.push(st(k), sh(k), n(k.load), n(w.native && w.native.firstBytes));
                     return row;
                 });
+                if ((r.rows || []).some(function (w) { return w.turn; })) o.t = r.rows.map(function (w) { return w.turn || 0; }).join('');   // per row: 1 went first
                 if (m && level < 3) o.mem = [m.tabsOpened, m.jsHeap ? Math.round(m.jsHeap.used / 1048576) : null, m.uaMemory && m.uaMemory.bytes ? Math.round(m.uaMemory.bytes / 1048576) : null, m.awake, m.sleeping];
                 var h = r.humanCheck, e = h && h.tried.filter(function (t) { return t.seen; })[0];
                 var b = function (x) { return x == null ? null : x ? 1 : 0; };
@@ -10377,7 +10391,7 @@ window._libcurlReady = true;
             ];
             result.rows.forEach(function (r) {
                 var c = r.cold || {}, w = r.warm || {}, d = c.diag || {};
-                h.push(r.site + ' | ' + (r.sw ? result.switchTested + ' ' + r.sw : 'curlWorker ' + r.curlWorker) + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
+                h.push(r.site + ' | ' + (r.sw ? result.switchTested + ' ' + r.sw : 'curlWorker ' + r.curlWorker) + turnWord(r) + ' | cold shown ' + f(c.shown) + ' load ' + f(c.load) + ' | warm shown ' + f(w.shown) + ' load ' + f(w.load) +
                     ' | native first bytes ' + f(r.native && r.native.firstBytes) + ' | longest task ' + f(r.long) + (c.vp != null ? ' | vpImages ' + c.vp : '') + (c.cls != null ? ' | cls ' + c.cls : '') + ' | stage ' + f(d.stage) + ' | active ' + f(d.wasActive) + ' | curl fetches ' + f(d.curlFetches));
             });
             h.push.apply(h, extraLines());

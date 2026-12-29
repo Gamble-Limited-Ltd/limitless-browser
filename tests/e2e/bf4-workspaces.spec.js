@@ -234,3 +234,19 @@ test('switch off: no button, no field, no key', async ({ page }) => {
   expect(Object.keys(saved).sort()).toEqual(['activeTabId', 'nextTabId', 'tabs']);
   expect(errors).toEqual([]);
 });
+
+test('a workspace deleted in another window keeps its name in the window still using it', async ({ page }) => {
+  await setup(page);
+  await plan(page, 5);
+  await load(page, 'a');
+  await create(page, 'Games');
+  await go(page, 'Main');
+  const b = await page.context().newPage();
+  await b.goto('/');
+  await ready(b);
+  await plan(b, 5);
+  await b.evaluate(() => LB_ws.switchTo(LB_ws.list().find((w) => w.name === 'Games').id));
+  await b.evaluate(() => LB_ws.remove(LB_ws.list().find((w) => w.name === 'Main').id));
+  await load(page, 'b');
+  expect(Object.keys(await urls(page)).sort()).toEqual(['Games', 'Main']);
+});

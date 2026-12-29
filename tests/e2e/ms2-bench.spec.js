@@ -59,16 +59,18 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   await expect(page.locator('#lbBenchDone')).toBeVisible();
   await expect(page.locator('#lbBench .lb-bench-row')).toHaveCount(4);
   await expect(page.locator('#lbBench .lb-bench-row').first()).toContainText('123');
-  // the switches are back, and the libcurl session was made under on, then off, then the original (off)
+  // the switches are back, and the libcurl session was made under on, off, on (site 2 runs off then on), then the original (off)
   const after = await page.evaluate(() => ({ f: window.LB_features, s: window.__sessions }));
   expect([after.f.curlWorker, after.f.gameMode, after.f.solvableChecks, after.f.challengeCards]).toEqual([false, false, false, false]);
-  expect(after.s).toEqual([true, false]);
+  expect(after.s).toEqual([true, false, true, false]);
   // partial after the speed rows, then the whole
   expect(posts.map((p) => p.kind)).toEqual(['partial', 'partial', 'partial', 'partial', 'final']);   // after every second site row, memory, game, then the whole
   const fin = posts[4];
   expect(fin.header.build).toBeTruthy();
   expect(fin.header).toHaveProperty('ua');
-  expect(fin.rows.map((r) => r.curlWorker)).toEqual(['on', 'on', 'off', 'off']);
+  // one site at a time, the order turned round on every other site
+  expect(fin.rows.map((r) => [r.site, r.curlWorker, r.turn])).toEqual([[SITES[0], 'on', 1], [SITES[0], 'off', 2], [SITES[1], 'off', 1], [SITES[1], 'on', 2]]);
+  await expect(page.locator('#lbBench .lb-bench-row td:nth-child(2)')).toHaveText(['on 1st', 'off 2nd', 'off 1st', 'on 2nd']);
   expect(fin.rows[0].cold.diag).toMatchObject({ stage: 'load', wasActive: true });
   expect(fin.rows[0].cold.diag.marks.length).toBeGreaterThan(0);
   expect(fin.memory).toMatchObject({ tabsOpened: 10, tabsTotal: 3, sleeping: 1, awake: 2 });
@@ -86,9 +88,24 @@ test('owner: one Start runs speed A/B, memory, game and the check, uploads, and 
   for (const h of ['Build: ', 'Plan: ', 'Memory GB: ', 'Cores: ', 'Screen: ', 'Memory: tabs 10', 'Game mode off: ', 'Game mode on: ', 'JSON: ']) expect(text).toContain(h);
   const siteLines = lines.filter((l) => l.startsWith('https://'));
   expect(siteLines).toHaveLength(4);
-  expect(siteLines[0]).toContain('curlWorker on');
+  expect(siteLines[0]).toContain('curlWorker on 1st');
   expect(siteLines[0]).toContain('longest task 123');
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('the next Full test on the same device starts with the other order', async ({ page }) => {
+  await owner(page);
+  const posts = await capture(page);
+  await stub(page);
+  await page.evaluate(() => { window.LB_benchSteps = ['speed']; window.LB_features.curlWorker = true; window.LB_go('limitless://bench'); });
+  const order = async (n) => {
+    await page.locator('#lbBenchStart').click();
+    await expect.poll(() => posts.filter((p) => p.kind === 'final').length, { timeout: 30000 }).toBe(n);
+    return posts.at(-1).rows.map((r) => r.curlWorker + ' ' + r.turn);
+  };
+  expect(await order(1)).toEqual(['on 1', 'off 2', 'off 1', 'on 2']);
+  expect(await order(2)).toEqual(['off 1', 'on 2', 'on 1', 'off 2']);
+  expect(await order(3)).toEqual(['on 1', 'off 2', 'off 1', 'on 2']);
 });
 
 test('Stop mid-run still uploads and restores curlWorker (originally on), gameMode and solvableChecks', async ({ page }) => {

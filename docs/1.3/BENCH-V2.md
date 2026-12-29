@@ -16,7 +16,7 @@ The old bench already opened a real tab per site and read the app's own `__lbPer
 - Stage line on the bar: "Site 3 of 10: quizlet.com first visit, receiving the page, 4.2 s".
 - A miss records "timed out at first bytes / document parsed / first paint / load event" and the run moves on (per-load limits and the error card: "Slow device fixes" below).
 - Partial uploads while it runs, in order, so a slow server never blocks the next site (how often and how many are kept: "Slow device fixes" below).
-- Quick test (about 5 minutes): 10 sites, each cold then warm then native, no switch swaps unless "Quick: test curlWorker on and off" is picked, no memory/game/check steps. Full test: as before.
+- Quick test (about 5 minutes): 10 sites, each cold then warm then native, no switch swaps unless "Quick: test curlWorker on and off" is picked, no memory/game/check steps. Full test: curlWorker on and off back to back per site, order turned round on every other site and on the next run (`docs/2.0/CHROMEBOOK-KIT.md`).
 - Native comparison: each row has `native.firstBytes`, the page's own `fetch(no-cors, no-store)` time to response headers, best of 2. Compare it with Limitless `firstBytes` (the marks in `diag.marks`) and `shown`. It is first-response time only: a cross-origin body is unreadable and a hidden frame is refused by many sites, so there is no native full-load number in the browser. Native full loads stay in the Linux harness (`tests/lib/native.js`).
 - Upload format unchanged; fields added: `mode` (quick or full), `switchTested`, row `native`. The old timeout strings (`timeout: ...`) became `timed out at <stage>`.
 - No fallback to the old bench was kept (the loop is the same code, only the open call and the reporting changed).

@@ -1350,6 +1350,13 @@ function lbPrivGuard(g, top) {
                 if (navigator.locks && lbPfRead()) navigator.locks.request(lock(LB_PROFILE), { mode: 'shared' }, () => new Promise(() => {})).catch(() => {});
                 const api = {
                     on, list, limit, go,
+                    // What a switch would lose: it reloads the window. '' = nothing.
+                    losing() {
+                        const cur = getActiveTab();
+                        if (cur && cur.blobSrc) { let d = null; try { d = frame.contentDocument; } catch (_) {} if (d || window.LB_iso) lbSleep.leaving(cur, d); }
+                        const typed = tabs.some((t) => t._dirty && !t.sleeping), files = window.LB_downloads.items().some((x) => /^(queued|active|retrying|paused)$/.test(x.status));
+                        return typed && files ? 'What you have typed in a tab will be lost, and downloads that are not finished will stop.' : typed ? 'What you have typed in a tab will be lost.' : files ? 'Downloads that are not finished will stop.' : '';
+                    },
                     full() { const max = limit() === null ? 1 : limit(); return max >= 0 && read().list.length >= Math.max(1, max); },
                     current: () => list().find((p) => p.current),
                     // 'plans': over the plan's number. Returns the new profile's id otherwise.
@@ -2702,7 +2709,7 @@ ${rpBtn}
             // Each window mirrors its own tabs into its workspace on every save. lbWsBase is what this window last read or wrote there:
             // a stored tab that is not in it came from another window or another device, and is kept.
             const WS_KEY = 'limitless:workspaces:v1';
-            let lbWsId, lbWsBase = new Set();
+            let lbWsId, lbWsName, lbWsBase = new Set();
             const lbWsUrl = (u) => typeof u === 'string' && u.length <= 8192 && /^(https?:\/\/|limitless:|gust:|about:blank$)/i.test(u);
             // The stored value is untrusted (it can be pulled by sync): bad tabs are dropped, a bad shape is rejected whole.
             function lbWsClean(v) {
@@ -2745,10 +2752,10 @@ ${rpBtn}
                 state() {
                     const v = lbWs.read();
                     if (!v.list.length) v.list.push({ id: lbWsId || 'w1', name: 'Main', tabs: lbWs.snapshot(), active: 0 });
-                    if (!v.list.some(w => w.id === lbWsId)) {
-                        if (lbWsId === undefined) lbWsId = v.list[0].id;
-                        else v.list.push({ id: lbWsId, name: 'Workspace', tabs: [], active: 0 });   // deleted elsewhere while open here
-                    }
+                    if (lbWsId === undefined) lbWsId = v.list[0].id;
+                    const open = v.list.find(w => w.id === lbWsId);
+                    if (open) lbWsName = open.name;
+                    else v.list.push({ id: lbWsId, name: lbWsName || 'Workspace', tabs: [], active: 0 });   // deleted elsewhere while open here
                     return v;
                 },
                 live: () => tabs.filter(t => !t.popupPid && lbWsUrl(t.url)),

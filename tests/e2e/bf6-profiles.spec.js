@@ -1,6 +1,6 @@
 // BF-6 profiles (features.profiles, off by default; docs/2.0/specs/12-browser-features.md).
 const { test, expect } = require('@playwright/test');
-const { boot, isolate, LEGACY_FEATURES } = require('./helpers');
+const { boot, isolate, menuItem, LEGACY_FEATURES } = require('./helpers');
 const { SETUP } = require('./s3-helpers');
 
 const O = 'https://pf.test';
@@ -326,4 +326,28 @@ test('isolation on: each profile has its own page addresses, and deleting a prof
   expect(await stored(two)).toBe(0);
   expect(await stored(one)).toBeGreaterThan(0);
   expect((await keys(page)).filter((k) => k.startsWith('limitless:isolabels'))).toEqual(['limitless:isolabels:v1']);
+});
+
+test('switching asks first when typed text or an unfinished download would be lost, and only then', async ({ page }) => {
+  const errors = await setup(page);
+  await member(page, 3);
+  const two = await create(page, 'Two');
+  const f = await site(page);
+  const pick = async (id) => { if (!await page.locator('#lbPf').isVisible()) await menuItem(page, 'profile'); await page.locator(`#lbPf [data-pf="${id}"] .lb-ws-go`).click(); };
+  await f.evaluate(() => { const i = document.body.appendChild(document.createElement('textarea')); i.focus(); });
+  await page.frameLocator('#frame').locator('textarea').fill('my essay');
+  await pick(two);
+  await expect(page.locator('#lbPf')).toContainText('What you have typed in a tab will be lost.');
+  await page.locator('#lbPf button', { hasText: 'Cancel' }).click();
+  expect(await current(page)).toBe(1);
+  await expect(page.frameLocator('#frame').locator('textarea')).toHaveValue('my essay');
+  await page.evaluate(() => { const real = LB_downloads.items; LB_downloads.items = () => real().concat({ status: 'active' }); });
+  await pick(two);
+  await expect(page.locator('#lbPf')).toContainText('typed in a tab will be lost, and downloads');
+  await reloaded(page, () => page.locator('#lbPfYes').click());
+  expect(await current(page)).toBe(two);
+  await member(page, 3);
+  await reloaded(page, () => pick(1));   // nothing to lose: no question
+  expect(await current(page)).toBe(1);
+  expect(errors).toEqual([]);
 });
