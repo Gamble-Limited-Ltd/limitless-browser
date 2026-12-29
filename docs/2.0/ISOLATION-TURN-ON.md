@@ -134,9 +134,9 @@ are not streamed. The early shell (opening the site's shell while the page is st
 repeat only, and it broke five tests that pass without it (page read as loaded before it was in, a form after an address change, the saves question
 while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause of the first-visit cost not found. Next: a run between 1 and 5 AM, and a real Chromebook.
 
-**Back speed.** Instant Back sits near its 150 ms limit with the switch on: measured over it in some runs (164 and
-210 ms), within it in the last full run. The page now goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell
-frame was tried 2026-12-29 and taken out (see above).
+**Back speed.** Instant Back is at or just over its 150 ms limit with the switch on. 2026-12-29, machine not fully quiet: 4 of 8 runs over it
+(153 to 203 ms). The page goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell was tried
+2026-12-29 and taken out (see above).
 
 ## Old IndexedDB data
 
@@ -176,3 +176,13 @@ Discord, a Microsoft sign-in, a news site with many ads, a site behind a Cloudfl
 - **Real, small:** widget checks are not counted (health-reports, 2; listed above); the speed test cannot tell a check page from a site (ms2-bench-real), so its times are wrong for those.
 - **Timing under load:** cl10-chunktasks.
 - **Not proven with the switch on:** a cloud restore cut off half way (sy3-saves:307 breaks the app's own store, which is not where the data goes now).
+
+## Full test again (2026-12-29)
+
+- **Switch off** (what members have; run on `91ac595`): 1252 passed, 1 failed, 10 skipped. The one was the Add favourite window pulling the cursor out of the name
+  box; fixed. Since then `app/main.js` changed only by that fix, the early shell coming out and the Back fix; their own tests rerun, not the whole suite.
+- **Switch on** (`c9b93f3`): 1167 passed, 82 failed, 12 skipped. Same causes as the list above, plus:
+  - image lane 12 (10 before): old specs that expect the token form or read `contentDocument`.
+  - compat (159, 184), s3-css (9, 131): read the page right at `shown`, which comes a moment early here. Repeated 4 times each: 15 of 16 passed.
+- **Found and fixed:** Back could return to the top when the member scrolled and left in the same instant (the position comes by message, after it was
+  saved). Test in `isolate-stream.spec.js`.
