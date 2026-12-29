@@ -221,8 +221,7 @@ test('buying while a plan runs: a renewal stacks; an upgrade to Prime for 2 year
 
   expect((await ask(alice, { tier: 'prime', months: 27 })).status()).toBe(200);
   const q = queue()[0];
-  const credit = (days(Date.now(), m.plan.paidUntil) - 1) * 20 / 365;
-  expect(q.amountUsd).toBe(Math.floor(80 - credit));
+  expect(q.amountUsd).toBe(80 - 15 - 20);   // N105: what was really paid comes off, and none of it is used yet
   const g = lighthouse('POST', 'sales/grant', { requestId: q.id, tier: 'prime', months: 27, amountUsd: q.amountUsd });
   if (g.status !== 200) {
     // Their number is not a prime: the error sends James to the admin Queue, which must give the same 27 months.
