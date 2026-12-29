@@ -970,14 +970,43 @@ function lbPrivGuard(g, top) {
                     await walk(String(text));
                     return out;
                 }
+                const give = (f, s) => s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; f.__lbSide = s.side; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin, s.port ? [s.port] : []); if (s.go) s.go(); }, () => {});
+                // One shell for the site being opened (or the one on screen, for Back) waits in a hidden frame of its own, so a page does not have
+                // to wait for it. take() hands the frame over; a page of another site loads its own host in it as usual.
+                let spare = null;
+                function prepare(u, like) {
+                    const origin = originFor({ url: u });
+                    if (spare && spare.origin === origin && spare.h.up) return;   // one that has not answered yet may never
+                    if (spare) spare.f.remove();
+                    const f = like.cloneNode(false), h = { origin, n: Math.random().toString(36).slice(2), side: 1, up: false, used: false };
+                    for (const a of ['id', 'src', 'srcdoc', 'data-lb-streamed']) f.removeAttribute(a);
+                    f.setAttribute('inert', ''); f.setAttribute('aria-hidden', 'true'); f.style.display = 'none';
+                    st.set(f, { url: 'about:blank', wait: true, shell: h });
+                    spare = { f, origin, h };
+                    like.after(f);
+                    src.set.call(f, origin + '/view/frame.html?' + h.side + '#' + h.n);
+                }
+                function take(u) {
+                    if (!spare || spare.origin !== originFor({ url: u })) return null;
+                    const f = spare.f; spare = null;
+                    f.removeAttribute('inert'); f.removeAttribute('aria-hidden');
+                    return f;
+                }
+                const opened = (f) => { const s = st.get(f), h = s && s.shell; if (!h || h.used) return null; h.used = true; return h; };
+                // the page goes into the shell that is already there or on its way; another site's, or one that does not answer in 3 s: it loads its own
+                const into = (f, rec, h, load) => {
+                    if (!h || h.origin !== rec.origin) { load(); return; }
+                    h.go = () => { h.go = null; rec.side = h.side; give(f, rec); };
+                    if (h.up) h.go(); else setTimeout(() => { if (h.go && st.get(f) === rec) { h.go = null; load(); } }, 3000);
+                };
                 Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
                     configurable: true, enumerable: true,
                     get() { const s = st.get(this); return s ? s.url : src.get.call(this); },
                     set(v) {
                         v = String(v);
                         if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
-                        const n = Math.random().toString(36).slice(2), side = other(this);
-                        const rec = { url: v, n, side, wait: true, origin: per ? null : view };
+                        const h = opened(this), n = Math.random().toString(36).slice(2), side = h ? 1 - h.side : other(this);
+                        const rec = { url: v, n, side, wait: true, origin: per ? null : view, shell: h };
                         rec.doc = fetch(v).then(r => r.text()).then(async html => {
                             const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
                             rec.id = k && lbKeys.get(k[1]);
@@ -988,7 +1017,7 @@ function lbPrivGuard(g, top) {
                         this.__lbY = 0; this.__lbMedia = false; this.__lbTyped = false; this.__lbBlank = false; this.__lbAudio = false; this.__lbTouched = false; this.__lbBig = false;
                         const load = () => src.set.call(this, rec.origin + '/view/frame.html?' + side + '#' + n);
                         // the host depends on whose document it is; the site's old databases go there before its document does
-                        const show = () => { if (st.get(this) === rec) load(); };
+                        const show = () => { if (st.get(this) === rec) into(this, rec, h, load); };
                         const moved = () => rec.doc.then(() => move(rec.origin, rec.id)).then(show, () => {});
                         // one shared host: nothing to wait for unless this device has old databases at all
                         if (per) moved(); else oldNames().then((l) => (l.length ? moved() : show()));
@@ -998,15 +1027,15 @@ function lbPrivGuard(g, top) {
                 // (it says whose document it is). Resolves once the shell listens; add(html) and end() keep their order.
                 async function stream(f, head) {
                     const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(head), id = k && lbKeys.get(k[1]), origin = originFor(id);
-                    const n = Math.random().toString(36).slice(2), side = other(f), ch = new MessageChannel();
-                    const rec = { url: 'about:blank', n, side, wait: true, origin, id, doc: Promise.resolve({ lbview: 'stream' }), port: ch.port2 };
+                    const h = opened(f), n = Math.random().toString(36).slice(2), side = h ? 1 - h.side : other(f), ch = new MessageChannel();
+                    const rec = { url: 'about:blank', n, side, wait: true, origin, id, shell: h, doc: Promise.resolve({ lbview: 'stream' }), port: ch.port2 };
                     const ready = new Promise((res, rej) => { rec.go = res; setTimeout(() => rej(new Error('streamDoc: page host did not answer')), 5000); });
                     ready.catch(() => {});
                     st.set(f, rec);
                     f.__lbY = 0; f.__lbMedia = false; f.__lbTyped = false; f.__lbBlank = false; f.__lbAudio = false; f.__lbTouched = false; f.__lbBig = false;
                     await move(origin, id);
                     if (st.get(f) !== rec) throw new Error('streamDoc: tab moved');
-                    src.set.call(f, origin + '/view/frame.html?' + side + '#' + n);
+                    into(f, rec, h, () => src.set.call(f, origin + '/view/frame.html?' + side + '#' + n));
                     await ready;
                     const seen = new Set();
                     let last = Promise.resolve();
@@ -1017,9 +1046,10 @@ function lbPrivGuard(g, top) {
                 window.addEventListener('message', (e) => {
                     const d = e.data;
                     if (!d || d.lbview !== 'ready') return;
-                    const f = frameOf(e.source), s = f && st.get(f);
+                    const f = frameOf(e.source), s = f && st.get(f), h = s && s.shell;
+                    if (h && h.n === d.n && h.origin === e.origin) { h.up = true; f.__lbSide = h.side; if (h.go) h.go(); return; }
                     if (!s || !s.wait || s.n !== d.n || e.origin !== s.origin) return;
-                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; f.__lbSide = s.side; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin, s.port ? [s.port] : []); if (s.go) s.go(); }, () => {});
+                    give(f, s);
                 });
                 // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
                 document.addEventListener('load', (e) => {
@@ -1133,7 +1163,7 @@ function lbPrivGuard(g, top) {
                     for (const k of keys) localStorage.removeItem(k);
                     if (!n) for (const k in mine) delete mine[k];
                 }
-                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, stream, wipe, sites, data, blobRe: blobRe.source };
+                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, stream, prepare, take, wipe, sites, data, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -1942,11 +1972,25 @@ function lbPrivGuard(g, top) {
             // (e.g. Brave search redirect links that bypass the postMessage
             // click intercept), catch the load event, read the landed URL,
             // and re-route it through the proxy immediately.
+            // isolate: the page host is opened while the page is still being fetched, and the page then goes into that frame (LB_iso.prepare, take).
+            const lbShell = {
+                can: (u) => !!window.LB_iso && /^https?:/i.test(u || '') && !lbPopups.size && !lbSplit.showing(),
+                prepare(u) { if (this.can(u)) window.LB_iso.prepare(u, frame); },
+                take(u) {   // right before a page is put into `frame`
+                    const f = this.can(u) && window.LB_iso.take(u), old = frame;
+                    if (!f) return;
+                    const focus = document.activeElement === old;
+                    old.removeAttribute('id'); f.id = 'frame'; f.style.cssText = old.style.cssText;
+                    f.addEventListener('load', lbFrameGuard, true);
+                    frame = f; old.remove();
+                    if (focus) f.focus();
+                },
+            };
             const lbFrameGuard = (e) => {
                 if (e && e.target !== frame) return;   // the split view's other side, or a popup's parked opener
                 const _wasBlobLoad = _blobLoadPending;
                 _blobLoadPending = false;
-                if (window.LB_iso && frame.__lbOurs) return;
+                if (window.LB_iso && frame.__lbOurs) { setTimeout(() => lbShell.prepare(pageUrl), 300); return; }   // for Back and the next page of this site
                 try {
                     const landed = frame.contentWindow?.location?.href;
                     if (!landed || landed === 'about:blank' || landed === 'about:srcdoc' || landed.startsWith('blob:') || (window.LB_features.streamDoc === true && landed === location.href) || (window.LB_swDoc && window.LB_swDoc.isDoc(landed))) return;   // a swDoc lane document is ours too
@@ -3725,6 +3769,7 @@ ${rpBtn}
                         applyMuteToFrame(!!tab.muted);
                     } else {
                         const restoreTab = tab;
+                        lbShell.take(tab.url);
                         frame.onload = () => {
                             applyMuteToFrame(!!restoreTab.muted);
                             if (restoreTab.scrollY) {
@@ -14748,6 +14793,7 @@ _VIEWER_DL_JS +
                             if (bt) applyMuteToFrame(!!bt.muted);
                             window.__lbPerf.mark('load');
                         } else {
+                        lbShell.take(url);
                         frame.removeAttribute('srcdoc');
                         _blobLoadPending = true;
                         frame.addEventListener('load', () => window.__lbPerf.mark('load'), { once: true });
@@ -14770,6 +14816,7 @@ _VIEWER_DL_JS +
 
                 isErrorPage = false;
                 if (!_isRetry && lbStreamOff !== url) window.__lbPerf.start(url);   // a stream that fell back is the same load: the member waited for both tries
+                if (activeTabId === initiatorTabId) lbShell.prepare(url);
 
                 const prevCtrl = tabAbortControllers.get(initiatorTabId);
                 if (prevCtrl) prevCtrl.abort();
@@ -15256,6 +15303,7 @@ _VIEWER_DL_JS +
                             // a fresh window: document.open() keeps the old page's scripts and timers, so the frame goes through about:blank first
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
+                            lbShell.take(url);
                             frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
                             // the page's load comes after the shell's, which is hidden from us; closing an abandoned document fires load too: that one is not the page's
                             const loaded = () => { if (!dropped && window.__lbPerf.cur === run) window.__lbPerf.mark('load'); };
@@ -16263,6 +16311,7 @@ _VIEWER_DL_JS +
                         lbPcChip(newBlobUrl);
                     } else {
                     lbLive.park();
+                    lbShell.take(url);
                     frame.style.opacity = '0';
                     _blobLoadPending = true;
                     frame.src = newBlobUrl;

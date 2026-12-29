@@ -142,3 +142,50 @@ for (const on of [true, false]) test('leaving a page before it came up shows the
   await inPage(page, '#three', 8000);
   expect(errors).toEqual([]);
 });
+
+// A shell for the site is opened while the page is still on its way, in a frame of its own, and the page then goes into that frame.
+const hosts = (page) => page.evaluate(() => [...document.querySelectorAll('iframe')].map((f) => f.id));
+for (const on of [true, false]) test('the page host is opened before the page has arrived, streaming ' + (on ? 'on' : 'off'), async ({ page }) => {
+  const errors = await setup(page, on);
+  const asked = [];
+  page.on('request', (r) => { if (/view\/frame\.html/.test(r.url())) asked.push(r.url()); });
+  await page.evaluate(() => { const real = LB_net.curl.fetch; LB_net.curl.fetch = async (u, o) => { if (u.endsWith('/wait')) await new Promise((r) => { window.__let = r; }); return real(u, o); }; });
+  await load(page, { headers: HTML, gap: 50, chunks: ['<!doctype html><html><head><title>w</title><script>1</script></head><body><h1 id="w">w</h1>', '</body></html>'] }, '/wait');
+  await expect.poll(() => asked.length).toBe(1);   // nothing of the page is here yet
+  await page.waitForFunction(() => window.__let);
+  await page.evaluate(() => { document.getElementById('frame').focus(); __let(); });
+  const f = await inPage(page, '#w');
+  expect(f.url().split('#')[0]).toBe(asked[0].split('#')[0]);
+  await page.waitForFunction(() => window.__lbPerf.cur.marks.load != null);
+  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('frame');
+  expect((await hosts(page)).filter((id) => id === 'frame')).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('Back goes into a page host that is already open, and leaves one frame per page', async ({ page }) => {
+  const errors = await setup(page);
+  const doc = (id) => ({ headers: HTML, gap: 50, chunks: [`<!doctype html><html><head><title>${id}</title><script>1</script></head><body><h1 id="${id}">x</h1>`, '</body></html>'] });
+  await load(page, doc('one'), '/one'); await inPage(page, '#one');
+  await expect.poll(() => page.evaluate(() => document.getElementById('statusText').textContent)).toBe('Ready');
+  await load(page, doc('two'), '/two'); await inPage(page, '#two');
+  await expect.poll(() => page.evaluate(() => document.getElementById('statusText').textContent)).toBe('Ready');
+  let next = null;
+  await expect.poll(async () => { for (const f of page.frames()) if (/view\/frame\.html/.test(f.url()) && !(await f.evaluate(() => document.querySelector('h1')).catch(() => 1))) next = f; return !!next; }).toBe(true);
+  await page.evaluate(() => document.getElementById('back').click());
+  expect(await inPage(page, '#one')).toBe(next);
+  await page.waitForTimeout(800);
+  expect(page.frames().filter((f) => /view\/frame\.html/.test(f.url())).length).toBeLessThanOrEqual(2);   // the page and the next shell
+  expect(errors).toEqual([]);
+});
+
+test('a page that turns out to be another site\'s never goes into the host opened for the first one', async ({ page }) => {
+  const errors = await setup(page);
+  await page.evaluate(() => { const real = LB_net.curl.fetch; LB_net.curl.fetch = async (u, o) => { const r = await real(u, o); if (u === 'https://stream.test/go') return { status: 302, headers: new Headers({ location: 'https://other.test/in' }), arrayBuffer: async () => new ArrayBuffer(0) }; return r; }; __respond('https://other.test/in', { headers: { 'content-type': 'text/html' }, body: '<html><head><title>o</title></head><body><h1 id="other">o</h1></body></html>' }); });
+  await load(page, { headers: HTML, body: '' }, '/go');
+  const f = await inPage(page, '#other');
+  const label = new URL(f.url()).hostname.split('.')[0];
+  const names = await page.evaluate(() => JSON.parse(localStorage.getItem(LB_pk('limitless:isolabels:v1'))));
+  expect(names['https:other.test']).toBe(label);
+  expect(names['https:stream.test']).not.toBe(label);
+  expect(errors).toEqual([]);
+});
