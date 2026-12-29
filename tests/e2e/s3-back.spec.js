@@ -29,6 +29,7 @@ test('instant Back: no network, under 150 ms, scroll restored; Forward too', asy
     while (c.marks.load == null && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 5));
     return { ...c.marks };
   });
+  test.info().annotations.push({ type: 'back ms', description: String(Math.round(m.load)) });   // read by speed comparisons
   expect(m.load).toBeLessThan(150);
   expect(await page.evaluate(() => __count(/s3\.test\/a/))).toBe(before);
   await expect.poll(() => inFrame(page, 'document.title')).toBe('A');
