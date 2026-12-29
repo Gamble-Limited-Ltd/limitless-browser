@@ -130,6 +130,7 @@
   "bf4-workspaces.spec.js": ["core", "ui"],
   "sy3-saves.spec.js": ["core"],
   "isolate-data.spec.js": ["core"],
+  "isolate-stream.spec.js": ["core"],
   "games115.spec.js": ["core", "rewrite", "images"],
   "startretry.spec.js": ["core", "ui"],
   "pagegaps1142.spec.js": ["core", "rewrite", "images"],
@@ -238,7 +239,6 @@
    "ui"
   ],
   "isolate.spec.js": [
-  "isolate-stream.spec.js": [
    "core"
   ],
   "leakzoo.spec.js": [
