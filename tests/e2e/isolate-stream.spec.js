@@ -154,3 +154,22 @@ test('a page that turns out to be another site\'s never goes into the host opene
   expect(names['https:stream.test']).not.toBe(label);
   expect(errors).toEqual([]);
 });
+
+test('Back returns to where the page was when it left the screen, not where it was at the click', async ({ page }) => {
+  await setup(page);
+  const doc = (id) => ({ headers: HTML, body: `<!doctype html><html><head><title>${id}</title></head><body style="margin:0"><h1 id="${id}">x</h1><div style="height:4000px"></div></body></html>` });
+  await page.evaluate(() => { const real = LB_net.curl.fetch; LB_net.curl.fetch = async (u, o) => { if (u.endsWith('/wait')) await new Promise((r) => { window.__let = r; }); return real(u, o); }; });
+  await load(page, doc('one'), '/one');
+  const one = await inPage(page, '#one');
+  await expect.poll(() => page.evaluate(() => document.getElementById('statusText').textContent)).toBe('Ready');
+  await load(page, doc('two'), '/wait');
+  await page.waitForFunction(() => window.__let);
+  await one.evaluate(() => scrollTo(0, 900));
+  await expect.poll(() => page.evaluate(() => document.getElementById('frame').__lbY)).toBe(900);
+  await page.evaluate(() => __let());
+  await inPage(page, '#two');
+  await expect.poll(() => page.evaluate(() => document.getElementById('statusText').textContent)).toBe('Ready');
+  await page.evaluate(() => document.getElementById('back').click());
+  const back = await inPage(page, '#one');
+  await expect.poll(() => back.evaluate(() => Math.round(scrollY))).toBe(900);
+});

@@ -2916,8 +2916,10 @@ ${rpBtn}
                 },
                 leave(tabId, url) {   // remember where the member was on the page being left
                     const e = this.find(tabId, url);
+                    this.left = e;
                     if (e && frame.src === e.blob) { try { e.scrollY = lbScrollY(frame); } catch (_) {} }
                 },
+                moved() { const e = this.left; if (e && frame.src === e.blob) e.scrollY = lbScrollY(frame); },   // isolate: the page's position comes by message, the last one after leave()
             };
             window.LB_bf = lbBF;
             // ── SP-7 live back (features.liveBack, docs/2.0/specs/11-speed-2.md) ───────────────────────────────────
@@ -12731,7 +12733,7 @@ parent.postMessage({ t: 'ready' }, '*');
 
                 if (d.t === 'adhit') { LB_adstats.hit(String(d.u)); return; }
                 if (d.t === 'lbvnote') { window.LB_videoNote?.(window.LB_videoConfig?.(pageUrl).cap); return; }
-                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBlank = d.blank === true; f.__lbTyped = d.typed === true; f.__lbMedia = d.media === true; f.__lbBig = d.big === true; if (window.LB_iso) lbPcTouch(f); } return; }
+                if (d.t === 'lbst') { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow === ev.source); if (f) { f.__lbY = Number(d.y) || 0; f.__lbAudio = d.audio === true; f.__lbTouched = d.touched === true; f.__lbBlank = d.blank === true; f.__lbTyped = d.typed === true; f.__lbMedia = d.media === true; f.__lbBig = d.big === true; if (window.LB_iso) { lbPcTouch(f); if (f === frame) lbBF.moved(); } } return; }
                 if (d.t === 'lbhtml') { if (ev.source === frame.contentWindow && lbHtmlWait) lbHtmlWait(String(d.html)); return; }
                 if (d.t === 'cspblock') { if (window.LB_features.lockdown === true) lbLockdownNote(d.u); return; }
                 if (d.t === 'popen') { lbPopupOpen(_replyTo, d.pid, d.u); return; }
