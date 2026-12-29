@@ -1,7 +1,7 @@
 // TS-1: gate.sh argument parsing, tier to step list, feature hash. Run: node --test tests/unit/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, stepsFor, featureHash, cacheKey } from '../../scripts/lib/gate-args.mjs';
+import { parseArgs, stepsFor, featureHash, cacheKey, isolateEnv, sideNames } from '../../scripts/lib/gate-args.mjs';
 
 test('defaults: item tier, base main', () => {
   const a = parseArgs(['abc123']);
@@ -50,4 +50,14 @@ test('A/B speed step is the default; --no-ab turns it off', () => {
 test('--speed forces the speed step on the item tier (TS-13)', () => {
   assert.equal(parseArgs(['r']).forceSpeed, false);
   assert.equal(parseArgs(['r', '--speed']).forceSpeed, true);
+});
+
+test('isolation builds get the rehearsal origins, and they change the cache key', () => {
+  assert.deepEqual(isolateEnv({}), {});
+  const on = { LB_FEATURE_ISOLATE: 'true' };
+  assert.deepEqual(isolateEnv(on), { LB_VIEW_ORIGIN: 'http://v-{site}.localhost:8590', LB_APP_ORIGIN: 'http://127.0.0.1:8590' });
+  assert.equal(isolateEnv(on, { REHEARSAL_WEB_PORT: '9000' }).LB_APP_ORIGIN, 'http://127.0.0.1:9000');
+  assert.notEqual(cacheKey('abc', { ...on, ...isolateEnv(on) }), cacheKey('abc', { ...on, ...isolateEnv(on, { REHEARSAL_WEB_PORT: '9000' }) }));
+  assert.deepEqual(sideNames('abc', 'abc'), ['abc-a', 'abc-b']);
+  assert.deepEqual(sideNames('abc', 'def'), ['abc', 'def']);
 });

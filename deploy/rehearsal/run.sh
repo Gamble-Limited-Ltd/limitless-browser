@@ -21,10 +21,14 @@ if [ "${LB_REHEARSAL_RELAYOFF:-0}" != 1 ]; then export LB_FEATURE_OWNRELAY=true 
 # Speed run (LB_SPEED=1) , fault run (LB_FAULTS=1, tests/stack/failures.spec.js) or challenge run (LB_CHALLENGE=1, tests/stack/challenge.spec.js): start the fixture sites container and give the relay the TEST-ONLY config that allows the fixture subnet
 # (prod config.toml keeps allow_non_global = false; tests/e2e/relay-config.spec.js asserts it). Exported before every
 # compose call so `down` also removes the fixtures container.
-if [ "${LB_SPEED:-0}" = 1 ] || [ "${LB_FAULTS:-0}" = 1 ] || [ "${LB_CHALLENGE:-0}" = 1 ]; then
+if [ "${LB_SPEED:-0}" = 1 ] || [ "${LB_FAULTS:-0}" = 1 ] || [ "${LB_CHALLENGE:-0}" = 1 ] || [ "${LB_FEATURE_ISOLATE:-}" = true ]; then
   export COMPOSE_PROFILES=fixtures
   RELAY_SRC="$HERE/relay-fixtures.toml"
 fi
+# features.isolate: here the view hosts are v-<label>.localhost on the web port (Chromium resolves *.localhost to loopback).
+export LB_APP_ORIGIN="${LB_APP_ORIGIN:-http://127.0.0.1:$REHEARSAL_WEB_PORT}"
+VIEW_DEFAULT="http://v-{site}.localhost:$REHEARSAL_WEB_PORT"
+export LB_VIEW_ORIGIN="${LB_VIEW_ORIGIN:-$VIEW_DEFAULT}"
 START=$(date +%s)
 
 for p in "$REHEARSAL_WEB_PORT" "$REHEARSAL_MOCK_PORT" "$REHEARSAL_VPS_PORT"; do
@@ -106,19 +110,29 @@ fi
 # gate, relay and fixtures. nginx reads /usr/share/nginx/ab/<a|b>/{dist,dist-br}, picked per browser by the cookie `lbab` (default a), so
 # several browsers can test different sides at once. A second web service on another port was rejected: the gate's Origin checks and PUBLIC_ORIGIN
 # would refuse it.
+VIEW_ROOT=/usr/share/nginx/html
+printf 'services:\n  web:\n    volumes:\n' > "$RUN_DIR/web.yml"
+cp "$REPO/deploy/web/nginx.conf" "$RUN_DIR/nginx.conf"
 if [ -n "${LB_DIST_B:-}" ]; then
   [ -n "${LB_DIST:-}" ] && [ -d "$LB_DIST_B/dist" ] && [ -d "$LB_DIST_B/dist-br" ] || { echo "rehearsal: LB_DIST_B needs LB_DIST and its own dist/ and dist-br/" >&2; exit 1; }
   AB="$RUN_DIR/ab"; mkdir -p "$AB/a" "$AB/b"; chmod 755 "$AB" "$AB/a" "$AB/b"
   cp -a "$LB_DIST/dist" "$LB_DIST/dist-br" "$AB/a/"; cp -a "$LB_DIST_B/dist" "$LB_DIST_B/dist-br" "$AB/b/"
   { printf 'map $cookie_lbab $lb_ab { default a; b b; }\n'
     sed -e 's#\^/usr/share/nginx/br:#^/usr/share/nginx/ab/[ab]/dist-br:#' -e 's#/usr/share/nginx/html#/usr/share/nginx/ab/$lb_ab/dist#g' -e 's#/usr/share/nginx/br#/usr/share/nginx/ab/$lb_ab/dist-br#g' \
-      "$REPO/deploy/web/nginx.conf"; } > "$RUN_DIR/nginx-ab.conf"
-  printf 'services:\n  web:\n    volumes:\n      - %s:/usr/share/nginx/ab:ro\n      - %s:/etc/nginx/conf.d/default.conf:ro\n' "$AB" "$RUN_DIR/nginx-ab.conf" > "$RUN_DIR/ab.yml"
-  chmod 644 "$RUN_DIR/nginx-ab.conf" "$RUN_DIR/ab.yml"
-  DC+=(-f "$RUN_DIR/ab.yml")
+      "$REPO/deploy/web/nginx.conf"; } > "$RUN_DIR/nginx.conf"
+  printf 'services:\n  web:\n    volumes:\n      - %s:/usr/share/nginx/ab:ro\n' "$AB" > "$RUN_DIR/web.yml"
+  # A view host request carries no lbab cookie: serve the shell of the side built for this stack's app origin, the candidate (B) first.
+  VIEW_ROOT=/usr/share/nginx/ab/b/dist
+  grep -qF "var APP = '$LB_APP_ORIGIN';" "$AB/b/dist/view/frame.html" 2>/dev/null || VIEW_ROOT=/usr/share/nginx/ab/a/dist
   export REHEARSAL_AB_DIR="$AB"
   echo "rehearsal: A/B trees served from $AB (cookie lbab)"
 fi
+# The prod view block once more for *.localhost, so the headers stay prod's; only the name, the app origin and the root differ.
+sed -n '/^# Page isolation:/,$p' "$REPO/deploy/web/nginx.conf" \
+  | sed -e 's#^\( *server_name \).*;$#\1"~^v-[a-z2-7]{12}\\.localhost$";#' -e "s#frame-ancestors [^\"]*#frame-ancestors $LB_APP_ORIGIN#" -e "s#^\( *root \).*;#\1$VIEW_ROOT;#" >> "$RUN_DIR/nginx.conf"
+printf '      - %s:/etc/nginx/conf.d/default.conf:ro\n' "$RUN_DIR/nginx.conf" >> "$RUN_DIR/web.yml"
+chmod 644 "$RUN_DIR/nginx.conf" "$RUN_DIR/web.yml"
+DC+=(-f "$RUN_DIR/web.yml")
 
 echo "rehearsal: building images (gate from $GATE_CONTEXT)"
 "${DC[@]}" build
