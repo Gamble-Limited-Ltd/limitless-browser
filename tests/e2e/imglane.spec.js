@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { boot } = require('./helpers');
+const { boot, isolate } = require('./helpers');
 
 // 1.2 native image lane (docs/1.2/IMGLANE.md). The relay's /i/ endpoint is a mocked route; the page's own network is a stub libcurl.
 // Lane URL: https://<relay host>/i/<token>/<w|s>/<image url>, only for Cardinal and above unless the member turned it off, with features.imgLane on.
@@ -22,7 +22,8 @@ const SETUP = `
 `;
 const HTML = '<html><head><title>lane</title></head><body><img id="i" src="https://img.test/pics/a.png?x=1#frag"></body></html>';
 
-async function setup(page, { tier = 'prime', feature = true, optIn = true, saver = false, cookie = false, sessStatus = 204 } = {}) {
+async function setup(page, { tier = 'prime', feature = true, optIn = true, saver = false, cookie = false, sessStatus = 204, wall = false } = {}) {
+  if (wall) await isolate(page, { sites: true });
   const lane = [], sess = [];
   await page.route('https://relay.test/i/**', (route) => {
     if (route.request().method() === 'POST') { sess.push({ url: route.request().url(), body: route.request().postData() }); return route.fulfill({ status: sessStatus, headers: { 'access-control-allow-origin': route.request().headers().origin || '*', 'access-control-allow-credentials': 'true' } }); }
@@ -184,4 +185,29 @@ test('lockdown on: lane images still load natively from our relay', async ({ pag
   const csp = () => page.evaluate(async () => /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(await (await fetch(document.getElementById('frame').src)).text())[1]);
   expect((await csp()).match(/img-src[^;]*/)[0]).toContain(' https://relay.test/i/ ');
   expect((await csp()).replace(/img-src[^;]*;/, '')).not.toContain('relay.test');
+});
+
+// Behind the wall (features.isolate) a page could read a URL we give it, and the token form holds the member's relay pass.
+test('behind the wall: images load from the relay with the cookie form, and the page never sees the relay pass', async ({ page }) => {
+  const { lane, sess, errors } = await setup(page, { cookie: true, wall: true });
+  await page.evaluate(() => LB_imgLane.on());
+  await expect.poll(() => sess.length).toBe(1);
+  await expect.poll(() => page.evaluate(() => LB_imgLane.cookieFor)).toBe('aa.bb.cc');
+  const f = await loadAndGetImg(page);
+  expect(lane).toEqual(['https://relay.test/i/c/w/https://img.test/pics/a.png?x=1']);
+  expect(await page.evaluate(() => window.__net.filter((u) => /a\.png/.test(u)))).toEqual([]);
+  // a hostile page asking by hand, in every state of the pass
+  const ask = () => f.evaluate(() => new Promise((res) => { const on = (e) => { if (e.data && e.data.i === 987654) { removeEventListener('message', on); res(e.data.u); } }; addEventListener('message', on); window.top.postMessage({ t: 'lane', i: 987654, u: 'https://img.test/z.png', w: 100 }, '*'); }));
+  expect(await ask()).toBe('https://relay.test/i/c/w/https://img.test/z.png');
+  await page.evaluate(() => { LB_imgLane.cookieFor = null; LB_imgLane.cookieTried = 'aa.bb.cc'; });
+  expect(await ask()).toBe('');
+  expect(await f.evaluate(() => document.documentElement.outerHTML.includes('aa.bb.cc'))).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('behind the wall without the cookie: images take the normal path', async ({ page }) => {
+  const { lane } = await setup(page, { cookie: true, sessStatus: 500, wall: true });
+  await loadAndGetImg(page);
+  expect(lane).toEqual([]);
+  expect(await page.evaluate(() => window.__net.filter((u) => /a\.png/.test(u)).length)).toBe(1);
 });

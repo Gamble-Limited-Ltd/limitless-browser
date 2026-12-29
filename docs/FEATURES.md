@@ -554,7 +554,12 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
   switch is copied to its view host once, before its first document there (`move` in `lbIsoInstall`; mark
   `limitless:idbmoved:v1`, per profile). The old data is never changed. Limits: `docs/2.0/ISOLATION-TURN-ON.md`.
 - The shell answers a second hidden frame of the app with `idb` messages (list, read, write, drop) for the move and cloud saves.
-- Forced off while on: `swDoc`, `codeCache`, `streamDoc`, `liveBack`, `imgLane`.
+- Forced off while on: `swDoc`, `codeCache` (both need our service worker in front of the page).
+- **Page streaming** works with it: `LB_iso.stream` loads the shell, hands it one end of a MessageChannel and posts the rewritten parts with the
+  files they need; the shell writes them. The page never gets the port. A shell that does not answer in 5 s falls back to the whole page.
+- **Image lane** works with it, cookie form only (`/i/c/...`): the page asks by message (`lane`, `lanenote`). The token form is refused,
+  because a page could read the relay pass out of it. Until the cookie is set, images take the normal path.
+- The shell's address alternates `?0`/`?1` from the page that is up. Same address as the page that is up = only the hash changes and nothing loads.
 - **One host per site:** `viewOrigin` may hold `{site}` (`https://v-{site}.taps-holdings.org`): a random label per registrable
   site, kept on the device in `limitless:isolabels:v1`. A host speaks only for its own site. Without `{site}`, one host for all.
 - With **one** view host, a page can reach another site's open page (split view, BF-3 or Zen's, or popup), read it and act as it. With a host

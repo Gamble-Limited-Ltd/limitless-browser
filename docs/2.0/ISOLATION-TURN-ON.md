@@ -110,7 +110,8 @@ site data is cleared.
 | Print | wired; the print window itself cannot be tested here |
 | Human-check statistics | **partly**: full-page checks are counted; widgets inside a page are not (the app cannot read the page) |
 | Inspector | **off**, says so: the app cannot read the page |
-| Image lane, stream display, code cache, lane workers | **off**: each needs a service worker on the view host, which would have to serve more than one static file |
+| Page streaming, faster images (image lane, cookie form) | works since 2026-12-29 (tested locally: `isolate-stream.spec.js`, `imglane.spec.js`). Not tried yet: the real relay cookie from a real `v-` host |
+| Code cache, service worker documents (`swDoc`), lane workers | **off**: each needs a service worker on the view host, which would have to serve more than one static file. The first two are off for members today anyway |
 
 Behaviour that differs from today: cross-origin requests without CORS permission fail (workers too); frames from other
 sites start signed out, keep their own localStorage per surrounding site (as Chrome does), and are loaded by the page rather
@@ -155,7 +156,7 @@ Discord, a Microsoft sign-in, a news site with many ads, a site behind a Cloudfl
 ## Full test with the switch on (2026-12-23, `e0c8e13`, host per site)
 
 1158 passed, 77 failed, 12 skipped. By cause, read from the failing line and the app code, not each fixed and rerun:
-- **Off by design:** streamDoc (19), swDoc (14), image lane (10), codeCache (3), most of directloads. streamDoc and the image lane are live today, so this is a real speed cost, not measured.
+- **Off by design:** streamDoc (19), swDoc (14), image lane (10), codeCache (3), most of directloads. streamDoc and the image lane were off then; both work behind the wall since 2026-12-29, and their old specs still fail with the switch forced on because they read the page through `contentDocument` or expect the token form.
 - **Cross-origin without CORS is refused, as in Chrome:** framenet (3), pagegaps1142 (1): the stubs send no CORS header.
 - **The test reads the page through `contentDocument`, looks for a `blob:` frame, or fakes state the page now reports itself:** adblock-allow-site, cl11 (2), fetchcore (2), savings, swguard, two-windows (2), s3-sleep and sp10-bf7 (value set by script, not typed), sp7-liveback (faked video), ui-video, bf6-profiles (2), bx1-solvable (2), cl6a, sy3-saves:307.
 - **Real, small:** widget checks are not counted (health-reports, 2; listed above); the speed test cannot tell a check page from a site (ms2-bench-real), so its times are wrong for those.

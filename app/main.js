@@ -367,7 +367,7 @@
             // For Cardinal and above, on unless the member turned it off (limitless:imglane:v1 = 0, since 1.2.13): the frame's <img src> becomes
             // https://<our relay host>/i/<relay token>/<w|s>/<image url>, so the browser loads and decodes it natively. The VPS fetches the
             // image without cookies, caches it and re-encodes big JPEG/PNG to WebP where the plan allows. Any error falls back to the
-            // normal path (runtime loadMedia). Called by the frame runtime through window.top.LB_imgLane.
+            // normal path (runtime loadMedia). Called by the frame runtime through window.top.LB_imgLane, behind the wall by message ('lane', 'lanenote').
             // features.laneCookie (SV-8): the token changes every 5 min, which defeats the browser cache. So on() also posts the token once to
             // <relay>/i/session (the relay sets a cookie), and url() then returns the stable /i/c/<w|s>/<url> form. Until the POST lands, and
             // after a failed POST for that token, url() keeps the token form, so an image never waits on it.
@@ -403,12 +403,13 @@
                     if (!h.includes('.') || /^[0-9.]+$/.test(h) || h.includes(':') || /\.(local|localhost|internal)$/i.test(h)) return null;
                     let host; try { host = new URL(LB_relayTok.cur.url.replace(/^ws/, 'http')).host; } catch (_) { return null; }
                     const t = LB_relayTok.cur.token, cj = window.LB_features.laneCookie === true && this.cookieFor === t;
+                    if (window.LB_iso && !cj) return null;   // a page behind the wall could read the relay pass out of the token form
                     return 'https://' + host + '/i/' + (cj ? 'c' : t) + '/' + (lbDataSaver() ? 's' : 'w') + '/' + this.bucket(el) + abs.split('#')[0];
                 },
                 // SV-3 (features.imgResize): layout width in device pixels rounded up to a bucket, as "<bucket>/" before the URL; '' = old form
                 bucket(el) {
                     if (window.LB_features.imgResize !== true || !el) return '';
-                    const w = el.getBoundingClientRect().width * ((el.ownerDocument.defaultView || window).devicePixelRatio || 1);
+                    const w = typeof el === 'number' ? el : el.getBoundingClientRect().width * ((el.ownerDocument.defaultView || window).devicePixelRatio || 1);
                     return w > 0 ? ([160, 320, 480, 640, 960, 1280, 1920].find(b => b >= w) || 1920) + '/' : '';
                 },
                 note(ok) { if (ok) this.fails = 0; else if (++this.fails >= 5) { this.fails = 0; this.offUntil = Date.now() + 120000; } },
@@ -1286,8 +1287,8 @@ function lbPrivGuard(g, top) {
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                         if (window.LB_features.isolate === true) {
-                            // these need the app and the page on one origin (our service worker, lane URLs)
-                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, imgLane: false });
+                            // these need our service worker in front of the page
+                            Object.assign(window.LB_features, { swDoc: false, codeCache: false });
                             lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\/[^\/]+\/?$/.test(j.viewOrigin) ? j.viewOrigin.replace(/\/$/, '').toLowerCase() : 'https://limitless-view.taps-holdings.org');
                         }
                     }
@@ -9699,6 +9700,7 @@ ${window.LB_fixes ? window.LB_fixes.runtime(baseUrl) : ''}   // BF-10 fix pack: 
 ${window.LB_videoRuntime ? '(' + window.LB_videoRuntime + ')(' + JSON.stringify(window.LB_videoConfig(baseUrl)) + ');' : ''}   // video cap and one video at a time (app/ui.js)
 const LB_BLOBSCRIPTS = ${JSON.stringify(LBF.blobScripts !== false)};
 const LB_ISO = ${JSON.stringify(!!window.LB_iso)};   // features.isolate: this document is on the view origin and cannot touch the app
+const LB_LANE = ${JSON.stringify(!!window.LB_iso && LB_imgLane.on())};
 const LB_CHALLENGE = ${JSON.stringify(LB_CHALLENGE_HOSTS)};
 const LB_VISFIRST = ${JSON.stringify(window.LB_features.visibleFirst === true)};
 const lbBlobMap = window.__lbBlobMap || new Map(); delete window.__lbBlobMap;   // isolate: app blob: URL -> the one made on this origin
@@ -10658,10 +10660,12 @@ loadMedia().finally(() => arrived());
 async function loadMedia() {
   // 1.2 native image lane: try the relay's /i/ URL as a plain <img src>; on any error fall through to the normal path below.
   if (attr === 'src' && el.tagName === 'IMG') {
-    let lu = null; try { lu = window.top.LB_imgLane && window.top.LB_imgLane.url(absUrl, el); } catch (e) {}
+    let lu = null;
+    if (LB_ISO) { if (LB_LANE) lu = await new Promise(rs => { const i = ++rid; const tm = setTimeout(() => { pending.delete(i); rs(null); }, 1000); pending.set(i, { rs: r => rs(r.u), rj: () => rs(null), tm }); window.top.postMessage({ t: 'lane', i, u: absUrl, w: el.getBoundingClientRect().width * (window.devicePixelRatio || 1) }, '*'); }); if (state.cancel) return; }
+    else try { lu = window.top.LB_imgLane && window.top.LB_imgLane.url(absUrl, el); } catch (e) {}
     if (lu) {
       const ok = await new Promise(res => {
-        const fin = v => { el.removeEventListener('load', onL); el.removeEventListener('error', onE); try { window.top.LB_imgLane.note(v); } catch (e) {} res(v); };
+        const fin = v => { el.removeEventListener('load', onL); el.removeEventListener('error', onE); if (LB_ISO) window.top.postMessage({ t: 'lanenote', ok: v }, '*'); else try { window.top.LB_imgLane.note(v); } catch (e) {} res(v); };
         const onL = () => fin(true), onE = () => fin(false);
         el.addEventListener('load', onL); el.addEventListener('error', onE);
         if (desc.set) desc.set.call(el, lu); else el.setAttribute('src', lu);
@@ -12761,6 +12765,8 @@ parent.postMessage({ t: 'ready' }, '*');
                     else Notification.requestPermission().then(p => { if (p === 'granted') show(); });
                     return;
                 }
+                if (d.t === 'lane') { lbPostTo(_replyTo, { t: 'r', i: d.i, u: LB_imgLane.url(String(d.u), Number(d.w) || 0) || '' }, '*'); return; }
+                if (d.t === 'lanenote') { LB_imgLane.note(d.ok === true); return; }
                 if (d.t === 'geo') {
                     // Geolocation relay — the opaque frame can't be granted the permission,
                     // so Limitless chrome asks for the fix and forwards coords/errors.
