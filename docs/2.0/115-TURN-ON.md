@@ -44,3 +44,13 @@ With `features.isolate` and a host per site, `app/saves.js` reads and writes Ind
 view shell's `idb` messages (`LB_iso.data`), and localStorage through the app's `limitless:pagels:v1` store. The view host
 must serve the new `view/frame.html` before the switch is turned on. With one shared view host, cloud saves stay off.
 With isolation off nothing changes.
+
+## Profiles (checked 2026-12-29 together with workspaces, both switches on: no data crossed over, no lost tabs)
+1. No new privacy line: names, colours and everything in a profile stay on the device. The first profile syncs as today.
+2. Build with `LB_FEATURE_PROFILES=true`. The live gate must send `profiles` in the plan limits; without it every member gets 1.
+3. Off again: rebuild with the switch false. Everyone is back in the first profile, the others stay stored.
+- Switching reloads the window. It asks first when typed text or an unfinished download would be lost.
+- Workspace limits count per profile (Cardinal: 5 in each). Harmless today, Boss may want it per member.
+- Deleting a workspace that is open in another window brings it back there, with its name and tabs.
+- Without page isolation a hostile site is not kept out of another profile. Do not describe profiles as protection.
+- Not tried: a real Chromebook, real sign-ins, dark theme, extensions in several profiles.

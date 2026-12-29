@@ -41,4 +41,11 @@ test('check mode, early stop, self-check and error cards survive the round trip'
   assert.match(text, /cold error card ERR_TIMEOUT/);
 });
 
+test('which side went first survives the round trip', () => {
+  const r = result(2); r.rows[0].turn = 1; r.rows[1].turn = 2;
+  const out = rows(decode(lbkEncode(r)));
+  assert.match(out[1], /curlWorker on 1st \| /);
+  assert.match(out[2], /curlWorker on 2nd \| /);
+});
+
 test('bad code is refused', () => assert.throws(() => decode('hello')));

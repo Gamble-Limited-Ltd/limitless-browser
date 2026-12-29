@@ -245,7 +245,7 @@
             var box = el('div', 'lb-ws-list'), list = P.list(), max = P.limit(), focus = null;
             list.forEach(function (p, i) {
                 var row = el('div', 'lb-ws-row'); row.dataset.pf = String(p.id);
-                var go = button('lb-ws-go', null, function () { if (p.current) close(); else if (!p.locked) P.go(p.id); });
+                var go = button('lb-ws-go', null, function () { if (p.current) close(); else if (!p.locked) swap(p); });
                 var name = el('span', 'lb-ws-n'); name.append(pfDot(p.color), document.createTextNode(p.name));
                 var sub = p.locked ? 'Locked: your plan covers ' + Math.max(1, max) : p.current ? 'Open now' : 'Switch to this profile';
                 go.append(name, el('span', 'lb-ws-s', sub + (i === 0 && list.length > 1 ? '. First profile' : '')));
@@ -290,12 +290,16 @@
             });
             input.focus();
         }
+        function step(head, text, label, next) {
+            title(head); card.appendChild(el('p', 'lb-note', text));
+            var no = button('lb-btn', 'Cancel', function () { paint(); }), yes = button('lb-btn lb-btn-p', label, next); yes.id = 'lbPfYes';
+            footer(no, yes); no.focus();
+        }
+        function swap(p) {
+            var lost = P.losing();
+            if (lost) step('Switch to ' + p.name + '?', lost, 'Switch', function () { P.go(p.id); }); else P.go(p.id);
+        }
         function ask(p) {
-            function step(head, text, label, next) {
-                title(head); card.appendChild(el('p', 'lb-note', text));
-                var no = button('lb-btn', 'Cancel', function () { paint(); }), yes = button('lb-btn lb-btn-p', label, next); yes.id = 'lbPfYes';
-                footer(no, yes); no.focus();
-            }
             step('Delete ' + p.name + '?', 'This wipes ' + p.name + ' on this device: its cookies and sign-ins, saved site data, favourites, bookmarks, history and tabs, settings, extensions and cached pages.', 'Delete', function () {
                 step('Delete ' + p.name + ' for good?', 'Nothing of it can be brought back.', 'Delete for good', function () {
                     title('Deleting ' + p.name);

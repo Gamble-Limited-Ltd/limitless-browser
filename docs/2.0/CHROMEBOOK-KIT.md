@@ -45,6 +45,12 @@ This is the only run where you click on a page. The bench never clicks for you.
 
 The Full test does the same game and check steps, so there is no need to run these after a Full test.
 
+## What the Full test times
+
+Each site is loaded with the network worker on and with it off, one right after the other. The order turns round on every other site (site 1: on then off, site 2: off then on), and the next Full test on the same device starts the other way. The table and the copied text say which side went "1st" and "2nd"; so does the result code.
+
+Between the two sides: a new libcurl session, and the device's cache of that site cleared. Not reset: the site's cookies and stored data, and anything our relay or the site itself remembers (name lookups, their caches). That is why the order turns round: compare "on" and "off" over all sites, not one row alone.
+
 ## Run 4: 10-tab memory (inside the Full test)
 
 No extra steps. The Full test opens 10 tabs, waits 30 seconds and reads memory. It is in the same result code.
