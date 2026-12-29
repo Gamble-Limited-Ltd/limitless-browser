@@ -4,7 +4,7 @@
 <!--
   View shell (features.isolate): the only file the view origin serves. Proxied pages run on that origin, so they cannot reach the app.
   No sign-in, no data, keeps nothing. It accepts messages only from its parent, and only when the parent is the app origin.
-  Messages: 'doc' (the page to show), and from a separate hidden shell only: 'wipe' (empty this origin) and 'idb' (op list, read,
+  Messages: 'doc' (the page to show) or 'stream' (a port the page's parts come through), and from a separate hidden shell only: 'wipe' (empty this origin) and 'idb' (op list, read,
   write or drop on this origin's IndexedDB: the app's one-time move of old databases and its cloud game saves).
 
   Response headers the view host must send:
@@ -21,7 +21,7 @@
 (function () {
   var APP = 'https://limitless.taps-holdings.org'; // @LB_APP_ORIGIN@
   if (window.parent === window) return;
-  var nonce = location.hash.slice(1), done = false;
+  var done = false;
   addEventListener('message', function (e) {
     if (e.source !== parent || e.origin !== APP) return;
     var d = e.data;
@@ -29,6 +29,7 @@
     if (d.lbview === 'wipe') { wipe().then(function () { parent.postMessage({ lbview: 'wiped' }, APP); }); return; }
     if (d.lbview === 'idb') { idb(d).then(function (v) { answer(d.i, true, v); }).catch(function (x) { answer(d.i, false, String((x && x.name) || x)); }); return; }
     if (d.lbview === 'doc' && typeof d.html === 'string' && !done) { done = true; show(d.html, d.blobs || []); }
+    if (d.lbview === 'stream' && e.ports[0] && !done) { done = true; stream(e.ports[0]); }
   });
   // The app's "Reset everything": only a script on this origin can remove what sites stored here.
   async function wipe() {
@@ -94,21 +95,40 @@
     if (!fresh) throw new Error('exists');
   }
   // The page is written into this window, not navigated to: object URLs die with the document that made them, and the page needs the
-  // ones made here. d.blobs is [the app's URL, Blob, refers to earlier ones]; the runtime in the page takes the map over.
-  async function show(html, blobs) {
-    var map = new Map(), re = new RegExp('blob:' + APP.replace(/\./g, '\\.') + '/[0-9a-f-]{36}', 'g');
-    var swap = function (t) { return t.replace(re, function (u) { return map.get(u) || u; }); };
+  // ones made here. blobs is [the app's URL, Blob, refers to earlier ones]; the runtime in the page takes the map over.
+  var map = new Map(), re = new RegExp('blob:' + APP.replace(/\./g, '\\.') + '/[0-9a-f-]{36}', 'g'), url = URL.createObjectURL.bind(URL);
+  var swap = function (t) { return t.replace(re, function (u) { return map.get(u) || u; }); };
+  async function mint(blobs) {
     for (var i = 0; i < blobs.length; i++) {
       var u = blobs[i][0], b = blobs[i][1];
       if (blobs[i][2]) b = new Blob([swap(await b.text())], { type: b.type });
-      map.set(u, URL.createObjectURL(b));
+      map.set(u, url(b));
     }
+  }
+  async function show(html, blobs) {
+    await mint(blobs);
     window.__lbBlobMap = map;
     document.open();
     document.write(swap(html));
     document.close();
   }
+  // The same, part by part as the page arrives (LD-3b). The page's own scripts run between parts: the port stays in this function and is
+  // never called, and write and close are taken before the page can replace them.
+  function stream(port) {
+    var write = document.write.bind(document), close = document.close.bind(document), jobs = Promise.resolve(), first = true;
+    port.onmessage = function (e) {
+      var d = e.data;
+      jobs = jobs.then(async function () {
+        await mint(d.blobs);
+        if (first) { first = false; window.__lbBlobMap = map; document.open(); }
+        if (d.html) write(swap(d.html));
+        if (d.end) close();
+      });
+    };
+  }
+  var ready = function () { if (!done) parent.postMessage({ lbview: 'ready', n: location.hash.slice(1) }, APP); };
   // after this frame's own load event, so the app can tell it from the document's
-  addEventListener('load', function () { setTimeout(function () { parent.postMessage({ lbview: 'ready', n: nonce }, APP); }); });
+  addEventListener('load', function () { setTimeout(ready); });
+  addEventListener('hashchange', ready);   // the member moved on while this shell was still loading: it serves the newer page
 })();
 </script>

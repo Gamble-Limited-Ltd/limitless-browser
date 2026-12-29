@@ -945,11 +945,14 @@ function lbPrivGuard(g, top) {
                 const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
                 const st = new WeakMap();
                 const blobRe = new RegExp('blob:' + location.origin.replace(/[.\[\]]/g, '\\$&') + '/[0-9a-f-]{36}', 'g');
-                const send = (w, m, o) => { if (w) window.postMessage.call(w, m, o); };
+                // The shell's address differs from the one that is up, or the browser would only change the hash. From the one that is up, not the last
+                // one asked for: that may never have come.
+                const other = (f) => f.__lbSide ? 0 : 1;
+                const send = (w, m, o, ports = []) => { if (w) window.postMessage.call(w, m, o, ports); };
                 // A view-origin page cannot load our blob: URLs, so the Blobs a text refers to (scripts, styles, fonts, images) travel with it and
                 // the receiving frame makes its own URLs. Dependencies come first: [url, blob, refersToEarlierOnes].
-                async function pack(text) {
-                    const out = [], seen = new Set();
+                async function pack(text, seen = new Set()) {
+                    const out = [];
                     async function walk(t) {
                         const found = t.match(blobRe) || [];
                         for (const u of found) {
@@ -972,8 +975,8 @@ function lbPrivGuard(g, top) {
                     set(v) {
                         v = String(v);
                         if (!v.startsWith('blob:')) { st.delete(this); src.set.call(this, v); return; }
-                        const n = Math.random().toString(36).slice(2), side = this.__lbSide = this.__lbSide ? 0 : 1;
-                        const rec = { url: v, n, wait: true, origin: per ? null : view };
+                        const n = Math.random().toString(36).slice(2), side = other(this);
+                        const rec = { url: v, n, side, wait: true, origin: per ? null : view };
                         rec.doc = fetch(v).then(r => r.text()).then(async html => {
                             const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(html);
                             rec.id = k && lbKeys.get(k[1]);
@@ -990,13 +993,32 @@ function lbPrivGuard(g, top) {
                         if (per) moved(); else oldNames().then((l) => (l.length ? moved() : show()));
                     },
                 });
+                // LD-3b: the same shell, but the page goes in part by part through a port only the app and the shell hold. `head` is the page's first part
+                // (it says whose document it is). Resolves once the shell listens; add(html) and end() keep their order.
+                async function stream(f, head) {
+                    const k = /lbhello['"],\s*k:\s*['"]([0-9a-f-]{36})['"]/.exec(head), id = k && lbKeys.get(k[1]), origin = originFor(id);
+                    const n = Math.random().toString(36).slice(2), side = other(f), ch = new MessageChannel();
+                    const rec = { url: 'about:blank', n, side, wait: true, origin, id, doc: Promise.resolve({ lbview: 'stream' }), port: ch.port2 };
+                    const ready = new Promise((res, rej) => { rec.go = res; setTimeout(() => rej(new Error('streamDoc: page host did not answer')), 5000); });
+                    ready.catch(() => {});
+                    st.set(f, rec);
+                    f.__lbY = 0; f.__lbMedia = false; f.__lbTyped = false; f.__lbBlank = false; f.__lbAudio = false; f.__lbTouched = false; f.__lbBig = false;
+                    await move(origin, id);
+                    if (st.get(f) !== rec) throw new Error('streamDoc: tab moved');
+                    src.set.call(f, origin + '/view/frame.html?' + side + '#' + n);
+                    await ready;
+                    const seen = new Set();
+                    let last = Promise.resolve();
+                    const post = (html, end) => last = last.then(async () => ch.port1.postMessage({ html, end, blobs: await pack(html, seen) }));
+                    return { add: (html) => post(html, false), end: () => post('', true) };
+                }
                 const frameOf = (w) => [...document.querySelectorAll('iframe')].find(f => f.contentWindow === w);
                 window.addEventListener('message', (e) => {
                     const d = e.data;
                     if (!d || d.lbview !== 'ready') return;
                     const f = frameOf(e.source), s = f && st.get(f);
                     if (!s || !s.wait || s.n !== d.n || e.origin !== s.origin) return;
-                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin); }, () => {});
+                    s.doc.then(m => { if (st.get(f) !== s) return; s.wait = false; s.first = true; f.__lbSide = s.side; lbWho.delete(f.contentWindow); send(f.contentWindow, m, s.origin, s.port ? [s.port] : []); if (s.go) s.go(); }, () => {});
                 });
                 // the shell's own load is not the page's load: hide it from every load handler. `ours` marks the page document's first load.
                 document.addEventListener('load', (e) => {
@@ -1110,7 +1132,7 @@ function lbPrivGuard(g, top) {
                     for (const k of keys) localStorage.removeItem(k);
                     if (!n) for (const k in mine) delete mine[k];
                 }
-                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, wipe, sites, data, blobRe: blobRe.source };
+                window.LB_iso = { per, box, isView: (o) => viewRe.test(o), originFor, pack, stream, wipe, sites, data, blobRe: blobRe.source };
             }
             // ── isolate: every page message is hostile (docs/FEATURES.md "Isolation") ─────────────────────────────
             // What the app does for a page it does as that page's real origin, which the app keeps itself: each document it builds carries a
@@ -1264,8 +1286,8 @@ function lbPrivGuard(g, top) {
                         // SV-7 test lane (MS-4): this device only, for the lbtest runs before the build switch is on; the server still checks the plan
                         try { if (localStorage.getItem('limitless:publane-test:v1') === '1') window.LB_features.pubLane = true; } catch (_) {} // opt-in switches: only an explicit true
                         if (window.LB_features.isolate === true) {
-                            // these need the app and the page on one origin (document.write from the app, our service worker, lane URLs, kept live frames)
-                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, streamDoc: false, imgLane: false });
+                            // these need the app and the page on one origin (our service worker, lane URLs)
+                            Object.assign(window.LB_features, { swDoc: false, codeCache: false, imgLane: false });
                             lbIsoInstall(typeof j.viewOrigin === 'string' && /^https?:\/\/[^\/]+\/?$/.test(j.viewOrigin) ? j.viewOrigin.replace(/\/$/, '').toLowerCase() : 'https://limitless-view.taps-holdings.org');
                         }
                     }
@@ -15187,19 +15209,19 @@ _VIEWER_DL_JS +
                             return t.s;
                         };
                         // charset: Content-Type, else the first 1024 bytes (or up to the end of the head) are searched for <meta charset>, then the stream is decoded as it comes
-                        let dec = null, d = null, nw = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true, dropped = false;
+                        let dec = null, d = null, nw = null, iso = null, started = false, pre = [], preLen = 0, text = '', total = 0, fail = null, drainP = Promise.resolve(), first = true, dropped = false;
                         const run = window.__lbPerf.cur;
                         const q = [];
-                        const put = (s) => { if (s) { nw.call(d, s); st.out.push(s); } };
+                        const put = (s) => { if (s) { st.out.push(s); if (iso) return iso.add(s); nw.call(d, s); } };
                         const drain = async () => {
                             try {
                                 for (;;) {
                                     if (fail) return;
                                     let buf = '';
                                     while (q.length && (typeof q[0] === 'string')) buf += q.shift();
-                                    if (buf) { put(buf); if (first) { first = false; hideOverlay(); window.__lbPerf.mark('shown'); } }
+                                    if (buf) { await put(buf); if (first) { first = false; hideOverlay(); window.__lbPerf.mark('shown'); } }
                                     if (!q.length) return;
-                                    put(await q.shift());
+                                    await put(await q.shift());
                                     if (first) { first = false; hideOverlay(); window.__lbPerf.mark('shown'); }
                                 }
                             } catch (e) { fail = fail || e; }
@@ -15222,6 +15244,18 @@ _VIEWER_DL_JS +
                             lbLive.park();
                             const pt = tabs.find(t => t.id === initiatorTabId), prev = frame.src.startsWith('blob:') ? frame.src : (pt && pt.blobSrc);
                             frame.removeAttribute('srcdoc'); frame.style.display = 'block'; frame.style.opacity = '1';
+                            // the page's load comes after the shell's, which is hidden from us; closing an abandoned document fires load too: that one is not the page's
+                            const loaded = () => { if (!dropped && window.__lbPerf.cur === run) window.__lbPerf.mark('load'); };
+                            if (window.LB_iso) {
+                                _blobLoadPending = true;
+                                iso = await window.LB_iso.stream(frame, prefix);
+                                gone();
+                                if (prev) lbRevoke(prev, 2000);
+                                window.__lbPerf.mark('dom');
+                                frame.addEventListener('load', loaded, { once: true });
+                                q.push(prefix);
+                                return;
+                            }
                             await new Promise(res => { const to = setTimeout(res, 1000); frame.addEventListener('load', () => { clearTimeout(to); setTimeout(res); }, { once: true }); _blobLoadPending = true; frame.src = 'about:blank'; });   // setTimeout: a document.open() inside the load event means the page's own load event never fires
                             gone();
                             if (prev) lbRevoke(prev, 2000);
@@ -15231,8 +15265,7 @@ _VIEWER_DL_JS +
                             nw = d.write;   // before our runtime runs in there: features.rwGaps wraps document.write for the page's own calls, ours are rewritten already
                             d.open();
                             // on the window, after open(): a late load of the about:blank step on the frame element must not count as the page's
-                            // closing an abandoned document fires load too: that one is not the page's
-                            d.defaultView.addEventListener('load', () => { if (!dropped && window.__lbPerf.cur === run) window.__lbPerf.mark('load'); }, { once: true });
+                            d.defaultView.addEventListener('load', loaded, { once: true });
                             q.push(prefix);
                         };
                         const take = async (toks, last) => {
@@ -15280,6 +15313,7 @@ _VIEWER_DL_JS +
                         } catch (e) {
                             dropped = true;
                             if (d) { try { d.close(); } catch { } }
+                            if (iso) iso.end();
                             // the page only cannot be written as it arrives: finish this download instead of asking the site a second time.
                             // Not for a check page or a body that broke off: those need a fresh answer.
                             if (/^streamDoc: (?!check page|short body|tab moved)/.test((e && e.message) || '')) {
@@ -15296,9 +15330,9 @@ _VIEWER_DL_JS +
                             try { await go(url, false, method, body, _isRetry); } finally { lbStreamOff = ''; lbStreamKept = null; }
                             return;
                         }
-                        d.close();
+                        if (iso) await iso.end(); else d.close();
                         frame.dataset.lbStreamed = '1';
-                        const finalHtml = st.out.join(''), _sBlob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' }), _sUrl = URL.createObjectURL(_sBlob), _sTitle = (d.title || '').trim();
+                        const finalHtml = st.out.join(''), _sBlob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' }), _sUrl = URL.createObjectURL(_sBlob), _sTitle = (iso ? (el0((/<title[\s>][^]*?<\/title\s*>/i.exec(st.raw.join('')) || ['<i></i>'])[0]) || {}).textContent || '' : d.title || '').trim();
                         if (st.blobs.length || _cssBlobs.length) lbScriptBlobs.set(_sUrl, [...st.blobs, ..._cssBlobs].map(b => b.u));
                         if (_sTitle) setTabTitle(_sTitle);
                         window.LB_liteSeen(url, st.raw.join(''), r.status, method);
