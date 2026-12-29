@@ -238,6 +238,7 @@
    "ui"
   ],
   "isolate.spec.js": [
+  "isolate-stream.spec.js": [
    "core"
   ],
   "leakzoo.spec.js": [
