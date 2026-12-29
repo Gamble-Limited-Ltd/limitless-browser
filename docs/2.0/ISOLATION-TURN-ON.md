@@ -120,9 +120,22 @@ game that is not listed starts empty once.
 
 ## Not done
 
+**First-visit cost (measured 2026-12-29).** Same build, switch off against on, two bench pages, 7 to 9 pairs, busy machine by day. Median `load` in ms:
+
+| Page | Before the early shell | Early shell | Early shell, page request first |
+|---|---|---|---|
+| News, first visit | 2745 to 3013 | 2751 to 3247 | 2755 to 3357 |
+| News, repeat | 1452 to 1786 | 1494 to 1610 | 1483 to 1508 |
+| Article, first visit | 1218 to 1642 | 1310 to 1660 | 1263 to 1608 |
+| Article, repeat | 1005 to 1151 | 928 to 1012 | 978 to 1149 |
+
+The speed gate says FAIL in all three runs (1, 2 and 3 rows). Judge by `load`: `shown` is marked early on the isolated side for pages that
+are not streamed. Sending the page's request first did not win the first visit back; `firstBytes` is still 0.1 to 0.2 s later there. Cause not
+found. Next: a run between 1 and 5 AM, and a real Chromebook.
+
 **Back speed.** Instant Back sits near its 150 ms limit with the switch on: measured over it in some runs (164 and
-210 ms), within it in the last full run. The page now goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell frame per view origin is
-the likely cure (not measured).
+210 ms), within it in the last full run. The page now goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell
+frame is in since 2026-12-29 (`lbShell`); Back has not been measured again with it.
 
 ## Old IndexedDB data
 
