@@ -25,7 +25,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const { applyProfile } = require('../lib/profile');
 const { nativeLoad } = require('../lib/native');
-const { initScript, navigate, summarize } = require('../lib/speed-core');
+const { initScript, navigate, summarize, viewFrame } = require('../lib/speed-core');
 const { finishCeremony, grantRelayPlan } = require('./helpers-member');
 
 const BASE = process.env.REHEARSAL_BASE || 'http://127.0.0.1:8590';
@@ -240,12 +240,26 @@ test.describe('speed', () => {
     const SHA = { a: process.env.LB_SPEED_SHA_A || 'a', b: process.env.LB_SPEED_SHA_B || 'b' };
     const env = { load1: [], noisy: 0 };
     const LANES = Math.max(1, Number(process.env.LB_SPEED_LANES) || 1);
-    const check = async (page) => page.evaluate(() => fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => j.sha).catch(() => null));
+    const check = async (page) => page.evaluate(() => fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => null));
+    const { sideNames } = await import('../../scripts/lib/gate-args.mjs');
+    const [nameA, nameB] = sideNames(SHA.a, SHA.b), NAME = { a: nameA, b: nameB };
 
-    // Self-check: each side really serves its own tree before any timing.
+    // Self-check: each side really serves its own tree, and is isolated exactly when its build says so, before any timing.
     for (const side of ['a', 'b']) {
-      const { ctx, page } = await openPage(browser, testInfo, side);
-      try { await signIn(page); const s = await check(page); expect(String(s)).toContain(SHA[side]); } finally { await ctx.close(); }
+      const { ctx, page, bytes } = await openPage(browser, testInfo, side);
+      try {
+        await signIn(page);
+        const v = await check(page);
+        expect(String(v?.sha)).toContain(SHA[side]);
+        const fixture = SITES.find((s) => s.fixture);
+        if (fixture) {
+          await navigate(page, bytes, fixture.url, { marksOnly: true });
+          const f = viewFrame(page);
+          expect(!!f, `side ${side}: isolated page`).toBe(v.features?.isolate === true);
+          if (f) await expect(f.locator('body')).not.toBeEmpty();
+          console.log(`speed-ab[${project}]: side ${side} page ${f ? `isolated on ${new URL(f.url()).origin}` : 'on the app origin'}`);
+        }
+      } finally { await ctx.close(); }
     }
 
     const items = [];
@@ -288,8 +302,8 @@ test.describe('speed', () => {
             catch (e) { got[side] = null; console.log(`speed-ab[${project}]: ${it.name} pair ${p + 1} side ${side} failed: ${String(e).slice(0, 2000)}`); }
           }
           r.a.push(got.a); r.b.push(got.b);
-          const n = p + 1, done = it.gated ? n >= MIN_PAIRS && decideItem(it) : n >= PUBLIC_REPS;
-          if (!done && n < MAX_PAIRS) line.push({ it, p: n });
+          const n = p + 1, done = it.gated ? n >= Math.min(MIN_PAIRS, CAP) && decideItem(it) : n >= PUBLIC_REPS;
+          if (!done && n < (CAP < MIN_PAIRS ? CAP : MAX_PAIRS)) line.push({ it, p: n });
           busy--;
         }
       } finally { if (br !== browser) await br.close(); }
@@ -306,7 +320,7 @@ test.describe('speed', () => {
         const micro = list.find((x) => x.micro)?.micro;
         out.sites[it.name] = { url: it.site.url, fixture: it.gated, reps: list.length, cold: summarize(list.map((x) => x.cold), SITE_KEYS), warm: summarize(list.map((x) => x.warm), SITE_KEYS), ...(micro ? { micro } : {}) };
       }
-      writeJson(`speed-${SHA[side]}-${project}.json`, out);
+      writeJson(`speed-${NAME[side]}-${project}.json`, out);
     }
     const gated = Object.entries(verdicts).filter(([, v]) => v.gated);
     const count = (k) => gated.filter(([, v]) => v.verdict === k).length;

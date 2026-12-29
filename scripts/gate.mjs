@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, stepsFor, cacheKey } from './lib/gate-args.mjs';
+import { parseArgs, stepsFor, cacheKey, isolateEnv, sideNames } from './lib/gate-args.mjs';
 import { prune, cacheable } from './lib/gate-cache.mjs';
 import { selectSpecs, tagsFromDiff, needsSpeed } from './lib/gate-tags.mjs';
 import { pauseAction, inQuietWindow, sideBySide } from './lib/gate-quiet.mjs';
@@ -78,7 +78,7 @@ const featureEnv = (base = false) => {
   const e = { ...(process.env.LB_REHEARSAL_RELAYOFF === '1' ? {} : { LB_FEATURE_OWNRELAY: 'true', LB_FEATURE_OWNSOCKETS: '4' }) };   // pageCache and warm stay at the build default (off, as in prod); a switch gate turns them on with --features
   for (const [k, v] of Object.entries(process.env)) if (k.startsWith('LB_FEATURE_')) e[k] = v;   // same defaults run.sh applies, then the caller's
   if (!base) for (const [k, v] of Object.entries(args.features)) e[`LB_FEATURE_${k.toUpperCase()}`] = v;
-  return e;
+  return { ...e, ...isolateEnv(e, process.env) };
 };
 function ensureDist(ref, wt, base = false) {
   const fe = featureEnv(base), key = cacheKey(ref, fe), dir = path.join(CACHE, 'dist', key);
@@ -138,11 +138,11 @@ const STEP = {
   // TS-4 (default): base (A) and candidate (B) interleaved in one stack, verdict per row from scripts/lib/abstat.mjs. Never reuses an old base run.
   speedab: (wt) => quiet(() => {
     const rc = args.tier === 'rc', projects = rc ? ['chromium', 'chromebook'] : ['chromebook'];
-    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0', LB_SPEED_MAX_PAIRS: String(ITEM_MAX_PAIRS), LB_SPEED_LANES: process.env.LB_SPEED_LANES || '4' }) };
+    const env = { LB_SPEED: '1', LB_SPEED_AB: '1', LB_DIST: DIST.base.dir, LB_DIST_B: DIST.cand.dir, LB_SPEED_SHA_A: baseSha, LB_SPEED_SHA_B: sha, ...(rc ? {} : { LB_SPEED_PUBLIC: '0', LB_SPEED_MAX_PAIRS: String(ITEM_MAX_PAIRS), LB_SPEED_LANES: process.env.LB_SPEED_LANES || '4' }), ...(args.speedReps ? { LB_SPEED_MAX_PAIRS: String(args.speedReps) } : {}) };   // --speed-reps caps the pairs: a short proof run, not a verdict
     const r = sh(`deploy/rehearsal/run.sh ${rc ? '' : '--project=chromebook '}tests/stack/speed.spec.js`, { cwd: wt, env, log: 'speed-ab.log' });
     const sums = projects.map((p) => {
       const f = path.join(wt, `test-results/abtest-${baseSha}-${sha}-${p}.json`);
-      try { fs.copyFileSync(f, path.join(OUT, path.basename(f))); for (const s of [baseSha, sha]) fs.copyFileSync(path.join(wt, `test-results/speed-${s}-${p}.json`), path.join(OUT, `speed-${s}-${p}.json`)); return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
+      try { fs.copyFileSync(f, path.join(OUT, path.basename(f))); for (const s of sideNames(baseSha, sha)) fs.copyFileSync(path.join(wt, `test-results/speed-${s}-${p}.json`), path.join(OUT, `speed-${s}-${p}.json`)); return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
     });
     const v = abVerdict(sums.map((x) => x?.summary), args.tier);
     const noisyN = sums.reduce((a, x) => a + (x?.env?.noisy || 0), 0);

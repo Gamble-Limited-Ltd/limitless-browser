@@ -77,10 +77,13 @@ async function navigate(page, bytes, url, { marksOnly = false } = {}) {
   return { ...marks, rxBytes, txBytes, ...(marksOnly ? {} : await scrollLongTasks(page)) };
 }
 
+/** features.isolate: the proxied page's frame on a view host, or undefined when the page is not isolated. */
+const viewFrame = (page) => page.frames().find((f) => /^https?:\/\/v-[a-z2-7]{12}\.[a-z.-]+(:\d+)?\/view\/frame\.html/.test(f.url()));
+
 const summarize = (list, keys) => {
   const o = { runs: list.length };
   for (const m of keys) o[m] = { median: median(list.map((r) => r[m])), values: list.map((r) => r[m] ?? null) };
   return o;
 };
 
-module.exports = { median, initScript, scrollLongTasks, navigate, summarize };
+module.exports = { median, initScript, scrollLongTasks, navigate, summarize, viewFrame };
