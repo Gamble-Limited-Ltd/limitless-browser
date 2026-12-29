@@ -2,6 +2,12 @@
 Newest first. One block per release. Player-facing text lives in `CHANGELOG.md`; this file is the ops record. Live now: `.last-deploy-hash` and `git tag`. Built from the old CLAUDE.md state notes plus the Claude memory release log (2026-12-16); fields not recorded are left out.
 Older detailed records: `docs/releases/`, indexed at the bottom.
 
+## 1.15.0 (Minor)
+- **Live:** 2026-12-29 3:32 PM Central home, 3:34 PM VPS, `219ae89`, gate `95d392b`
+- **Changed:** `workspaces` and `profiles` on; workspace limits per member (extra ones of all profiles share the plan's number); two devices saving in the same instant merge (gate and app); a profile switch asks before typed text or a download is lost; Add favourite keeps the cursor. Gate also carries the cloud saves service (setting off) and the upgrade credit rule N105 (plans closed). Built and off: `isolate` (now with streaming and image lane), `cloudSaves`, `splitView`. HALL: "Workspaces in Sync" in the Limitless Addendum, live 3:31 PM, before the app. Record `docs/releases/1.15.0.md`.
+- **Gate:** item gate `51c9be9` vs `6394ea2` said FAIL on 2 e2e cases (network change on the test machine; the test counted a warm-up request), both explained and rerun clean. Speed 0 fail, 24 of 32 undecided; sites 34 vs 34. Opening day and Sync on the real gate 11 of 11.
+- **Rollback:** `LB_ALLOW_DIRTY=1 ./deploy.sh 6394ea2` with the gate at `2258fb7`, VPS `deploy-vps.sh 6394ea2`. Database copy `gate-20261229T213110Z.sqlite`. The new gate tables can stay.
+
 ## 1.14.4 (Patch)
 - **Live:** 2026-12-23 12:28 PM Central home, 12:29 PM VPS, `6394ea2`, gate `2258fb7` (unchanged). 1.14.3 (the server half alone) was not released.
 - **Changed:** pages that change their own address (`pushState`): `location`, `document.URL`, short links, the address bar, reload, bookmarks and Back follow (broken since 1.0); forms without a target ("Cannot open"); a frame inside a page can no longer change the address shown. Server: view hosts `v-<12 characters>.taps-holdings.org` answer one public file (for `isolate`, still off), through one rule in Wayfinder's edge (`1d6ab4b`, live 10:11 AM). `deploy.sh` now checks the public addresses.
