@@ -4,14 +4,12 @@ What changed, in plain language. Newest first.
 
 ## 1.15.0
 
-All of these are built but not switched on yet, except the Sync fix.
-
+- Workspaces: keep named sets of tabs (School, Games) and switch between them with the new button next to your tabs. The free plan has 1, Cardinal 5, Prime 10, Executive as many as you like, counted across all your profiles.
+- With Sync you can choose to have your workspaces on your other devices too. It is off until you tick it. If two devices changed them, you keep the tabs from both.
+- Profiles: separate cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. Open them from the main menu. The free plan has 1, Cardinal 3, Prime 5, Executive as many as you like.
+- Switching profile asks first when something you typed or a download would be lost.
 - Sync: two devices saving the same thing in the same instant no longer overwrite each other; the second one merges and saves again.
-- Workspaces: keep named sets of tabs (School, Games) and switch between them. With Sync you can choose to have them on your other devices too; it is off until you tick it. If two devices changed them, you keep the tabs from both.
-- Cloud game saves (paid plans): carry your progress to another device. The first time a game on our list has progress to save, you are asked once. Nothing is uploaded before you say yes. Turn any game off or delete its saves on your account page.
-- Before a save replaces the progress on a device, that progress is backed up first.
-- Profiles: Separate sets of cookies and sign-ins, saved site data, favourites, history, settings and extensions on one device, so two accounts on one site can be signed in at once. The number of profiles depends on the plan.
-- Built but not on yet: split view, two tabs side by side (Cardinal plan and up). Open it from a tab's right-click menu or the command bar.
+- Adding a favourite: the cursor no longer jumps back to the address box while you type the name.
 - Fixed a way a page could slip its own content into the page inspector's box view.
 
 ## 1.14.4

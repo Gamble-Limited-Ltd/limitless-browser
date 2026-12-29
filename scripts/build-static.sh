@@ -150,8 +150,8 @@ ORIGIN_RE='^https?://[A-Za-z0-9.-]+(:[0-9]+)?$'; VIEW_HOST="${VIEWORIGIN/'{site}
 [[ "$VIEW_HOST" =~ $ORIGIN_RE && "${LB_APP_ORIGIN:-https://limitless.taps-holdings.org}" =~ $ORIGIN_RE ]] || { echo "build-static: LB_VIEW_ORIGIN and LB_APP_ORIGIN must be plain origins" >&2; exit 1; }
 FEAT_LABS="${LB_FEATURE_LABS:-true}"   # MB-8 (S7): limitless://labs, features a member may try; on since 1.13.0
 FEAT_CMDBAR="${LB_FEATURE_CMDBAR:-false}"   # BF-1: command bar (Ctrl+K); off
-FEAT_WORKSPACES="${LB_FEATURE_WORKSPACES:-false}"   # BF-4: workspaces; off
-FEAT_PROFILES="${LB_FEATURE_PROFILES:-false}"   # BF-6: profiles (plan limit); off
+FEAT_WORKSPACES="${LB_FEATURE_WORKSPACES:-true}"   # BF-4: workspaces; on since 1.15.0
+FEAT_PROFILES="${LB_FEATURE_PROFILES:-true}"   # BF-6: profiles (plan limit); on since 1.15.0
 FEAT_CLOUDSAVES="${LB_FEATURE_CLOUDSAVES:-false}"   # SY-3: cloud game saves (paid); off
 FEAT_SITEHINTS="${LB_FEATURE_SITEHINTS:-true}"   # BC-9: quiet site status line under the address bar and on the cards; on since 1.5.0
 FEAT_AUTOREPORTS="${LB_FEATURE_AUTOREPORTS:-true}"   # BF-14: automatic problem reports (also needs the member switch limitless:autoreports:v1)

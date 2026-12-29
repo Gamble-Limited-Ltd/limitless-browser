@@ -2747,7 +2747,17 @@ ${rpBtn}
                     const n = m.plan && m.plan.limits && m.plan.limits.workspaces;
                     return Number.isFinite(n) ? n : 1;
                 },
-                readOnly(index) { const n = lbWs.limit(); return n !== null && n >= 0 && index >= Math.max(1, n); },
+                // The plan's number is per member (Boss, 2026-12-29): every profile has its first workspace, the extra ones of all profiles add up.
+                // earlier: only the profiles listed before this one; over the limit their workspaces go first.
+                elsewhere(earlier) {
+                    if (!window.LB_profiles.on()) return 0;
+                    const ids = window.LB_profiles.list().map(p => p.id), at = ids.indexOf(LB_PROFILE);
+                    return ids.filter((id, i) => (earlier ? i < at : i !== at)).reduce((sum, id) => {
+                        let v; try { v = lbWsClean(JSON.parse(localStorage.getItem(_INST_ID + (id > 1 ? '.p' + id : '') + ':' + WS_KEY))); } catch (_) {}
+                        return sum + Math.max(0, (v ? v.list.length : 0) - 1);
+                    }, 0);
+                },
+                readOnly(index) { const n = lbWs.limit(); return n !== null && n >= 0 && index >= Math.max(1, n - lbWs.elsewhere(true)); },
                 // The list as stored; before anything is stored there is one workspace holding the open tabs.
                 state() {
                     const v = lbWs.read();
@@ -2782,7 +2792,7 @@ ${rpBtn}
                     const v = lbWs.state();
                     return v.list.map((w, i) => ({ id: w.id, name: w.name, current: w.id === lbWsId, readOnly: lbWs.readOnly(i), count: w.id === lbWsId ? lbWs.live().length : w.tabs.length }));
                 },
-                canCreate() { const n = lbWs.limit() ?? 1; return n < 0 || lbWs.state().list.length < n; },
+                canCreate() { const n = lbWs.limit() ?? 1; return n < 0 || lbWs.state().list.length + lbWs.elsewhere() < n; },
                 // 'ok' (with the new id) | 'plans' | 'full'
                 create(name) {
                     if (!lbWs.canCreate()) return { r: 'plans' };

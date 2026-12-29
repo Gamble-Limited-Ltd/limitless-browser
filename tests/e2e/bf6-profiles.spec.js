@@ -351,3 +351,23 @@ test('switching asks first when typed text or an unfinished download would be lo
   expect(await current(page)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('workspaces count per member: extra ones in every profile share the plan\'s number, each profile keeps its first', async ({ page }) => {
+  await setup(page, { features: { ...ON, workspaces: true } });
+  const plan = (n) => page.evaluate((n) => { window.LB_member = { membership: 'on', name: 'Sam', number: '0102', tier: 'cardinal', standing: 'good', receipts: [], plan: { tier: 'cardinal', limits: { profiles: 3, workspaces: n }, catalog: {} } }; document.dispatchEvent(new CustomEvent('lb-member', { detail: window.LB_member })); }, n);
+  const add = (n) => page.evaluate((n) => LB_ws.create(n).r, n), ro = () => page.evaluate(() => LB_ws.list().map((w) => w.readOnly));
+  await plan(3);
+  expect(await add('School')).toBe('ok');   // Main + School
+  const id = await create(page, 'Second');
+  await go(page, id); await plan(3);
+  expect(await ro()).toEqual([false]);
+  expect(await add('Games')).toBe('ok');   // the third
+  expect(await add('Too many')).toBe('plans');
+  await plan(2);   // a smaller plan: the first profile's come first
+  expect(await ro()).toEqual([false, true]);
+  await go(page, 1); await plan(2);
+  expect(await ro()).toEqual([false, false]);
+  expect(await add('Too many')).toBe('plans');
+  await plan(-1);
+  expect(await add('No limit')).toBe('ok');
+});
