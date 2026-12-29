@@ -124,7 +124,7 @@ test('the first profile reads the old keys; a second one keeps its own cookies, 
 });
 
 test('two windows in two profiles do not mix: cookies, site data, storage events, channels, sync, what is sent', async ({ page }) => {
-  const errors = await setup(page, { features: { ...ON, sync: true } });
+  const errors = await setup(page, { features: { ...ON, sync: true, warm: false } });   // warm: its cookieless HEAD would count as the page's request
   await member(page, 3);
   await create(page, 'School');
   const b = await page.context().newPage();
