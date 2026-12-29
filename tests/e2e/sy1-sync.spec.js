@@ -427,6 +427,14 @@ test('workspaces changed on two devices keep both sets of tabs', async ({ browse
   await a.context.close(); await b.context.close();
 });
 
+test('Add favourite does not pull the cursor back out of the name box', async ({ browser }) => {
+  const a = await device(browser, gate(), { on: false });
+  await a.page.evaluate(() => { window.LB_go('limitless://newtab'); document.getElementById('ntFavAddBtn').click(); document.getElementById('favoriteNameInput').focus(); });
+  await a.page.waitForTimeout(400);
+  expect(await a.page.evaluate(() => document.activeElement.id)).toBe('favoriteNameInput');
+  await a.context.close();
+});
+
 test('another device writes between pull and push: pull, merge and push again, at most 3 rounds', async ({ browser }) => {
   const g = gate(), a = await device(browser, g);
   await turnOn(a.page); await isOn(a.page);

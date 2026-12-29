@@ -17859,7 +17859,7 @@ _VIEWER_DL_JS +
                 urlEl.value = currentUrl && currentUrl !== HOME_INTERNAL ? currentUrl : "";
                 nameEl.value = currentUrl && currentUrl !== HOME_INTERNAL ? (function () { try { return new URL(currentUrl).hostname.replace(/^www\./, ""); } catch (_) { return ""; } })() : "";
                 $("addFavoriteModal").style.display = "flex";
-                setTimeout(() => urlEl.focus(), 100);
+                setTimeout(() => { if (document.activeElement !== nameEl) urlEl.focus(); }, 100);
             }
             function hideAddFavoriteModal() {
                 hideModal($("addFavoriteModal"));
