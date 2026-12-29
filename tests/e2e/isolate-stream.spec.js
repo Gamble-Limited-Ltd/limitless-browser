@@ -136,7 +136,7 @@ for (const on of [true, false]) test('leaving a page before it came up shows the
   let hold = true, asked = 0;
   await page.context().route('**/view/frame.html*', (route) => { asked++; return hold ? new Promise(() => {}) : route.fallback(); });
   await load(page, doc('two'), '/two');
-  await expect.poll(() => asked).toBe(1);
+  await expect.poll(() => asked).toBeGreaterThan(0);   // one that does not answer is replaced, so there may be more
   hold = false;
   await load(page, doc('three'), '/three');
   await inPage(page, '#three', 8000);

@@ -560,7 +560,7 @@ All in the `app/main.js` account block (`S7`), tests `tests/e2e/account-s7.spec.
   files they need; the shell writes them. The page never gets the port. A shell that does not answer in 5 s falls back to the whole page.
 - **Image lane** works with it, cookie form only (`/i/c/...`): the page asks by message (`lane`, `lanenote`). The token form is refused,
   because a page could read the relay pass out of it. Until the cookie is set, images take the normal path.
-- **Shell opened early (2026-12-29):** `lbShell` / `LB_iso.prepare` opens the site's shell in a hidden frame when a page is asked for, and again
+- **Shell opened early (2026-12-29):** `lbShell` / `LB_iso.prepare` opens the site's shell in a hidden frame 50 ms after a page is asked for (its own request goes first), and again
   300 ms after a page is up (for Back and the next page). The page goes into that frame, which becomes `frame`. A page of another site, or a
   shell that does not answer in 3 s, loads its own. Not used with a popup or split view open.
 - The shell's address alternates `?0`/`?1` from the page that is up. Same address as the page that is up = only the hash changes and nothing loads.

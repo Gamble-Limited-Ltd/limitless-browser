@@ -14816,7 +14816,6 @@ _VIEWER_DL_JS +
 
                 isErrorPage = false;
                 if (!_isRetry && lbStreamOff !== url) window.__lbPerf.start(url);   // a stream that fell back is the same load: the member waited for both tries
-                if (activeTabId === initiatorTabId) lbShell.prepare(url);
 
                 const prevCtrl = tabAbortControllers.get(initiatorTabId);
                 if (prevCtrl) prevCtrl.abort();
@@ -15023,6 +15022,7 @@ _VIEWER_DL_JS +
                     let r;
                     const _kept = method === "GET" && lbStreamKept && lbStreamKept.url === url ? lbStreamKept.r : null;
                     lbStreamKept = null;
+                    if (window.LB_iso) setTimeout(() => { if (activeTabId === initiatorTabId && pageUrl === url) lbShell.prepare(url); }, 50);   // after the page's own request has left: opened first, it held that request up by 0.1 to 0.2 s
                     try { r = _kept || (method === "GET" && !_isRetry && await lbPf.take(url)) || await queueFetch(url, _cmUse ? { ...opts, __cm: 1 } : opts, PRIORITY.html); }
                     catch (e) { if (!_cmUse || !_cm.failed(_cmH, e)) throw e; r = await queueFetch(url, opts, PRIORITY.html); _cm.retried(_cmH); }   // BX-4: one automatic retry on the old path
                     _docIn = true;
