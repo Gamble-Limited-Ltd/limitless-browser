@@ -13,7 +13,7 @@ Times are Claude's working time and are estimates. Everything marked "built" is 
 | 5 | Chrome match | Some "checking your browser" walls stop appearing: fortnite.com went from 0 of 5 loads to 5 of 5 | Chromebook capture (in the 15 minute test); recapture with each new Chrome version | Yes, after the capture |
 
 **#1 has a speed cost (measured 2026-12-29).** Page streaming and faster images now work with the fix on. What is left, on the test bench:
-first visits load about 0.6 s slower on a news page (2.8 to 3.4 s) and 0.35 s on an article (1.3 to 1.6 s); repeat visits 0 to 0.2 s slower.
+first visits load about 0.3 s slower on a news page (2.7 to 3.0 s) and 0.4 s on an article (1.2 to 1.6 s); repeat visits 0.15 to 0.35 s slower.
 Our speed gate counts that as a fail. Measured by day on a busy machine, not on a real Chromebook. Workspaces and profiles do not need #1; cloud saves and split view do.
 
 ## Not built, biggest first

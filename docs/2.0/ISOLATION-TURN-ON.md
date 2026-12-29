@@ -130,12 +130,13 @@ game that is not listed starts empty once.
 | Article, repeat | 1005 to 1151 | 928 to 1012 | 978 to 1149 |
 
 The speed gate says FAIL in all three runs (1, 2 and 3 rows). Judge by `load`: `shown` is marked early on the isolated side for pages that
-are not streamed. Sending the page's request first did not win the first visit back; `firstBytes` is still 0.1 to 0.2 s later there. Cause not
-found. Next: a run between 1 and 5 AM, and a real Chromebook.
+are not streamed. The early shell (opening the site's shell while the page is still being fetched) was TAKEN OUT the same day: no gain on first visits, a small one on the news
+repeat only, and it broke five tests that pass without it (page read as loaded before it was in, a form after an address change, the saves question
+while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause of the first-visit cost not found. Next: a run between 1 and 5 AM, and a real Chromebook.
 
 **Back speed.** Instant Back sits near its 150 ms limit with the switch on: measured over it in some runs (164 and
 210 ms), within it in the last full run. The page now goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell
-frame is in since 2026-12-29 (`lbShell`); Back has not been measured again with it.
+frame was tried 2026-12-29 and taken out (see above).
 
 ## Old IndexedDB data
 
