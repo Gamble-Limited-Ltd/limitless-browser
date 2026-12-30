@@ -132,11 +132,37 @@ game that is not listed starts empty once.
 The speed gate says FAIL in all three runs (1, 2 and 3 rows). Judge by `load`: `shown` is marked early on the isolated side for pages that
 are not streamed. The early shell (opening the site's shell while the page is still being fetched) was TAKEN OUT the same day: no gain on first visits, a small one on the news
 repeat only, and it broke five tests that pass without it (page read as loaded before it was in, a form after an address change, the saves question
-while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause of the first-visit cost not found. Next: a run between 1 and 5 AM, and a real Chromebook.
+while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause of the cost not found.
 
-**Back speed.** Instant Back is at or just over its 150 ms limit with the switch on. 2026-12-29, machine not fully quiet: 4 of 8 runs over it
-(153 to 203 ms). The page goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell was tried
-2026-12-29 and taken out (see above).
+**Night run, 2026-12-30 1:00 to 2:54 AM (1.15.0 against itself, switch off against on, seven bench pages, one at a time).** Median `load` in ms:
+
+| Page | Pairs | First visit | Repeat visit |
+|---|---|---|---|
+| News | 7 | 2806 to 3596 | 1421 to 1718 |
+| News, fresh | 9 | 2790 to 3355 | 1308 to 1588 |
+| App | 9 | 3205 to 3774 | 1244 to 1749 |
+| Slow site | 4 | 3315 to 3227 | 942 to 1214 |
+| Article | 9 | 1308 to 1648 | 1013 to 1128 |
+| Grid | 4 | 1449 to 1898 | 920 to 1211 |
+| Frames | 7 | 3114 to 3368 | 2465 to 2709 |
+
+The gate says FAIL: 12 pass, 7 fail, 13 undecided of 32 rows. All 7 fails are `load` rows. Start of the app: first start passes, a repeat start is undecided (3241 to 3472 ms).
+The machine was NOT quiet: load averaged 19 on 16 cores (another session's film render), 32 of 55 pairs were flagged noisy. The two sides of a pair
+run back to back, so the comparison holds: 43 of 49 pairs were slower with the switch on, on first and on repeat visits. Split by machine load at the
+start of the pair (matched up afterwards from the queue order), the middle difference is:
+
+| Machine load | Pairs | First visit | Repeat visit |
+|---|---|---|---|
+| Up to 16 | 26 | +322 ms (12%) | +281 ms (24%) |
+| Over 16 | 23 | +386 ms (24%) | +356 ms (27%) |
+| Under 8 (part of the first row) | 7 | +356 ms (13%) | +236 ms (19%) |
+
+So the cost is real, about 0.3 s a page, and not caused by the busy machine. Exact ms per page are rough. Next: find the cause, and a real Chromebook.
+
+**Back speed.** Instant Back is about twice as slow with the switch on and often over its 150 ms limit. Night run 2026-12-30, 18 runs each, machine
+load 6 to 16: off 45 to 76 ms (middle 63), 0 over the limit; on 103 to 204 ms (middle 133), 8 of 18 over. By day 2026-12-29: 4 of 8 over (153 to 203).
+The page goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell was tried 2026-12-29 and taken out
+(see above). The Back test fails its limit with the switch on: fix the speed before the turn-on, or Boss accepts a higher limit.
 
 ## Old IndexedDB data
 

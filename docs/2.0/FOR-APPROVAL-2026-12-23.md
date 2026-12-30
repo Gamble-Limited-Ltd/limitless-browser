@@ -12,9 +12,11 @@ Times are Claude's working time and are estimates. Everything marked "built" is 
 | 4 | Profiles | Two accounts on one site; separate sign-ins, history, favourites on one device. Free 1, more by plan | Boss's picks below | Yes, 1.15.0 |
 | 5 | Chrome match | Some "checking your browser" walls stop appearing: fortnite.com went from 0 of 5 loads to 5 of 5 | Chromebook capture (in the 15 minute test); recapture with each new Chrome version | Yes, after the capture |
 
-**#1 has a speed cost (measured 2026-12-29).** Page streaming and faster images now work with the fix on. What is left, on the test bench:
-first visits load about 0.3 s slower on a news page (2.7 to 3.0 s) and 0.4 s on an article (1.2 to 1.6 s); repeat visits 0.15 to 0.35 s slower.
-Our speed gate counts that as a fail. Measured by day on a busy machine, not on a real Chromebook. Workspaces and profiles do not need #1; cloud saves and split view do.
+**#1 has a speed cost (measured 2026-12-29 and in the night of 2026-12-30).** Page streaming and faster images now work with the fix on. What is
+left, on the test bench: pages finish loading about 0.3 s later, on first and on repeat visits, on nearly every test page. Back takes about 0.13 s
+instead of 0.06 s, and 8 of 18 tries went over our 0.15 s limit. Our speed gate counts both as a fail. The machine was busy that night too, but
+quiet and busy pairs agree. Not measured on a real Chromebook. Suggestion: keep it off, look for the cause of the 0.3 s first, then the Chromebook
+check, then turn it on before paid plans open. Workspaces and profiles do not need #1; cloud saves and split view do.
 
 ## Not built, biggest first
 
