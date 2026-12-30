@@ -51,7 +51,7 @@ test('the page shows on its own address while the rest is still arriving', async
   await load(page, { headers: HTML, gap: 500, chunks: ['<!doctype html><html><head><title>Fish &amp; chips</title></head><body><h1 id="first">one</h1>', '<p>two</p>', '<p>three</p>', '<p id="last">end</p></body></html>'] });
   const f = await inPage(page, '#first');
   expect(await page.evaluate(() => window.__net.sentLast)).toBe(0);
-  expect(new URL(f.url()).hostname).toMatch(/^[a-z2-7]{12}\.localhost$/);
+  expect(new URL(f.url()).hostname).toMatch(/^[a-z2-7]{12}(\.lb)?\.localhost$/);
   await inPage(page, '#last');
   await expect.poll(() => streamed(page)).toBe('1');
   await page.waitForFunction(() => { const m = window.__lbPerf.cur.marks; return m.load != null && m.shown != null && m.load >= m.shown; });
@@ -82,7 +82,7 @@ test('a break in the middle falls back to the whole page, on the same address', 
   await load(page, { headers: HTML, gap: 150, failAt: 2, chunks: ['<!doctype html><html><head><title>f</title><script>1</script></head><body><h1 id="h">h</h1>', '<p>1</p>', '<p>2</p>', '<p id="last">end</p></body></html>'] });
   const f = await inPage(page, '#last');
   expect(await f.evaluate(() => document.querySelectorAll('h1').length)).toBe(1);
-  expect(new URL(f.url()).hostname).toMatch(/^[a-z2-7]{12}\.localhost$/);
+  expect(new URL(f.url()).hostname).toMatch(/^[a-z2-7]{12}(\.lb)?\.localhost$/);
   expect(await page.evaluate((u) => window.__net.calls[u], O + '/')).toBe(2);
   expect(errors).toEqual([]);
 });

@@ -8,7 +8,7 @@ every switch, Sales page, alert when a request arrives (Lighthouse 1.2.1), daily
 
 ## Before opening
 - BOSS: Chromebook: Quick and Full test done (2026-12-22 and 23). Left: Check only, and one game that saves.
-- CLAUDE then BOSS: page isolation (the safety wall) on before plans open. Streaming and faster images work with it since 2026-12-29; its speed cost is still to be measured. Turning it on needs Boss.
+- CLAUDE then BOSS: page isolation (the safety wall) on before plans open. Streaming and faster images work with it since 2026-12-29; its speed cost went from about 0.35 to about 0.1 s a page on 2026-12-30 (bench, `ISOLATION-TURN-ON.md`); Back beyond the kept pages is still about twice as slow. Left: a Chromebook check, then Boss's yes.
 - CLAUDE: the gate on `main` carries the upgrade credit fix (N105): live since 1.15.0 (2026-12-29).
 - BOSS: read Addendum section 13, and pick the legal effective date (a new `LEGAL_VERSION` means everyone accepts again).
 - DONE (1.13.0): Labs holds the command bar, private tabs and strict protection. At opening: set `execOnlyUntil` in `labs.json` and add the Labs row to the Plans page.

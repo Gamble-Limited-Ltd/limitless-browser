@@ -45,7 +45,7 @@ export const cacheKey = (sha, pairs) => `${sha}-${featureHash(pairs)}`;
 export const isolateEnv = (env, caller = {}) => {
   if (env.LB_FEATURE_ISOLATE !== 'true') return {};
   const port = caller.REHEARSAL_WEB_PORT || '8590';
-  return { LB_VIEW_ORIGIN: caller.LB_VIEW_ORIGIN || `http://v-{site}.localhost:${port}`, LB_APP_ORIGIN: caller.LB_APP_ORIGIN || `http://127.0.0.1:${port}` };
+  return { LB_VIEW_ORIGIN: caller.LB_VIEW_ORIGIN || `http://v-{site}.lb.localhost:${port}`, LB_APP_ORIGIN: caller.LB_APP_ORIGIN || `http://app.lb.localhost:${port}` };
 };
 
 // The per-side speed result files are named by sha; base and candidate of one sha (a feature switch A/B) must not overwrite each other.

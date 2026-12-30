@@ -132,7 +132,7 @@ game that is not listed starts empty once.
 The speed gate says FAIL in all three runs (1, 2 and 3 rows). Judge by `load`: `shown` is marked early on the isolated side for pages that
 are not streamed. The early shell (opening the site's shell while the page is still being fetched) was TAKEN OUT the same day: no gain on first visits, a small one on the news
 repeat only, and it broke five tests that pass without it (page read as loaded before it was in, a form after an address change, the saves question
-while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause of the cost not found.
+while a game has the keyboard). Kept on branch `item/116-shell`. So the first number column is what the batch does now. Cause found 2026-12-30, see below.
 
 **Night run, 2026-12-30 1:00 to 2:54 AM (1.15.0 against itself, switch off against on, seven bench pages, one at a time).** Median `load` in ms:
 
@@ -157,12 +157,35 @@ start of the pair (matched up afterwards from the queue order), the middle diffe
 | Over 16 | 23 | +386 ms (24%) | +356 ms (27%) |
 | Under 8 (part of the first row) | 7 | +356 ms (13%) | +236 ms (19%) |
 
-So the cost is real, about 0.3 s a page, and not caused by the busy machine. Exact ms per page are rough. Next: find the cause, and a real Chromebook.
+So the cost is real, about 0.3 s a page, and not caused by the busy machine. Exact ms per page are rough.
 
 **Back speed.** Instant Back is about twice as slow with the switch on and often over its 150 ms limit. Night run 2026-12-30, 18 runs each, machine
 load 6 to 16: off 45 to 76 ms (middle 63), 0 over the limit; on 103 to 204 ms (middle 133), 8 of 18 over. By day 2026-12-29: 4 of 8 over (153 to 203).
 The page goes through the view shell. Live Back avoids the rebuild where the plan has it. A kept, ready shell was tried 2026-12-29 and taken out
 (see above). The Back test fails its limit with the switch on: fix the speed before the turn-on, or Boss accepts a higher limit.
+
+**Cause and fix, 2026-12-30 (branch `item/117-wall`).** The app did three things one after another before a page could load on its host: collect the page's parts
+one by one, read the finished page again to learn which site it is, and only then open the site's host. Now the parts are collected together, the
+site is known when the page is made, and the host opens at once while the parts are collected (not for a site whose old IndexedDB data still has to
+move). Day run after the fix, same seven pages, same way of counting (middle of the pair by pair differences in `load`):
+
+| | Pairs | First visit | Repeat visit | Pairs slower with the switch on (first, repeat) |
+|---|---|---|---|---|
+| Before (night run) | 49 | +356 ms | +342 ms | 43, 43 |
+| After | 55 | +126 ms | +88 ms | 33, 33 |
+
+Per page after the fix, first and repeat: News +495, -74; News fresh +205, -207; App -113, +298; Slow site -127, +139; Article +202, +104; Grid +99, +90;
+Frames +92, -236. The gate still says FAIL, for one row (App, repeat visit: 9 of 9 pairs slower); 17 pass, 14 undecided. Load averaged 22 on 16 cores, so
+single pages are rough. **Two things changed between the runs:** the fix, and the bench now gives app and view hosts one site (`app.lb.localhost`,
+`v-*.lb.localhost`), as in prod. On the new addresses alone, article page, 3 runs: 787 to 686 ms first, 701 to 582 ms repeat from page ready to loaded, so
+the fix does part of it by itself. The browser started no extra renderer processes for either address pair.
+
+**Back is not fixed.** Same day, new addresses, with the fix: about 190 ms against 78 with the switch off, on a 4x slowed processor about 640 against 318.
+What is left is opening the host's shell and writing the page into it. Live Back keeps the last pages (Ordinal 1, Cardinal 2, Prime 3), so this is for
+steps further back than that. For Boss to accept or not at the turn-on.
+
+**Full tests with the switch on, `6e7a9dd` + docs:** 1172 passed, 79 failed, 12 skipped. All 79 are on the lists below; nothing new.
+**With the switch off** (what members have), same code: 1253 passed, 0 failed, 10 skipped.
 
 ## Old IndexedDB data
 
