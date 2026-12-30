@@ -185,6 +185,7 @@ What is left is opening the host's shell and writing the page into it. Live Back
 steps further back than that. For Boss to accept or not at the turn-on.
 
 **Full tests with the switch on, `6e7a9dd` + docs:** 1172 passed, 79 failed, 12 skipped. All 79 are on the lists below; nothing new.
+**With the switch off** (what members have), same code: 1253 passed, 0 failed, 10 skipped.
 
 ## Old IndexedDB data
 
