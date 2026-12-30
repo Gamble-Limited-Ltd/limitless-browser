@@ -93,7 +93,7 @@ async function tryOnceInner(browser, testInfo, site, st) {
   const cons = [];
   // TL-5: requests from the browser to anything but the local stack bypass the relay
   const direct = { n: 0, hosts: {} };
-  page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return; direct.n++; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
+  page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|(?:[\w-]+\.)*localhost)[:/]/.test(u)) return; direct.n++; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
   page.on('console', (m) => { const x = m.text(); if (/Content Security Policy|Refused to|X-Frame|frame-ancestors/i.test(x)) cons.push(x.slice(0, 160)); });
   // TS-7: challenge = none | card (the app's own Human Check / Challenge card, from LB_botCheck) | vendor (a vendor page the app did not flag). Detection only, never interacts.
   const res = { loaded: false, shown: null, load: null, category: null, detail: null, direct, challenge: 'none', vantage: process.env.LB_VANTAGE || 'rehearsal-home' };

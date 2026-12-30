@@ -108,7 +108,7 @@ async function oneRep(browser, testInfo, name, url, rep) {
   const res = { name, url, rep, shownMs: null, loadMs: null, frozen: [], metrics: [], hbFails: 0, error: null };
   // direct loads: requests from the browser to anything but the local stack bypass the relay (member's IP, school filter)
   const direct = { n: 0, byType: {}, hosts: {} };
-  page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return; direct.n++; const t = rq.resourceType(); if (!direct.urls) direct.urls = []; if (direct.urls.length < 40) { let fu = ''; try { fu = rq.frame().url().slice(0, 40); } catch (_) {} direct.urls.push({ t, u: u.slice(0, 160), frame: fu, nav: rq.isNavigationRequest() }); } direct.byType[t] = (direct.byType[t] || 0) + 1; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
+  page.on('request', (rq) => { const u = rq.url(); if (!/^https?:/.test(u) || /^https?:\/\/(127\.0\.0\.1|(?:[\w-]+\.)*localhost)[:/]/.test(u)) return; direct.n++; const t = rq.resourceType(); if (!direct.urls) direct.urls = []; if (direct.urls.length < 40) { let fu = ''; try { fu = rq.frame().url().slice(0, 40); } catch (_) {} direct.urls.push({ t, u: u.slice(0, 160), frame: fu, nav: rq.isNavigationRequest() }); } direct.byType[t] = (direct.byType[t] || 0) + 1; try { const h = new URL(u).host; direct.hosts[h] = (direct.hosts[h] || 0) + 1; } catch (_) {} });
   res.direct = direct;
   // React hydration failures (prod builds log "Minified React error #418/#423/#425..."): the root is then re-rendered on the client in one task
   const hyd = { n: 0, samples: [] };

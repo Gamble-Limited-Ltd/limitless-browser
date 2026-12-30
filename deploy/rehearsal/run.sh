@@ -25,9 +25,13 @@ if [ "${LB_SPEED:-0}" = 1 ] || [ "${LB_FAULTS:-0}" = 1 ] || [ "${LB_CHALLENGE:-0
   export COMPOSE_PROFILES=fixtures
   RELAY_SRC="$HERE/relay-fixtures.toml"
 fi
-# features.isolate: here the view hosts are v-<label>.localhost on the web port (Chromium resolves *.localhost to loopback).
-export LB_APP_ORIGIN="${LB_APP_ORIGIN:-http://127.0.0.1:$REHEARSAL_WEB_PORT}"
-VIEW_DEFAULT="http://v-{site}.localhost:$REHEARSAL_WEB_PORT"
+# features.isolate (asked for here, or in a tree the gate built): the app and its view hosts are names of ONE site, as in prod, so Chrome runs a page and
+# the app in one process there and here. 127.0.0.1 with *.localhost are different sites: a new process per page, which prod does not have.
+# Chromium resolves *.localhost to loopback. Without isolation the app stays on 127.0.0.1.
+APP_DEFAULT="http://127.0.0.1:$REHEARSAL_WEB_PORT"
+if [ "${LB_FEATURE_ISOLATE:-}" = true ] || grep -qsE '"isolate": ?true' "${LB_DIST:-/nonexistent}/dist/version.json" "${LB_DIST_B:-/nonexistent}/dist/version.json"; then APP_DEFAULT="http://app.lb.localhost:$REHEARSAL_WEB_PORT"; fi
+export LB_APP_ORIGIN="${LB_APP_ORIGIN:-$APP_DEFAULT}"
+VIEW_DEFAULT="http://v-{site}.lb.localhost:$REHEARSAL_WEB_PORT"
 export LB_VIEW_ORIGIN="${LB_VIEW_ORIGIN:-$VIEW_DEFAULT}"
 START=$(date +%s)
 
@@ -53,7 +57,7 @@ export REHEARSAL_VPS_ENV="$RUN_DIR/vps.env"
 KEYS="$(cd "$GATE_CONTEXT" && node scripts/relay-keys.ts)"
 key() { printf '%s\n' "$KEYS" | grep "^$1=" | cut -d= -f2-; }
 (umask 077; cat > "$REHEARSAL_VPS_ENV" <<ENV
-PUBLIC_ORIGIN=http://127.0.0.1:$REHEARSAL_WEB_PORT
+PUBLIC_ORIGIN=$LB_APP_ORIGIN
 RELAY_TOKEN_PUBLIC_KEY=$(key RELAY_TOKEN_PUBLIC_KEY)
 RELAY_SYNC_SECRET=$(key RELAY_SYNC_SECRET)
 TOTAL_UPLINK_MBPS=$([ "${LB_SPEED_LANES:-1}" -gt 1 ] && echo 200 || echo 18)
@@ -64,7 +68,7 @@ GATE_ISSUER=http://127.0.0.1:$REHEARSAL_MOCK_PORT
 GATE_BACKCHANNEL_URL=http://mock-gate:$REHEARSAL_MOCK_PORT
 GATE_CLIENT_ID=limitless-browser
 GATE_CLIENT_SECRET=$REHEARSAL_CLIENT_SECRET
-PUBLIC_ORIGIN=http://127.0.0.1:$REHEARSAL_WEB_PORT
+PUBLIC_ORIGIN=$LB_APP_ORIGIN
 SESSION_SECRET=$(rand 48)
 OWNER_SUB=$REHEARSAL_OWNER_SUB
 RELAY_PUBLIC_URL=ws://127.0.0.1:$REHEARSAL_VPS_PORT/wisp/
@@ -129,7 +133,7 @@ if [ -n "${LB_DIST_B:-}" ]; then
 fi
 # The prod view block once more for *.localhost, so the headers stay prod's; only the name, the app origin and the root differ.
 sed -n '/^# Page isolation:/,$p' "$REPO/deploy/web/nginx.conf" \
-  | sed -e 's#^\( *server_name \).*;$#\1"~^v-[a-z2-7]{12}\\.localhost$";#' -e "s#frame-ancestors [^\"]*#frame-ancestors $LB_APP_ORIGIN#" -e "s#^\( *root \).*;#\1$VIEW_ROOT;#" >> "$RUN_DIR/nginx.conf"
+  | sed -e 's#^\( *server_name \).*;$#\1"~^v-[a-z2-7]{12}(\\.lb)?\\.localhost$";#' -e "s#frame-ancestors [^\"]*#frame-ancestors $LB_APP_ORIGIN#" -e "s#^\( *root \).*;#\1$VIEW_ROOT;#" >> "$RUN_DIR/nginx.conf"
 printf '      - %s:/etc/nginx/conf.d/default.conf:ro\n' "$RUN_DIR/nginx.conf" >> "$RUN_DIR/web.yml"
 chmod 644 "$RUN_DIR/nginx.conf" "$RUN_DIR/web.yml"
 DC+=(-f "$RUN_DIR/web.yml")
@@ -150,6 +154,6 @@ done
 
 echo "rehearsal: running stack tests"
 cd "$REPO"
-REHEARSAL_VPS_PORT="$REHEARSAL_VPS_PORT" REHEARSAL_BASE="http://127.0.0.1:$REHEARSAL_WEB_PORT" REHEARSAL_MOCK="http://127.0.0.1:$REHEARSAL_MOCK_PORT" \
+REHEARSAL_VPS_PORT="$REHEARSAL_VPS_PORT" REHEARSAL_BASE="$LB_APP_ORIGIN" REHEARSAL_MOCK="http://127.0.0.1:$REHEARSAL_MOCK_PORT" \
   REHEARSAL_PROJECT="$PROJECT" REHEARSAL_COMPOSE_FILE="$HERE/docker-compose.rehearsal.yml" REHEARSAL_AB_DIR="${REHEARSAL_AB_DIR:-}" \
   npx playwright test -c playwright.stack.config.js "$@" || { "${DC[@]}" logs --tail 60 lbgate web >&2; exit 1; }

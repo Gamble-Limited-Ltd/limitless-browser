@@ -55,8 +55,8 @@ test('--speed forces the speed step on the item tier (TS-13)', () => {
 test('isolation builds get the rehearsal origins, and they change the cache key', () => {
   assert.deepEqual(isolateEnv({}), {});
   const on = { LB_FEATURE_ISOLATE: 'true' };
-  assert.deepEqual(isolateEnv(on), { LB_VIEW_ORIGIN: 'http://v-{site}.localhost:8590', LB_APP_ORIGIN: 'http://127.0.0.1:8590' });
-  assert.equal(isolateEnv(on, { REHEARSAL_WEB_PORT: '9000' }).LB_APP_ORIGIN, 'http://127.0.0.1:9000');
+  assert.deepEqual(isolateEnv(on), { LB_VIEW_ORIGIN: 'http://v-{site}.lb.localhost:8590', LB_APP_ORIGIN: 'http://app.lb.localhost:8590' });
+  assert.equal(isolateEnv(on, { REHEARSAL_WEB_PORT: '9000' }).LB_APP_ORIGIN, 'http://app.lb.localhost:9000');
   assert.notEqual(cacheKey('abc', { ...on, ...isolateEnv(on) }), cacheKey('abc', { ...on, ...isolateEnv(on, { REHEARSAL_WEB_PORT: '9000' }) }));
   assert.deepEqual(sideNames('abc', 'abc'), ['abc-a', 'abc-b']);
   assert.deepEqual(sideNames('abc', 'def'), ['abc', 'def']);

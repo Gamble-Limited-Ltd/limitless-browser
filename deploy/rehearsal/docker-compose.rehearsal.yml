@@ -114,7 +114,7 @@ services:
       ISSUER: http://127.0.0.1:${REHEARSAL_MOCK_PORT:-8591}
       CLIENT_ID: limitless-browser
       CLIENT_SECRET: ${REHEARSAL_CLIENT_SECRET:?set by run.sh}
-      REDIRECT_URI: http://127.0.0.1:${REHEARSAL_WEB_PORT:-8590}/auth/callback
+      REDIRECT_URI: ${LB_APP_ORIGIN:-http://127.0.0.1:8590}/auth/callback
       # Seeded owner user (login owner, password owner-pass-1) and the only actor the mock owner API accepts.
       OWNER_SUB: ${REHEARSAL_OWNER_SUB:?set by run.sh}
     networks: [lb_gate_out]
