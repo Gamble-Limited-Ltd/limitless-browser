@@ -10,6 +10,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 case " $* " in *" --dry-run "*) exec node "$HERE/gate.mjs" "$@" ;; esac
 exec 9>/tmp/limitless-rehearsal.lock
 flock -w "${LB_GATE_LOCK_WAIT:-0}" 9 || { echo "gate: another run holds /tmp/limitless-rehearsal.lock, not starting" >&2; exit 3; }
+# The Hub's nightly iCloud upload shares the home uplink: stop it and hold it for 12 h. The gate runs either way.
+timeout 60 ssh -n -o BatchMode=yes -o ConnectTimeout=5 10.1.1.59 'touch ~/.icloud-hold; sudo -n systemctl stop icloud-servers.service' 9>&- || echo "gate: could not pause the Hub's iCloud upload" >&2
 setsid env LB_GATE_LOCKED=1 node "$HERE/gate.mjs" "$@" &
 pid=$!
 cleanup() {

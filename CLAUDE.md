@@ -34,7 +34,7 @@ speed plan: `docs/HOSTING-AND-PERFORMANCE.md`; access design `docs/ACCESS-CONTRO
 - Tiers (`docs/1.0/TESTING.md` 6): `npm test`; `npm run test:speed:quick`; `npm run test:sites:smoke`; release gate `npm run test:speed` +
   `npm run test:sites`; unit `npm run test:unit`. A stale `python3 -m http.server 8599` blocks `npm test`: kill it.
 - **Gate runs: `scripts/gate.sh <ref> [--base <ref>] [--tier item|rc] [--tags a,b] [--features K=V,...] [--dry-run]` is the only entry point**
-  (holds `/tmp/limitless-rehearsal.lock`, `LB_GATE_LOCK_WAIT=<s>` waits; pauses `gll-prebuild`; writes
+  (holds `/tmp/limitless-rehearsal.lock`, `LB_GATE_LOCK_WAIT=<s>` waits; pauses `gll-prebuild` and the Hub's iCloud upload; writes
   `~/gll-planning/reports/limitless-speed/<date>-<ref>/SUMMARY.md`). Always pass `--base <live sha>`. rc tier counts inconclusive as a
   fail. Full mechanics in `docs/FEATURES.md` "Gate runs". `scripts/speed-nightly.sh` is `gate.sh main --tier rc`.
 - Quick speed A/B is noisier than its threshold on the VM (best window 1-5 AM): judge by rows that regress in every run, rerun
