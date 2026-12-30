@@ -11,7 +11,7 @@ module.exports = defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: `http://${process.env.LB_E2E_HOST || '127.0.0.1'}:${PORT}`,   // LB_E2E_HOST: see tests/e2e/helpers.js isolate()
   },
   projects: [
     { name: 'chromium', testIgnore: /chromebook\.spec\.js/, use: { ...devices['Desktop Chrome'] } },

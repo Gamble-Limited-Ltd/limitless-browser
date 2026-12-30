@@ -9,10 +9,11 @@ const legacyVersion = (f) => (route) => route.fulfill({ contentType: 'applicatio
 
 // features.isolate with a second local origin: the app is 127.0.0.1, the view shell is served (pinned to it) from localhost.
 // boot() turns it on for every spec that uses it when LB_E2E_FEATURES=isolate.
-const PORT = process.env.LB_E2E_PORT || '8599';
+const PORT = process.env.LB_E2E_PORT || '8599', HOST = process.env.LB_E2E_HOST || '127.0.0.1';
 const shellHtml = () => require('fs').readFileSync(require('path').join(__dirname, '../../view/frame.html'), 'utf8')
-  .replace(/var APP = '[^']*';/, `var APP = 'http://127.0.0.1:${PORT}';`);
-// { sites: true } or LB_E2E_FEATURES=isolate-sites: a view host per site, on <label>.localhost.
+  .replace(/var APP = '[^']*';/, `var APP = 'http://${HOST}:${PORT}';`);
+// { sites: true } or LB_E2E_FEATURES=isolate-sites: a view host per site, on <label>.localhost. For timings add LB_E2E_HOST=app.lb.localhost:
+// app and view hosts are then one site and share a process, as in prod (127.0.0.1 and *.localhost do not).
 async function isolate(page, { sites = /isolate-sites/.test(process.env.LB_E2E_FEATURES || '') } = {}) {
   page.lbIsolated = true;   // the first caller's choice of host wins over the run's
   await page.context().route('**/view/frame.html*', (route) => route.fulfill({ contentType: 'text/html', body: shellHtml() }));
@@ -24,7 +25,7 @@ async function isolate(page, { sites = /isolate-sites/.test(process.env.LB_E2E_F
       const r = await real.call(this, u, o);
       if (!/\/version\.json(\?|$)/.test(String((u && u.url) || u)) || !r.ok) return r;
       const j = await r.json();
-      return new Response(JSON.stringify({ ...j, features: { ...j.features, isolate: true }, viewOrigin: location.origin.replace('127.0.0.1', sites ? '{site}.localhost' : 'localhost') }), { headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify({ ...j, features: { ...j.features, isolate: true }, viewOrigin: location.origin.replace(/127\.0\.0\.1|app\.lb\.localhost/, (h) => (sites ? '{site}.' : '') + (h === '127.0.0.1' ? 'localhost' : 'lb.localhost')) }), { headers: { 'content-type': 'application/json' } });
     };
   }, sites);
 }

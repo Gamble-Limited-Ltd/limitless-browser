@@ -207,7 +207,7 @@ test('switch on, a host per site: two sites cannot reach each other', async ({ p
   r.broadcast = await a.evaluate(() => window.heard || 'none');
   expect(r).toEqual({ siblings: 'none', named: 'none', parent: 'blocked', app: 'blocked', storage: 'none', idb: 'none', broadcast: 'none' });
   const host = (f) => new URL(f.url()).host, hostA = host(a);
-  expect(hostA).toMatch(/^[a-z2-7]{12}\.localhost:/);
+  expect(hostA).toMatch(/^[a-z2-7]{12}(\.lb)?\.localhost:/);
   expect(host(b)).not.toBe(hostA);
   // the labels are stable and name nothing
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('limitless:isolabels:v1'))))).toEqual(expect.arrayContaining(['https:a.test', 'https:b.test']));
